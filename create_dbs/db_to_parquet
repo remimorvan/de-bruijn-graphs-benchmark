@@ -1,0 +1,19 @@
+#! /bin/bash
+
+if [ $# -ne 1 ]; then
+  echo "Usage: $0 <db_name>" >&2
+  exit 1
+fi
+
+HERE=`dirname $0`
+NAME="$1"
+TEMPLATE="$HERE/.db_to_parquet.sql"
+TMP_SQL="$(mktemp)"
+
+# Replace all occurrences of TODO with the given argument
+sed "s/DBNAME/${NAME}/g" "$TEMPLATE" > "$TMP_SQL"
+
+cd ~/.vizitig/data
+echo $TMP_SQL;
+duckdb < "$TMP_SQL"
+# rm -f "$TMP_SQL"

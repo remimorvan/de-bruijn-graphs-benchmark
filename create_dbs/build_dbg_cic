@@ -1,0 +1,13 @@
+#! /bin/bash
+HERE=`dirname $0`
+cd $HERE/../data
+cp -r cic cic.tmp
+cd cic.tmp
+for f in *.fa; do
+  dir="${f%.fa}"
+  mkdir -p -- "$dir"
+  mv -- "$f" "$dir/"
+done
+vizitig create . -k 31 -f 1 -n cic_k31_f1
+cd ..
+rm -r cic.tmp
