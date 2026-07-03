@@ -16,4 +16,6 @@ done
 vizitig create . -k 31 -f 1 -n cic_k31_f1
 
 rm -r $TMPDIR
+ls $HERE
+python $HERE/.add_color_mapping.py
 echo -e "\033[0;32mSuccessfully created DBG 'cic_k31_f1'.\033[0m"
