@@ -3,5 +3,6 @@ Having (a python virtual environment with) vizitig.
 
 Scripts to create the databases (in the `create_dbs` folder):
 - `build_dbg_cic`: builds the compacted DBG of the CIC gene with k-mers of size k=31 and abundance filter f=1. The resulting graph has 25 unitigs and is named cic_k31_f1, and can be manipulated in vizitig. It is stored as a SQLite database in `~/.vizitig/data/cic_k31_f1.db`.
-- `db_to_csv`: exports the DBG into CSV format.
-- `db_to_parquet`: exports the DBG into both the parquet format and a duckdb database.
+- `db_to_csv`: exports a DBG into CSV format.
+- `db_to_parquet`: exports a DBG into both parquet format and a duckdb database.
+- 

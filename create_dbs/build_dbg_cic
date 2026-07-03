@@ -1,13 +1,19 @@
 #! /bin/bash
+set -euo pipefail
+
 HERE=`dirname $0`
 cd $HERE/../data
-cp -r cic cic.tmp
-cd cic.tmp
+TMPDIR="$(mktemp -d)"
+cp -a cic/. $TMPDIR
+cd $TMPDIR
+
 for f in *.fa; do
   dir="${f%.fa}"
   mkdir -p -- "$dir"
   mv -- "$f" "$dir/"
 done
+
 vizitig create . -k 31 -f 1 -n cic_k31_f1
-cd ..
-rm -r cic.tmp
+
+rm -r $TMPDIR
+echo -e "\033[0;32mSuccessfully created DBG 'cic_k31_f1'.\033[0m"
