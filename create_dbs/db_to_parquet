@@ -1,6 +1,13 @@
 #! /bin/bash
 set -euo pipefail
 
+# ---
+# Converts a DBG stored as a SQLite database into :
+# (1) a set of parquet files (one file per table)
+# (2) a duckdb database (duckdb databases = parquet + some optimisations)
+# Takes as input the name of the DBG.
+# ---
+
 if [ $# -ne 1 ]; then
   echo "Usage: $0 <db_name>" >&2
   exit 1
