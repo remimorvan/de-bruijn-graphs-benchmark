@@ -13,7 +13,7 @@ fi
 
 HERE=`dirname $0`
 NAME="$1"
-TEMPLATE="$HERE/.db_to_csv.sql"
+TEMPLATE="$HERE/queries/db_to_csv.sql"
 TMP_SQL="$(mktemp)"
 
 # Replace all occurrences of TODO with the given argument
