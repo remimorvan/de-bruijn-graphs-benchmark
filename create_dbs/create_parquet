@@ -15,7 +15,7 @@ fi
 
 HERE=`dirname $0`
 DBNAME="$1"
-TEMPLATE="$HERE/queries/db_to_parquet.sql"
+TEMPLATE="$HERE/queries/sqlite_to_parquet.sql"
 TMP_SQL="$(mktemp)"
 
 # Replace all occurrences of DBNAME with the given argument
