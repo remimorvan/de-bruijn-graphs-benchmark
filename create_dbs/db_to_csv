@@ -16,7 +16,7 @@ NAME="$1"
 TEMPLATE="$HERE/queries/db_to_csv.sql"
 TMP_SQL="$(mktemp)"
 
-# Replace all occurrences of TODO with the given argument
+# Replace all occurrences of NAME with the given argument
 sed "s/DBNAME/${NAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd ~/.vizitig/data
