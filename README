@@ -1,8 +1,12 @@
 Requirement:
 Having (a python virtual environment with) vizitig.
 
-Scripts to create the databases (in the `create_dbs` folder):
-- `build_dbg_cic`: builds the compacted DBG of the CIC gene with k-mers of size k=31 and abundance filter f=1. The resulting graph has 25 unitigs and is named cic_k31_f1, and can be manipulated in vizitig. It is stored as a SQLite database in `~/.vizitig/data/cic_k31_f1.db`.
-- `db_to_csv`: exports a DBG into CSV format.
-- `db_to_parquet`: exports a DBG into both parquet format and a duckdb database.
-- 
+Usage:
+```
+./create_dbs/build_dbg_cic
+./create_all cic_k31_f1 <directory>
+```
+
+The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
+The second one creates different databases representing this graph in the directory passed as argument.
+The directory must not exist (but be located in a directory that already exists).

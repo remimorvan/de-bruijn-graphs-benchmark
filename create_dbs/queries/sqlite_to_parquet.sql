@@ -2,7 +2,7 @@ INSTALL sqlite;
 LOAD sqlite;
 SET sqlite_all_varchar=true;
 
-ATTACH 'DBNAME.db' AS sqlite;
+ATTACH 'DBNAME_sqlite.db' AS sqlite;
 ATTACH 'DBNAME.duckdb' AS duckdb;
 USE duckdb;
 CREATE TABLE nodes AS SELECT * FROM sqlite.nodes;

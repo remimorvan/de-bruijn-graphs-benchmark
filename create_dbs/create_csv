@@ -12,14 +12,14 @@ if [ $# -ne 1 ]; then
 fi
 
 HERE=`dirname $0`
-NAME="$1"
-TEMPLATE="$HERE/queries/db_to_csv.sql"
+DBNAME="$1"
+TEMPLATE="$HERE/queries/sqlite_to_csv.sql"
 TMP_SQL="$(mktemp)"
 
-# Replace all occurrences of TODO with the given argument
-sed "s/DBNAME/${NAME}/g" "$TEMPLATE" > "$TMP_SQL"
+# Replace all occurrences of NAME with the given argument
+sed "s/DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd ~/.vizitig/data
-mkdir -p "${NAME}_csv"
+mkdir -p "${DBNAME}_csv"
 duckdb < "$TMP_SQL"
 rm -f "$TMP_SQL"
