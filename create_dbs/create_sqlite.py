@@ -1,7 +1,5 @@
 """
-Creates auxiliary tables `color_mapping`, `sequences`, `colors` and `degrees`.
-- `color_mapping` has attributes name (string) and key (integer).
-    Gives the correspondance between the color name and the key representing it.
+Creates auxiliary tables `sequences`, `colors` and `degrees`.
 - `colors` has attributes `name` `color1` `color2` ...
     Each line consists of a node name (id) and its abundance
   (either -1 or an natural number) for each color.
@@ -50,17 +48,17 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute("INSERT INTO node_data SELECT * FROM node_data1")
     db_connector.commit()
 
-# Create table `color_mapping`
-with sqlite3.connect(Path(path_to_db)) as db_connector:
-    cur = db_connector.cursor()
-    cur.execute(
-        """CREATE TABLE color_mapping (key INTEGER PRIMARY KEY, name STRING)"""
-    )
-    cur.executemany(
-        """INSERT INTO color_mapping VALUES(?, ?)""",
-        colors
-    )
-    db_connector.commit()
+# # Create table `color_mapping`
+# with sqlite3.connect(Path(path_to_db)) as db_connector:
+#     cur = db_connector.cursor()
+#     cur.execute(
+#         """CREATE TABLE color_mapping (key INTEGER PRIMARY KEY, name STRING)"""
+#     )
+#     cur.executemany(
+#         """INSERT INTO color_mapping VALUES(?, ?)""",
+#         colors
+#     )
+#     db_connector.commit()
 
 # Create tables `colors` and `sequences`
 with sqlite3.connect(Path(path_to_db)) as db_connector:
@@ -81,6 +79,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             FROM node_data
             WHERE key = -1"""
     )
+    cur.execute("DROP TABLE node_data;")
 
     db_connector.commit()
 

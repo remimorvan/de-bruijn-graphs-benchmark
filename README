@@ -13,13 +13,11 @@ The directory must not exist (but be located in a directory that already exists)
 
 Schema of relational databases:
 ```
-CREATE TABLE color_mapping("key" VARCHAR, "name" VARCHAR);
-CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
-CREATE TABLE node_data("name" VARCHAR, "key" VARCHAR, "value" VARCHAR);
 CREATE TABLE nodes("name" VARCHAR);
+CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
+CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
+CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 ```
 
 Schema of property graphs:

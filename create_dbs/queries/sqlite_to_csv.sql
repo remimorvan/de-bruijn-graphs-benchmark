@@ -5,8 +5,6 @@ USE db;
 SET sqlite_all_varchar=true;
 COPY edges TO '<DBNAME>_csv/edges.csv' (HEADER, DELIMITER ',');
 COPY nodes TO '<DBNAME>_csv/nodes.csv' (HEADER, DELIMITER ',');
-COPY node_data TO '<DBNAME>_csv/node_data.csv' (HEADER, DELIMITER ',');
-COPY color_mapping TO '<DBNAME>_csv/color_mapping.csv' (HEADER, DELIMITER ',');
 COPY colors TO '<DBNAME>_csv/colors.csv' (HEADER, DELIMITER ',');
 COPY sequences TO '<DBNAME>_csv/sequences.csv' (HEADER, DELIMITER ',');
 COPY degrees TO '<DBNAME>_csv/degrees.csv' (HEADER, DELIMITER ',');
