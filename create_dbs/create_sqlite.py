@@ -1,7 +1,5 @@
 """
-Creates auxiliary tables `color_mapping`, `sequences`, `colors` and `degrees`.
-- `color_mapping` has attributes name (string) and key (integer).
-    Gives the correspondance between the color name and the key representing it.
+Creates auxiliary tables `sequences`, `colors` and `degrees`.
 - `colors` has attributes `name` `color1` `color2` ...
     Each line consists of a node name (id) and its abundance
   (either -1 or an natural number) for each color.
@@ -50,17 +48,17 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute("INSERT INTO node_data SELECT * FROM node_data1")
     db_connector.commit()
 
-# Create table `color_mapping`
-with sqlite3.connect(Path(path_to_db)) as db_connector:
-    cur = db_connector.cursor()
-    cur.execute(
-        """CREATE TABLE color_mapping (key INTEGER PRIMARY KEY, name STRING)"""
-    )
-    cur.executemany(
-        """INSERT INTO color_mapping VALUES(?, ?)""",
-        colors
-    )
-    db_connector.commit()
+# # Create table `color_mapping`
+# with sqlite3.connect(Path(path_to_db)) as db_connector:
+#     cur = db_connector.cursor()
+#     cur.execute(
+#         """CREATE TABLE color_mapping (key INTEGER PRIMARY KEY, name STRING)"""
+#     )
+#     cur.executemany(
+#         """INSERT INTO color_mapping VALUES(?, ?)""",
+#         colors
+#     )
+#     db_connector.commit()
 
 # Create tables `colors` and `sequences`
 with sqlite3.connect(Path(path_to_db)) as db_connector:
@@ -69,7 +67,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
         CREATE TABLE colors AS
             SELECT name,
             {",\n".join([
-                f"CAST(MAX(CASE WHEN key=\"{k}\" THEN value ELSE 0 END) AS INT) AS \"{n}\""
+                f"CAST(MAX(CASE WHEN key=\"{k}\" THEN value ELSE 0 END) AS FLOAT) AS \"{n}\""
                 for (k, n) in colors
             ])}
             FROM node_data
@@ -81,6 +79,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             FROM node_data
             WHERE key = -1"""
     )
+    cur.execute("DROP TABLE node_data;")
 
     db_connector.commit()
 
@@ -90,9 +89,9 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute(f"""
         CREATE TABLE degrees AS
         SELECT nodes.name,
-            CAST(COUNT(edges.target) AS INT) AS total,
+            CAST(COUNT(edges.target) AS FLOAT) AS total,
             {",\n".join([
-                f"CAST(SUM(CASE WHEN colors.\"{n}\" > 0 THEN 1 ELSE 0 END) AS INT) AS \"{n}\""
+                f"CAST(SUM(CASE WHEN colors.\"{n}\" > 0 THEN 1 ELSE 0 END) AS FLOAT) AS \"{n}\""
                 for (_, n) in colors
             ])}
         FROM nodes
@@ -100,3 +99,23 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             LEFT JOIN colors ON edges.target = colors.name
         GROUP BY nodes.name;
     """)
+    db_connector.commit()
+
+# Create tables that will be used by Cypher to create the property graph. These tables are temporary.
+with sqlite3.connect(Path(path_to_db)) as db_connector:
+    cur = db_connector.cursor()
+    cur.execute(f"""
+        CREATE TABLE pg_unitigs AS
+        SELECT colors.*, sequences.value AS sequence
+        FROM colors NATURAL JOIN sequences;
+    """)
+    cur.execute(f"""
+        CREATE TABLE pg_to AS
+        SELECT source, target
+        FROM edges;
+    """)
+    db_connector.commit()
+
+# Create list of colors used to create node table by Cypher.
+with open(VIZITIG_DIR/"data"/".color_sequences.txt", mode = "w") as f:
+    f.write(" FLOAT, ".join([f"`{n}`" for (_, n) in colors]) + " FLOAT")

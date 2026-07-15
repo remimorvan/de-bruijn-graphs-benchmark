@@ -1,5 +1,5 @@
-Requirement:
-Having (a python virtual environment with) vizitig.
+Requirements:
+Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugdb.
 
 Usage:
 ```
@@ -10,3 +10,18 @@ Usage:
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
 The second one creates different databases representing this graph in the directory passed as argument.
 The directory must not exist (but be located in a directory that already exists).
+
+Schema of relational databases:
+```
+CREATE TABLE nodes("name" VARCHAR);
+CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
+CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
+CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
+CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
+```
+
+Schema of property graphs:
+```
+CREATE NODE TABLE `Unitigs` (`name` INT32,`color_1` FLOAT, ..., `color_n` FLOAT, `sequence` STRING, PRIMARY KEY(`name`));
+CREATE REL TABLE `To` (FROM `Unitigs` TO `Unitigs`, MANY_MANY);
+```

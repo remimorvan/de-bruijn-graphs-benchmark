@@ -19,7 +19,7 @@ TEMPLATE="$HERE/queries/sqlite_to_parquet.sql"
 TMP_SQL="$(mktemp)"
 
 # Replace all occurrences of DBNAME with the given argument
-sed "s/DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
+sed "s/<DBNAME>/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd ~/.vizitig/data
 duckdb < "$TMP_SQL"
