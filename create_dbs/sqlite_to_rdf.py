@@ -50,7 +50,7 @@ def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
 
 def iter_colour_triples (cur: Cursor, colours: List[str]) -> Iterator[str]:
     """Constructs the colour triples and the colour nodes with their rdf:type"""
-    colour_nodes = [f'{BASE_IRI}/{c}' for c in colours]
+    colour_nodes = [f'{BASE_IRI}{c}' for c in colours]
     for cn in colour_nodes:
         yield f'<{cn}> <{RDF_TYPE}> <{COLOUR_CLASS}> .'
 
