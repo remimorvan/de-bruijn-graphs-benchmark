@@ -1,0 +1,9 @@
+# Uses rdf format 1 (no degrees)
+
+PREFIX ex: <http://example.org/>
+SELECT ?unitig
+WHERE {
+  ?unitig ex:successor ?object .
+}
+GROUP BY ?unitig
+HAVING (COUNT(?object) = 1)

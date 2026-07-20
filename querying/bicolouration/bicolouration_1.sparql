@@ -1,0 +1,9 @@
+# Uses rdf format 1 (no abundance by reification for the colours)
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX ex: <http://example.org/>
+SELECT ?unitig WHERE {
+  # ?unitig rdf:type ex:Unitig .  # Optional
+  ?unitig ex:colour ex:CIC_exons .
+  ?unitig ex:colour ex:ENST00000940332.1 .
+}
