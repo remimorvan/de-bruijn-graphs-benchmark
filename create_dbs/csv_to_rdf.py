@@ -5,6 +5,10 @@ Convert CSV data to RDF graph in N-Triples (NT) format.
 This script reads a CSV file and converts it to an RDF graph,
 outputting the triples in N-Triples format.
 """
+import sqlite3
+import sys
+from pathlib import Path
+from sqlite3 import Cursor
 
 BASE_IRI = "http://example.org/"
 COLOUR_CLASS = BASE_IRI + "Colour"
@@ -14,118 +18,112 @@ RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 DESCRIPTION_PRED_IRI = BASE_IRI + "description"
 OFFSET_PRED_IRI = BASE_IRI + "offset"
 SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
-SOMETHING_PRED_IRI = BASE_IRI + "something"
-HAS_COLOUR_PRED_IRI = BASE_IRI + "hasColour"
+HAS_COLOUR_PRED_IRI = BASE_IRI + "colour"
 SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
 
 import csv
-from typing import Dict, Iterator, List, Optional
+from typing import Dict, Iterator, List, Optional, Tuple
 
 
-def process_node_data2(filename: str, colour_offset_map: Dict[int, str]) -> Iterator[str]:
-    with open(filename, 'r') as f:
-        reader = csv.DictReader(f)
-        buffer: List[Dict[str, str]] = []
+def iter_successor_triples (cur: Cursor) -> Iterator[str]:
+    """Constructs the successor triples using the edges table"""
+    for row in cur.execute("SELECT source, target FROM edges"):
+        yield f'<{make_blank_node(row[0])}> <{SUCCESSOR_PRED_IRI}> <{make_blank_node(row[1])}>'
 
+
+def iter_sequence_rdftype_triples (cur: Cursor) -> Iterator[str]:
+    """Constructs the sequence triples from the sequences table, and also adds the rdf:type triplse for unitigs"""
+    for row in cur.execute("SELECT name, value FROM sequences"):
+        subject = make_blank_node(row[0])
+        yield f'<{subject}> <{SEQUENCE_PRED_IRI}> "{row[1]}">'
+        yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}>'
+
+
+def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
+    """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
+    l = []
+    with open(path_to_colours_map_csv) as csv_file:
+        reader = csv.DictReader(csv_file)
         for row in reader:
-            buffer.append(row)
-            if len(buffer) == 4:
-                id_val: Optional[str] = None
-                desc_val: str = ""
-                offset_val: str = ""
+            l.append(row['name'])
+    return l
 
-                for r in buffer:
-                    key: str = r['key'].strip('"')
-                    value: str = r['value'].strip('"')
-                    if key == 'id':
-                        id_val = value
-                    elif key == 'description':
-                        desc_val = value
-                    elif key == 'offset':
-                        offset_val = value
+def iter_colour_triples (cur: Cursor, colours: List[str]) -> Iterator[str]:
+    """Constructs the colour triples and the colour nodes with their rdf:type"""
+    colour_nodes = [f'{BASE_IRI}/{c}' for c in colours]
+    for cn in colour_nodes:
+        yield f'<{cn}> <{RDF_TYPE}> <{COLOUR_CLASS}>'
 
-                if id_val is not None:
-                    subject: str = BASE_IRI + id_val
-                    colour_offset_map[int(offset_val)] = subject
-                    yield f'<{subject}> <{RDF_TYPE}> <{COLOUR_CLASS}> .'
-                    yield f'<{subject}> <{DESCRIPTION_PRED_IRI}> "{desc_val}" .'
-                    yield f'<{subject}> <{OFFSET_PRED_IRI}> "{offset_val}" .'
+    colours_string = ", ".join(f'"{c}"' for c in colours)
+    query = f"SELECT name, {colours_string} FROM colors"
 
-                buffer = []
-
-
-def append_iterator_to_file(iterator: Iterator[str], filename: str) -> None:
-    with open(filename, 'a') as f:
-        for line in iterator:
-            f.write(line + '\n')
+    for row in cur.execute(query):
+        subject = make_blank_node(row[0])
+        for i, c in enumerate(colours):
+            if row[i+1] > 0:
+                yield f'<{subject}> <{HAS_COLOUR_PRED_IRI}> <{colour_nodes[i]}>'
 
 
 def make_blank_node(node_id: str) -> str:
+    """Generates the RDF blank node corresponding to a node name (i.e. int from table nodes)"""
     return f'_:node_{node_id}'
 
 
-def process_node_data1(filename: str, colour_offset_map: Dict[int, str]) -> Iterator[str]:
-    with open(filename, 'r') as f:
-        reader = csv.DictReader(f)
-        
-        for line_num, row in enumerate(reader, start=2):
-            try:
-                name: str = row['name'].strip('"')
-                key_str: str = row['key'].strip('"')
-                value: str = row['value'].strip('"')
-                
-                key = int(key_str)
-            except ValueError as e:
-                raise ValueError(f"{filename}:{line_num}: {e}") from e
-            except KeyError as e:
-                raise KeyError(f"{filename}:{line_num}: missing column {e}") from e
-            
-            subject = make_blank_node(name)
-            
-            if key == -1:
-                yield f'{subject} <{RDF_TYPE}> <{UNITIG_CLASS}> .'
-                yield f'{subject} <{SEQUENCE_PRED_IRI}> "{value}" .'
-            elif key == -2:
-                yield f'{subject} <{SOMETHING_PRED_IRI}> "{value}" .'
-            else:
-                colour_offset = -key - 10
-                if colour_offset in colour_offset_map:
-                    colour_node = colour_offset_map[colour_offset]
-                    yield f'{subject} <{HAS_COLOUR_PRED_IRI}> <{colour_node}> .'
-                else:
-                    raise KeyError(f"{filename}:{line_num}: Colour offset {colour_offset} not found in colour_offset_map")
+def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
+    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
+    The encoding follows this schema:
 
+    sh:Unitig {
+        a :Unitig ;
+        :sequence str ;
+        :colour @sh:Colour * ;
+        :successor @sh:Unitig *
+    }
+    sh:Colour {
+        a :Colour
+    }
 
-def process_edges1(filename: str) -> Iterator[str]:
-    with open(filename, 'r') as f:
-        reader = csv.DictReader(f)
-        
-        for line_num, row in enumerate(reader, start=2):
-            try:
-                source: str = row['source'].strip('"')
-                target: str = row['target'].strip('"')
-            except KeyError as e:
-                raise KeyError(f"{filename}:{line_num}: missing column {e}") from e
-            
-            source_node = make_blank_node(source)
-            target_node = make_blank_node(target)
-            yield f'{source_node} <{SUCCESSOR_PRED_IRI}> {target_node} .'
+    where all local IRIs are w.r.t. the base defined in this file
+
+    :param path_to_db: Path to the sqlite database (Rémy's format)
+    :param output_nt_path: Path to the output NT file
+    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
+    """
+    with sqlite3.connect(Path(path_to_db)) as db_connector:
+        cur = db_connector.cursor()
+        with open(output_nt_path, 'w') as f:
+            for line in iter_sequence_rdftype_triples(cur):
+                f.write(line + '\n')
+            for line in iter_successor_triples(cur):
+                f.write(line + '\n')
+            for line in iter_colour_triples(cur, colours_names):
+                f.write(line + '\n')
+
 
 
 def main() -> None:
-    colour_offset_map: Dict[int, str] = {}
-    append_iterator_to_file(
-        process_node_data2('data/node_data2.csv', colour_offset_map),
-        '/tmp/output.nt'
-    )
-    append_iterator_to_file(
-        process_node_data1('data/node_data1.csv', colour_offset_map),
-        '/tmp/output.nt'
-    )
-    append_iterator_to_file(
-        process_edges1('data/edges1.csv'),
-        '/tmp/output.nt'
-    )
+    if len(sys.argv) != 2:
+        raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>. Writes .nt file in current directory.")
+    db_name = sys.argv[1]
+
+    from vizitig.env_var import VIZITIG_DIR
+    from vizitig.info import get_graph
+
+    # Retrieve the colours' names. Copied from create_sqlite.py; factorisation possible
+    graph = get_graph(db_name)
+    colours_names = [c.id for c in graph.metadata.get_all_by_type("Color")]
+    print(colours_names)
+
+    path_to_db: Path = VIZITIG_DIR / "data" / f"{db_name}_sqlite.db"
+    if not path_to_db.exists():
+        raise ValueError(f"Database {db_name} does not exist. Run create_sqlite first.")
+
+    output_nt_path = Path(f"{db_name}.nt")
+
+    export_format_1(path_to_db, output_nt_path, colours_names)
+
+
+
 
 
 if __name__ == '__main__':
