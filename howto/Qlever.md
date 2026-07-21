@@ -57,7 +57,7 @@ IMAGE  = docker.io/adfreiburg/qlever:latest
 UI_CONFIG = default
 ```
 
-### Changer la BDD
+### Changer les données
 Pour la partie préparatoire, on peut changer les données de cette manière (par ex. après correction de bug dans l'export RDF). Je ne sais pas si ça réinitialise tout, donc pour la vraie expérimentation il faudrait faire la mise en place complète.
 
 1. Copier le nouveau fichier .nt dans le répertoire de la BDD qlever
@@ -66,3 +66,29 @@ Pour la partie préparatoire, on peut changer les données de cette manière (pa
 4. `qlever start`
 
 L'UI continue à tourner et quand on interroge on accède aux nouvelles données.
+
+## Trucs et astuces
+
+Des problèmes que j'ai rencontrés, et comment les résoudre:
+
+### Tuer un processus Qlever ou Docker
+
+Je n'y connais rien à Docker, mais j'ai remarqué que quand je tue un processus qlever, il revient de suite. Je suppose que docker le relance.
+
+Il m'est arrivé aussi que j'ai déjà une instance de qlever qui tourne et occupe le port pour l'UI, donc je ne peux pas réutiliser pour l'autre. Voici quelques commandes utiles.
+
+**Tuer un processus dans docker:**
+```
+docker ps   # liste des processus
+docker stop <CONTAINER ID>
+```
+
+**Arrêter docker:**
+```
+sudo systemctl stop docker.service 
+sudo systemctl stop docker.socket      
+```
+Ensuite le démon docker ne marche plus. 
+Je ne sais plus s'il faut faire `sudo systemctl start docker.service`, ou bien en ayant le groupe courant `docker` il suffit d'exécuter les commandes qlever et docker est lancé.
+
+
