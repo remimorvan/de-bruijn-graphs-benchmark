@@ -1,4 +1,4 @@
-# Uses rdf format 1 (unique successor type)
+# Uses rdf format 1 (unique successor type, no degrees)
 # Example with reachability from node with id=0: ex:unitig_0
 
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>

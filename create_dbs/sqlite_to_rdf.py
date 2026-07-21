@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 """
-Convert CSV data to RDF graph in N-Triples (NT) format.
-
-This script reads a CSV file and converts it to an RDF graph,
-outputting the triples in N-Triples format.
+Creates RDF De Bruijn graph by querying SQLite representation of such graph
 """
 import sqlite3
 import sys
@@ -24,52 +21,58 @@ SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
 HAS_COLOUR_PRED_IRI = BASE_IRI + "colour"
 SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
 ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
+TOTALDEGREE_PRED_IRI = BASE_IRI + "total_degree"
+DEGREE_PRED_IRI = BASE_IRI + "degree"
 
 
 import csv
 from typing import Dict, Iterator, List, Optional, Tuple
 
 
-def iter_successor_triples (cur: Cursor) -> Iterator[str]:
+def iter_successor_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
     """Constructs the successor triples using the edges table"""
     for row in cur.execute("SELECT source, target FROM edges"):
         yield f'{make_unitig_node(row[0])} <{SUCCESSOR_PRED_IRI}> {make_unitig_node(row[1])} .'
 
 
-def iter_sequence_rdftype_triples (cur: Cursor) -> Iterator[str]:
+def iter_sequence_rdftype_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
     """Constructs the sequence triples from the sequences table, and also adds the rdf:type triplse for unitigs"""
     for row in cur.execute("SELECT name, value FROM sequences"):
         subject = make_unitig_node(row[0])
         yield f'{subject} <{SEQUENCE_PRED_IRI}> "{row[1]}" .'
         yield f'{subject} <{RDF_TYPE}> <{UNITIG_CLASS}> .'
 
-
-def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
-    """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
-    l = []
-    with open(path_to_colours_map_csv) as csv_file:
-        reader = csv.DictReader(csv_file)
-        for row in reader:
-            l.append(row['name'])
-    return l
-
-def iter_colour_triples (cur: Cursor, colours: List[str]) -> Iterator[str]:
+def iter_colour_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
     """Constructs the colour triples and the colour nodes with their rdf:type"""
-    colour_nodes = [f'{BASE_IRI}{c}' for c in colours]
+    colour_nodes = [f'{BASE_IRI}{c}' for c in colours_names]
     for cn in colour_nodes:
         yield f'<{cn}> <{RDF_TYPE}> <{COLOUR_CLASS}> .'
 
-    colours_string = ", ".join(f'"{c}"' for c in colours)
+    colours_string = ", ".join(f'"{c}"' for c in colours_names)
     query = f"SELECT name, {colours_string} FROM colors"
 
     for row in cur.execute(query):
         node_id = row[0]
         subject = make_unitig_node(node_id)
-        for i, c in enumerate(colours):
-            colour_reif = make_colour_reif_blank_node(node_id)
+        for i, c in enumerate(colours_names):
+            colour_reif = make_colour_reif_blank_node(node_id, i)
             yield f'{subject} <{HAS_COLOUR_PRED_IRI}> {colour_reif} .'
             yield f'{colour_reif} <{HAS_COLOUR_PRED_IRI}> <{colour_nodes[i]}> .'
-            yield f'{colour_reif} <{ABUNDANCE_PRED_IRI}> {row[i+1]} .'   # TODO maybe of type int or decimal here?
+            yield f'{colour_reif} <{ABUNDANCE_PRED_IRI}> {row[i+1]} .'
+
+
+def iter_degree_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
+    """Constructs the degree triples"""
+    colours_string = ", ".join(f'"{c}"' for c in colours_names)
+    query = f"SELECT name, {colours_string}, total FROM degrees"
+
+    for row in cur.execute(query):
+        node_id = row[0]
+        subject = make_unitig_node(node_id)
+        yield f'{subject} <{TOTALDEGREE_PRED_IRI}> {row[-1]} .'
+        for i, c in enumerate(colours_names):
+            colour_reif = make_colour_reif_blank_node(node_id, i)
+            yield f'{colour_reif} <{DEGREE_PRED_IRI}> {row[i+1]} .'
 
 
 def make_unitig_node(node_id: str) -> str:
@@ -81,13 +84,29 @@ def make_unitig_node(node_id: str) -> str:
     # IRI variant
     return f'<{UNITIG_NODE_PREFIX}{node_id}>'
 
-next_colour_id_per_node = defaultdict(int)
 
-def make_colour_reif_blank_node(node_id: str) -> str:
-    global next_colour_id_per_node
-    bnode = f'_:colour_{node_id}_{next_colour_id_per_node[node_id]}'
-    next_colour_id_per_node[node_id] += 1
-    return bnode
+def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
+    return f'_:colour_{node_id}_{colour_idx}'
+
+
+def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
+    """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
+    l = []
+    with open(path_to_colours_map_csv) as csv_file:
+        reader = csv.DictReader(csv_file)
+        for row in reader:
+            l.append(row['name'])
+    return l
+
+
+def _export_format (path_to_db: Path, output_nt_path: Path, colours_names: List[str],
+                    iterators: List) -> None:
+    with sqlite3.connect(Path(path_to_db)) as db_connector:
+        cur = db_connector.cursor()
+        with open(output_nt_path, 'w') as f:
+            for iterator in iterators:
+                for triple in iterator(cur=cur, colours_names=colours_names):
+                    f.write(triple + '\n')
 
 
 def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
@@ -113,16 +132,36 @@ def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List
     :param output_nt_path: Path to the output NT file
     :param colours_names: Names of the colour nodes (to be extracted from vizitig)
     """
-    with sqlite3.connect(Path(path_to_db)) as db_connector:
-        cur = db_connector.cursor()
-        with open(output_nt_path, 'w') as f:
-            for line in iter_sequence_rdftype_triples(cur):
-                f.write(line + '\n')
-            for line in iter_successor_triples(cur):
-                f.write(line + '\n')
-            for line in iter_colour_triples(cur, colours_names):
-                f.write(line + '\n')
+    _export_format(path_to_db, output_nt_path, colours_names,
+                   [iter_successor_triples, iter_sequence_rdftype_triples, iter_colour_triples])
 
+
+def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
+    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
+    The encoding follows this schema (reification for colour and abundance):
+
+    sh:Unitig {
+        a :Unitig ;
+        :sequence str ;
+        :colour {
+            :colour sh:Colour ;
+            :abundance int
+        } * ;
+        :successor @sh:Unitig *
+    }
+    sh:Colour {
+        a :Colour
+    }
+
+    where all local IRIs are w.r.t. the base defined in this file
+
+    :param path_to_db: Path to the sqlite database (Rémy's format)
+    :param output_nt_path: Path to the output NT file
+    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
+    """
+    _export_format(path_to_db, output_nt_path, colours_names,
+                   [iter_successor_triples, iter_sequence_rdftype_triples,
+                    iter_colour_triples, iter_degree_triples])
 
 
 def retrieve_colours_names (db_name: str) -> List[str]:
@@ -147,6 +186,11 @@ def main() -> None:
     # Format 1
     output_nt_path = Path(f"{db_name}_1.nt")   # _1 pour le format 1
     export_format_1(path_to_db, output_nt_path, colours_names)
+
+    # Format 2
+    output_nt_path = Path(f"{db_name}_2.nt")   # _2 pour le format 2
+    export_format_2(path_to_db, output_nt_path, colours_names)
+
 
 if __name__ == '__main__':
     #for i in range(5):
