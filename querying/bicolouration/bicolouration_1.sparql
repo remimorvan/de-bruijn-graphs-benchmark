@@ -1,9 +1,10 @@
-# Uses rdf format 1 (no abundance by reification for the colours)
+# Uses rdf format 1 (unique successor type)
+# Example with colours ex:CIC_exons and ex:ENST00000940332.1
 
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+REFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX ex: <http://example.org/>
 SELECT ?unitig WHERE {
   # ?unitig rdf:type ex:Unitig .  # Optional
-  ?unitig ex:colour ex:CIC_exons .
-  ?unitig ex:colour ex:ENST00000940332.1 .
+  ?unitig ex:colour [ ex:colour ex:CIC_exons ; ex:abundance ?a1 ] . FILTER(?a1 >= 1.0)
+  ?unitig ex:colour [ ex:colour ex:ENST00000940332.1 ; ex:abundance ?a2 ] . FILTER(?a2 >= 1.0)
 }
