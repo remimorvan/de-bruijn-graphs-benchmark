@@ -1,0 +1,62 @@
+# Documentation de l'export RDF et requêtes correspondantes
+
+## Prérequis
+
+- Avoir le graphe vizitig (utilisé pour récuprérer les noms des couleurs, utiles dans les requêtes)
+- Avoir produit la bdd sqlite avec script de Rémi (create_sqlite.py)
+
+## Faire l'export
+
+Utiliser le script `sqlite_to_rdf.py`. 
+Il y a trois fonctions d'export avec des formats RDF différents, précisés ci-dessous. 
+
+Si gros fichier, commenter / décommenter les appels de ces fonctions dans `main()` pour n'exécuter que l'une ou l'autre.
+
+## Formats RDF
+
+Du plus simple au moins simple.
+Format 1 est sous-graphe de Format 2, qui est sous-graphe de Format 3.
+
+### Format 1
+
+Fonction `export_format_1`.
+Le format est décrit dans la doc de la fonction.
+
+En bref: Un seul type d'arête successeur, pas de degrée (la table `degrees` de la bdd relationnelle n'est pas utilisée).
+
+Tout est comme on peut s'attendre. La seule chose à savoir que les informations pour les couleurs sont réifiées (pour pouvoir stoquer l'abondance de chaque couleur).
+
+Extrait du graphe pour représenter la couleur `<couleur>` et son abondance pour le sommet `<unitig>`. 
+```
+<unitig> ex:colour     _:bn .
+_:bn     ex:colour     <couleur> .
+_:bn     ex:abundance  x .
+```
+
+### Format 2
+
+Comme le Format 1, mais ajoute une arête `ex:total_degree` pour chaque sommet, et pour chaque couleur, ajoute une arête `ex:dgeree` avec le degrée pour cette couleur seulement (extrait depuis la table `degrees`).
+
+```
+<unitig> ex:colour     _:bn .
+_:bn     ex:colour     <couleur> .
+_:bn     ex:abundance  x .
+_:bn     ex:degree     y .
+```
+
+### Format 3
+
+TODO (fonction non faite, description à venir)
+
+On aura autant de types d'arêtes que de couleurs, comme on en avait discuté.
+
+## Requêtes pour les différents formats
+
+Les requêtes sont suffixées avec `_1`, `_2`, `_3`.
+
+La requête de plus petit indice correspond au format nécessaire pour pouvoir exprimer cette requête.
+Par exemple, bi-coloration peut être exprimée avec le format 1.
+L'accessibilité colorée aura sans doute 3 comme plus petit indice.
+
+Si on a plusieurs variantes pour la même requête, c'est qu'elle s'exprime de manières différentes pour le différents formats (il faut espérer que le format plus élevé sera plus efficace). Par exemple, tips aura une version `_1` et une version `_2`.
+
