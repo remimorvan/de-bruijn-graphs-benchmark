@@ -17,3 +17,5 @@ Italics denote parameters of the query.
   but neither colour _A_ nor _B_.
 - Bubbles:
   All pairs of nodes such that there is a pair of edge-disjoint paths going from the first to the second.
+- Sequence containment:
+  (…)

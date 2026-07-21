@@ -24,7 +24,7 @@ sed "s/<COLORSEQUENCE>/${COLORSEQUENCE}/g" "$TMP_CYPHER" > "$TMP_CYPHER2"
 
 # Move to dir
 cd ~/.vizitig/data
-lbug "$HERE/$1.lbug" < "$TMP_CYPHER2" 1> /dev/null
+lbug "$1.lbug" < "$TMP_CYPHER2" 1> /dev/null
 
 # Cleaning
 rm -f "$TMP_CYPHER"

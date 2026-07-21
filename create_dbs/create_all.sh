@@ -15,19 +15,19 @@ HERE=`dirname $0`
 DBNAME="$1"
 DIRNAME=`echo "$2" | sed 's![^/]$!&/!'` # Postpend a '/' to second arg if it doesn't end with one
 
-mkdir "$HERE/$2"
+mkdir -p "$HERE/../$2"
 
 # Create dbs
 python3 "$HERE/create_sqlite.py" "$DBNAME"
-"$HERE/create_csv" "$DBNAME"
-"$HERE/create_parquet" "$DBNAME"
-"$HERE/create_pg" "$DBNAME"
+"$HERE/create_csv.sh" "$DBNAME"
+"$HERE/create_parquet.sh" "$DBNAME"
+"$HERE/create_pg.sh" "$DBNAME"
 
 # Move them to new dir
-mv "$HOME/.vizitig/data/$DBNAME"* "$HERE/$DIRNAME"
-mv "$HERE/$DIRNAME/$DBNAME.db" ~/.vizitig/data/
+mv "$HOME/.vizitig/data/$DBNAME"* "$HERE/../$DIRNAME"
+mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
 
 # Cleaning
 rm "$HOME/.vizitig/data/.color_sequences.txt"
-echo "DROP TABLE pg_unitigs; DROP TABLE pg_to;" | sqlite3 "$HERE/$DIRNAME/${DBNAME}_sqlite.db"
-rm "$HERE/$DIRNAME/${DBNAME}_csv/pg_"*
+echo "DROP TABLE pg_unitigs; DROP TABLE pg_to;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}_sqlite.db"
+rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*
