@@ -1,4 +1,4 @@
-# Uses rdf format 1 (no degrees)
+# Uses rdf format 1 (unique successor type, no degrees)
 
 PREFIX ex: <http://example.org/>
 SELECT ?unitig
