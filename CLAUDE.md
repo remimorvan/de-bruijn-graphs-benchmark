@@ -1,0 +1,94 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A benchmark that measures how different database technologies perform when querying **de Bruijn graphs** (DBGs). A single genomic DBG (built once with `vizitig`) is exported into several equivalent representations, and the same set of graph queries is run against each backend so their runtimes can be compared.
+
+Backends / representations produced per graph:
+- **SQLite** (`*_sqlite.db`) — the canonical relational form; all other exports derive from it.
+- **DuckDB + Parquet** (`*.duckdb`, `*_parquet/`) — columnar relational.
+- **CSV** (`*_csv/`) — one file per table.
+- **Property graph** (`*.lbug`) — Kùzu database, queried with Cypher via the `lbug` CLI.
+- **RDF** (`*_N.nt`) — N-Triples, queried with SPARQL (typically served via Qlever). Not part of `create_all.sh`; generated separately with `sqlite_to_rdf.py`.
+
+## Prerequisites
+
+External tools must be on `PATH` (see `README`): a Python venv with `vizitig` installed, plus `sqlite3`, `duckdb`, and `lbug` (Kùzu / "ladybugdb"). The `venv` symlink points at the sibling `vizitig` checkout. `vizitig` stores its graphs under `~/.vizitig/data`.
+
+## Common commands
+
+Build a de Bruijn graph from FASTA data (writes a graph into `~/.vizitig/data`):
+```
+./create_dbs/build_dbg_cic.sh      # CIC gene, 31-mers, no filter → graph 'cic_k31_f1'
+./create_dbs/build_dbg_chr21.sh    # human chromosome 21          → graph 'chr21_k31_f1'
+```
+
+Export a built graph into all relational + property-graph representations:
+```
+./create_dbs/create_all.sh <graph_name> <output_dir>
+# e.g. ./create_dbs/create_all.sh cic_k31_f1 dbs
+```
+`output_dir` must not already exist but its parent must. Graph names encode parameters: `<data>_k<kmer>_f<filter>`.
+
+Generate the RDF exports (writes `<graph>_1.nt` and `<graph>_2.nt` in the current directory):
+```
+python3 create_dbs/sqlite_to_rdf.py <graph_name>
+```
+
+Run the SQLite query benchmark (times every `querying/*/*.sql` against every `dbs/*_sqlite.db`):
+```
+./querying/sqlite.sh
+```
+
+There is no build system, linter, or test suite — the project is shell/SQL/Python scripts driving external CLIs.
+
+## Export pipeline (how `create_all.sh` works)
+
+The stages are strictly ordered because each consumes the previous stage's output:
+
+1. **`create_sqlite.py`** — reads the vizitig graph via `vizitig.info.get_graph` and builds a fresh `<graph>_sqlite.db` (leaving the original vizitig DB untouched). It copies `nodes`/`edges`/`node_data`, then derives the benchmark's canonical tables from `node_data`:
+   - `colors` — one column per color (abundance, pivoted out of `node_data`).
+   - `sequences` — the unitig sequence for each node (`node_data` rows with `key = -1`).
+   - `degrees` — total degree plus per-color degree, computed by joining `nodes`/`edges`/`colors`.
+   - `pg_unitigs` / `pg_to` — **temporary** wide tables shaped for the property-graph import; dropped again at the end of `create_all.sh`.
+   It also writes `~/.vizitig/data/.color_sequences.txt` (the color-column DDL fragment) for the Cypher stage.
+2. **`create_csv.sh`** and **`create_parquet.sh`** — DuckDB reads the SQLite file (`sqlite_all_varchar=true`) and dumps CSVs / Parquet + a `.duckdb` database.
+3. **`create_pg.sh`** — `lbug` runs the Cypher import to build the `.lbug` property graph, splicing the color columns from `.color_sequences.txt` into the node-table DDL.
+4. Cleanup moves outputs into `output_dir`, restores the vizitig `.db`, and drops the temporary `pg_*` tables.
+
+The `.sql`/`.cypher` files under `create_dbs/queries/` are **templates**: `<DBNAME>` (and `<COLORSEQUENCE>`) placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
+
+## Relational schema (the contract every backend implements)
+
+```
+nodes(name)
+edges(id, source, target)
+colors(name, color_1, ..., color_n)      -- per-color abundance
+sequences(name, value)                   -- value = unitig sequence
+degrees(name, total, color_1, ..., color_n)
+```
+Node `name`s are integers (ids). Color columns are named after vizitig color/metadata ids, so column sets differ per graph — SQL that hardcodes color names is graph-specific.
+
+## RDF formats (`sqlite_to_rdf.py`)
+
+Emits nested formats where format _k_ is a subgraph of format _k_+1 (base IRI `http://example.org/`):
+- **Format 1** (`export_format_1`, `*_1.nt`): unitig nodes, `ex:sequence`, `ex:successor` edges, and reified `ex:colour`/`ex:abundance` (reification carries per-color abundance). No degrees.
+- **Format 2** (`export_format_2`, `*_2.nt`): adds `ex:total_degree` per node and `ex:degree` per color reification (from the `degrees` table).
+- Format 3 is planned but not implemented.
+
+## Queries
+
+`querying/queries.md` defines the benchmark queries and their semantics (tips, bicolouration, bounded/coloured reachability, bubbles, sequence containment). Each query lives under `querying/<queryclass>/` with per-language variants:
+- `.sql` (SQLite/DuckDB), `.cypher` (property graph), `.sparql` (RDF).
+- SPARQL files are suffixed `_1`, `_2`, … — the suffix is the **minimum RDF format** needed to express that query (e.g. `bicolouration_1` works on format 1; coloured reachability is expected to need format 3). A query with multiple SPARQL variants expresses the same question differently per format.
+
+## Docs
+
+`howto/` (in French): `ExportRdfEtRequetes.md` details the RDF formats and query conventions; `Qlever.md` covers standing up a Qlever SPARQL endpoint from a `.nt` file (Qleverfile template, indexing, Docker troubleshooting).
+
+## Notes
+
+- The `dbs/` directory is gitignored — generated artifacts, not source.
+- `create_dbs/sqlite-export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.
