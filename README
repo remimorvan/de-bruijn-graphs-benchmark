@@ -1,7 +1,9 @@
-Requirements:
+# Requirements
+
 Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugdb.
 
-Usage:
+# Usage: Graph creations
+
 ```
 ./create_dbs/build_dbg_cic
 ./create_all cic_k31_f1 <directory>
@@ -9,9 +11,34 @@ Usage:
 
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
 The second one creates different databases representing this graph in the directory passed as argument.
-The directory must not exist (but be located in a directory that already exists).
 
-Schema of relational databases:
+# Usage: SQLite benchmark
+
+```
+./querying/sqlite.sh [timeout_ms] > results.csv
+```
+
+Runs every `querying/*/*.sql` against every `dbs/*_sqlite.db` and prints CSV
+(`database,query class,query,time (in ms)`) on stdout; the time is wall-clock.
+`timeout_ms` is an optional per-query timeout in milliseconds (default 100000 =
+100s); queries that exceed it get the value `TIMEOUT`.
+
+Parametric queries (e.g. bicolouration's two colours, reachability's start node)
+are templates: a `<query>.sql` with `<PLACEHOLDER>` tokens and a sibling
+`<query>.params` giving the values per graph, one row per parameter instance:
+```
+# <dbname>      <COLOUR_A>              <COLOUR_B>
+cic_k31_f1      CIC_exons              ENST00000940332.1
+```
+
+A numeric param value may be a union of ranges `start:stop:step` and single
+values (step optional, default 1; both ends inclusive), e.g.
+`K = 1:20:1,20:30:2`.
+
+# Schemas
+
+## Relational databases
+
 ```
 CREATE TABLE nodes("name" VARCHAR);
 CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
@@ -20,7 +47,8 @@ CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
 CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 ```
 
-Schema of property graphs:
+## Property graphs
+
 ```
 CREATE NODE TABLE `Unitigs` (`name` INT32,`color_1` FLOAT, ..., `color_n` FLOAT, `sequence` STRING, PRIMARY KEY(`name`));
 CREATE REL TABLE `To` (FROM `Unitigs` TO `Unitigs`, MANY_MANY);

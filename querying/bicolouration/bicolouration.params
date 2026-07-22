@@ -1,0 +1,7 @@
+# Parameters for bicolouration.sql, one line per (graph, colour pair).
+# Colour names must match the colour columns of that graph's `colors` table.
+# <dbname>      <COLOUR_A>              <COLOUR_B>
+cic_k31_f1      CIC_exons              ENST00000940332.1
+cic_k31_f1      ENST00000160740.7      ENST00000571033.1
+chr21_k31_f1    chr21_MATERNAL         chr21_PATERNAL
+chr21_k31_f1    chr21_MATERNAL         chr21_MATERNAL_child

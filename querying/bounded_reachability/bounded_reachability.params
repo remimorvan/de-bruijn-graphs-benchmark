@@ -1,0 +1,6 @@
+# Parameters for bounded_reachability.sql, one line per (graph, start node, bound).
+# <START> is the id of the source node S; <K> is the maximum distance (inclusive).
+# A value may be a union of ranges "start:stop:step" and single values (see sqlite.sh).
+# <dbname>      <START>      <K>
+cic_k31_f1      0            1:20:1,20:30:2
+chr21_k31_f1    0            1:20:1,20:30:2

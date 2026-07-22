@@ -39,8 +39,10 @@ python3 create_dbs/sqlite_to_rdf.py <graph_name>
 
 Run the SQLite query benchmark (times every `querying/*/*.sql` against every `dbs/*_sqlite.db`):
 ```
-./querying/sqlite.sh
+./querying/sqlite.sh [timeout_ms] > results.csv
 ```
+
+`timeout_ms` is an optional per-query timeout in milliseconds (default 100000 = 100s); queries that exceed it get the value `TIMEOUT`. Results are emitted as CSV on stdout (`database,query class,query,time (in ms)`, where query class is the query's directory) — redirect to a file to save them. The time is wall-clock, measured with bash's `time` keyword under `TIMEFORMAT='%R'`.
 
 There is no build system, linter, or test suite — the project is shell/SQL/Python scripts driving external CLIs.
 
@@ -83,6 +85,19 @@ Emits nested formats where format _k_ is a subgraph of format _k_+1 (base IRI `h
 `querying/queries.md` defines the benchmark queries and their semantics (tips, bicolouration, bounded/coloured reachability, bubbles, sequence containment). Each query lives under `querying/<queryclass>/` with per-language variants:
 - `.sql` (SQLite/DuckDB), `.cypher` (property graph), `.sparql` (RDF).
 - SPARQL files are suffixed `_1`, `_2`, … — the suffix is the **minimum RDF format** needed to express that query (e.g. `bicolouration_1` works on format 1; coloured reachability is expected to need format 3). A query with multiple SPARQL variants expresses the same question differently per format.
+
+Some queries take parameters (e.g. bicolouration's two colours, reachability's start node). For SQL these are handled by templates: a `.sql` file uses `<PLACEHOLDER>` tokens and a sibling `<queryname>.params` file supplies concrete values, one row per (graph, parameter instance):
+
+```text
+# <dbname>      <COLOUR_A>              <COLOUR_B>
+cic_k31_f1      CIC_exons              ENST00000940332.1
+```
+
+`sqlite.sh` reads the placeholder names from the header comment (the line containing `<dbname>`), and for each data row whose first field matches the current graph it substitutes the values (in file order) and runs the query, labelling results `queryname[val1,val2,…]`. Colour columns may contain dots, so quote placeholders that stand for column names in the SQL (`"<COLOUR_A>"`). A query with no `.params` file runs verbatim.
+
+A params value may be a comma-separated union of single values and numeric ranges `start:stop:step` (step optional, default 1; both ends inclusive). E.g. `1:20:1,20:30:2,30:50:5` expands to 1–20, 22 24 26 28 30, 35 40 45 50 (overlaps deduped). Every field is expanded and the **Cartesian product** across fields is run, so a row with two ranged fields runs every combination.
+
+When a query's **shape** (not just its values) depends on a parameter, use a generator instead of a template: a `<queryname>.sql.sh` script that prints the SQL to stdout, given the parameter values as positional arguments (in the same order as its `<queryname>.params` header). `sqlite.sh` calls the generator once per params row. Example: `bounded_reachability_joins.sql.sh <START> <K>` emits a join-only bounded reachability whose number of self-joins grows with `K`, as a benchmark contrast to the recursive-CTE `bounded_reachability.sql`. Both live in `querying/bounded_reachability/`, so they share the query _class_ (the directory) and are told apart by query name. Generators require a `.params` file.
 
 ## Docs
 

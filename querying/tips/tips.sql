@@ -1,3 +1,3 @@
-SELECT COUNT(name)
+SELECT name
 FROM degrees
 WHERE degrees.total = 1;
