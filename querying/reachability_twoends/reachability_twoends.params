@@ -1,0 +1,5 @@
+# Parameters for reachability_twoends.{sql,py}, one line per (graph, source, target).
+# <SOURCE> and <TARGET> are node ids; the query tests reachability from source to target.
+# <dbname>      <SOURCE>	<TARGET>
+cic_k31_f1      2			7
+chr21_k31_f1    12			87654

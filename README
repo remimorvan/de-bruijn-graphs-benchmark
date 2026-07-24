@@ -12,16 +12,24 @@ Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugd
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
 The second one creates different databases representing this graph in the directory passed as argument.
 
-# Usage: SQLite benchmark
+# Usage: query benchmark
 
 ```
-./querying/sqlite.sh [timeout_ms] > results.csv
+./querying/benchmark.sh [timeout_ms] [engines] > results/time.csv 2> results/errors.log
 ```
 
-Runs every `querying/*/*.sql` against every `dbs/*_sqlite.db` and prints CSV
-(`database,query class,query,time (in ms)`) on stdout; the time is wall-clock.
-`timeout_ms` is an optional per-query timeout in milliseconds (default 100000 =
-100s); queries that exceed it get the value `TIMEOUT`.
+Runs every `querying/*/*.{sql,py}` against each graph on the selected engines and
+prints CSV (`database,engine,query class,query,time (in ms)`) on stdout; the time
+is wall-clock. `timeout_ms` is an optional per-query timeout in milliseconds
+(default 100000 = 100s); queries that exceed it get the value `TIMEOUT`.
+`engines` is a comma-separated subset of `sqlite3,duckdb,vizitig` (default all):
+SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>_sqlite.db` (sqlite3) and
+`dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries (`.py`, vizitig +
+networkx) run as `venv/bin/python <query.py> <graph> <params…>` on the `vizitig`
+engine. A query an engine cannot run — rejected SQL, a held DuckDB lock (close
+other `duckdb` sessions on the file), a missing db file, or a Python error — gets
+the value `ERROR`, and the engine's full error message is written verbatim to
+stderr (redirect `2> errors.log` to capture it, keeping the CSV clean).
 
 Parametric queries (e.g. bicolouration's two colours, reachability's start node)
 are templates: a `<query>.sql` with `<PLACEHOLDER>` tokens and a sibling

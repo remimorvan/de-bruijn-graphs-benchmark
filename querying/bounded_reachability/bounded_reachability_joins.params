@@ -1,8 +1,8 @@
 # Parameters for bounded_reachability_joins.sql.sh, one line per (graph, start, bound).
-# <START> is the id of the source node S; <K> is the maximum distance (inclusive).
+# <SOURCE> is the id of the source node S; <MAXDIST> is the maximum distance (inclusive).
 # NB: this join-only variant enumerates walks and blows up with K, so keep K small
 # (large K is expected to hit the timeout -- that is part of the benchmark).
-# <dbname>      <START>      <K>
+# <dbname>      <SOURCE>      <MAXDIST>
 cic_k31_f1      0            3:11:2
 chr21_k31_f1    0            3:9:2,10:20:5
 chr21_k31_f1    10           3:9:2,10:20:5
