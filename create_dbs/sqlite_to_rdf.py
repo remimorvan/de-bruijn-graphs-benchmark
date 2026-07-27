@@ -32,19 +32,20 @@ from typing import Dict, Iterator, List, Optional, Tuple
 def iter_successor_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
     """Constructs the successor triples using the edges table"""
     for row in cur.execute("SELECT source, target FROM edges"):
-        yield f'{make_unitig_node(row[0])} <{SUCCESSOR_PRED_IRI}> {make_unitig_node(row[1])} .'
+        yield f'<{make_unitig_node(row[0])}> <{SUCCESSOR_PRED_IRI}> <{make_unitig_node(row[1])}> .'
 
 
 def iter_sequence_rdftype_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
-    """Constructs the sequence triples from the sequences table, and also adds the rdf:type triplse for unitigs"""
+    """Constructs the sequence triples from the sequences table, and also adds the rdf:type triples for unitigs"""
     for row in cur.execute("SELECT name, value FROM sequences"):
         subject = make_unitig_node(row[0])
-        yield f'{subject} <{SEQUENCE_PRED_IRI}> "{row[1]}" .'
-        yield f'{subject} <{RDF_TYPE}> <{UNITIG_CLASS}> .'
+        yield f'<{subject}> <{SEQUENCE_PRED_IRI}> "{row[1]}" .'
+        yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}> .'
+
 
 def iter_colour_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
     """Constructs the colour triples and the colour nodes with their rdf:type"""
-    colour_nodes = [f'{BASE_IRI}{c}' for c in colours_names]
+    colour_nodes = [make_colour_node(c) for c in colours_names]
     for cn in colour_nodes:
         yield f'<{cn}> <{RDF_TYPE}> <{COLOUR_CLASS}> .'
 
@@ -56,7 +57,7 @@ def iter_colour_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]
         subject = make_unitig_node(node_id)
         for i, c in enumerate(colours_names):
             colour_reif = make_colour_reif_blank_node(node_id, i)
-            yield f'{subject} <{HAS_COLOUR_PRED_IRI}> {colour_reif} .'
+            yield f'<{subject}> <{HAS_COLOUR_PRED_IRI}> {colour_reif} .'
             yield f'{colour_reif} <{HAS_COLOUR_PRED_IRI}> <{colour_nodes[i]}> .'
             yield f'{colour_reif} <{ABUNDANCE_PRED_IRI}> {row[i+1]} .'
 
@@ -69,10 +70,27 @@ def iter_degree_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]
     for row in cur.execute(query):
         node_id = row[0]
         subject = make_unitig_node(node_id)
-        yield f'{subject} <{TOTALDEGREE_PRED_IRI}> {row[-1]} .'
+        yield f'<{subject}> <{TOTALDEGREE_PRED_IRI}> {row[-1]} .'
         for i, c in enumerate(colours_names):
             colour_reif = make_colour_reif_blank_node(node_id, i)
             yield f'{colour_reif} <{DEGREE_PRED_IRI}> {row[i+1]} .'
+
+
+def iter_colour_triples_format_3 (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
+
+    def query(col):
+        return (f'SELECT edges.source, edges.target FROM edges '
+                f'JOIN colors c1 ON c1.name = edges.source AND c1."{col}" >= 1 '
+                f'JOIN colors c2 ON c2.name = edges.target AND c2."{col}" >= 1')
+
+    for col in colours_names:
+        colour_pred = make_colour_node(col)
+        q = query(col)
+        #print(q, "\n-----------------------------------------------\n")
+        for row in cur.execute(q):
+            src_node = make_unitig_node(row[0])
+            tgt_node = make_unitig_node(row[1])
+            yield f'<{src_node}> <{colour_pred}> <{tgt_node}> .'
 
 
 def make_unitig_node(node_id: str) -> str:
@@ -82,12 +100,15 @@ def make_unitig_node(node_id: str) -> str:
     # return f'_:node_{node_id}'
 
     # IRI variant
-    return f'<{UNITIG_NODE_PREFIX}{node_id}>'
+    return f'{UNITIG_NODE_PREFIX}{node_id}'
 
 
 def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
     return f'_:colour_{node_id}_{colour_idx}'
 
+
+def make_colour_node(colour_name: str) -> str:
+    return f'{BASE_IRI}{colour_name}'
 
 def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
     """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
@@ -111,7 +132,7 @@ def _export_format (path_to_db: Path, output_nt_path: Path, colours_names: List[
 
 def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
     """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
-    The encoding follows this schema (reification for colour and abundance):
+    The encoding follows this schema:
 
     sh:Unitig {
         a :Unitig ;
@@ -138,16 +159,18 @@ def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List
 
 def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
     """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
-    The encoding follows this schema (reification for colour and abundance):
+    The encoding follows this schema:
 
     sh:Unitig {
         a :Unitig ;
         :sequence str ;
         :colour {
             :colour sh:Colour ;
-            :abundance int
+            :abundance int ;
+            :degree int
         } * ;
-        :successor @sh:Unitig *
+        :successor @sh:Unitig * ;
+        :total_degree int
     }
     sh:Colour {
         a :Colour
@@ -162,6 +185,39 @@ def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List
     _export_format(path_to_db, output_nt_path, colours_names,
                    [iter_successor_triples, iter_sequence_rdftype_triples,
                     iter_colour_triples, iter_degree_triples])
+
+
+def export_format_3 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
+    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
+    The encoding follows this schema (reification for colour and abundance, and degree for colours):
+
+    sh:Unitig {
+        a :Unitig ;
+        :sequence str ;
+        :colour {
+            :colour sh:Colour ;
+            :abundance int ;
+            :degree int
+        } * ;
+        :successor @sh:Unitig * ;
+        :<col1> @sh:Unitig * ;                   // successors that have <col1> when I have <col1>
+        ...                                      //
+        :<coln> @sh:Unitig * ;                   // successors that have <coln> when I have <coln>
+        :total_degree int
+    }
+    sh:Colour {
+        a :Colour
+    }
+
+    where all local IRIs are w.r.t. the base defined in this file
+
+    :param path_to_db: Path to the sqlite database (Rémy's format)
+    :param output_nt_path: Path to the output NT file
+    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
+    """
+    _export_format(path_to_db, output_nt_path, colours_names,
+                   [iter_successor_triples, iter_sequence_rdftype_triples,
+                    iter_colour_triples, iter_degree_triples, iter_colour_triples_format_3])
 
 
 def retrieve_colours_names (db_name: str) -> List[str]:
@@ -190,6 +246,11 @@ def main() -> None:
     # Format 2
     output_nt_path = Path(f"{db_name}_2.nt")   # _2 pour le format 2
     export_format_2(path_to_db, output_nt_path, colours_names)
+
+    # Format 3
+    output_nt_path = Path(f"{db_name}_3.nt")   # _2 pour le format 2
+    export_format_3(path_to_db, output_nt_path, colours_names)
+
 
 
 if __name__ == '__main__':

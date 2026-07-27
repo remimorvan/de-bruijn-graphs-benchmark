@@ -26,29 +26,32 @@ En bref: Un seul type d'arête successeur, pas de degrée (la table `degrees` de
 
 Tout est comme on peut s'attendre. La seule chose à savoir que les informations pour les couleurs sont réifiées (pour pouvoir stoquer l'abondance de chaque couleur).
 
-Extrait du graphe pour représenter la couleur `<couleur>` et son abondance pour le sommet `<unitig>`. 
+Extrait du graphe pour représenter la couleur `fuchsia` et son abondance pour le sommet `unitig`. 
 ```
-<unitig> ex:colour     _:bn .
-_:bn     ex:colour     <couleur> .
-_:bn     ex:abundance  x .
+ex:unitig  ex:colour     _:bn .
+_:bn       ex:colour     ex:fuchsia .
+_:bn       ex:abundance  x .
 ```
 
 ### Format 2
 
-Comme le Format 1, mais ajoute une arête `ex:total_degree` pour chaque sommet, et pour chaque couleur, ajoute une arête `ex:dgeree` avec le degrée pour cette couleur seulement (extrait depuis la table `degrees`).
+Comme le Format 1, mais ajoute une arête `ex:total_degree` pour chaque sommet, et pour chaque couleur `couleur`, ajoute une arête `ex:dgeree` avec le degrée pour cette couleur seulement (extrait depuis la table `degrees`).
 
 ```
-<unitig> ex:colour     _:bn .
-_:bn     ex:colour     <couleur> .
-_:bn     ex:abundance  x .
-_:bn     ex:degree     y .
+ex:unitig  ex:colour     _:bn .
+_:bn       ex:colour     ex:fuchsia .
+_:bn       ex:abundance  x .
+_:bn       ex:degree     y .
 ```
 
 ### Format 3
 
-TODO (fonction non faite, description à venir)
-
-On aura autant de types d'arêtes que de couleurs, comme on en avait discuté.
+Au Format 2 ajoute des arêtes de couleur.
+Si les unitigs `u1` et `u2` ont tous deux la couleur `fuchsia` et sont voisins, alors on ajoute le triplet:
+```
+ex:u1  ex:fuchsia  ex:u2 .
+```
+Le prédicat `ex:fuchsia` est le même que celui qui représente la couleur dans le triplet `_:bn ex:colour ex:fuchsia`.
 
 ## Requêtes pour les différents formats
 
