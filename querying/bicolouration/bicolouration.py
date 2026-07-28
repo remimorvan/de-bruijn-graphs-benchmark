@@ -10,8 +10,8 @@ G = get_graph(sys.argv[1])
 
 # The graph is symmetric: neighbours are counted twice
 # once as a predecessor, and once as a succesor
-c1 = [c for c in G.metadata.get_all_by_type("Color") if c.id == sys.argv[1]][0]
-c2 = [c for c in G.metadata.get_all_by_type("Color") if c.id == sys.argv[2]][0]
+c1 = [c for c in G.metadata.get_all_by_type("Color") if c.id == sys.argv[2]][0]
+c2 = [c for c in G.metadata.get_all_by_type("Color") if c.id == sys.argv[3]][0]
 s1 = set(G.find_all_nodes(c1))
 s2 = set(G.find_all_nodes(c2))
 res = [x for x in s1 if x in s2]

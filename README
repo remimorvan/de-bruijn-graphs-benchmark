@@ -15,7 +15,7 @@ The second one creates different databases representing this graph in the direct
 # Usage: query benchmark
 
 ```
-./querying/benchmark.sh [timeout_ms] [engines] > results/time.csv 2> results/errors.log
+./querying/benchmark.py [timeout_ms] [engines] > results/time.csv 2> results/errors.log
 ```
 
 Runs every `querying/*/*.{sql,py}` against each graph on the selected engines and
