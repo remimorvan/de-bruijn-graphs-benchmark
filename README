@@ -15,21 +15,44 @@ The second one creates different databases representing this graph in the direct
 # Usage: query benchmark
 
 ```
-./querying/benchmark.py [timeout_ms] [engines] > results/time.csv 2> results/errors.log
+./queries/benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir]
+# e.g. ./queries/benchmark.py 5000 dbs results queries
 ```
 
-Runs every `querying/*/*.{sql,py}` against each graph on the selected engines and
-prints CSV (`database,engine,query class,query,time (in ms)`) on stdout; the time
-is wall-clock. `timeout_ms` is an optional per-query timeout in milliseconds
-(default 100000 = 100s); queries that exceed it get the value `TIMEOUT`.
-`engines` is a comma-separated subset of `sqlite3,duckdb,vizitig` (default all):
-SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>_sqlite.db` (sqlite3) and
-`dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries (`.py`, vizitig +
-networkx) run as `venv/bin/python <query.py> <graph> <params…>` on the `vizitig`
-engine. A query an engine cannot run — rejected SQL, a held DuckDB lock (close
-other `duckdb` sessions on the file), a missing db file, or a Python error — gets
-the value `ERROR`, and the engine's full error message is written verbatim to
-stderr (redirect `2> errors.log` to capture it, keeping the CSV clean).
+`timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
+the rest are optional and positional, in that order: `db_dir` (default
+`dbs`), `output_dir` (default `results`, created if missing), `queries_dir`
+(default `queries`). Paths are resolved relative to the current working
+directory, not the script's own location -- run it from
+the repo root for the defaults to line up. All three engines (`sqlite3`,
+`duckdb`, `vizitig`) always run; there is no engine filter. No redirection is
+needed -- everything is written directly into `output_dir`:
+
+- `time.csv` -- header `database,engine,query class,query,time (in ms)`
+  (query class is the query's directory); the time is wall-clock.
+- `errors.log` -- for every `ERROR` row, the engine's full error message
+  verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>_sqlite.db`
+  (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
+  (`.py`, vizitig + networkx) run as `venv/bin/python <query.py> <graph>
+  <params…>` on the `vizitig` engine. A query an engine cannot run --
+  rejected SQL, a held DuckDB lock (close other `duckdb` sessions on the
+  file), a missing db file, or a Python error -- gets the value `ERROR` in
+  `time.csv` and a matching block here.
+- `outputs/` -- for every successful experiment, its query output as CSV, at
+  `outputs/<queryclass>__<query>__<database>__<engine>.csv`, one row per
+  line, sorted for a deterministic order -- normalized the same way for all
+  three engines (SQL queries are re-run internally with `.headers off` /
+  `.mode csv`; `.py` output is parsed and re-encoded through Python's `csv`
+  module), so the files for the same query are directly diffable across
+  engines. Unlike `.mode quote`, `.mode csv` doesn't add SQL-type-based
+  quoting, so a VARCHAR column holding an integer-looking string (as in
+  DuckDB's all-VARCHAR export) renders identically to a native `INT` column.
+  `TIMEOUT`/`ERROR` experiments write no file here.
+
+Saving `outputs/` doesn't add measurable overhead to the recorded time: the
+timed subprocess call writes its output straight to a temp file (OS-level
+redirection, like shell `>`, no Python-side buffering/decoding); only after
+timing stops is that file read back, sorted/normalized, and moved into place.
 
 Parametric queries (e.g. bicolouration's two colours, reachability's start node)
 are templates: a `<query>.sql` with `<PLACEHOLDER>` tokens and a sibling
