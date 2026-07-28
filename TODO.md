@@ -1,3 +1,2 @@
 - Bubbles:
-	- Update def to edge-disjoint + node-disjoint.
-	- Vizitig & SQL give different results on CIC (from source = 0).
+	- Update def to edge-disjoint + node-disjoint
