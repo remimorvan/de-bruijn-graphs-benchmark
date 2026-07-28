@@ -7,7 +7,8 @@ if len(sys.argv) != 3:
     print(f"Usage: python {sys.argv[0]} vizitig_graph_name source_node")
     sys.exit(1)
 
-G = get_graph(sys.argv[1])
+G_original = get_graph(sys.argv[1])
+G = G_original.copy_to_networkx()
 source = int(sys.argv[2])
 
 edges = list(G.edges())
