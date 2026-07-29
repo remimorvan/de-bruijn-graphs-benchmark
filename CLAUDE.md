@@ -87,7 +87,7 @@ Node `name`s are integers (ids). Color columns are named after vizitig color/met
 Emits nested formats where format _k_ is a subgraph of format _k_+1 (base IRI `http://example.org/`):
 - **Format 1** (`export_format_1`, `*_1.nt`): unitig nodes, `ex:sequence`, `ex:successor` edges, and reified `ex:colour`/`ex:abundance` (reification carries per-color abundance). No degrees.
 - **Format 2** (`export_format_2`, `*_2.nt`): adds `ex:total_degree` per node and `ex:degree` per color reification (from the `degrees` table).
-- Format 3 is planned but not implemented.
+- **Format 3** (`export_format_3`, `*_3.nt`): adds, per color, direct edges between successors that both have that color (`iter_colour_triples_format_3`) — needed for coloured reachability. See `howto/ExportRdfEtRequetes.md` for details.
 
 ## Queries
 

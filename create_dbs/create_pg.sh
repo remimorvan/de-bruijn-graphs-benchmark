@@ -27,4 +27,4 @@ cd ~/.vizitig/data
 lbug "$1.lbug" < "$TMP_CYPHER2" 1> /dev/null
 
 # Cleaning
-rm -f "$TMP_CYPHER"
+rm -f "$TMP_CYPHER" "$TMP_CYPHER2"

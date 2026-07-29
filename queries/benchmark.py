@@ -86,23 +86,26 @@ ranges "start:stop:step" (step optional, default 1; both ends inclusive), e.g.
 expands to 1..20, then 22 24 26 28 30, then 35 40 45 50 (overlaps deduped).
 Every field is expanded and the Cartesian product across fields is run.
 
-Skipping ahead (--faster): "the monotonic parameter" -- the one where a
-larger value is assumed to make the query at least as expensive -- is
-whichever placeholder is declared LAST in the params file's <dbname> header
-line (e.g. MAXDIST in "<dbname> <SOURCE> <MAXDIST>"). This is a positional
-convention, not a validated one: nothing checks that the last-declared field
-actually behaves monotonically, and reordering a class's header (e.g. to
-"<dbname> <MAXDIST> <SOURCE>") silently changes which field --faster treats
-as monotonic, with no warning either way. Keep the parameter you want
-skip-ahead to apply to declared last if you rely on this.
+Skipping ahead (--faster): only applies to classes whose params file opts in
+with a header comment line containing <faster-monotonic>, asserting that
+whichever placeholder is declared LAST in the <dbname> header line (e.g.
+MAXDIST in "<dbname> <SOURCE> <MAXDIST>") is a genuine cost knob -- a larger
+value can only make the query at least as expensive. This can't be validated
+from the values themselves (e.g. a colour name or an unrelated node id has no
+such ordering), so it's an explicit, opt-in claim the class's author makes,
+not an inferred one -- classes that don't declare it always run every combo
+under --faster exactly as if the flag were off for them, even if a combo
+times out. Reordering an opted-in class's header changes which field this
+claim applies to, so keep the intended field declared last.
 
-Given that, combos are grouped by every field except the last (e.g. by
-SOURCE) and, within a group, tried in ascending order of the last field;
-once a (query, engine) times out, every larger value in the same group is
-reported as SKIPPED for that (query, engine) instead of being run (other
-engines, and other groups such as a different SOURCE, are unaffected).
-Off by default, in which case combos run
-in an arbitrary but deterministic order and nothing is ever skipped.
+For an opted-in class, combos are grouped by every field except the last
+(e.g. by SOURCE) and, within a group, tried in ascending order of the last
+field; once a (query, engine) times out, every larger value in the same
+group is reported as SKIPPED for that (query, engine) instead of being run
+(other engines, and other groups such as a different SOURCE, are
+unaffected). Off by default (both the flag itself, and per-class opt-in), in
+which case combos run in an arbitrary but deterministic order and nothing is
+ever skipped.
 """
 
 import ast
@@ -135,6 +138,7 @@ ERRLOG = None  # file handle, open for the duration of main()
 # "fail fast" in main()) and read thereafter -- same "resolve once" pattern.
 PLACEHOLDERS: dict[str, list[str]] = {}
 OUTPUT_TYPES: dict[str, list[str]] = {}
+FASTER_MONOTONIC: dict[str, bool] = {}
 
 
 def parse_cli(argv):
@@ -190,6 +194,21 @@ def read_output_types(params_path: Path) -> list[str]:
             raise ValueError(f"{params_path}: invalid output type '{tok}' (want name:int or name:str)")
         types.append(t)
     return types
+
+
+def read_faster_monotonic(params_path: Path) -> bool:
+    """Whether this class opts in to --faster's skip-ahead grouping: a header
+    line that is *exactly* "# <faster-monotonic>" asserts that the class's
+    last declared placeholder is a genuine cost knob (larger => at least as
+    expensive). Without it, --faster runs every combo for this class exactly
+    as if the flag were off -- see the "Skipping ahead" section above. Exact
+    match (not "marker in line", unlike read_header_tokens) so that prose
+    elsewhere in the file explaining *why* a class doesn't opt in (which
+    necessarily mentions "<faster-monotonic>") can't accidentally opt it in."""
+    return any(
+        line.strip() == "# <faster-monotonic>"
+        for line in params_path.read_text().splitlines()
+    )
 
 
 def read_matching_rows(params_path: Path, dbname: str) -> list[list[str]]:
@@ -514,15 +533,30 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
 
 
 def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(), gave_up=None):
+    """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
+    generator hang or failure means neither SQL engine ever got a query to
+    run, so both are reported directly with a matching TIMEOUT/ERROR status
+    -- rather than falling through to run_sql("") (which executes
+    successfully and would report a false, misleadingly fast "ok, 0 rows")."""
+    group_key = combo_group_key(combo)
     try:
         proc = subprocess.run(
             ["bash", str(genfile), *args],
             capture_output=True, text=True, timeout=TIMEOUT_S,
         )
-        sql_text = proc.stdout
     except subprocess.TimeoutExpired:
-        sql_text = ""  # generators are just text builders; a hang here is a bug
-    run_sql(dbname, queryclass, queryname, label, sql_text, combo, gave_up)
+        for engine in ("sqlite3", "duckdb"):
+            emit(dbname, engine, queryclass, queryname, label, "TIMEOUT")
+            if gave_up is not None:
+                gave_up.add((queryname, engine, group_key))
+        return
+    if proc.returncode != 0:
+        for engine in ("sqlite3", "duckdb"):
+            emit(dbname, engine, queryclass, queryname, label, "ERROR")
+            log_error(dbname, engine, queryclass, label, proc.stderr,
+                      note=f"generator {genfile.name} failed (exit {proc.returncode})")
+        return
+    run_sql(dbname, queryclass, queryname, label, proc.stdout, combo, gave_up)
 
 
 def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
@@ -644,6 +678,7 @@ def main():
         class_params[queryclass] = params_path
         PLACEHOLDERS[queryclass] = read_placeholders(params_path)
         OUTPUT_TYPES[queryclass] = read_output_types(params_path)
+        FASTER_MONOTONIC[queryclass] = read_faster_monotonic(params_path)
 
     n_mismatches = 0
     with open(output_dir / "errors.log", "w") as errlog:
@@ -652,7 +687,7 @@ def main():
             for queryclass in classes:
                 class_specs = [s for s in specs if s.queryclass == queryclass]
                 combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
-                if faster:
+                if faster and FASTER_MONOTONIC[queryclass]:
                     combos = ordered_combos_for_faster(combos)
                     gave_up = set()
                 else:

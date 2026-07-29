@@ -3,10 +3,12 @@
 # line per (graph, start node, bound). All three are compared against each other.
 # <SOURCE> is the id of the source node S; <MAXDIST> is the maximum distance (inclusive).
 # A value may be a union of ranges "start:stop:step" and single values (see benchmark.py).
-# <MAXDIST> must stay the LAST placeholder: --faster's skip-ahead treats
-# whichever field is declared last as the monotonic one (larger => at least
-# as expensive), purely by position -- reordering this header would silently
-# make it target <SOURCE> instead.
+# <MAXDIST> must stay the LAST placeholder: it's a genuine cost knob (larger
+# => at least as expensive), which is what the <faster-monotonic> line below
+# asserts to opt this class in to --faster's skip-ahead. Reordering this
+# header would silently make that assertion apply to <SOURCE> instead, which
+# is not monotonic -- keep MAXDIST last if you rely on this.
+# <faster-monotonic>
 # <output>      node:int      dist:int
 # <dbname>      <SOURCE>      <MAXDIST>
 cic_k31_f1      0            2:34:8

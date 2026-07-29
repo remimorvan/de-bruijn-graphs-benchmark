@@ -1,5 +1,7 @@
 # Parameters for bicolouration.{sql,py}, one line per (graph, colour pair).
 # Colour names must match the colour columns of that graph's `colors` table.
+# No <faster-monotonic>: <COLOUR_B> is a name, not a cost knob (--faster would
+# otherwise sort it alphabetically and skip-ahead on that, which is meaningless).
 # <output>      node:int
 # <dbname>      <COLOUR_A>              <COLOUR_B>
 cic_k31_f1      CIC_exons              ENST00000940332.1

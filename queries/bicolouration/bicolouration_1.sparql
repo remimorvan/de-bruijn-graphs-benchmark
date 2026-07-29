@@ -1,7 +1,7 @@
 # Uses rdf format 1 (unique successor type, no degrees)
 # Example with colours ex:CIC_exons and ex:ENST00000940332.1
 
-REFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX ex: <http://example.org/>
 SELECT ?unitig WHERE {
   # ?unitig rdf:type ex:Unitig .  # Optional

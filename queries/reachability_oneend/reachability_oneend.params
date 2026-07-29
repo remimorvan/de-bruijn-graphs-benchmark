@@ -2,6 +2,7 @@
 # reachability_oneend_descendants.py, reachability_oneend_shortestpath.py), one
 # line per (graph, source node). All three are compared against each other.
 # <SOURCE> is the id of the source node.
+# No <faster-monotonic>: <SOURCE> is just a node id with no cost ordering.
 # <output>      node:int
 # <dbname>      <SOURCE>
 cic_k31_f1      0

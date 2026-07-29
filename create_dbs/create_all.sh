@@ -23,8 +23,16 @@ python3 "$HERE/create_sqlite.py" "$DBNAME"
 "$HERE/create_parquet.sh" "$DBNAME"
 "$HERE/create_pg.sh" "$DBNAME"
 
-# Move them to new dir
-mv "$HOME/.vizitig/data/$DBNAME"* "$HERE/../$DIRNAME"
+# Move them to new dir. Listed explicitly (not "$DBNAME"*) so a graph name
+# that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
+# the other graph's files.
+mv "$HOME/.vizitig/data/$DBNAME.db" \
+   "$HOME/.vizitig/data/${DBNAME}_sqlite.db" \
+   "$HOME/.vizitig/data/${DBNAME}.duckdb" \
+   "$HOME/.vizitig/data/${DBNAME}_csv" \
+   "$HOME/.vizitig/data/${DBNAME}_parquet" \
+   "$HOME/.vizitig/data/${DBNAME}.lbug" \
+   "$HERE/../$DIRNAME"
 mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
 
 # Cleaning

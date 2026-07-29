@@ -48,18 +48,6 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute("INSERT INTO node_data SELECT * FROM node_data1")
     db_connector.commit()
 
-# # Create table `color_mapping`
-# with sqlite3.connect(Path(path_to_db)) as db_connector:
-#     cur = db_connector.cursor()
-#     cur.execute(
-#         """CREATE TABLE color_mapping (key INTEGER PRIMARY KEY, name STRING)"""
-#     )
-#     cur.executemany(
-#         """INSERT INTO color_mapping VALUES(?, ?)""",
-#         colors
-#     )
-#     db_connector.commit()
-
 # Create tables `colors` and `sequences`
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
