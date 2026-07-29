@@ -35,4 +35,4 @@ for (( d=0; d<=MAXDIST; d++ )); do
 			"$d" "$d" "$fromclause" "$SOURCE"
 	fi
 done
-printf ') GROUP BY node ORDER BY MIN(dist);\n'
+printf ') GROUP BY node;\n'

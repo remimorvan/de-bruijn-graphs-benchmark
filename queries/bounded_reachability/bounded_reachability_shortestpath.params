@@ -1,7 +1,0 @@
-# Parameters for bounded_reachability_shortestpath.py, one line per (graph, source node, bound).
-# <SOURCE> is the id of the source node S; <MAXDIST> is the maximum distance (inclusive).
-# A value may be a union of ranges "start:stop:step" and single values (see benchmark.py).
-# <dbname>      <SOURCE>      <MAXDIST>
-cic_k31_f1      0            1:20:1,20:30:2
-chr21_k31_f1    0            1:20:1,20:30:2,30:50:4
-chr21_k31_f1    10           1:20:1,20:30:2

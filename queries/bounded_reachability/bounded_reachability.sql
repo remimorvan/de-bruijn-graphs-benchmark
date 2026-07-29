@@ -9,4 +9,4 @@ WITH RECURSIVE reachable(node, dist) AS (
 		SELECT edges.target, reachable.dist + 1
 		FROM reachable
 			JOIN edges ON reachable.node = edges.source AND reachable.dist < <MAXDIST>
-) SELECT node, MIN(dist) FROM reachable GROUP BY node ORDER BY MIN(dist);
+) SELECT node, MIN(dist) FROM reachable GROUP BY node;

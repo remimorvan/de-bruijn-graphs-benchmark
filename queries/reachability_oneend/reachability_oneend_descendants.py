@@ -12,5 +12,5 @@ source = int(sys.argv[2])
 
 # Include the source itself, to match the SQL variant (its recursive CTE seeds
 # with the source, so the source is part of its output).
-res = sorted(nx.descendants(G, source) | {source})
+res = nx.descendants(G, source) | {source}
 print("\n".join(str(n) for n in res))

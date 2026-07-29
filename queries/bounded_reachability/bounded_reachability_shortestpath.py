@@ -13,5 +13,6 @@ maxdist = int(sys.argv[3])
 
 # Include the source itself, to match the SQL variant (its recursive CTE seeds
 # with the source, so the source is part of its output).
-res = sorted(nx.single_source_shortest_path_length(G, source, cutoff=maxdist))
-print("\n".join(str(n) for n in res))
+dists = nx.single_source_shortest_path_length(G, source, cutoff=maxdist)
+res = [(node, dists[node]) for node in dists]
+print("\n".join(str((node, dist)) for (node, dist) in res))

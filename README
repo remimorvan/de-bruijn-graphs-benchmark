@@ -15,7 +15,7 @@ The second one creates different databases representing this graph in the direct
 # Usage: query benchmark
 
 ```
-./queries/benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir]
+./queries/benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
 # e.g. ./queries/benchmark.py 5000 dbs results queries
 ```
 
@@ -25,11 +25,22 @@ the rest are optional and positional, in that order: `db_dir` (default
 (default `queries`). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
 the repo root for the defaults to line up. All three engines (`sqlite3`,
-`duckdb`, `vizitig`) always run; there is no engine filter. No redirection is
-needed -- everything is written directly into `output_dir`:
+`duckdb`, `vizitig`) always run; there is no engine filter. `--faster` (a
+real flag, may appear anywhere; off by default) makes a `(query, engine)`
+that times out skip every larger value of that query's last parameter (e.g.
+larger `MAXDIST` for the same `SOURCE`), reporting `SKIPPED` instead of
+burning the full timeout again on values assumed to be at least as slow.
+"Last parameter" is purely positional -- whichever placeholder is declared
+last in the class's params header (e.g. `MAXDIST` in `<dbname> <SOURCE>
+<MAXDIST>`) is the one treated as monotonically-increasing-cost; nothing
+validates this, so reordering a header silently changes which field
+`--faster` targets. No redirection is needed -- everything is written
+directly into `output_dir`:
 
 - `time.csv` -- header `database,engine,query class,query,time (in ms)`
-  (query class is the query's directory); the time is wall-clock.
+  (query class is the query's directory); the time is wall-clock. A query an
+  engine cannot run gets `ERROR`; `TIMEOUT` if it exceeds `timeout_ms`;
+  `SKIPPED` if `--faster` gave up on it.
 - `errors.log` -- for every `ERROR` row, the engine's full error message
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>_sqlite.db`
   (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
@@ -40,27 +51,52 @@ needed -- everything is written directly into `output_dir`:
   `time.csv` and a matching block here.
 - `outputs/` -- for every successful experiment, its query output as CSV, at
   `outputs/<queryclass>__<query>__<database>__<engine>.csv`, one row per
-  line, sorted for a deterministic order -- normalized the same way for all
-  three engines (SQL queries are re-run internally with `.headers off` /
-  `.mode csv`; `.py` output is parsed and re-encoded through Python's `csv`
-  module), so the files for the same query are directly diffable across
-  engines. Unlike `.mode quote`, `.mode csv` doesn't add SQL-type-based
-  quoting, so a VARCHAR column holding an integer-looking string (as in
-  DuckDB's all-VARCHAR export) renders identically to a native `INT` column.
-  `TIMEOUT`/`ERROR` experiments write no file here.
+  line, sorted for a deterministic order using each column's declared type
+  (numeric columns sort as integers, not text -- see the params section
+  below) -- normalized the same way for all three engines (SQL queries are
+  re-run internally with `.headers off` / `.mode csv`; `.py` output is parsed
+  and re-encoded through Python's `csv` module), so the files for the same
+  query are directly diffable across engines. Unlike `.mode quote`, `.mode
+  csv` doesn't add SQL-type-based quoting, so a VARCHAR column holding an
+  integer-looking string (as in DuckDB's all-VARCHAR export) renders
+  identically to a native `INT` column. `TIMEOUT`/`ERROR`/`SKIPPED`
+  experiments write no file here.
+- `mismatches.log` -- for every section (see below) whose engines disagreed,
+  each engine's row count and content digest.
 
 Saving `outputs/` doesn't add measurable overhead to the recorded time: the
 timed subprocess call writes its output straight to a temp file (OS-level
 redirection, like shell `>`, no Python-side buffering/decoding); only after
-timing stops is that file read back, sorted/normalized, and moved into place.
+timing stops is that file read back, sorted/normalized, and moved into
+place. No query file needs its own `ORDER BY`/`.sort()`: sorting is done
+once, centrally, here -- a query's own sort algorithm would otherwise become
+part of its measured time.
 
-Parametric queries (e.g. bicolouration's two colours, reachability's start node)
-are templates: a `<query>.sql` with `<PLACEHOLDER>` tokens and a sibling
-`<query>.params` giving the values per graph, one row per parameter instance:
+While it runs, a console report prints one **section** at a time, as soon as
+it's ready -- a section is every query file in a class (e.g.
+`bounded_reachability.sql`, `bounded_reachability_joins.sql.sh` and
+`bounded_reachability_shortestpath.py` all answer the same question for a
+given SOURCE/MAXDIST, so they're reported together), with engines ranked
+fastest to slowest and flagged if they don't all agree.
+
+Every query class has exactly one shared `<queryclass>/<queryclass>.params`
+file -- even a non-parametric class like `tips/` has one, purely to declare
+the query's output shape:
 ```
+# <output>      node:int
+```
+one `name:int`/`name:str` token per output column; mandatory for every
+class, and checked before anything runs (a missing/malformed declaration
+aborts immediately). If the class also takes parameters (e.g. bicolouration's
+two colours, reachability's start node), the same file adds a `<dbname>`
+header naming them and one data row per graph:
+```
+# <output>      node:int
 # <dbname>      <COLOUR_A>              <COLOUR_B>
 cic_k31_f1      CIC_exons              ENST00000940332.1
 ```
+Every `.sql` file in the class gets these substituted into its `<PLACEHOLDER>`
+tokens; `.py`/generator files receive them positionally as argv.
 
 A numeric param value may be a union of ranges `start:stop:step` and single
 values (step optional, default 1; both ends inclusive), e.g.

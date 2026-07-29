@@ -2,7 +2,7 @@
 """
 Runs all .sql and .py queries against SQLite, DuckDB and vizitig.
 
-Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir]
+Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
   timeout_ms:  per-query timeout in milliseconds. Mandatory. Queries
                exceeding it get the value TIMEOUT.
   db_dir:      directory holding the exported databases (default "dbs").
@@ -12,6 +12,8 @@ Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir]
                missing). No redirection needed -- see "Output" below.
   queries_dir: directory holding the query files (default "queries"), one
                subdirectory per query class, as described below.
+  --faster:    optional flag (may appear anywhere in the arguments). Off by
+               default. See "Skipping ahead" below.
 
 All three SQL/Python engines (sqlite3, duckdb, vizitig) always run. SQL
 queries (.sql / .sql.sh) run on sqlite3 (<db_dir>/<graph>_sqlite.db) and duckdb
@@ -19,13 +21,28 @@ queries (.sql / .sql.sh) run on sqlite3 (<db_dir>/<graph>_sqlite.db) and duckdb
 vizitig + networkx) run on the "vizitig" engine, as
 `venv/bin/python <query.py> <graph> <params...>`.
 
+Within one query class (directory), every query file is compared against
+every other -- e.g. bounded_reachability.sql, bounded_reachability_joins.sql.sh
+and bounded_reachability_shortestpath.py all answer "nodes reachable from
+SOURCE within MAXDIST", so for a given (graph, SOURCE, MAXDIST) they form one
+group: a "section". As soon as every query/engine combination for a section
+has run, that section is printed to stdout -- one query class + parameter
+combination at a time, not batched until the whole benchmark finishes -- with
+engines ranked fastest to slowest, and flagged if they disagree on the result.
+No query file needs to sort its own output or use ORDER BY: sorting is done
+once, centrally, in post-processing (see "Output" below) -- a query's own
+sort algorithm would otherwise become part of its measured time.
+
 Output: <output_dir> contains
   - time.csv:  header "database,engine,query class,query,time (in ms)". The
                query class is the query's directory. A query an engine cannot
                run (lock, rejected SQL, missing db file, python error) gets
-               the value ERROR; TIMEOUT if it exceeds timeout_ms.
+               the value ERROR; TIMEOUT if it exceeds timeout_ms; SKIPPED if
+               --faster gave up on it (see below).
   - errors.log: for every ERROR row, the engine's full error message, verbatim
                (a sidecar log, keeping time.csv itself just numbers/statuses).
+  - mismatches.log: for every section where the engines' outputs didn't all
+               match, each engine's row count and content digest.
   - outputs/:  for every SUCCESSFUL experiment, its query output as CSV, at
                outputs/<queryclass>__<query>__<database>__<engine>.csv, one
                row per line, sorted for a deterministic order -- normalized
@@ -34,30 +51,63 @@ Output: <output_dir> contains
                printed lines -- bare scalars or an already-printed tuple --
                are parsed and re-encoded through Python's csv module), so the
                files for the same query are directly comparable/diffable
-               across engines. TIMEOUT/ERROR experiments write no file here.
-               Capturing this doesn't add measurable overhead to the recorded
-               time: the timed subprocess call writes its output straight to
-               a temp file (OS-level redirection, like shell `>`, with no
-               Python-side buffering/decoding); only after timing stops is
-               that file read back, sorted/normalized, and moved into place.
+               across engines. TIMEOUT/ERROR/SKIPPED experiments write no file
+               here. Capturing this doesn't add measurable overhead to the
+               recorded time: the timed subprocess call writes its output
+               straight to a temp file (OS-level redirection, like shell `>`,
+               with no Python-side buffering/decoding); only after timing
+               stops is that file read back, sorted/normalized, and moved
+               into place. Sorting uses each column's declared type (see
+               below): numeric columns sort as integers, not as text.
 
-A query may be parametric: if a "<queryname>.params" file sits next to
-"<queryname>.sql" or "<queryname>.py", it is a template whose <PLACEHOLDER>
-tokens (SQL) / positional args (.py / .sql.sh generator) are supplied by the
-params file, one line per (graph, parameter instance):
-    <dbname>  <VALUE_FOR_FIRST_PLACEHOLDER>  <VALUE_FOR_SECOND_PLACEHOLDER> ...
-Placeholders are filled, in file order, by the header line of the params file
-(the "# <dbname> <PLACEHOLDER_A> <PLACEHOLDER_B> ..." comment).
+Every query class has exactly one shared "<queryclass>.params" file (even if
+it takes no parameters -- e.g. tips/tips.params). It declares:
+  - The query's output shape, via a mandatory header comment:
+        # <output>      node:int       dist:int
+    one "name:int" or "name:str" token per output column, in order. This is
+    what drives numeric-vs-text sorting in post-processing. Missing/malformed
+    declarations abort the whole run immediately (before anything executes),
+    rather than misbehaving silently partway through.
+  - Placeholders, if the class is parametric, via a header comment naming
+    them in order:
+        # <dbname>      <SOURCE>      <MAXDIST>
+    and one data row per (graph, parameter instance):
+        <dbname>  <VALUE_FOR_FIRST_PLACEHOLDER>  <VALUE_FOR_SECOND_PLACEHOLDER> ...
+    Placeholders are substituted into `.sql` files as <PLACEHOLDER> tokens, or
+    passed positionally as argv to `.py` / `.sql.sh` generator files. Every
+    query file in the class is run with every row that matches the current
+    graph -- they don't need matching placeholder *names*, since the file is
+    now shared, but they are expected to agree on the output shape declared
+    above.
 
 A params value may be a comma-separated union of single values and/or numeric
 ranges "start:stop:step" (step optional, default 1; both ends inclusive), e.g.
     1:20:1,20:30:2,30:50:5
 expands to 1..20, then 22 24 26 28 30, then 35 40 45 50 (overlaps deduped).
 Every field is expanded and the Cartesian product across fields is run.
+
+Skipping ahead (--faster): "the monotonic parameter" -- the one where a
+larger value is assumed to make the query at least as expensive -- is
+whichever placeholder is declared LAST in the params file's <dbname> header
+line (e.g. MAXDIST in "<dbname> <SOURCE> <MAXDIST>"). This is a positional
+convention, not a validated one: nothing checks that the last-declared field
+actually behaves monotonically, and reordering a class's header (e.g. to
+"<dbname> <MAXDIST> <SOURCE>") silently changes which field --faster treats
+as monotonic, with no warning either way. Keep the parameter you want
+skip-ahead to apply to declared last if you rely on this.
+
+Given that, combos are grouped by every field except the last (e.g. by
+SOURCE) and, within a group, tried in ascending order of the last field;
+once a (query, engine) times out, every larger value in the same group is
+reported as SKIPPED for that (query, engine) instead of being run (other
+engines, and other groups such as a different SOURCE, are unaffected).
+Off by default, in which case combos run
+in an arbitrary but deterministic order and nothing is ever skipped.
 """
 
 import ast
 import csv
+import hashlib
 import io
 import itertools
 import re
@@ -81,10 +131,17 @@ OUTPUTS_DIR: Path
 TIMEOUT_S: float
 ERRLOG = None  # file handle, open for the duration of main()
 
+# Per-class metadata, populated once in main() before any graph runs (see
+# "fail fast" in main()) and read thereafter -- same "resolve once" pattern.
+PLACEHOLDERS: dict[str, list[str]] = {}
+OUTPUT_TYPES: dict[str, list[str]] = {}
+
 
 def parse_cli(argv):
+    faster = "--faster" in argv
+    argv = [a for a in argv if a != "--faster"]
     if len(argv) < 2:
-        print(f"Usage: {argv[0]} timeout_ms [db_dir] [output_dir] [queries_dir]", file=sys.stderr)
+        print(f"Usage: {argv[0]} timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]", file=sys.stderr)
         sys.exit(2)
     try:
         timeout_ms = int(argv[1])
@@ -96,18 +153,43 @@ def parse_cli(argv):
     queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
     outputs_dir = output_dir / "outputs"
     outputs_dir.mkdir(parents=True, exist_ok=True)
-    return timeout_ms / 1000, db_dir, output_dir, outputs_dir, queries_dir
+    return timeout_ms / 1000, db_dir, output_dir, outputs_dir, queries_dir, faster
 
 
 # --- .params parsing -------------------------------------------------------
 
-def read_placeholders(params_path: Path) -> list[str]:
-    """Header comment line containing <dbname> names the placeholders, in order."""
+def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
+    """Whitespace-separated tokens after `marker` on the first comment line
+    containing it (dropping the marker token itself), or None if no such
+    line exists."""
     for line in params_path.read_text().splitlines():
-        if line.startswith("#") and "<dbname>" in line:
-            tokens = line[1:].split()
-            return tokens[1:]  # drop the "<dbname>" header cell
-    return []
+        if line.startswith("#") and marker in line:
+            return line[1:].split()[1:]
+    return None
+
+
+def read_placeholders(params_path: Path) -> list[str]:
+    """Header comment line containing <dbname> names the placeholders, in
+    order. A class with no parameters simply omits this line."""
+    return read_header_tokens(params_path, "<dbname>") or []
+
+
+def read_output_types(params_path: Path) -> list[str]:
+    """Header comment line containing <output> declares the query's result
+    column types (e.g. "node:int  dist:int"), used to sort output rows
+    numerically where declared int instead of as plain text. Mandatory for
+    every class -- raises if missing or malformed, so a misconfigured class
+    is caught immediately rather than misbehaving silently."""
+    tokens = read_header_tokens(params_path, "<output>")
+    if tokens is None:
+        raise ValueError(f"{params_path}: missing required '# <output> name:type ...' line")
+    types = []
+    for tok in tokens:
+        _, _, t = tok.partition(":")
+        if t not in ("int", "str"):
+            raise ValueError(f"{params_path}: invalid output type '{tok}' (want name:int or name:str)")
+        types.append(t)
+    return types
 
 
 def read_matching_rows(params_path: Path, dbname: str) -> list[list[str]]:
@@ -166,7 +248,7 @@ class QuerySpec:
     queryclass: str
     queryname: str
     qtype: str  # 'sql' | 'generator' | 'py'
-    params: Path
+    params: Path  # one shared file per class: <queryclass>/<queryclass>.params
 
 
 def classify(path: Path) -> QuerySpec:
@@ -177,12 +259,13 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".py")]), "py"
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
+    queryclass = path.parent.name
     return QuerySpec(
         path=path,
-        queryclass=path.parent.name,
+        queryclass=queryclass,
         queryname=base.name,
         qtype=qtype,
-        params=Path(str(base) + ".params"),
+        params=path.parent / f"{queryclass}.params",
     )
 
 
@@ -199,13 +282,65 @@ def discover_graphs() -> list[str]:
     return sorted(p.name[: -len("_sqlite.db")] for p in DBDIR.glob("*_sqlite.db"))
 
 
+def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) -> list[tuple[str, ...]]:
+    """The parameter-value tuples every query file in this class should run
+    with for this graph -- a single empty tuple if the class takes no
+    parameters, else every matching row's expanded (ranges/unions) Cartesian
+    product, deduped (a shared file could have overlapping rows)."""
+    if not placeholders:
+        return [()]
+    combos = []
+    for rawvals in read_matching_rows(params_path, dbname):
+        expanded = [expand_field(f) for f in rawvals]
+        combos.extend(itertools.product(*expanded))
+    return list(dict.fromkeys(combos))
+
+
+def to_int_safe(field: str):
+    """(0, int) if parseable, else (1, field) -- an unparseable value sorts
+    after every valid int instead of raising."""
+    try:
+        return (0, int(field))
+    except ValueError:
+        return (1, field)
+
+
+def combo_group_key(combo: tuple[str, ...]) -> tuple[str, ...]:
+    """All fields except the last -- the "other parameters" that must match
+    for two combos to belong to the same increasing-difficulty series. "Last"
+    is positional, decided purely by field order in the params file's
+    <dbname> header line, not by name or any validated property -- see the
+    "Skipping ahead" note in the module docstring."""
+    return combo[:-1] if combo else ()
+
+
+def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, ...]]:
+    """Combos grouped by combo_group_key, each group sorted ascending by its
+    last field (numeric if parseable, else string); groups themselves in a
+    stable, deterministic order. Only used when --faster is set, so that
+    "run this, and if it times out, skip everything later in its group" is
+    well-defined."""
+    groups: dict[tuple[str, ...], list[tuple[str, ...]]] = {}
+    for combo in combos:
+        groups.setdefault(combo_group_key(combo), []).append(combo)
+    ordered = []
+    for key in sorted(groups):
+        ordered.extend(sorted(groups[key], key=lambda c: to_int_safe(c[-1]) if c else (0, "")))
+    return ordered
+
+
 # --- execution / timing -----------------------------------------------------
 
-ROWS: list[tuple[str, str, str, str, str]] = []
+# One row per (database, engine, query class, queryname, label, value, n_rows,
+# digest). `queryname` is the bare query name (e.g. "bounded_reachability");
+# `label` additionally carries the parameter values (e.g.
+# "bounded_reachability[0,10]") and is what appears in time.csv / output
+# filenames. n_rows/digest are set only for successful ("ok") experiments.
+ROWS: list[tuple] = []
 
 
-def emit(dbname, engine, queryclass, label, value):
-    ROWS.append((dbname, engine, queryclass, label, value))
+def emit(dbname, engine, queryclass, queryname, label, value, n_rows=None, digest=None):
+    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest))
 
 
 def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
@@ -227,8 +362,7 @@ def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
 # holding an integer-looking string vs. a native INT column, since CSV mode
 # doesn't quote unless a value needs CSV escaping). One known gap: NULL renders
 # as an empty field in sqlite3's CSV mode but as the literal text "NULL" in
-# duckdb's; none of the current queries return a nullable column, so this
-# isn't normalized here.
+# duckdb's; to_int_safe() below tolerates this without aborting the run.
 SQL_CSV_PREFIX = ".headers off\n.mode csv\n"
 
 
@@ -252,28 +386,50 @@ def py_line_to_csv_row(line: str) -> str:
     return buf.getvalue()
 
 
-def normalize_and_write(text: str, out_path: Path, py: bool):
+def row_sort_key(row: str, output_types: list[str]):
+    """A strict refinement of "sort by everything" -- the declared-type
+    prefix (numeric where declared int, via to_int_safe) followed by any
+    undeclared trailing fields raw. Never drops information from the key:
+    if it did, rows tying on the declared columns would fall back to input
+    order, which differs between engines and would reintroduce false
+    mismatches (two engines producing the same rows in a different order)."""
+    fields = next(csv.reader([row]))
+    typed = tuple(to_int_safe(f) if t == "int" else (0, f) for f, t in zip(fields, output_types))
+    return typed + tuple(fields[len(output_types):])
+
+
+def normalize_and_write(text: str, out_path: Path, py: bool, queryclass: str):
     """One CSV row per output line, sorted for a deterministic, engine-
-    independent order (SQL row order is otherwise unspecified without an
-    ORDER BY, and this way no query file needs one just for comparability).
-    Blank lines are dropped, so "no rows" is an empty file everywhere. SQL
-    output (py=False) is already real CSV (via SQL_CSV_PREFIX) and passed
-    through as-is; .py output (py=True) is converted by py_line_to_csv_row."""
+    independent order using the class's declared <output> column types
+    (numeric where declared int) -- queries themselves need not sort or use
+    ORDER BY just to be comparable across engines. Blank lines are dropped, so
+    "no rows" is an empty file everywhere. SQL output (py=False) is already
+    real CSV (via SQL_CSV_PREFIX) and passed through as-is; .py output
+    (py=True) is converted by py_line_to_csv_row. Returns (n_rows, digest) --
+    digest is a sha256 of the final content, used to check that different
+    engines produced identical output for the same query. Computed here
+    (untimed, alongside the sort) so it costs nothing against the recorded
+    time."""
+    output_types = OUTPUT_TYPES[queryclass]
     rows = [line for line in text.splitlines() if line.strip()]
     if py:
         rows = [py_line_to_csv_row(line) for line in rows]
-    rows.sort()
-    out_path.write_text("\n".join(rows) + ("\n" if rows else ""))
+    rows.sort(key=lambda r: row_sort_key(r, output_types))
+    content = "\n".join(rows) + ("\n" if rows else "")
+    out_path.write_text(content)
+    return len(rows), hashlib.sha256(content.encode()).hexdigest()
 
 
-def save_result(kind: str, raw_path: Path, out_path: Path, py: bool):
+def save_result(kind: str, raw_path: Path, out_path: Path, py: bool, queryclass: str):
     """If the experiment succeeded, post-processes (untimed) the raw captured
-    output into a sorted, normalized CSV at out_path. Either way, removes the
-    raw temp file."""
+    output into a sorted, normalized CSV at out_path, returning (n_rows,
+    digest). Either way, removes the raw temp file. Returns (None, None) when
+    there's nothing to save (TIMEOUT/ERROR/SKIPPED)."""
     try:
         if kind == "ok":
             text = raw_path.read_text() if raw_path.exists() else ""
-            normalize_and_write(text, out_path, py)
+            return normalize_and_write(text, out_path, py, queryclass)
+        return None, None
     finally:
         raw_path.unlink(missing_ok=True)
 
@@ -302,19 +458,23 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path):
     return "error", None, proc.stderr
 
 
-def finalize(dbname, engine, queryclass, label, kind, ms, err):
+def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None):
     if kind == "timeout":
-        emit(dbname, engine, queryclass, label, "TIMEOUT")
+        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest)
     elif kind == "ok":
-        emit(dbname, engine, queryclass, label, f"{ms:.0f}")
+        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest)
     else:
-        emit(dbname, engine, queryclass, label, "ERROR")
+        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest)
         log_error(dbname, engine, queryclass, label, err)
 
 
-def run_sql(dbname, queryclass, label, sql_text):
+def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=None):
     exec_sql = SQL_CSV_PREFIX + sql_text
+    group_key = combo_group_key(combo)
     for engine in ("sqlite3", "duckdb"):
+        if gave_up is not None and (queryname, engine, group_key) in gave_up:
+            emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+            continue
         if engine == "sqlite3":
             dbfile = DBDIR / f"{dbname}_sqlite.db"
             cmd = ["sqlite3", str(dbfile)]
@@ -322,30 +482,38 @@ def run_sql(dbname, queryclass, label, sql_text):
             dbfile = DBDIR / f"{dbname}.duckdb"
             cmd = ["duckdb", "-readonly", str(dbfile)]
         if not dbfile.exists():
-            emit(dbname, engine, queryclass, label, "ERROR")
+            emit(dbname, engine, queryclass, queryname, label, "ERROR")
             log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
             continue
         out_path = OUTPUTS_DIR / result_filename(queryclass, label, dbname, engine)
         raw_path = out_path.parent / (out_path.name + ".raw")
         kind, ms, err = execute(cmd, exec_sql, raw_path)
-        finalize(dbname, engine, queryclass, label, kind, ms, err)
-        save_result(kind, raw_path, out_path, py=False)
+        n_rows, digest = save_result(kind, raw_path, out_path, py=False, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
+        if gave_up is not None and kind == "timeout":
+            gave_up.add((queryname, engine, group_key))
 
 
-def run_py(dbname, queryclass, label, pyfile, args):
+def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up=None):
+    group_key = combo_group_key(combo)
+    if gave_up is not None and (queryname, PY_ENGINE, group_key) in gave_up:
+        emit(dbname, PY_ENGINE, queryclass, queryname, label, "SKIPPED")
+        return
     if not PYTHON.exists():
-        emit(dbname, PY_ENGINE, queryclass, label, "ERROR")
+        emit(dbname, PY_ENGINE, queryclass, queryname, label, "ERROR")
         log_error(dbname, PY_ENGINE, queryclass, label, note=f"python not found: {PYTHON}")
         return
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
     out_path = OUTPUTS_DIR / result_filename(queryclass, label, dbname, PY_ENGINE)
     raw_path = out_path.parent / (out_path.name + ".raw")
     kind, ms, err = execute(cmd, None, raw_path)
-    finalize(dbname, PY_ENGINE, queryclass, label, kind, ms, err)
-    save_result(kind, raw_path, out_path, py=True)
+    n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
+    finalize(dbname, PY_ENGINE, queryclass, queryname, label, kind, ms, err, n_rows, digest)
+    if gave_up is not None and kind == "timeout":
+        gave_up.add((queryname, PY_ENGINE, group_key))
 
 
-def run_generator(dbname, queryclass, label, genfile, args):
+def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(), gave_up=None):
     try:
         proc = subprocess.run(
             ["bash", str(genfile), *args],
@@ -354,51 +522,168 @@ def run_generator(dbname, queryclass, label, genfile, args):
         sql_text = proc.stdout
     except subprocess.TimeoutExpired:
         sql_text = ""  # generators are just text builders; a hang here is a bug
-    run_sql(dbname, queryclass, label, sql_text)
+    run_sql(dbname, queryclass, queryname, label, sql_text, combo, gave_up)
+
+
+def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
+    """Runs one query spec with one parameter combo, appending to ROWS (via
+    emit, inside run_sql/run_py/run_generator)."""
+    vals = list(combo)
+    label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
+    if spec.qtype == "py":
+        run_py(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    elif spec.qtype == "generator":
+        run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    else:
+        sql = spec.path.read_text()
+        if vals:
+            for ph, v in zip(PLACEHOLDERS[spec.queryclass], vals):
+                sql = sql.replace(ph, v)
+        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, combo, gave_up)
+
+
+# --- reporting ---------------------------------------------------------------
+
+# ANSI colors, disabled automatically when stdout isn't a terminal (e.g. piped
+# to a file or `less`) so no stray escape codes leak into saved output.
+USE_COLOR = sys.stdout.isatty()
+
+
+def _c(sgr: str, s: str) -> str:
+    return f"\033[{sgr}m{s}\033[0m" if USE_COLOR else s
+
+
+def bold(s):      return _c("1", s)
+def dim(s):       return _c("2", s)
+def green(s):     return _c("32", s)
+def red(s):       return _c("31", s)
+def yellow(s):    return _c("33", s)
+def cyan_bold(s): return _c("1;36", s)
+
+MISMATCH_LOG_BLOCKS: list[str] = []
+
+
+def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
+    """Prints one section -- everything comparable for (queryclass, dbname,
+    combo) -- as soon as it's done running:
+        [query class] on [db] [params]:
+            - [query] with [engine] : [time] ms
+    engines ranked fastest to slowest (TIMEOUT, then SKIPPED, then ERROR,
+    since none of those produced a valid timing). Flags in red if the
+    section's successful engines don't all agree (differing content digests).
+    Returns whether a mismatch was found."""
+    digests = {r[7] for r in rows if r[7] is not None}
+    mismatch = len(digests) > 1
+
+    header = f"{cyan_bold(queryclass)} on {bold(dbname)}"
+    if combo:
+        header += f" {dim('[' + ','.join(combo) + ']')}"
+    print(header + ":")
+
+    def sort_key(r):
+        _, engine, _, queryname, _, value, *_ = r
+        if value == "TIMEOUT":
+            return (1, 0.0, queryname, engine)
+        if value == "SKIPPED":
+            return (2, 0.0, queryname, engine)
+        if value == "ERROR":
+            return (3, 0.0, queryname, engine)
+        return (0, float(value), queryname, engine)
+
+    ordered = sorted(rows, key=sort_key)
+    width = max(len(f"{r[3]} with {r[1]}") for r in ordered)
+    for _, engine, _, queryname, _, value, _n_rows, _digest in ordered:
+        desc = f"{queryname} with {engine}".ljust(width)
+        if value == "TIMEOUT":
+            status = yellow("TIMEOUT")
+        elif value == "SKIPPED":
+            status = dim("SKIPPED")
+        elif value == "ERROR":
+            status = red("ERROR")
+        else:
+            status = f"{value} ms"
+            status = dim(status) if mismatch else green(status)
+        line = f"\t- {desc} : {status}"
+        if mismatch:
+            line += "  " + red(bold("⚠ MISMATCH"))
+        print(line)
+    print()
+    # Explicit flush: stdout is fully block-buffered (not line-buffered) when
+    # not attached to a terminal (piped, redirected, `tee`d, `tail -f`'d), so
+    # without this a section can sit in Python's internal buffer well after
+    # it's "printed" -- defeating the whole point of reporting per section as
+    # it completes rather than batching everything until the run ends.
+    sys.stdout.flush()
+
+    if mismatch:
+        params = ",".join(combo)
+        block = [f"{queryclass}[{params}] on {dbname}: outputs differ across engines"]
+        for _, engine, _, queryname, _, value, n_rows, digest in ordered:
+            if digest is not None:
+                block.append(f"  {queryname} with {engine}: {n_rows} rows, sha256={digest}")
+        MISMATCH_LOG_BLOCKS.append("\n".join(block) + "\n")
+
+    return mismatch
 
 
 # --- main --------------------------------------------------------------------
 
 def main():
     global DBDIR, QUERIESDIR, OUTPUTS_DIR, TIMEOUT_S, ERRLOG
-    TIMEOUT_S, DBDIR, output_dir, OUTPUTS_DIR, QUERIESDIR = parse_cli(sys.argv)
+    TIMEOUT_S, DBDIR, output_dir, OUTPUTS_DIR, QUERIESDIR, faster = parse_cli(sys.argv)
 
+    specs = discover_queries()
+    classes = sorted({s.queryclass for s in specs})
+
+    # Fail fast: read every class's shared params file once, up front, before
+    # touching any graph -- a missing/malformed <output> declaration aborts
+    # immediately rather than after hours of a partial run.
+    class_params: dict[str, Path] = {}
+    for queryclass in classes:
+        params_path = next(s.params for s in specs if s.queryclass == queryclass)
+        class_params[queryclass] = params_path
+        PLACEHOLDERS[queryclass] = read_placeholders(params_path)
+        OUTPUT_TYPES[queryclass] = read_output_types(params_path)
+
+    n_mismatches = 0
     with open(output_dir / "errors.log", "w") as errlog:
         ERRLOG = errlog
-        specs = discover_queries()
         for dbname in discover_graphs():
-            for spec in specs:
-                if spec.params.is_file():
-                    placeholders = read_placeholders(spec.params)
-                    for rawvals in read_matching_rows(spec.params, dbname):
-                        expanded = [expand_field(f) for f in rawvals]
-                        for combo in itertools.product(*expanded):
-                            vals = list(combo)
-                            label = f"{spec.queryname}[{','.join(vals)}]"
-                            if spec.qtype == "py":
-                                run_py(dbname, spec.queryclass, label, spec.path, vals)
-                            elif spec.qtype == "generator":
-                                run_generator(dbname, spec.queryclass, label, spec.path, vals)
-                            else:
-                                sql = spec.path.read_text()
-                                for ph, v in zip(placeholders, vals):
-                                    sql = sql.replace(ph, v)
-                                run_sql(dbname, spec.queryclass, label, sql)
-                elif spec.qtype == "sql":
-                    run_sql(dbname, spec.queryclass, spec.queryname, spec.path.read_text())
-                elif spec.qtype == "py":
-                    run_py(dbname, spec.queryclass, spec.queryname, spec.path, [])
-                # a generator with no .params file is skipped (it requires parameters)
+            for queryclass in classes:
+                class_specs = [s for s in specs if s.queryclass == queryclass]
+                combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
+                if faster:
+                    combos = ordered_combos_for_faster(combos)
+                    gave_up = set()
+                else:
+                    combos = sorted(combos)
+                    gave_up = None
+                for combo in combos:
+                    n_before = len(ROWS)
+                    for spec in class_specs:
+                        run_spec(dbname, spec, combo, gave_up)
+                    if print_section(dbname, queryclass, combo, ROWS[n_before:]):
+                        n_mismatches += 1
 
     time_csv_path = output_dir / "time.csv"
     with open(time_csv_path, "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["database", "engine", "query class", "query", "time (in ms)"])
-        for dbname, engine, queryclass, label, value in sorted(
-            ROWS, key=lambda r: (r[2], r[3], r[0], ENGINE_RANK.get(r[1], 9))
+        for dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest in sorted(
+            ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9))
         ):
             writer.writerow([dbname, engine, queryclass, label, value])
 
+    if MISMATCH_LOG_BLOCKS:
+        with open(output_dir / "mismatches.log", "w") as f:
+            f.write("\n".join(MISMATCH_LOG_BLOCKS))
+
+    if n_mismatches:
+        verb, noun = ("has", "section") if n_mismatches == 1 else ("have", "sections")
+        print(red(bold(f"⚠ {n_mismatches} {noun} {verb} mismatched output across engines "
+                        f"(see {output_dir / 'mismatches.log'}).")))
+    else:
+        print(green(bold("✓ All comparable outputs matched across engines.")))
     print(f"Wrote {len(ROWS)} timing rows to {time_csv_path}; per-experiment outputs in {OUTPUTS_DIR}/")
 
 

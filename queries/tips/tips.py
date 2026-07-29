@@ -11,5 +11,4 @@ G = get_graph(sys.argv[1])
 # The graph is symmetric: neighbours are counted twice
 # once as a predecessor, and once as a succesor
 res = [n for n, d in G.degree() if d == 2]
-res.sort()
 print("\n".join(str(n) for n in res))

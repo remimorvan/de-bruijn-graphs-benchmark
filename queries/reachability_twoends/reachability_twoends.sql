@@ -7,4 +7,4 @@ WITH RECURSIVE reachable(node) AS (
 		SELECT edges.target
 		FROM reachable
 			JOIN edges ON reachable.node = edges.source
-) SELECT node FROM reachable WHERE node = <TARGET>;
+) SELECT <SOURCE>, node FROM reachable WHERE node = <TARGET>;

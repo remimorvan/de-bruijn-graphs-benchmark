@@ -1,7 +1,14 @@
-# Parameters for bounded_reachability.sql, one line per (graph, start node, bound).
+# Shared parameters for every query file in this class (bounded_reachability.sql,
+# bounded_reachability_joins.sql.sh, bounded_reachability_shortestpath.py), one
+# line per (graph, start node, bound). All three are compared against each other.
 # <SOURCE> is the id of the source node S; <MAXDIST> is the maximum distance (inclusive).
 # A value may be a union of ranges "start:stop:step" and single values (see benchmark.py).
+# <MAXDIST> must stay the LAST placeholder: --faster's skip-ahead treats
+# whichever field is declared last as the monotonic one (larger => at least
+# as expensive), purely by position -- reordering this header would silently
+# make it target <SOURCE> instead.
+# <output>      node:int      dist:int
 # <dbname>      <SOURCE>      <MAXDIST>
-cic_k31_f1      0            1:20:1,20:30:2
-chr21_k31_f1    0            1:20:1,20:30:2,30:50:4
-chr21_k31_f1    10           1:20:1,20:30:2
+cic_k31_f1      0            2:34:8
+chr21_k31_f1    0            2:34:8
+chr21_k31_f1    10           2:34:8

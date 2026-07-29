@@ -1,8 +1,0 @@
-# Parameters for reachability_oneend_shortestpath.py, one line per (graph, source node).
-# <SOURCE> is the id of the source node.
-# <dbname>      <SOURCE>
-cic_k31_f1      0
-cic_k31_f1      18
-chr21_k31_f1    0
-chr21_k31_f1    10
-chr21_k31_f1    601050
