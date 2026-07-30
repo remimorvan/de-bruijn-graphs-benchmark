@@ -1,4 +1,4 @@
-import sys 
+import sys
 
 from vizitig.info import get_graph
 import networkx as nx

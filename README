@@ -15,8 +15,8 @@ The second one creates different databases representing this graph in the direct
 # Usage: query benchmark
 
 ```
-./queries/benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
-# e.g. ./queries/benchmark.py 5000 dbs results queries
+./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
+# e.g. ./benchmark.py 5000 dbs results queries
 ```
 
 `timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
@@ -42,7 +42,7 @@ directly into `output_dir`:
   engine cannot run gets `ERROR`; `TIMEOUT` if it exceeds `timeout_ms`;
   `SKIPPED` if `--faster` gave up on it.
 - `errors.log` -- for every `ERROR` row, the engine's full error message
-  verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>_sqlite.db`
+  verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
   (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
   (`.py`, vizitig + networkx) run as `venv/bin/python <query.py> <graph>
   <params…>` on the `vizitig` engine. A query an engine cannot run --
@@ -50,8 +50,12 @@ directly into `output_dir`:
   file), a missing db file, or a Python error -- gets the value `ERROR` in
   `time.csv` and a matching block here.
 - `outputs/` -- for every successful experiment, its query output as CSV, at
-  `outputs/<queryclass>__<query>__<database>__<engine>.csv`, one row per
-  line, sorted for a deterministic order using each column's declared type
+  `outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv` -- one
+  directory per (query class, parameter instance), shared by every query
+  variant/database/engine for that combination, so neither the class nor the
+  params need repeating in the filename (a non-parametric class like `tips`
+  has no `<params>` directory level at all). Each file is one row per line,
+  sorted for a deterministic order using each column's declared type
   (numeric columns sort as integers, not text -- see the params section
   below) -- normalized the same way for all three engines (SQL queries are
   re-run internally with `.headers off` / `.mode csv`; `.py` output is parsed

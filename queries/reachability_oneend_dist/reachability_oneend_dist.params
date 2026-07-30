@@ -1,0 +1,12 @@
+# Shared parameters for every query file in this class (reachability_oneend_dist.sql,
+# reachability_oneend_dist_shortestpath.py, reachability_oneend_dist_dijkstra.py,
+# reachability_oneend_dist_bellman_ford.py), one line per (graph, source node).
+# All four are compared against each other.
+# <SOURCE> is the id of the source node. dist is its distance (in edges) from
+# <SOURCE>; the source itself is included, at dist 0.
+# No <faster-monotonic>: <SOURCE> is just a node id with no cost ordering.
+# <output>      node:int      dist:int
+# <dbname>      <SOURCE>
+cic_k31_f1      0
+chr21_k31_f1    0
+chr21_k31_f1    10

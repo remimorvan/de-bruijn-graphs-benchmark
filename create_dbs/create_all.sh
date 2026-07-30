@@ -27,7 +27,7 @@ python3 "$HERE/create_sqlite.py" "$DBNAME"
 # that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
 # the other graph's files.
 mv "$HOME/.vizitig/data/$DBNAME.db" \
-   "$HOME/.vizitig/data/${DBNAME}_sqlite.db" \
+   "$HOME/.vizitig/data/${DBNAME}.sqlite" \
    "$HOME/.vizitig/data/${DBNAME}.duckdb" \
    "$HOME/.vizitig/data/${DBNAME}_csv" \
    "$HOME/.vizitig/data/${DBNAME}_parquet" \
@@ -37,5 +37,5 @@ mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
 
 # Cleaning
 rm "$HOME/.vizitig/data/.color_sequences.txt"
-echo "DROP TABLE pg_unitigs; DROP TABLE pg_to;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}_sqlite.db"
+echo "DROP TABLE pg_unitigs; DROP TABLE pg_to;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
 rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*

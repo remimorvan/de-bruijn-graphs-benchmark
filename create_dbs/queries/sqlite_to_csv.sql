@@ -1,6 +1,6 @@
 INSTALL sqlite;
 LOAD sqlite;
-ATTACH '<DBNAME>_sqlite.db' AS db (TYPE sqlite);
+ATTACH '<DBNAME>.sqlite' AS db (TYPE sqlite);
 USE db;
 SET sqlite_all_varchar=true;
 COPY edges TO '<DBNAME>_csv/edges.csv' (HEADER, DELIMITER ',');

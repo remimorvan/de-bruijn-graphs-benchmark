@@ -20,7 +20,7 @@ if len(sys.argv) != 2:
 
 db_name = sys.argv[1]
 path_to_vz_db: Path = VIZITIG_DIR/"data"/f"{db_name}.db"
-path_to_db: Path = VIZITIG_DIR/"data"/f"{db_name}_sqlite.db"
+path_to_db: Path = VIZITIG_DIR/"data"/f"{db_name}.sqlite"
 
 graph = get_graph(db_name)
 

@@ -233,7 +233,7 @@ def main() -> None:
 
     from vizitig.env_var import VIZITIG_DIR
 
-    path_to_db: Path = VIZITIG_DIR / "data" / f"{db_name}_sqlite.db"
+    path_to_db: Path = VIZITIG_DIR / "data" / f"{db_name}.sqlite"
     if not path_to_db.exists():
         raise ValueError(f"Database {db_name} does not exist. Run create_sqlite first.")
 
