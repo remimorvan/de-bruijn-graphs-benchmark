@@ -1,3 +1,2 @@
-# Output-type declaration for this class (tips.sql, tips_no_degrees.sql, tips.py).
-# This class takes no parameters -- every query file runs once per graph.
+# tips.sql, tips_no_degrees.sql, tips.py
 # <output>      node:int

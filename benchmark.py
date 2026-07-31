@@ -31,7 +31,7 @@ vizitig + networkx) run on the "vizitig" engine, as
 `venv/bin/python <query.py> <graph> <params...>`.
 
 Within one query class (directory), every query file is compared against
-every other -- e.g. bounded_reachability.sql, bounded_reachability_joins.sql.sh
+every other -- e.g. bounded_reachability_recursive.sql, bounded_reachability_joins.sql.sh
 and bounded_reachability_shortestpath.py all answer "nodes reachable from
 SOURCE within MAXDIST", so for a given (graph, SOURCE, MAXDIST) they form one
 group: a "section". As soon as every query/engine combination for a section

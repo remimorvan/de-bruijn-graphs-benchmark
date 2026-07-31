@@ -5,8 +5,8 @@ Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugd
 # Usage: Graph creations
 
 ```
-./create_dbs/build_dbg_cic
-./create_all cic_k31_f1 <directory>
+./create_dbs/build_dbg_cic.sh
+./create_dbs/create_all.sh cic_k31_f1 <directory>
 ```
 
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
@@ -15,7 +15,7 @@ The second one creates different databases representing this graph in the direct
 # Usage: query benchmark
 
 ```
-./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
+./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]
 # e.g. ./benchmark.py 5000 dbs results queries
 ```
 
@@ -25,17 +25,27 @@ the rest are optional and positional, in that order: `db_dir` (default
 (default `queries`). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
 the repo root for the defaults to line up. All three engines (`sqlite3`,
-`duckdb`, `vizitig`) always run; there is no engine filter. `--faster` (a
-real flag, may appear anywhere; off by default) makes a `(query, engine)`
-that times out skip every larger value of that query's last parameter (e.g.
-larger `MAXDIST` for the same `SOURCE`), reporting `SKIPPED` instead of
-burning the full timeout again on values assumed to be at least as slow.
-"Last parameter" is purely positional -- whichever placeholder is declared
-last in the class's params header (e.g. `MAXDIST` in `<dbname> <SOURCE>
-<MAXDIST>`) is the one treated as monotonically-increasing-cost; nothing
-validates this, so reordering a header silently changes which field
-`--faster` targets. No redirection is needed -- everything is written
-directly into `output_dir`:
+`duckdb`, `vizitig`) always run, unless narrowed down with `--select`; there
+is no non-interactive engine filter.
+
+`--faster` (a real flag, may appear anywhere; off by default) makes a
+`(query, engine)` that times out skip every larger value of that query's
+last parameter (e.g. larger `MAXDIST` for the same `SOURCE`), reporting
+`SKIPPED` instead of burning the full timeout again on values assumed to be
+at least as slow. This only applies to classes whose `.params` file opts in
+with a header line that is exactly `# <faster-monotonic>`, asserting that
+the last-declared placeholder really is a cost knob (larger => at least as
+expensive) -- this can't be inferred automatically (e.g. a colour name or an
+unrelated node id has no such ordering), so classes that don't opt in always
+run every combo under `--faster`, exactly as if the flag were off for them.
+
+`--select` (also real, also off by default) interactively prompts -- via a
+terminal checkbox menu, or a plain numbered prompt if stdin/stdout isn't a
+TTY -- for which graphs, query classes, and engines to run, and restricts
+the run to just that subset. Useful for re-running one query class on one
+engine after fixing a bug, without waiting on the rest.
+
+No redirection is needed -- everything is written directly into `output_dir`:
 
 - `time.csv` -- header `database,engine,query class,query,time (in ms)`
   (query class is the query's directory); the time is wall-clock. A query an
@@ -78,7 +88,7 @@ part of its measured time.
 
 While it runs, a console report prints one **section** at a time, as soon as
 it's ready -- a section is every query file in a class (e.g.
-`bounded_reachability.sql`, `bounded_reachability_joins.sql.sh` and
+`bounded_reachability_recursive.sql`, `bounded_reachability_joins.sql.sh` and
 `bounded_reachability_shortestpath.py` all answer the same question for a
 given SOURCE/MAXDIST, so they're reported together), with engines ranked
 fastest to slowest and flagged if they don't all agree.
@@ -91,7 +101,17 @@ the query's output shape:
 ```
 one `name:int`/`name:str` token per output column; mandatory for every
 class, and checked before anything runs (a missing/malformed declaration
-aborts immediately). If the class also takes parameters (e.g. bicolouration's
+aborts immediately). Optionally, a second header line can name output
+columns (by the names just declared) to exempt from the cross-engine
+mismatch check above -- e.g. a shortest path's exact content can legitimately
+differ between engines/algorithms even when its length doesn't:
+```
+# <digest-exclude>      path
+```
+Excluded columns are still saved to `outputs/` normally, just not compared
+for agreement; absent for a class, every column participates (the default).
+
+If the class also takes parameters (e.g. bicolouration's
 two colours, reachability's start node), the same file adds a `<dbname>`
 header naming them and one data row per graph:
 ```
@@ -110,6 +130,12 @@ values (step optional, default 1; both ends inclusive), e.g.
 
 ## Relational databases
 
+The canonical `.sqlite` file (built by `create_sqlite.py`) has native-typed
+columns -- see CLAUDE.md's "Relational schema" section for the logical
+column list (`nodes(name)`, `edges(id, source, target)`, etc.). The DuckDB/CSV/Parquet
+exports are produced from it with `sqlite_all_varchar=true`, so every column
+in *those* is `VARCHAR` regardless of its type in the `.sqlite` file:
+
 ```
 CREATE TABLE nodes("name" VARCHAR);
 CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
@@ -121,6 +147,6 @@ CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_
 ## Property graphs
 
 ```
-CREATE NODE TABLE `Unitigs` (`name` INT32,`color_1` FLOAT, ..., `color_n` FLOAT, `sequence` STRING, PRIMARY KEY(`name`));
-CREATE REL TABLE `To` (FROM `Unitigs` TO `Unitigs`, MANY_MANY);
+CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
+CREATE REL TABLE To (FROM Unitigs TO Unitigs);
 ```

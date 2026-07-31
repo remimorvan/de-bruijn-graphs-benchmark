@@ -1,6 +1,5 @@
-# Parameters for reachability_twoends.{sql,py}, one line per (graph, source, target).
-# <SOURCE> and <TARGET> are node ids; the query tests reachability from source to target.
-# No <faster-monotonic>: <TARGET> is just a node id with no cost ordering.
+# reachability_twoends.{sql,py}. <SOURCE> and <TARGET> are node ids; the
+# query tests reachability from source to target.
 # <output>      source:int      target:int
 # <dbname>      <SOURCE>	<TARGET>
 cic_k31_f1      2			7

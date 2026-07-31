@@ -1,9 +1,6 @@
-# Parameters for bubbles.{sql,py}, one line per (graph, start node).
-# <SOURCE> is the id of the root node from which bubbles are detected.
-# NB: constrained_reachable is |V|x|E| in the worst case, so large graphs are
-# expected to hit the timeout -- that is part of the benchmark.
-# No <faster-monotonic>: <SOURCE> is just a node id with no cost ordering, so
-# --faster runs every (graph, SOURCE) row here regardless of the flag.
+# bubbles.{sql,py}. <SOURCE> is the id of the root node from which bubbles
+# are detected. NB: constrained_reachable is |V|x|E| in the worst case, so
+# large graphs are expected to hit the timeout -- that is part of the benchmark.
 # <output>      node:int
 # <dbname>      <SOURCE>
 cic_k31_f1      0

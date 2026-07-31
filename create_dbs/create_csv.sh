@@ -13,7 +13,7 @@ fi
 
 HERE=`dirname $0`
 DBNAME="$1"
-TEMPLATE="$HERE/queries/sqlite_to_csv.sql"
+TEMPLATE="$HERE/templates/sqlite_to_csv.sql"
 TMP_SQL="$(mktemp)"
 
 # Replace all occurrences of NAME with the given argument

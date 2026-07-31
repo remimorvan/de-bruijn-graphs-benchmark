@@ -15,7 +15,7 @@ Backends / representations produced per graph:
 
 ## Prerequisites
 
-External tools must be on `PATH` (see `README`): a Python venv with `vizitig` installed, plus `sqlite3`, `duckdb`, and `lbug` (Kùzu / "ladybugdb"). The `venv` symlink points at the sibling `vizitig` checkout. `vizitig` stores its graphs under `~/.vizitig/data`.
+External tools must be on `PATH` (see `README.md`): a Python venv with `vizitig` installed, plus `sqlite3`, `duckdb`, and `lbug` (Kùzu / "ladybugdb"). The `venv` symlink points at the sibling `vizitig` checkout. `vizitig` stores its graphs under `~/.vizitig/data`.
 
 ## Common commands
 
@@ -32,17 +32,17 @@ Export a built graph into all relational + property-graph representations:
 ```
 `output_dir` must not already exist but its parent must. Graph names encode parameters: `<data>_k<kmer>_f<filter>`.
 
-Generate the RDF exports (writes `<graph>_1.nt` and `<graph>_2.nt` in the current directory):
+Generate the RDF exports (writes `<graph>_1.nt`, `<graph>_2.nt`, and `<graph>_3.nt` in the current directory):
 ```
 python3 create_dbs/sqlite_to_rdf.py <graph_name>
 ```
 
 Run the query benchmark (times every `queries/*/*.{sql,py}` against each graph, on all three engines — no redirection needed, everything is written directly to `output_dir`):
 ```
-./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
+./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]
 # e.g. ./benchmark.py 5000 dbs results queries
 ```
-`timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`); the rest are optional and positional, in that order: `db_dir` (default `dbs`), `output_dir` (default `results`, created if missing), `queries_dir` (default `queries`). Paths are resolved relative to the current working directory, not the script's own location — run it from the repo root for the defaults to line up. All three engines (`sqlite3`, `duckdb`, `vizitig`) always run; there is no engine filter. `--faster` (a real flag, may appear anywhere in the arguments; off by default) makes the benchmark give up early, but only for classes whose `.params` file opts in with a header line that is exactly `# <faster-monotonic>` — an explicit assertion that whichever placeholder is declared last in the class's params header (e.g. `MAXDIST` in `<dbname> <SOURCE> <MAXDIST>`) is a genuine cost knob, where a larger value can only make the query at least as expensive. This can't be inferred from field position alone (a colour name or an unrelated node id has no such ordering), so classes that don't opt in always run every combo under `--faster` exactly as if the flag were off for them. For an opted-in class, combos are grouped by every field except the last and, within a group, tried in ascending order of that last field; once a `(query, engine)` times out, every larger value in the same group is reported `SKIPPED` for that `(query, engine)` instead of being run (other engines, and other groups such as a different `SOURCE`, are unaffected). Reordering an opted-in class's header changes which field this claim applies to, so keep the intended field declared last.
+`timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`); the rest are optional and positional, in that order: `db_dir` (default `dbs`), `output_dir` (default `results`, created if missing), `queries_dir` (default `queries`). Paths are resolved relative to the current working directory, not the script's own location — run it from the repo root for the defaults to line up. All three engines (`sqlite3`, `duckdb`, `vizitig`) always run, unless narrowed down interactively with `--select`. `--faster` (a real flag, may appear anywhere in the arguments; off by default) makes the benchmark give up early, but only for classes whose `.params` file opts in with a header line that is exactly `# <faster-monotonic>` — an explicit assertion that whichever placeholder is declared last in the class's params header (e.g. `MAXDIST` in `<dbname> <SOURCE> <MAXDIST>`) is a genuine cost knob, where a larger value can only make the query at least as expensive. This can't be inferred from field position alone (a colour name or an unrelated node id has no such ordering), so classes that don't opt in always run every combo under `--faster` exactly as if the flag were off for them. For an opted-in class, combos are grouped by every field except the last and, within a group, tried in ascending order of that last field; once a `(query, engine)` times out, every larger value in the same group is reported `SKIPPED` for that `(query, engine)` instead of being run (other engines, and other groups such as a different `SOURCE`, are unaffected). Reordering an opted-in class's header changes which field this claim applies to, so keep the intended field declared last. `--select` (also real, also off by default) interactively prompts — via a terminal checkbox menu, falling back to a plain numbered prompt if stdin/stdout isn't a TTY — for which graphs, query classes, and engines to run, restricting the run to that subset (e.g. to re-run one query class on one engine after fixing a bug, without waiting on the rest).
 
 `output_dir` contains everything the run produces:
 - `time.csv` — header `database,engine,query class,query,time (in ms)` (query class is the query's directory). The time is wall-clock, measured around each `subprocess.run` call. A query an engine cannot run gets `ERROR`; `TIMEOUT` if it exceeds `timeout_ms`; `SKIPPED` if `--faster` gave up on it.
@@ -51,7 +51,7 @@ Run the query benchmark (times every `queries/*/*.{sql,py}` against each graph, 
 
 Saving `outputs/` doesn't add measurable overhead to the recorded time: the timed `subprocess.run` call writes its stdout straight to a temp file (OS-level redirection, exactly like shell `>`, with no Python-side buffering/decoding of potentially large output) — only *after* timing stops is that file read back, sorted/normalized, and moved into place; this was verified empirically (a 300k-row query: ~101–110ms discarding output vs ~105–107ms redirecting to a file vs ~114ms with Python-side `PIPE` capture — the old, since-removed opt-in design). Sorting happens in this same post-processing step using each column's declared type (see below), so numeric columns sort as integers, not text, and it never affects the recorded timing — no query file needs its own `ORDER BY`/`.sort()` just to be comparable across engines (or measured; a query's own sort algorithm would otherwise become part of its timing). One known gap: NULL renders as an empty CSV field in sqlite3 but as the literal text `NULL` in duckdb; declared-`int` columns tolerate this (an unparseable field just sorts after every valid int, rather than aborting the run) but it isn't otherwise normalized.
 
-**Console report.** Every query file within one query class (directory) is considered comparable — e.g. `bounded_reachability.sql`, `bounded_reachability_joins.sql.sh` and `bounded_reachability_shortestpath.py` all answer "nodes reachable from SOURCE within MAXDIST" — so for a given (graph, SOURCE, MAXDIST) they form one **section**. As soon as every query/engine combination for a section has finished, that section prints to stdout immediately (flushed explicitly, since stdout is fully block-buffered rather than line-buffered whenever it isn't a terminal — e.g. piped, redirected, or `tail -f`'d — so without an explicit flush a "printed" section can sit unseen in Python's buffer well after it's done): engines ranked fastest to slowest (`TIMEOUT`, then `SKIPPED`, then `ERROR` last, since none of those produced a valid timing), colored (auto-disabled when stdout isn't a TTY), and flagged if the section's successful engines don't all produce identical output (content digest mismatch) — this is the same identical-output check backing `outputs/`, just compared across every query sharing that class+parameters. Any mismatched section is also written to `mismatches.log` (each engine's row count and digest). A final tally (`✓ all matched` / `⚠ N sections mismatched`) prints after the run.
+**Console report.** Every query file within one query class (directory) is considered comparable — e.g. `bounded_reachability_recursive.sql`, `bounded_reachability_joins.sql.sh` and `bounded_reachability_shortestpath.py` all answer "nodes reachable from SOURCE within MAXDIST" — so for a given (graph, SOURCE, MAXDIST) they form one **section**. As soon as every query/engine combination for a section has finished, that section prints to stdout immediately (flushed explicitly, since stdout is fully block-buffered rather than line-buffered whenever it isn't a terminal — e.g. piped, redirected, or `tail -f`'d — so without an explicit flush a "printed" section can sit unseen in Python's buffer well after it's done): engines ranked fastest to slowest (`TIMEOUT`, then `SKIPPED`, then `ERROR` last, since none of those produced a valid timing), colored (auto-disabled when stdout isn't a TTY), and flagged if the section's successful engines don't all produce identical output (content digest mismatch) — this is the same identical-output check backing `outputs/`, just compared across every query sharing that class+parameters. Any mismatched section is also written to `mismatches.log` (each engine's row count and digest). A final tally (`✓ all matched` / `⚠ N sections mismatched`) prints after the run.
 
 There is no build system, linter, or test suite — the project is shell/SQL/Python scripts driving external CLIs.
 
@@ -69,7 +69,7 @@ The stages are strictly ordered because each consumes the previous stage's outpu
 3. **`create_pg.sh`** — `lbug` runs the Cypher import to build the `.lbug` property graph, splicing the color columns from `.color_sequences.txt` into the node-table DDL.
 4. Cleanup moves outputs into `output_dir`, restores the vizitig `.db`, and drops the temporary `pg_*` tables.
 
-The `.sql`/`.cypher` files under `create_dbs/queries/` are **templates**: `<DBNAME>` (and `<COLORSEQUENCE>`) placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
+The `.sql`/`.cypher` files under `create_dbs/templates/` are **templates**: `<DBNAME>` (and `<COLORSEQUENCE>`) placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
 
 ## Relational schema (the contract every backend implements)
 
@@ -96,13 +96,19 @@ Emits nested formats where format _k_ is a subgraph of format _k_+1 (base IRI `h
 - `.py` queries are standalone scripts invoked as `python <query.py> <graph> <params…>` (they load the vizitig graph with `get_graph` and run networkx algorithms); `benchmark.py` runs them on the `vizitig` engine. Every query file in a class shares the class's one params file — see below.
 - SPARQL files are suffixed `_1`, `_2`, … — the suffix is the **minimum RDF format** needed to express that query (e.g. `bicolouration_1` works on format 1; coloured reachability is expected to need format 3). A query with multiple SPARQL variants expresses the same question differently per format.
 
-Every query class has exactly **one** shared `<queryclass>/<queryclass>.params` file — even a non-parametric class like `tips/` has one (e.g. `tips/tips.params`), purely to declare the output shape (see below). It has two jobs:
+Every query class has exactly **one** shared `<queryclass>/<queryclass>.params` file — even a non-parametric class like `tips/` has one (e.g. `tips/tips.params`), purely to declare the output shape (see below). It has up to three jobs:
 
 **Output-type declaration** (mandatory, every class): a header comment naming each output column and its type (`int` or `str`), which drives numeric-vs-text sorting in post-processing (see the `outputs/` entry above):
 ```text
 # <output>      node:int       dist:int
 ```
 Missing or malformed, this aborts the whole run immediately (before any query runs), rather than misbehaving silently.
+
+**Digest exclusion** (optional): a header comment naming output columns (by the names just declared) that are exempt from the cross-engine mismatch digest:
+```text
+# <digest-exclude>      path
+```
+For most columns, differing content across engines/query variants means a real bug. But some are legitimately non-unique — a *shortest* path's length is unique even when the path achieving it isn't, so two equally correct answers can differ there. Excluded columns are still sorted and saved to `outputs/` normally, just left out of the mismatch comparison. Absent for a class, every column participates (the default, unchanged from before this existed).
 
 **Placeholders** (only if the class is parametric): a header comment naming them, and one data row per (graph, parameter instance):
 ```text
@@ -113,7 +119,7 @@ cic_k31_f1      CIC_exons              ENST00000940332.1
 
 A params value may be a comma-separated union of single values and numeric ranges `start:stop:step` (step optional, default 1; both ends inclusive). E.g. `1:20:1,20:30:2,30:50:5` expands to 1–20, 22 24 26 28 30, 35 40 45 50 (overlaps deduped). Every field is expanded and the **Cartesian product** across fields is run, so a row with two ranged fields runs every combination.
 
-When a query's **shape** (not just its values) depends on a parameter, use a generator instead of a template: a `<queryname>.sql.sh` script that prints the SQL to stdout, given the parameter values as positional arguments (in the same order as the class's params header). `benchmark.py` calls the generator once per params row. Example: `bounded_reachability_joins.sql.sh <SOURCE> <MAXDIST>` emits a join-only bounded reachability whose number of self-joins grows with `MAXDIST`, as a benchmark contrast to the recursive-CTE `bounded_reachability.sql`. Both live in `queries/bounded_reachability/`, so they share the query _class_ (the directory) and are told apart by query name.
+When a query's **shape** (not just its values) depends on a parameter, use a generator instead of a template: a `<queryname>.sql.sh` script that prints the SQL to stdout, given the parameter values as positional arguments (in the same order as the class's params header). `benchmark.py` calls the generator once per params row. Example: `bounded_reachability_joins.sql.sh <SOURCE> <MAXDIST>` emits a join-only bounded reachability whose number of self-joins grows with `MAXDIST`, as a benchmark contrast to the recursive-CTE `bounded_reachability_recursive.sql`. Both live in `queries/bounded_reachability/`, so they share the query _class_ (the directory) and are told apart by query name.
 
 ## Docs
 
@@ -122,4 +128,4 @@ When a query's **shape** (not just its values) depends on a parameter, use a gen
 ## Notes
 
 - The `dbs/` directory is gitignored — generated artifacts, not source.
-- `create_dbs/sqlite-export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.
+- `create_dbs/sqlite_export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.

@@ -13,7 +13,7 @@ fi
 
 HERE=`dirname $0`
 DBNAME="$1"
-TEMPLATE="$HERE/queries/csv_to_pg.cypher"
+TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
 TMP_CYPHER2=`mktemp`
 COLORSEQUENCE=`cat $HOME/.vizitig/data/.color_sequences.txt`

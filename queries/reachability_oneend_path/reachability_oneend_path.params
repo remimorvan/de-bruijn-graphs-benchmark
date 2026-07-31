@@ -1,0 +1,13 @@
+# reachability_oneend_path.sql, _shortestpath.py, _dijkstra.py.
+# <SOURCE> is the id of the source node. path is A shortest path from <SOURCE>
+# to node, as a ">"-separated sequence of node ids (source included first,
+# node itself included last); length is that path's length, in edges. A
+# shortest path is not unique when several exist of the same minimum length
+# -- see <digest-exclude> in README.md/CLAUDE.md.
+# <output>      node:int      path:str      length:int
+# <digest-exclude>      path
+# <dbname>      <SOURCE>
+cic_k31_f1      0
+chr21_k31_f1    0
+chr21_k31_f1    10
+chr21_k31_f1    601050

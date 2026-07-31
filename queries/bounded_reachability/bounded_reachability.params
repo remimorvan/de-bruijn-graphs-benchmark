@@ -1,13 +1,7 @@
-# Shared parameters for every query file in this class (bounded_reachability.sql,
-# bounded_reachability_joins.sql.sh, bounded_reachability_shortestpath.py), one
-# line per (graph, start node, bound). All three are compared against each other.
-# <SOURCE> is the id of the source node S; <MAXDIST> is the maximum distance (inclusive).
-# A value may be a union of ranges "start:stop:step" and single values (see benchmark.py).
-# <MAXDIST> must stay the LAST placeholder: it's a genuine cost knob (larger
-# => at least as expensive), which is what the <faster-monotonic> line below
-# asserts to opt this class in to --faster's skip-ahead. Reordering this
-# header would silently make that assertion apply to <SOURCE> instead, which
-# is not monotonic -- keep MAXDIST last if you rely on this.
+# bounded_reachability_recursive.sql, bounded_reachability_joins.sql.sh,
+# bounded_reachability_shortestpath.py. <SOURCE> is the id of the source node
+# S; <MAXDIST> is the maximum distance (inclusive). Keep <MAXDIST> last (see
+# <faster-monotonic> in README.md/CLAUDE.md).
 # <faster-monotonic>
 # <output>      node:int      dist:int
 # <dbname>      <SOURCE>      <MAXDIST>
