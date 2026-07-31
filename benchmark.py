@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Runs all .sql and .py queries against SQLite, DuckDB and vizitig.
+Runs all .sql and .py queries against SQLite, DuckDB, and vizitig (twice:
+disk-backed and in-memory).
 
 Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]
   timeout_ms:  per-query timeout in milliseconds. Mandatory. Queries
@@ -23,12 +24,20 @@ Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [-
                waiting on the rest. Requires a terminal (falls back to a
                plain numbered prompt if stdin/stdout isn't a TTY).
 
-All three SQL/Python engines (sqlite3, duckdb, vizitig) always run, unless
+All four engines (sqlite3, duckdb, vizitig, vizitig_ram) always run, unless
 narrowed down interactively with --select. SQL
 queries (.sql / .sql.sh) run on sqlite3 (<db_dir>/<graph>.sqlite) and duckdb
 (<db_dir>/<graph>.duckdb, opened -readonly). Python queries (.py, using
-vizitig + networkx) run on the "vizitig" engine, as
-`venv/bin/python <query.py> <graph> <params...>`.
+vizitig + networkx) run on both "vizitig" and "vizitig_ram", as
+`venv/bin/python <query.py> <graph> <params...>` with PYTHONPATH set to the
+repo root and GRAPH_BACKEND set to "disk"/"ram" respectively -- the exact
+same script and args both times. Query files load their graph via
+graph_backend.get_graph() (not vizitig.info.get_graph() directly), which
+reads GRAPH_BACKEND to decide whether to hand back the graph vizitig gives it
+as-is (backed by SQLite on disk, via networkdisk) or G.copy_to_networkx()
+(the same graph copied into a plain in-memory networkx graph first) -- so
+comparing the two costs nothing in code duplication: every .py query file is
+written once.
 
 Within one query class (directory), every query file is compared against
 every other -- e.g. bounded_reachability_recursive.sql, bounded_reachability_joins.sql.sh
@@ -60,7 +69,7 @@ Output: <output_dir> contains
                filename (the <params> directory level is omitted entirely for
                a non-parametric class, e.g. outputs/tips/<query>__<database>__<engine>.csv).
                Each file is one row per line, sorted for a deterministic order
-               -- normalized the same way across all three engines (SQL
+               -- normalized the same way across all engines (SQL
                queries are re-run internally with `.headers off` / `.mode
                csv`; a .py query's own printed lines -- bare scalars or an
                already-printed tuple -- are parsed and re-encoded through
@@ -139,6 +148,7 @@ import csv
 import hashlib
 import io
 import itertools
+import os
 import re
 import subprocess
 import sys
@@ -148,11 +158,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
-PY_ENGINE = "vizitig"                              # engine label for .py queries
-ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, PY_ENGINE: 3}
-ALL_ENGINES = ("sqlite3", "duckdb", PY_ENGINE)
+PY_ENGINE = "vizitig"                              # .py queries, on the vizitig graph as-is (disk-backed)
+PY_ENGINE_RAM = "vizitig_ram"                      # same .py queries, on G.copy_to_networkx() (in RAM)
+# engine label -> value of the GRAPH_BACKEND env var graph_backend.get_graph() reads
+PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
+ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, PY_ENGINE: 3, PY_ENGINE_RAM: 4}
+ALL_ENGINES = ("sqlite3", "duckdb", PY_ENGINE, PY_ENGINE_RAM)
 
-# Engines allowed to run this session -- all three unless --select narrows it
+# Engines allowed to run this session -- all four unless --select narrows it
 # down interactively in main(). Checked by run_sql/run_py/run_generator.
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
@@ -652,11 +665,13 @@ def save_result(kind: str, raw_path: Path, out_path: Path, py: bool, queryclass:
         raw_path.unlink(missing_ok=True)
 
 
-def execute(cmd: list[str], input_text: str | None, raw_out_path: Path):
+def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dict | None = None):
     """Runs cmd with its stdout redirected directly to raw_out_path -- handled
     by the OS (like shell `>`), so capturing output for later never adds
     Python-side buffering/decoding overhead to the timed call. Returns
-    (kind, ms, stderr) where kind is 'ok' / 'timeout' / 'error'."""
+    (kind, ms, stderr) where kind is 'ok' / 'timeout' / 'error'. env, if given,
+    replaces the subprocess's environment entirely (None inherits ours, same
+    as subprocess.run's own default)."""
     with open(raw_out_path, "wb") as f:
         start = time.perf_counter()
         try:
@@ -667,6 +682,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path):
                 stderr=subprocess.PIPE,
                 timeout=TIMEOUT_S,
                 text=True,
+                env=env,
             )
         except subprocess.TimeoutExpired:
             return "timeout", None, None
@@ -716,25 +732,34 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=No
 
 
 def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up=None):
-    if PY_ENGINE not in SELECTED_ENGINES:
-        return
+    """Runs a .py query once per PY_ENGINES entry: same script, same args,
+    only GRAPH_BACKEND in the subprocess env differs -- so it loads either the
+    disk-backed vizitig graph as-is, or G.copy_to_networkx() in RAM (see
+    graph_backend.py). Lets the benchmark compare the two without a second
+    copy of each query's actual logic."""
     group_key = combo_group_key(combo)
-    if gave_up is not None and (queryname, PY_ENGINE, group_key) in gave_up:
-        emit(dbname, PY_ENGINE, queryclass, queryname, label, "SKIPPED")
-        return
-    if not PYTHON.exists():
-        emit(dbname, PY_ENGINE, queryclass, queryname, label, "ERROR")
-        log_error(dbname, PY_ENGINE, queryclass, label, note=f"python not found: {PYTHON}")
-        return
-    cmd = [str(PYTHON), str(pyfile), dbname, *args]
-    out_path = result_path(queryclass, combo, queryname, dbname, PY_ENGINE)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    raw_path = out_path.parent / (out_path.name + ".raw")
-    kind, ms, err = execute(cmd, None, raw_path)
-    n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
-    finalize(dbname, PY_ENGINE, queryclass, queryname, label, kind, ms, err, n_rows, digest)
-    if gave_up is not None and kind == "timeout":
-        gave_up.add((queryname, PY_ENGINE, group_key))
+    for engine, backend in PY_ENGINES.items():
+        if engine not in SELECTED_ENGINES:
+            continue
+        if gave_up is not None and (queryname, engine, group_key) in gave_up:
+            emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+            continue
+        if not PYTHON.exists():
+            emit(dbname, engine, queryclass, queryname, label, "ERROR")
+            log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
+            continue
+        cmd = [str(PYTHON), str(pyfile), dbname, *args]
+        existing_pp = os.environ.get("PYTHONPATH", "")
+        pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
+        env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": backend}
+        out_path = result_path(queryclass, combo, queryname, dbname, engine)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        raw_path = out_path.parent / (out_path.name + ".raw")
+        kind, ms, err = execute(cmd, None, raw_path, env=env)
+        n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
+        if gave_up is not None and kind == "timeout":
+            gave_up.add((queryname, engine, group_key))
 
 
 def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(), gave_up=None):

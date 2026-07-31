@@ -24,9 +24,9 @@ the rest are optional and positional, in that order: `db_dir` (default
 `dbs`), `output_dir` (default `results`, created if missing), `queries_dir`
 (default `queries`). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
-the repo root for the defaults to line up. All three engines (`sqlite3`,
-`duckdb`, `vizitig`) always run, unless narrowed down with `--select`; there
-is no non-interactive engine filter.
+the repo root for the defaults to line up. All four engines (`sqlite3`,
+`duckdb`, `vizitig`, `vizitig_ram`) always run, unless narrowed down with
+`--select`; there is no non-interactive engine filter.
 
 `--faster` (a real flag, may appear anywhere; off by default) makes a
 `(query, engine)` that times out skip every larger value of that query's
@@ -55,10 +55,15 @@ No redirection is needed -- everything is written directly into `output_dir`:
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
   (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
   (`.py`, vizitig + networkx) run as `venv/bin/python <query.py> <graph>
-  <params…>` on the `vizitig` engine. A query an engine cannot run --
-  rejected SQL, a held DuckDB lock (close other `duckdb` sessions on the
-  file), a missing db file, or a Python error -- gets the value `ERROR` in
-  `time.csv` and a matching block here.
+  <params…>`, once on the `vizitig` engine (the graph as vizitig hands it
+  back, disk-backed) and once on `vizitig_ram` (the same script and args, but
+  with the `GRAPH_BACKEND` env var telling `graph_backend.get_graph()` --
+  which every `.py` query uses instead of calling `vizitig.info.get_graph()`
+  directly -- to hand back `G.copy_to_networkx()` instead, an in-memory
+  networkx copy). A query an engine cannot run -- rejected SQL, a held
+  DuckDB lock (close other `duckdb` sessions on the file), a missing db
+  file, or a Python error -- gets the value `ERROR` in `time.csv` and a
+  matching block here.
 - `outputs/` -- for every successful experiment, its query output as CSV, at
   `outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv` -- one
   directory per (query class, parameter instance), shared by every query
@@ -67,7 +72,7 @@ No redirection is needed -- everything is written directly into `output_dir`:
   has no `<params>` directory level at all). Each file is one row per line,
   sorted for a deterministic order using each column's declared type
   (numeric columns sort as integers, not text -- see the params section
-  below) -- normalized the same way for all three engines (SQL queries are
+  below) -- normalized the same way for all engines (SQL queries are
   re-run internally with `.headers off` / `.mode csv`; `.py` output is parsed
   and re-encoded through Python's `csv` module), so the files for the same
   query are directly diffable across engines. Unlike `.mode quote`, `.mode
