@@ -25,6 +25,14 @@ Build a de Bruijn graph from FASTA data (writes a graph into `~/.vizitig/data`):
 ./create_dbs/build_dbg_chr21.sh    # human chromosome 21          → graph 'chr21_k31_f1'
 ```
 
+Restrict an existing graph to the nodes reachable from a source node within a
+bounded number of edges, writing a smaller derived graph (useful for queries
+that don't scale to the full genome, e.g. path enumeration, bubble detection):
+```
+./create_dbs/restrict_dbg_reachability.sh <base_graph> <SOURCE> <MAXDIST>
+# e.g. ./create_dbs/restrict_dbg_reachability.sh chr21_k31_f1 0 20 → graph 'chr21_k31_f1_reach0d20'
+```
+
 Export a built graph into all relational + property-graph representations:
 ```
 ./create_dbs/create_all.sh <graph_name> <output_dir>
