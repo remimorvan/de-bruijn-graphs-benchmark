@@ -3,11 +3,11 @@
 ## Prérequis
 
 - Avoir le graphe vizitig (utilisé pour récuprérer les noms des couleurs, utiles dans les requêtes)
-- Avoir produit la bdd sqlite avec script de Rémi (create_sqlite.py)
+- Avoir produit la bdd sqlite avec script de Rémi (export_sqlite.py)
 
 ## Faire l'export
 
-Utiliser le script `sqlite_to_rdf.py`. 
+Utiliser le script `export_rdf.py`. 
 Il y a trois fonctions d'export avec des formats RDF différents, précisés ci-dessous. 
 
 Si gros fichier, commenter / décommenter les appels de ces fonctions dans `main()` pour n'exécuter que l'une ou l'autre.

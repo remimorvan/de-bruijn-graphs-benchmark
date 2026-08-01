@@ -13,11 +13,11 @@ clean:
 	for g in $(GRAPHS); do vizitig rm "$$g" || true; done
 
 graphs:
-	./create_dbs/build_dbg_cic.sh
-	./create_dbs/build_dbg_chr21.sh
-	./create_dbs/restrict_dbg_reachability.sh $(CHR21_GRAPH) 0 20
+	./build_graphs/build_cic.sh
+	./build_graphs/build_chr21.sh
+	./build_graphs/restrict_reachability.sh $(CHR21_GRAPH) 0 20
 
 dbs:
-	./create_dbs/create_all.sh $(CIC_GRAPH) $(DB_DIR)
-	./create_dbs/create_all.sh $(CHR21_GRAPH) $(DB_DIR)
-	./create_dbs/create_all.sh $(CHR21_BOUNDED_GRAPH) $(DB_DIR)
+	./export_dbs/export_all.sh $(CIC_GRAPH) $(DB_DIR)
+	./export_dbs/export_all.sh $(CHR21_GRAPH) $(DB_DIR)
+	./export_dbs/export_all.sh $(CHR21_BOUNDED_GRAPH) $(DB_DIR)

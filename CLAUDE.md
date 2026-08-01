@@ -11,7 +11,7 @@ Backends / representations produced per graph:
 - **DuckDB + Parquet** (`*.duckdb`, `*_parquet/`) — columnar relational.
 - **CSV** (`*_csv/`) — one file per table.
 - **Property graph** (`*.lbug`) — Kùzu database, queried with Cypher via the `lbug` CLI.
-- **RDF** (`*_N.nt`) — N-Triples, queried with SPARQL (typically served via Qlever). Not part of `create_all.sh`; generated separately with `sqlite_to_rdf.py`.
+- **RDF** (`*_N.nt`) — N-Triples, queried with SPARQL (typically served via Qlever). Not part of `export_all.sh`; generated separately with `export_rdf.py`.
 
 ## Prerequisites
 
@@ -21,28 +21,28 @@ External tools must be on `PATH` (see `README.md`): a Python venv with `vizitig`
 
 Build a de Bruijn graph from FASTA data (writes a graph into `~/.vizitig/data`):
 ```
-./create_dbs/build_dbg_cic.sh      # CIC gene, 31-mers, no filter → graph 'cic_k31_f1'
-./create_dbs/build_dbg_chr21.sh    # human chromosome 21          → graph 'chr21_k31_f1'
+./build_graphs/build_cic.sh      # CIC gene, 31-mers, no filter → graph 'cic_k31_f1'
+./build_graphs/build_chr21.sh    # human chromosome 21          → graph 'chr21_k31_f1'
 ```
 
 Restrict an existing graph to the nodes reachable from a source node within a
 bounded number of edges, writing a smaller derived graph (useful for queries
 that don't scale to the full genome, e.g. path enumeration, bubble detection):
 ```
-./create_dbs/restrict_dbg_reachability.sh <base_graph> <SOURCE> <MAXDIST>
-# e.g. ./create_dbs/restrict_dbg_reachability.sh chr21_k31_f1 0 20 → graph 'chr21_k31_f1_reach0d20'
+./build_graphs/restrict_reachability.sh <base_graph> <SOURCE> <MAXDIST>
+# e.g. ./build_graphs/restrict_reachability.sh chr21_k31_f1 0 20 → graph 'chr21_k31_f1_reach0d20'
 ```
 
 Export a built graph into all relational + property-graph representations:
 ```
-./create_dbs/create_all.sh <graph_name> <output_dir>
-# e.g. ./create_dbs/create_all.sh cic_k31_f1 dbs
+./export_dbs/export_all.sh <graph_name> <output_dir>
+# e.g. ./export_dbs/export_all.sh cic_k31_f1 dbs
 ```
 `output_dir` must not already exist but its parent must. Graph names encode parameters: `<data>_k<kmer>_f<filter>`.
 
 Generate the RDF exports (writes `<graph>_1.nt`, `<graph>_2.nt`, and `<graph>_3.nt` in the current directory):
 ```
-python3 create_dbs/sqlite_to_rdf.py <graph_name>
+python3 export_dbs/export_rdf.py <graph_name>
 ```
 
 Run the query benchmark (times every `queries/*/*.{sql,py}` against each graph, on all four engines — no redirection needed, everything is written directly to `output_dir`):
@@ -63,34 +63,40 @@ Saving `outputs/` doesn't add measurable overhead to the recorded time: the time
 
 There is no build system, linter, or test suite — the project is shell/SQL/Python scripts driving external CLIs.
 
-## Export pipeline (how `create_all.sh` works)
+## Export pipeline (how `export_all.sh` works)
 
 The stages are strictly ordered because each consumes the previous stage's output:
 
-1. **`create_sqlite.py`** — reads the vizitig graph via `vizitig.info.get_graph` and builds a fresh `<graph>.sqlite` (leaving the original vizitig DB untouched). It copies `nodes`/`edges`/`node_data`, then derives the benchmark's canonical tables from `node_data`:
+1. **`export_sqlite.py`** — reads the vizitig graph via `vizitig.info.get_graph` and builds a fresh `<graph>.sqlite` (leaving the original vizitig DB untouched). It copies `nodes`/`edges`/`node_data`, then derives the benchmark's canonical tables from `node_data`. `edges` additionally gets a `sign` column (the strand orientation `--`/`-+`/`+-`/`++`), LEFT JOINed from vizitig's `edge_data1`: that table stores both key and value JSON-encoded (`"sign"`, `"++"`), so the quotes are stripped with `TRIM(value, '"')`. A graph built without `vizitig create --edge-annotation` has no such rows, and the LEFT JOIN leaves `sign` NULL rather than dropping every edge.
    - `colors` — one column per color (abundance, pivoted out of `node_data`).
    - `sequences` — the unitig sequence for each node (`node_data` rows with `key = -1`).
    - `degrees` — total degree plus per-color degree, computed by joining `nodes`/`edges`/`colors`.
-   - `pg_unitigs` / `pg_to` — **temporary** wide tables shaped for the property-graph import; dropped again at the end of `create_all.sh`.
-   It also writes `~/.vizitig/data/.color_sequences.txt` (the color-column DDL fragment) for the Cypher stage.
-2. **`create_csv.sh`** and **`create_parquet.sh`** — DuckDB reads the SQLite file (`sqlite_all_varchar=true`) and dumps CSVs / Parquet + a `.duckdb` database.
-3. **`create_pg.sh`** — `lbug` runs the Cypher import to build the `.lbug` property graph, splicing the color columns from `.color_sequences.txt` into the node-table DDL.
+   - `pg_unitigs` / `pg_to` — **temporary** wide tables shaped for the property-graph import; dropped again at the end of `export_all.sh`.
+   It also writes the color-column DDL fragment to a path given as its 2nd argument, for the Cypher stage.
+2. **`export_csv.sh`** and **`export_parquet.sh`** — DuckDB reads the SQLite file (`sqlite_all_varchar=true`) and dumps CSVs / Parquet + a `.duckdb` database.
+3. **`export_pg.sh`** — `lbug` runs the Cypher import to build the `.lbug` property graph, splicing the color columns from the path given as its 2nd argument into the node-table DDL. `export_all.sh` creates this path with `mktemp` and passes the same one to both `export_sqlite.py` and `export_pg.sh`, so two exports running at once never share a file (the old design used a fixed `~/.vizitig/data/.color_sequences.txt`, which could be deleted by one export's cleanup while another was still reading it).
 4. Cleanup moves outputs into `output_dir`, restores the vizitig `.db`, and drops the temporary `pg_*` tables.
 
-The `.sql`/`.cypher` files under `create_dbs/templates/` are **templates**: `<DBNAME>` (and `<COLORSEQUENCE>`) placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
+The `.sql`/`.cypher` files under `export_dbs/templates/` (and `build_graphs/templates/`) are **templates**: `<DBNAME>`, `<COLORSEQUENCE>`, `<SOURCE>`, `<MAXDIST>`, `<OUTNAME>` placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
+
+## Repository layout
+
+Graph creation and graph export are two separate stages, in two directories:
+- **`build_graphs/`** — builds vizitig graphs into `~/.vizitig/data` (`build_cic.sh`, `build_chr21.sh`, `restrict_reachability.sh`, plus `templates/restrict_reachable.sql`). Nothing here touches `dbs/`.
+- **`export_dbs/`** — exports an existing vizitig graph into the benchmark backends (`export_all.sh` and the per-format `create_*.sh`/`export_sqlite.py`, `export_rdf.py`, plus `templates/`). Nothing here builds a graph.
 
 ## Relational schema (the contract every backend implements)
 
 ```
 nodes(name)
-edges(id, source, target)
+edges(id, source, target, sign)          -- sign = strand orientation, NULL if unannotated
 colors(name, color_1, ..., color_n)      -- per-color abundance
 sequences(name, value)                   -- value = unitig sequence
 degrees(name, total, color_1, ..., color_n)
 ```
-Node `name`s are integers (ids). Color columns are named after vizitig color/metadata ids, so column sets differ per graph — SQL that hardcodes color names is graph-specific.
+Node `name`s are integers (ids). Color columns are named after vizitig color/metadata ids, so column sets differ per graph — SQL that hardcodes color names is graph-specific. `edges.sign` is one of `--`, `-+`, `+-`, `++` as a string, and is NULL for any graph built without `vizitig create --edge-annotation`, so SQL that filters on it should tolerate NULL.
 
-## RDF formats (`sqlite_to_rdf.py`)
+## RDF formats (`export_rdf.py`)
 
 Emits nested formats where format _k_ is a subgraph of format _k_+1 (base IRI `http://example.org/`):
 - **Format 1** (`export_format_1`, `*_1.nt`): unitig nodes, `ex:sequence`, `ex:successor` edges, and reified `ex:colour`/`ex:abundance` (reification carries per-color abundance). No degrees.
@@ -136,4 +142,4 @@ When a query's **shape** (not just its values) depends on a parameter, use a gen
 ## Notes
 
 - The `dbs/` directory is gitignored — generated artifacts, not source.
-- `create_dbs/sqlite_export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.
+- `export_dbs/sqlite_export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.

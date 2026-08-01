@@ -6,17 +6,18 @@ set -euo pipefail
 # Takes as input the name of the DBG.
 # ---
 
-if [ $# -ne 1 ]; then
-  echo "Usage: $0 <db_name>" >&2
+if [ $# -ne 2 ]; then
+  echo "Usage: $0 <db_name> <color_sequence_path>" >&2
   exit 1
 fi
 
 HERE=`dirname $0`
 DBNAME="$1"
+COLOR_SEQUENCE_PATH="$2"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
 TMP_CYPHER2=`mktemp`
-COLORSEQUENCE=`cat $HOME/.vizitig/data/.color_sequences.txt`
+COLORSEQUENCE=`cat "$COLOR_SEQUENCE_PATH"`
 
 # Replace all occurrences of NAME with the given argument
 sed "s/<DBNAME>/${DBNAME}/g" "$TEMPLATE" > "$TMP_CYPHER"

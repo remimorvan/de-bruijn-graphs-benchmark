@@ -5,8 +5,8 @@ Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugd
 # Usage: Graph creations
 
 ```
-./create_dbs/build_dbg_cic.sh
-./create_dbs/create_all.sh cic_k31_f1 <directory>
+./build_graphs/build_cic.sh
+./export_dbs/export_all.sh cic_k31_f1 <directory>
 ```
 
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
@@ -135,15 +135,15 @@ values (step optional, default 1; both ends inclusive), e.g.
 
 ## Relational databases
 
-The canonical `.sqlite` file (built by `create_sqlite.py`) has native-typed
+The canonical `.sqlite` file (built by `export_sqlite.py`) has native-typed
 columns -- see CLAUDE.md's "Relational schema" section for the logical
-column list (`nodes(name)`, `edges(id, source, target)`, etc.). The DuckDB/CSV/Parquet
+column list (`nodes(name)`, `edges(id, source, target, sign)`, etc.). The DuckDB/CSV/Parquet
 exports are produced from it with `sqlite_all_varchar=true`, so every column
 in *those* is `VARCHAR` regardless of its type in the `.sqlite` file:
 
 ```
 CREATE TABLE nodes("name" VARCHAR);
-CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR);
+CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, sign VARCHAR);
 CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
 CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
@@ -153,5 +153,5 @@ CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_
 
 ```
 CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
-CREATE REL TABLE To (FROM Unitigs TO Unitigs);
+CREATE REL TABLE To (FROM Unitigs TO Unitigs, sign STRING);
 ```

@@ -12,7 +12,7 @@ Installer Docker.
 
 ### Mise en place de la BDD qlever
 
-0. Créer le graphe RDF (fichier .nt) avec le script `sqlite_to_rdf.py`. Par exemple, `cic_k31_f1_1.nt`
+0. Créer le graphe RDF (fichier .nt) avec le script `export_rdf.py`. Par exemple, `cic_k31_f1_1.nt`
 1. Créer un répertoire pour la bdd Qlever <br>
    Par ex. `cic_k31_f1_1.qlever` où le `_1` est pour le format 1 pour le RDF
 2. Copier dans ce répertoire le fichier de configuration de `Qleverfile` (voir ci-dessous)
