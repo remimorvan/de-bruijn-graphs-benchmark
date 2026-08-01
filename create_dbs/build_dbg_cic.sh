@@ -19,7 +19,7 @@ for f in *.fa; do
   mv -- "$f" "$dir/"
 done
 
-vizitig create . -k 31 -f 1 -n cic_k31_f1
+vizitig create . -k 31 -f 1 -n cic_k31_f1 --edge-annotation
 
 rm -r $TMPDIR
 echo -e "\033[0;32mSuccessfully created DBG 'cic_k31_f1'.\033[0m"
