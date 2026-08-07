@@ -1,6 +1,27 @@
+# On directed paths
+
+The DBG is a **directed** and **symmetric** graph.
+This is due to the fact that each node represents both a given unitig and its reverse complement.
+Edge are annotated, by a pair of signs {+, -} called "strand orientation", whose semantics is as follows:
+- ++: last(1) = first(2)
+- --: last_rc(1) = first_rc(2)
+- +-: last(1) = first_rc(2)
+- -+: last_rc(1) = first(2)
+where last(1) (resp. last\_rc(1)) denotes the last $(k-1)$-mer of the source
+(resp. reverse complement of the source), and first(2) (resp. first\_rc(2)) denotes
+the first $(k-1)$-mer of the target.
+
+We define a **directed path** in the DBG to be a sequence
+$$u_0 \xrightarrow[s_1t_1]{e_1} u_1 \xrightarrow[s_2t_2]{e_2}  \cdots \xrightarrow[s_nt_n]{e_n} u_n$$
+such that $t_i = s_{i+1}$, where $s_i, t_i \in \{+, -\}$
+and $s_it_i$ represents the strand orientation of edge $e_i$.
+
 # Queries of the benchmark (name and semantics)
 
+
 Italics denote parameters of the query.
+**Whenever we use the terms "path", "reachable", etc.
+we implicitely use the directed path semantics defined above.**
 
 - Tips:
   All nodes (unitigs) with a unique neighbours.
