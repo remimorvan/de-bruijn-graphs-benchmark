@@ -1,146 +1,14 @@
 #!/usr/bin/env python3
 """
-Runs all .sql and .py queries against SQLite, DuckDB, and vizitig (twice:
-disk-backed and in-memory).
+Runs every .sql/.sql.sh/.py query in queries_dir against each graph in
+db_dir, on all four engines (sqlite3, duckdb, vizitig, vizitig_ram), and
+records timings, per-experiment outputs, and cross-engine mismatches.
 
-Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]
-  timeout_ms:  per-query timeout in milliseconds. Mandatory. Queries
-               exceeding it get the value TIMEOUT.
-  db_dir:      directory holding the exported databases (default "dbs").
-               Graphs are discovered from <db_dir>/*.sqlite; each graph's
-               DuckDB export is <db_dir>/<graph>.duckdb.
-  output_dir:  directory to write results into (default "results"; created if
-               missing). No redirection needed -- see "Output" below.
-  queries_dir: directory holding the query files (default "queries"), one
-               subdirectory per query class, as described below.
-  --faster:    optional flag (may appear anywhere in the arguments). Off by
-               default. See "Skipping ahead" below.
-  --select:    optional flag (may appear anywhere in the arguments). Off by
-               default. Before running anything, interactively prompts (via
-               a terminal checkbox menu) for which databases (graphs), which
-               query classes, and which engines to run, and restricts the
-               run to that subset -- e.g. to re-run just one query class on
-               one engine against one graph after fixing a bug, without
-               waiting on the rest. Requires a terminal (falls back to a
-               plain numbered prompt if stdin/stdout isn't a TTY).
+Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
+                     [--select] [--max-ram-mb N] [--max-disk-mb N]
 
-All four engines (sqlite3, duckdb, vizitig, vizitig_ram) always run, unless
-narrowed down interactively with --select. SQL
-queries (.sql / .sql.sh) run on sqlite3 (<db_dir>/<graph>.sqlite) and duckdb
-(<db_dir>/<graph>.duckdb, opened -readonly). Python queries (.py, using
-vizitig + networkx) run on both "vizitig" and "vizitig_ram", as
-`venv/bin/python <query.py> <graph> <params...>` with PYTHONPATH set to the
-repo root and GRAPH_BACKEND set to "disk"/"ram" respectively -- the exact
-same script and args both times. Query files load their graph via
-graph_backend.get_graph() (not vizitig.info.get_graph() directly), which
-reads GRAPH_BACKEND to decide whether to hand back the graph vizitig gives it
-as-is (backed by SQLite on disk, via networkdisk) or G.copy_to_networkx()
-(the same graph copied into a plain in-memory networkx graph first) -- so
-comparing the two costs nothing in code duplication: every .py query file is
-written once.
-
-Within one query class (directory), every query file is compared against
-every other -- e.g. bounded_reachability_recursive.sql, bounded_reachability_joins.sql.sh
-and bounded_reachability_shortestpath.py all answer "nodes reachable from
-SOURCE within MAXDIST", so for a given (graph, SOURCE, MAXDIST) they form one
-group: a "section". As soon as every query/engine combination for a section
-has run, that section is printed to stdout -- one query class + parameter
-combination at a time, not batched until the whole benchmark finishes -- with
-engines ranked fastest to slowest, and flagged if they disagree on the result.
-No query file needs to sort its own output or use ORDER BY: sorting is done
-once, centrally, in post-processing (see "Output" below) -- a query's own
-sort algorithm would otherwise become part of its measured time.
-
-Output: <output_dir> contains
-  - time.csv:  header "database,engine,query class,query,time (in ms)". The
-               query class is the query's directory. A query an engine cannot
-               run (lock, rejected SQL, missing db file, python error) gets
-               the value ERROR; TIMEOUT if it exceeds timeout_ms; SKIPPED if
-               --faster gave up on it (see below).
-  - errors.log: for every ERROR row, the engine's full error message, verbatim
-               (a sidecar log, keeping time.csv itself just numbers/statuses).
-  - mismatches.log: for every section where the engines' outputs didn't all
-               match, each engine's row count and content digest.
-  - outputs/:  for every SUCCESSFUL experiment, its query output as CSV, at
-               outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv
-               -- one directory per (query class, parameter instance), shared
-               by every query variant/database/engine for that combination,
-               so neither the class nor the params need repeating in the
-               filename (the <params> directory level is omitted entirely for
-               a non-parametric class, e.g. outputs/tips/<query>__<database>__<engine>.csv).
-               Each file is one row per line, sorted for a deterministic order
-               -- normalized the same way across all engines (SQL
-               queries are re-run internally with `.headers off` / `.mode
-               csv`; a .py query's own printed lines -- bare scalars or an
-               already-printed tuple -- are parsed and re-encoded through
-               Python's csv module), so the files for the same query are
-               directly comparable/diffable across engines. TIMEOUT/ERROR/
-               SKIPPED experiments write no file here. Capturing this doesn't
-               add measurable overhead to the recorded time: the timed
-               subprocess call writes its output straight to a temp file
-               (OS-level redirection, like shell `>`, with no Python-side
-               buffering/decoding); only after timing stops is that file read
-               back, sorted/normalized, and moved into place. Sorting uses
-               each column's declared type (see below): numeric columns sort
-               as integers, not as text.
-
-Every query class has exactly one shared "<queryclass>.params" file (even if
-it takes no parameters -- e.g. tips/tips.params). It declares:
-  - The query's output shape, via a mandatory header comment:
-        # <output>      node:int       dist:int
-    one "name:int" or "name:str" token per output column, in order. This is
-    what drives numeric-vs-text sorting in post-processing. Missing/malformed
-    declarations abort the whole run immediately (before anything executes),
-    rather than misbehaving silently partway through.
-  - Optionally, columns exempt from the cross-engine mismatch digest, via a
-    header comment naming them (by the names declared in <output>):
-        # <digest-exclude>      path
-    For most columns, differing content between engines/query variants means
-    a real bug -- that's the whole point of the mismatch check. But some
-    columns are legitimately non-unique: a *shortest* path's length is unique
-    even when the path achieving it isn't, so two equally correct answers can
-    differ there. Excluded columns are still sorted and saved to outputs/
-    normally; they're just left out of the digest used for mismatch
-    detection. Absent for a class (the default), every column participates in
-    the digest, exactly as before this existed.
-  - Placeholders, if the class is parametric, via a header comment naming
-    them in order:
-        # <dbname>      <SOURCE>      <MAXDIST>
-    and one data row per (graph, parameter instance):
-        <dbname>  <VALUE_FOR_FIRST_PLACEHOLDER>  <VALUE_FOR_SECOND_PLACEHOLDER> ...
-    Placeholders are substituted into `.sql` files as <PLACEHOLDER> tokens, or
-    passed positionally as argv to `.py` / `.sql.sh` generator files. Every
-    query file in the class is run with every row that matches the current
-    graph -- they don't need matching placeholder *names*, since the file is
-    now shared, but they are expected to agree on the output shape declared
-    above.
-
-A params value may be a comma-separated union of single values and/or numeric
-ranges "start:stop:step" (step optional, default 1; both ends inclusive), e.g.
-    1:20:1,20:30:2,30:50:5
-expands to 1..20, then 22 24 26 28 30, then 35 40 45 50 (overlaps deduped).
-Every field is expanded and the Cartesian product across fields is run.
-
-Skipping ahead (--faster): only applies to classes whose params file opts in
-with a header comment line containing <faster-monotonic>, asserting that
-whichever placeholder is declared LAST in the <dbname> header line (e.g.
-MAXDIST in "<dbname> <SOURCE> <MAXDIST>") is a genuine cost knob -- a larger
-value can only make the query at least as expensive. This can't be validated
-from the values themselves (e.g. a colour name or an unrelated node id has no
-such ordering), so it's an explicit, opt-in claim the class's author makes,
-not an inferred one -- classes that don't declare it always run every combo
-under --faster exactly as if the flag were off for them, even if a combo
-times out. Reordering an opted-in class's header changes which field this
-claim applies to, so keep the intended field declared last.
-
-For an opted-in class, combos are grouped by every field except the last
-(e.g. by SOURCE) and, within a group, tried in ascending order of the last
-field; once a (query, engine) times out, every larger value in the same
-group is reported as SKIPPED for that (query, engine) instead of being run
-(other engines, and other groups such as a different SOURCE, are
-unaffected). Off by default (both the flag itself, and per-class opt-in), in
-which case combos run in an arbitrary but deterministic order and nothing is
-ever skipped.
+Full reference (flag semantics, output_dir layout, .params file format) is
+in DEVELOPMENT.md.
 """
 
 import ast
@@ -150,8 +18,11 @@ import io
 import itertools
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -176,7 +47,21 @@ DBDIR: Path
 QUERIESDIR: Path
 OUTPUTS_DIR: Path
 TIMEOUT_S: float
+MAX_RAM_BYTES: int | None = None
+MAX_DISK_BYTES: int | None = None
 ERRLOG = None  # file handle, open for the duration of main()
+
+# How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
+# is still running. proc.wait(timeout=...) itself returns as soon as the
+# process exits (its internal delay starts small and only grows up to this),
+# so this doesn't add latency to the common case of a query finishing well
+# under TIMEOUT_S -- it only bounds how stale a TIMEOUT/OOM/DISKFULL
+# detection can be.
+RESOURCE_POLL_S = 0.05
+# RSS/disk usage are only sampled every Nth tick, to avoid spawning `ps` (see
+# _rss_bytes) tens of times a second when a query runs for a while.
+USAGE_CHECK_EVERY = 4
+GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 
 # Per-class metadata, populated once in main() before any graph runs (see
 # "fail fast" in main()) and read thereafter -- same "resolve once" pattern.
@@ -186,12 +71,43 @@ FASTER_MONOTONIC: dict[str, bool] = {}
 DIGEST_EXCLUDE: dict[str, set[int]] = {}
 
 
+def _extract_valued_flag(argv: list[str], flag: str) -> tuple[list[str], str | None]:
+    """Removes `flag value` from argv (wherever it appears) and returns
+    (remaining_argv, value), or (argv, None) if `flag` isn't present."""
+    if flag not in argv:
+        return argv, None
+    i = argv.index(flag)
+    if i + 1 >= len(argv):
+        print(f"benchmark.py: {flag} requires a value", file=sys.stderr)
+        sys.exit(2)
+    return argv[:i] + argv[i + 2:], argv[i + 1]
+
+
+def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
+    """Parses `value` (megabytes) into bytes, or None if `value` is None."""
+    if value is None:
+        return None
+    try:
+        mb = int(value)
+    except ValueError:
+        print(f"benchmark.py: {flag} must be an integer (MB), got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    if mb <= 0:
+        print(f"benchmark.py: {flag} must be positive, got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    return mb * 1024 * 1024
+
+
 def parse_cli(argv):
     faster = "--faster" in argv
     select = "--select" in argv
     argv = [a for a in argv if a not in ("--faster", "--select")]
+    argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
+    argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
+    usage = (f"Usage: {argv[0]} timeout_ms [db_dir] [output_dir] [queries_dir] "
+             "[--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]")
     if len(argv) < 2:
-        print(f"Usage: {argv[0]} timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]", file=sys.stderr)
+        print(usage, file=sys.stderr)
         sys.exit(2)
     try:
         timeout_ms = int(argv[1])
@@ -203,25 +119,22 @@ def parse_cli(argv):
     queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
     outputs_dir = output_dir / "outputs"
     outputs_dir.mkdir(parents=True, exist_ok=True)
-    return timeout_ms / 1000, db_dir, output_dir, outputs_dir, queries_dir, faster, select
+    max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
+    max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
+    return (timeout_ms / 1000, db_dir, output_dir, outputs_dir, queries_dir, faster, select,
+            max_ram_bytes, max_disk_bytes)
 
 
 # --- interactive selection (--select) ---------------------------------------
 
 def _curses_checkbox_menu(stdscr, title: str, items: list[str]) -> list[str]:
-    """Checkbox menu, laid out as a grid (wrapping into as many columns as
-    the terminal width allows): arrows/hjkl move the cursor, space toggles
-    the current item, 'a' toggles all, enter confirms. Starts with
-    everything selected, so hitting enter immediately is equivalent to not
-    using --select at all."""
+    """Checkbox grid menu: arrows/hjkl move, space toggles, 'a' toggles all,
+    enter confirms. Starts fully selected, so enter alone means "everything"."""
     import curses
 
     curses.curs_set(0)
-    # curses.wrapper() enables color mode (a bare `try: start_color()` around
-    # every call), which otherwise makes curses paint the whole screen with
-    # an explicit black background instead of leaving the terminal's actual
-    # background alone. use_default_colors() maps -1 to "whatever the
-    # terminal already has", fixing that.
+    # Without this, curses paints the whole screen with an explicit black
+    # background instead of the terminal's actual one.
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_CYAN, -1)                  # checkmarks
     curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_CYAN)  # cursor row
@@ -310,12 +223,9 @@ def interactive_select(title: str, items: list[str]) -> list[str]:
 # --- .params parsing -------------------------------------------------------
 
 def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
-    """Whitespace-separated tokens after `marker` on the first comment line
-    where `marker` is the *first* token (not just "appears somewhere in the
-    line") -- so prose elsewhere in the file that happens to mention the
-    marker (e.g. explaining what a class's <digest-exclude> line does) can't
-    be mistaken for the declaration itself. Returns None if no such line
-    exists."""
+    """Tokens after `marker` on the comment line where it's the *first*
+    token -- so prose elsewhere mentioning the marker isn't mistaken for the
+    declaration. None if no such line exists."""
     for line in params_path.read_text().splitlines():
         if not line.startswith("#"):
             continue
@@ -332,11 +242,9 @@ def read_placeholders(params_path: Path) -> list[str]:
 
 
 def read_output_types(params_path: Path) -> list[str]:
-    """Header comment line containing <output> declares the query's result
-    column types (e.g. "node:int  dist:int"), used to sort output rows
-    numerically where declared int instead of as plain text. Mandatory for
-    every class -- raises if missing or malformed, so a misconfigured class
-    is caught immediately rather than misbehaving silently."""
+    """The <output> line's declared column types (e.g. "node:int dist:int"),
+    used to sort numerically where declared int. Mandatory: raises if
+    missing/malformed, so a misconfigured class fails fast."""
     tokens = read_header_tokens(params_path, "<output>")
     if tokens is None:
         raise ValueError(f"{params_path}: missing required '# <output> name:type ...' line")
@@ -350,22 +258,17 @@ def read_output_types(params_path: Path) -> list[str]:
 
 
 def read_output_names(params_path: Path) -> list[str]:
-    """Header comment line containing <output> also declares each column's
-    name (the part before the colon) -- used only to resolve <digest-exclude>
-    column references by name; sorting/typing still goes purely by position
-    (see read_output_types)."""
+    """Column names from <output> (part before the colon) -- used only to
+    resolve <digest-exclude> references by name."""
     tokens = read_header_tokens(params_path, "<output>") or []
     return [tok.partition(":")[0] for tok in tokens]
 
 
 def read_digest_exclude(params_path: Path) -> set[int]:
-    """Header comment line containing <digest-exclude> names output columns
-    (by name, as declared in <output>) that may legitimately differ in exact
-    content across engines/query variants -- e.g. one of several equally
-    valid shortest paths. Returns the set of column *indices* to exclude from
-    the cross-engine digest (see normalize_and_write); absent for a class,
-    returns an empty set, so every column participates -- today's behaviour,
-    unchanged, for every class that doesn't use this."""
+    """Column indices named by <digest-exclude> -- columns that may
+    legitimately differ across engines (e.g. one of several equally valid
+    shortest paths) and so are left out of the cross-engine mismatch digest.
+    Empty if the class doesn't declare it."""
     names = read_output_names(params_path)
     excluded = read_header_tokens(params_path, "<digest-exclude>") or []
     indices = set()
@@ -377,15 +280,9 @@ def read_digest_exclude(params_path: Path) -> set[int]:
 
 
 def read_faster_monotonic(params_path: Path) -> bool:
-    """Whether this class opts in to --faster's skip-ahead grouping: a header
-    line starting with "# <faster-monotonic>" asserts that the class's last
-    declared placeholder is a genuine cost knob (larger => at least as
-    expensive). Without it, --faster runs every combo for this class exactly
-    as if the flag were off -- see the "Skipping ahead" section above. Uses
-    read_header_tokens (marker-must-be-first-token) rather than a bare
-    substring search, so prose elsewhere in the file explaining *why* a class
-    doesn't opt in (which necessarily mentions "<faster-monotonic>") can't
-    accidentally opt it in."""
+    """Whether the class opts in to --faster's skip-ahead grouping via a
+    "# <faster-monotonic>" header line, asserting its last placeholder is a
+    genuine cost knob (larger => at least as expensive). See DEVELOPMENT.md."""
     return read_header_tokens(params_path, "<faster-monotonic>") is not None
 
 
@@ -550,31 +447,21 @@ def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
         lines.append("(no stderr captured; process likely killed, e.g. OOM/OS)")
     lines.append("")
     ERRLOG.write("\n".join(lines) + "\n")
-    # Explicit flush: regular files are block-buffered, so without this an
-    # error logged mid-run would sit in Python's buffer -- invisible to
-    # anyone reading errors.log while the benchmark is still running --
-    # until the file is closed at process exit. Same reasoning as stdout's
-    # explicit flush in print_section.
+    # Regular files are block-buffered; without this, errors.log wouldn't
+    # reflect a mid-run error until the process exits.
     ERRLOG.flush()
 
 
-# SQL sent to sqlite3/duckdb: disables the header row and switches to real
-# CSV, one row per line -- verified identical between the two engines
-# (comma/quote escaping, numbers, and -- unlike ".mode quote", which SQL-quotes
-# based on the column's declared type -- also identical for a VARCHAR column
-# holding an integer-looking string vs. a native INT column, since CSV mode
-# doesn't quote unless a value needs CSV escaping). One known gap: NULL renders
-# as an empty field in sqlite3's CSV mode but as the literal text "NULL" in
-# duckdb's; to_int_safe() below tolerates this without aborting the run.
+# Disables the header row and switches to real CSV output, identical between
+# sqlite3 and duckdb. Known gap: NULL renders as empty in sqlite3, "NULL" in
+# duckdb; to_int_safe() below tolerates that without aborting the run.
 SQL_CSV_PREFIX = ".headers off\n.mode csv\n"
 
 
 def result_path(queryclass: str, combo: tuple[str, ...], queryname: str, dbname: str, engine: str) -> Path:
-    """One directory per (query class, parameter instance) under OUTPUTS_DIR
-    -- e.g. outputs/bounded_reachability/0,10/ -- shared by every query
-    variant, database and engine run for that (class, params) combination;
-    the class and params therefore don't need to be repeated in the filename,
-    which only has to disambiguate those three."""
+    """outputs/<queryclass>/<params>/<queryname>__<dbname>__<engine>.csv --
+    one directory per (query class, parameter instance), shared by every
+    query/database/engine run for that combination."""
     dirpath = OUTPUTS_DIR / queryclass
     if combo:
         dirpath = dirpath / ",".join(combo).replace("/", "_")
@@ -582,10 +469,8 @@ def result_path(queryclass: str, combo: tuple[str, ...], queryname: str, dbname:
 
 
 def py_line_to_csv_row(line: str) -> str:
-    """A .py query prints either a bare scalar per line (most scripts) or an
-    already-parenthesized tuple (reachability_twoends.py's `print((s, t))`).
-    ast.literal_eval parses either safely; re-encoding through csv.writer gives
-    proper CSV escaping/quoting, matching the SQL side's real CSV output."""
+    """A .py query prints either a bare scalar or a parenthesized tuple per
+    line; re-encode through csv.writer to match the SQL side's real CSV."""
     line = line.strip()
     try:
         value = ast.literal_eval(line) if line.startswith("(") else line
@@ -598,23 +483,17 @@ def py_line_to_csv_row(line: str) -> str:
 
 
 def row_sort_key(row: str, output_types: list[str]):
-    """A strict refinement of "sort by everything" -- the declared-type
-    prefix (numeric where declared int, via to_int_safe) followed by any
-    undeclared trailing fields raw. Never drops information from the key:
-    if it did, rows tying on the declared columns would fall back to input
-    order, which differs between engines and would reintroduce false
-    mismatches (two engines producing the same rows in a different order)."""
+    """Declared-type prefix (numeric where declared int) plus any undeclared
+    trailing fields raw -- never drops a field, or rows tying on the declared
+    columns would fall back to input order, which differs between engines."""
     fields = next(csv.reader([row]))
     typed = tuple(to_int_safe(f) if t == "int" else (0, f) for f, t in zip(fields, output_types))
     return typed + tuple(fields[len(output_types):])
 
 
 def digest_row(row: str, exclude: set[int]) -> str:
-    """`row` with any <digest-exclude>d columns dropped, re-encoded through
-    csv.writer for consistent quoting -- used only to build the cross-engine
-    comparison digest below, never the saved file (which always keeps every
-    column). A no-op (returns row unchanged) when nothing is excluded, which
-    is every class that doesn't declare <digest-exclude>."""
+    """`row` with any <digest-exclude>d columns dropped, for the cross-engine
+    comparison digest only -- the saved file always keeps every column."""
     if not exclude:
         return row
     fields = next(csv.reader([row]))
@@ -625,19 +504,9 @@ def digest_row(row: str, exclude: set[int]) -> str:
 
 
 def normalize_and_write(text: str, out_path: Path, py: bool, queryclass: str):
-    """One CSV row per output line, sorted for a deterministic, engine-
-    independent order using the class's declared <output> column types
-    (numeric where declared int) -- queries themselves need not sort or use
-    ORDER BY just to be comparable across engines. Blank lines are dropped, so
-    "no rows" is an empty file everywhere. SQL output (py=False) is already
-    real CSV (via SQL_CSV_PREFIX) and passed through as-is; .py output
-    (py=True) is converted by py_line_to_csv_row. Returns (n_rows, digest) --
-    digest is a sha256 used to check that different engines produced
-    equivalent output for the same query, computed over every column *except*
-    any named in <digest-exclude> (see the module docstring) -- the saved
-    file itself always keeps every column, regardless. Computed here
-    (untimed, alongside the sort) so it costs nothing against the recorded
-    time."""
+    """Converts raw query output to sorted CSV (see row_sort_key) and writes
+    it to out_path. Returns (n_rows, digest): a sha256 over every column
+    except any <digest-exclude>d ones, used to check engines agree."""
     output_types = OUTPUT_TYPES[queryclass]
     exclude = DIGEST_EXCLUDE[queryclass]
     rows = [line for line in text.splitlines() if line.strip()]
@@ -665,36 +534,135 @@ def save_result(kind: str, raw_path: Path, out_path: Path, py: bool, queryclass:
         raw_path.unlink(missing_ok=True)
 
 
-def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dict | None = None):
-    """Runs cmd with its stdout redirected directly to raw_out_path -- handled
-    by the OS (like shell `>`), so capturing output for later never adds
-    Python-side buffering/decoding overhead to the timed call. Returns
-    (kind, ms, stderr) where kind is 'ok' / 'timeout' / 'error'. env, if given,
-    replaces the subprocess's environment entirely (None inherits ours, same
-    as subprocess.run's own default)."""
-    with open(raw_out_path, "wb") as f:
-        start = time.perf_counter()
+def _rss_bytes(pid: int) -> int | None:
+    """Current resident set size of `pid`, in bytes; None if unreadable (e.g.
+    the process just exited). Tries /proc first (Linux, no subprocess spawn),
+    falls back to `ps` (also works on macOS)."""
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return None
+    try:
+        out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True)
+        return int(out.stdout.strip()) * 1024
+    except (subprocess.SubprocessError, ValueError, OSError):
+        return None
+
+
+def _disk_usage_anchors(raw_out_path: Path) -> dict[int, Path]:
+    """Filesystems worth watching for one experiment's disk usage: where its
+    raw output goes, and the system temp dir (where sqlite/duckdb spill large
+    intermediate results). Keyed and deduped by st_dev, in case they coincide."""
+    anchors = {}
+    for p in (raw_out_path.parent, Path(tempfile.gettempdir())):
         try:
-            proc = subprocess.run(
-                cmd,
-                input=input_text,
-                stdout=f,
-                stderr=subprocess.PIPE,
-                timeout=TIMEOUT_S,
-                text=True,
-                env=env,
-            )
-        except subprocess.TimeoutExpired:
-            return "timeout", None, None
-        elapsed_ms = (time.perf_counter() - start) * 1000
+            dev = os.stat(p).st_dev
+        except OSError:
+            continue
+        anchors.setdefault(dev, p)
+    return anchors
+
+
+def _disk_over_budget(anchors: dict[int, Path], free_before: dict[int, int], max_bytes: int) -> bool:
+    """Whether any monitored filesystem has lost more than max_bytes of free
+    space since the experiment started. Best-effort: a concurrent, unrelated
+    process filling the same disk would also trip this."""
+    return any(free_before[dev] - shutil.disk_usage(p).free > max_bytes for dev, p in anchors.items())
+
+
+def _kill_process_group(proc: subprocess.Popen) -> None:
+    """Terminates the whole process group (in case the query spawned
+    children), escalating to SIGKILL if it ignores SIGTERM."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=2)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+
+
+def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dict | None = None):
+    """Runs cmd with stdout/stderr redirected straight to temp files next to
+    raw_out_path (OS-level, like shell `>`, so capturing output adds no
+    overhead to the timed call), polling it instead of blocking so a query
+    can be killed early on TIMEOUT/OOM/DISKFULL rather than only on wall
+    time. RAM/disk are checked against MAX_RAM_BYTES/MAX_DISK_BYTES (globals,
+    None means unchecked) via RSS/free-space polling rather than a hard
+    rlimit: RLIMIT_AS would count virtual address space, which mmap-heavy
+    engines like DuckDB reserve far in excess of what they actually use,
+    causing false positives unrelated to real memory pressure.
+    Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
+    anchors = _disk_usage_anchors(raw_out_path) if MAX_DISK_BYTES else {}
+    free_before = {dev: shutil.disk_usage(p).free for dev, p in anchors.items()}
+
+    stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
+    if stdin_path is not None:
+        stdin_path.write_text(input_text)
+    err_path = raw_out_path.parent / (raw_out_path.name + ".stderr")
+
+    try:
+        with open(raw_out_path, "wb") as out_f, open(err_path, "wb") as err_f:
+            stdin_f = open(stdin_path, "rb") if stdin_path is not None else subprocess.DEVNULL
+            try:
+                proc = subprocess.Popen(cmd, stdin=stdin_f, stdout=out_f, stderr=err_f,
+                                         env=env, start_new_session=True)
+            finally:
+                if stdin_path is not None:
+                    stdin_f.close()
+
+            kind = None
+            start = time.perf_counter()
+            tick = 0
+            while True:
+                try:
+                    proc.wait(timeout=RESOURCE_POLL_S)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                elapsed = time.perf_counter() - start
+                if elapsed > TIMEOUT_S:
+                    kind = "timeout"
+                elif tick % USAGE_CHECK_EVERY == 0:
+                    if (MAX_RAM_BYTES is not None
+                            and (rss := _rss_bytes(proc.pid)) is not None
+                            and rss > MAX_RAM_BYTES):
+                        kind = "oom"
+                    elif MAX_DISK_BYTES is not None and _disk_over_budget(anchors, free_before, MAX_DISK_BYTES):
+                        kind = "diskfull"
+                tick += 1
+                if kind is not None:
+                    _kill_process_group(proc)
+                    break
+            elapsed_ms = (time.perf_counter() - start) * 1000
+    finally:
+        if stdin_path is not None:
+            stdin_path.unlink(missing_ok=True)
+
+    if kind is not None:
+        err_path.unlink(missing_ok=True)
+        return kind, None, None
+    stderr_text = err_path.read_text() if err_path.exists() else ""
+    err_path.unlink(missing_ok=True)
     if proc.returncode == 0:
         return "ok", elapsed_ms, None
-    return "error", None, proc.stderr
+    return "error", None, stderr_text
 
 
 def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None):
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest)
+    elif kind == "oom":
+        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest)
+    elif kind == "diskfull":
+        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest)
     elif kind == "ok":
         emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest)
     else:
@@ -727,16 +695,13 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=No
         kind, ms, err = execute(cmd, exec_sql, raw_path)
         n_rows, digest = save_result(kind, raw_path, out_path, py=False, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
-        if gave_up is not None and kind == "timeout":
+        if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
 
 def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up=None):
-    """Runs a .py query once per PY_ENGINES entry: same script, same args,
-    only GRAPH_BACKEND in the subprocess env differs -- so it loads either the
-    disk-backed vizitig graph as-is, or G.copy_to_networkx() in RAM (see
-    graph_backend.py). Lets the benchmark compare the two without a second
-    copy of each query's actual logic."""
+    """Runs a .py query once per PY_ENGINES entry: same script and args,
+    only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
     for engine, backend in PY_ENGINES.items():
         if engine not in SELECTED_ENGINES:
@@ -758,16 +723,14 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
         kind, ms, err = execute(cmd, None, raw_path, env=env)
         n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
-        if gave_up is not None and kind == "timeout":
+        if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
 
 def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(), gave_up=None):
     """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
-    generator hang or failure means neither SQL engine ever got a query to
-    run, so both are reported directly with a matching TIMEOUT/ERROR status
-    -- rather than falling through to run_sql("") (which executes
-    successfully and would report a false, misleadingly fast "ok, 0 rows")."""
+    generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
+    directly, rather than falling through to run_sql("")."""
     active_engines = [e for e in ("sqlite3", "duckdb") if e in SELECTED_ENGINES]
     if not active_engines:
         return
@@ -825,20 +788,16 @@ def dim(s):       return _c("2", s)
 def green(s):     return _c("32", s)
 def red(s):       return _c("31", s)
 def yellow(s):    return _c("33", s)
+def magenta(s):   return _c("35", s)
 def cyan_bold(s): return _c("1;36", s)
 
 MISMATCH_LOG_BLOCKS: list[str] = []
 
 
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
-    """Prints one section -- everything comparable for (queryclass, dbname,
-    combo) -- as soon as it's done running:
-        [query class] on [db] [params]:
-            - [query] with [engine] : [time] ms
-    engines ranked fastest to slowest (TIMEOUT, then SKIPPED, then ERROR,
-    since none of those produced a valid timing). Flags in red if the
-    section's successful engines don't all agree (differing content digests).
-    Returns whether a mismatch was found."""
+    """Prints one section (everything comparable for queryclass/dbname/combo),
+    engines ranked fastest to slowest, flagged in red on cross-engine digest
+    mismatch. Returns whether a mismatch was found."""
     digests = {r[7] for r in rows if r[7] is not None}
     mismatch = len(digests) > 1
 
@@ -851,10 +810,14 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         _, engine, _, queryname, _, value, *_ = r
         if value == "TIMEOUT":
             return (1, 0.0, queryname, engine)
-        if value == "SKIPPED":
+        if value == "OOM":
             return (2, 0.0, queryname, engine)
-        if value == "ERROR":
+        if value == "DISKFULL":
             return (3, 0.0, queryname, engine)
+        if value == "SKIPPED":
+            return (4, 0.0, queryname, engine)
+        if value == "ERROR":
+            return (5, 0.0, queryname, engine)
         return (0, float(value), queryname, engine)
 
     ordered = sorted(rows, key=sort_key)
@@ -863,6 +826,10 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         desc = f"{queryname} with {engine}".ljust(width)
         if value == "TIMEOUT":
             status = yellow("TIMEOUT")
+        elif value == "OOM":
+            status = magenta("OOM")
+        elif value == "DISKFULL":
+            status = magenta("DISKFULL")
         elif value == "SKIPPED":
             status = dim("SKIPPED")
         elif value == "ERROR":
@@ -875,11 +842,8 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
             line += "  " + red(bold("⚠ MISMATCH"))
         print(line)
     print()
-    # Explicit flush: stdout is fully block-buffered (not line-buffered) when
-    # not attached to a terminal (piped, redirected, `tee`d, `tail -f`'d), so
-    # without this a section can sit in Python's internal buffer well after
-    # it's "printed" -- defeating the whole point of reporting per section as
-    # it completes rather than batching everything until the run ends.
+    # stdout is block-buffered when not attached to a terminal; without this,
+    # sections wouldn't appear until the whole run ends.
     sys.stdout.flush()
 
     if mismatch:
@@ -896,8 +860,9 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 # --- main --------------------------------------------------------------------
 
 def main():
-    global DBDIR, QUERIESDIR, OUTPUTS_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES
-    TIMEOUT_S, DBDIR, output_dir, OUTPUTS_DIR, QUERIESDIR, faster, select = parse_cli(sys.argv)
+    global DBDIR, QUERIESDIR, OUTPUTS_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
+    (TIMEOUT_S, DBDIR, output_dir, OUTPUTS_DIR, QUERIESDIR, faster, select,
+     MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})

@@ -1,18 +1,7 @@
 """
-Copies `nodes` and `edges` out of the vizitig graph and creates the auxiliary
-tables `sequences`, `colors` and `degrees`.
-- `edges` has attributes `id`, `source`, `target` and `sign`.
-    `sign` is the strand orientation ('--', '-+', '+-', '++'), taken from
-    vizitig's `edge_data1`; it is NULL for graphs built without
-    `vizitig create --edge-annotation`.
-- `colors` has attributes `name` `color1` `color2` ...
-    Each line consists of a node name (id) and its abundance
-  (either 0, if absent, or a natural number) for each color.
-- `sequences` has attributes `name` and `sequence`...
-    Each line consists of a node name (id) and its sequence.
-- `degrees` has attributes `name`, `total`, `color1`, `color2`, ...
-    Each line gives, for a node, its total number of adjacent vertices
-    and the number of adjacent vertices of a given color.
+Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
+derives `sequences`, `colors`, and `degrees`. See CLAUDE.md's "Relational
+schema" section for the column list.
 """
 from pathlib import Path
 import sqlite3

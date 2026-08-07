@@ -131,90 +131,24 @@ def _export_format (path_to_db: Path, output_nt_path: Path, colours_names: List[
 
 
 def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
-    The encoding follows this schema:
-
-    sh:Unitig {
-        a :Unitig ;
-        :sequence str ;
-        :colour {
-            :colour sh:Colour ;
-            :abundance int
-        } * ;
-        :successor @sh:Unitig *
-    }
-    sh:Colour {
-        a :Colour
-    }
-
-    where all local IRIs are w.r.t. the base defined in this file
-
-    :param path_to_db: Path to the sqlite database (Rémy's format)
-    :param output_nt_path: Path to the output NT file
-    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
-    """
+    """Writes format 1 (successor edges + reified colour/abundance, no
+    degrees) to output_nt_path. Schema details: howto/ExportRdfEtRequetes.md."""
     _export_format(path_to_db, output_nt_path, colours_names,
                    [iter_successor_triples, iter_sequence_rdftype_triples, iter_colour_triples])
 
 
 def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
-    The encoding follows this schema:
-
-    sh:Unitig {
-        a :Unitig ;
-        :sequence str ;
-        :colour {
-            :colour sh:Colour ;
-            :abundance int ;
-            :degree int
-        } * ;
-        :successor @sh:Unitig * ;
-        :total_degree int
-    }
-    sh:Colour {
-        a :Colour
-    }
-
-    where all local IRIs are w.r.t. the base defined in this file
-
-    :param path_to_db: Path to the sqlite database (Rémy's format)
-    :param output_nt_path: Path to the output NT file
-    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
-    """
+    """Format 1 plus total_degree per node and per-colour degree. Schema
+    details: howto/ExportRdfEtRequetes.md."""
     _export_format(path_to_db, output_nt_path, colours_names,
                    [iter_successor_triples, iter_sequence_rdftype_triples,
                     iter_colour_triples, iter_degree_triples])
 
 
 def export_format_3 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Creates an .NT file (in current directory) with RDF encoding of the unitig graph.
-    The encoding follows this schema (reification for colour and abundance, and degree for colours):
-
-    sh:Unitig {
-        a :Unitig ;
-        :sequence str ;
-        :colour {
-            :colour sh:Colour ;
-            :abundance int ;
-            :degree int
-        } * ;
-        :successor @sh:Unitig * ;
-        :<col1> @sh:Unitig * ;                   // successors that have <col1> when I have <col1>
-        ...                                      //
-        :<coln> @sh:Unitig * ;                   // successors that have <coln> when I have <coln>
-        :total_degree int
-    }
-    sh:Colour {
-        a :Colour
-    }
-
-    where all local IRIs are w.r.t. the base defined in this file
-
-    :param path_to_db: Path to the sqlite database (Rémy's format)
-    :param output_nt_path: Path to the output NT file
-    :param colours_names: Names of the colour nodes (to be extracted from vizitig)
-    """
+    """Format 2 plus, per colour, direct edges between successors that both
+    have that colour (needed for coloured reachability). Schema details:
+    howto/ExportRdfEtRequetes.md."""
     _export_format(path_to_db, output_nt_path, colours_names,
                    [iter_successor_triples, iter_sequence_rdftype_triples,
                     iter_colour_triples, iter_degree_triples, iter_colour_triples_format_3])

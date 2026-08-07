@@ -1,157 +1,43 @@
-# Requirements
+# de Bruijn graphs benchmark
 
-Having (a python virtual environment with) vizitig, sqlite3, duckdb and ladybugdb.
+Measures how different database technologies (SQLite, DuckDB, a Kùzu
+property graph, RDF/SPARQL, and vizitig/networkx directly) perform when
+querying the same de Bruijn graph.
 
-# Usage: Graph creations
+## Requirements
 
-```
+A python virtual environment with `vizitig` installed, plus `sqlite3`,
+`duckdb`, and `lbug` (Kùzu / "ladybugdb") on `PATH`.
+
+## Quick start
+
+Build a graph, then export it into every backend:
+
+```bash
 ./build_graphs/build_cic.sh
-./export_dbs/export_all.sh cic_k31_f1 <directory>
+./export_dbs/export_all.sh cic_k31_f1 dbs
 ```
 
-The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene with 31-mers and no filter).
-The second one creates different databases representing this graph in the directory passed as argument.
+The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene,
+31-mers, no filter) under `~/.vizitig/data`. The second exports it into
+`dbs/` as SQLite, DuckDB/Parquet, CSV, and a Kùzu property graph.
 
-# Usage: query benchmark
+Run the query benchmark against everything in `dbs/`:
 
+```bash
+./benchmark.py 5000 dbs results queries
 ```
-./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select]
-# e.g. ./benchmark.py 5000 dbs results queries
-```
+This runs every query under `queries/` against every graph in `dbs/`, on
+all four engines, with a 5-second timeout, and writes timings/outputs to
+`results/`. A console report prints as each group of comparable queries
+finishes, flagging any engines that disagree.
 
-`timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
-the rest are optional and positional, in that order: `db_dir` (default
-`dbs`), `output_dir` (default `results`, created if missing), `queries_dir`
-(default `queries`). Paths are resolved relative to the current working
-directory, not the script's own location -- run it from
-the repo root for the defaults to line up. All four engines (`sqlite3`,
-`duckdb`, `vizitig`, `vizitig_ram`) always run, unless narrowed down with
-`--select`; there is no non-interactive engine filter.
+## Where to go next
 
-`--faster` (a real flag, may appear anywhere; off by default) makes a
-`(query, engine)` that times out skip every larger value of that query's
-last parameter (e.g. larger `MAXDIST` for the same `SOURCE`), reporting
-`SKIPPED` instead of burning the full timeout again on values assumed to be
-at least as slow. This only applies to classes whose `.params` file opts in
-with a header line that is exactly `# <faster-monotonic>`, asserting that
-the last-declared placeholder really is a cost knob (larger => at least as
-expensive) -- this can't be inferred automatically (e.g. a colour name or an
-unrelated node id has no such ordering), so classes that don't opt in always
-run every combo under `--faster`, exactly as if the flag were off for them.
-
-`--select` (also real, also off by default) interactively prompts -- via a
-terminal checkbox menu, or a plain numbered prompt if stdin/stdout isn't a
-TTY -- for which graphs, query classes, and engines to run, and restricts
-the run to just that subset. Useful for re-running one query class on one
-engine after fixing a bug, without waiting on the rest.
-
-No redirection is needed -- everything is written directly into `output_dir`:
-
-- `time.csv` -- header `database,engine,query class,query,time (in ms)`
-  (query class is the query's directory); the time is wall-clock. A query an
-  engine cannot run gets `ERROR`; `TIMEOUT` if it exceeds `timeout_ms`;
-  `SKIPPED` if `--faster` gave up on it.
-- `errors.log` -- for every `ERROR` row, the engine's full error message
-  verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
-  (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
-  (`.py`, vizitig + networkx) run as `venv/bin/python <query.py> <graph>
-  <params…>`, once on the `vizitig` engine (the graph as vizitig hands it
-  back, disk-backed) and once on `vizitig_ram` (the same script and args, but
-  with the `GRAPH_BACKEND` env var telling `graph_backend.get_graph()` --
-  which every `.py` query uses instead of calling `vizitig.info.get_graph()`
-  directly -- to hand back `G.copy_to_networkx()` instead, an in-memory
-  networkx copy). A query an engine cannot run -- rejected SQL, a held
-  DuckDB lock (close other `duckdb` sessions on the file), a missing db
-  file, or a Python error -- gets the value `ERROR` in `time.csv` and a
-  matching block here.
-- `outputs/` -- for every successful experiment, its query output as CSV, at
-  `outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv` -- one
-  directory per (query class, parameter instance), shared by every query
-  variant/database/engine for that combination, so neither the class nor the
-  params need repeating in the filename (a non-parametric class like `tips`
-  has no `<params>` directory level at all). Each file is one row per line,
-  sorted for a deterministic order using each column's declared type
-  (numeric columns sort as integers, not text -- see the params section
-  below) -- normalized the same way for all engines (SQL queries are
-  re-run internally with `.headers off` / `.mode csv`; `.py` output is parsed
-  and re-encoded through Python's `csv` module), so the files for the same
-  query are directly diffable across engines. Unlike `.mode quote`, `.mode
-  csv` doesn't add SQL-type-based quoting, so a VARCHAR column holding an
-  integer-looking string (as in DuckDB's all-VARCHAR export) renders
-  identically to a native `INT` column. `TIMEOUT`/`ERROR`/`SKIPPED`
-  experiments write no file here.
-- `mismatches.log` -- for every section (see below) whose engines disagreed,
-  each engine's row count and content digest.
-
-Saving `outputs/` doesn't add measurable overhead to the recorded time: the
-timed subprocess call writes its output straight to a temp file (OS-level
-redirection, like shell `>`, no Python-side buffering/decoding); only after
-timing stops is that file read back, sorted/normalized, and moved into
-place. No query file needs its own `ORDER BY`/`.sort()`: sorting is done
-once, centrally, here -- a query's own sort algorithm would otherwise become
-part of its measured time.
-
-While it runs, a console report prints one **section** at a time, as soon as
-it's ready -- a section is every query file in a class (e.g.
-`bounded_reachability_recursive.sql`, `bounded_reachability_joins.sql.sh` and
-`bounded_reachability_shortestpath.py` all answer the same question for a
-given SOURCE/MAXDIST, so they're reported together), with engines ranked
-fastest to slowest and flagged if they don't all agree.
-
-Every query class has exactly one shared `<queryclass>/<queryclass>.params`
-file -- even a non-parametric class like `tips/` has one, purely to declare
-the query's output shape:
-```
-# <output>      node:int
-```
-one `name:int`/`name:str` token per output column; mandatory for every
-class, and checked before anything runs (a missing/malformed declaration
-aborts immediately). Optionally, a second header line can name output
-columns (by the names just declared) to exempt from the cross-engine
-mismatch check above -- e.g. a shortest path's exact content can legitimately
-differ between engines/algorithms even when its length doesn't:
-```
-# <digest-exclude>      path
-```
-Excluded columns are still saved to `outputs/` normally, just not compared
-for agreement; absent for a class, every column participates (the default).
-
-If the class also takes parameters (e.g. bicolouration's
-two colours, reachability's start node), the same file adds a `<dbname>`
-header naming them and one data row per graph:
-```
-# <output>      node:int
-# <dbname>      <COLOUR_A>              <COLOUR_B>
-cic_k31_f1      CIC_exons              ENST00000940332.1
-```
-Every `.sql` file in the class gets these substituted into its `<PLACEHOLDER>`
-tokens; `.py`/generator files receive them positionally as argv.
-
-A numeric param value may be a union of ranges `start:stop:step` and single
-values (step optional, default 1; both ends inclusive), e.g.
-`K = 1:20:1,20:30:2`.
-
-# Schemas
-
-## Relational databases
-
-The canonical `.sqlite` file (built by `export_sqlite.py`) has native-typed
-columns -- see CLAUDE.md's "Relational schema" section for the logical
-column list (`nodes(name)`, `edges(id, source, target, sign)`, etc.). The DuckDB/CSV/Parquet
-exports are produced from it with `sqlite_all_varchar=true`, so every column
-in *those* is `VARCHAR` regardless of its type in the `.sqlite` file:
-
-```
-CREATE TABLE nodes("name" VARCHAR);
-CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, sign VARCHAR);
-CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
-CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-```
-
-## Property graphs
-
-```
-CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
-CREATE REL TABLE To (FROM Unitigs TO Unitigs, sign STRING);
-```
+- **DEVELOPMENT.md** -- full reference for `benchmark.py` (flags, output
+  format, `.params` file syntax) and the database schemas.
+- **CLAUDE.md** -- repository layout, the export pipeline's internals, and
+  conventions for adding new queries or backends.
+- **queries/queries.md** -- what each query class computes.
+- **howto/** -- notes (in French) on the RDF export and standing up a
+  Qlever SPARQL endpoint.

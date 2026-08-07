@@ -20,7 +20,6 @@ Format 1 est sous-graphe de Format 2, qui est sous-graphe de Format 3.
 ### Format 1
 
 Fonction `export_format_1`.
-Le format est décrit dans la doc de la fonction.
 
 En bref: Un seul type d'arête successeur, pas de degrée (la table `degrees` de la bdd relationnelle n'est pas utilisée).
 
