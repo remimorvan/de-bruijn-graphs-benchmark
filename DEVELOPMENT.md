@@ -38,30 +38,38 @@ TTY -- for which graphs, query classes, and engines to run, and restricts
 the run to just that subset. Useful for re-running one query class on one
 engine after fixing a bug, without waiting on the rest.
 
-`--max-ram-mb N` / `--max-disk-mb N` (both optional; unset means unchecked,
-today's behaviour) cap, per experiment, the RSS of the query's subprocess
-and the disk space it (or anything spilling to the system temp dir, e.g.
-DuckDB/SQLite's own out-of-core temp files) consumes. Breaching either kills
-the subprocess (its whole process group) and reports `OOM`/`DISKFULL` in
-`time.csv` -- a clean status, like `TIMEOUT`, not an `ERROR` -- and both
-count as "too expensive" for `--faster`'s skip-ahead the same way a timeout
-does. Both are enforced by polling every ~200ms (RSS via `/proc` or `ps`;
-disk via free-space delta on the relevant filesystems) rather than a hard
-`RLIMIT_AS`/`RLIMIT_FSIZE`: an rlimit on virtual address space would false-
-positive on mmap-heavy engines like DuckDB, which reserve far more address
-space than they actually use. This means detection lags reality by up to a
-poll interval, and disk usage is inferred from a shared machine-wide
-free-space counter, so a concurrent, unrelated process filling the same
-disk can also trip `--max-disk-mb`. `.sql.sh` generator scripts (the SQL
-text they emit, not the query itself) aren't covered by either limit.
+Every experiment's peak RSS and disk consumption (the query's subprocess,
+plus anything spilling to the system temp dir, e.g. DuckDB/SQLite's own
+out-of-core temp files) are sampled and recorded in `time.csv` regardless
+of whether any limit is set. `--max-ram-mb N` / `--max-disk-mb N` (both
+optional; unset means unchecked, today's behaviour) additionally cap
+those: breaching either kills the subprocess (its whole process group) and
+reports `OOM`/`DISKFULL` in `time.csv` -- a clean status, like `TIMEOUT`,
+not an `ERROR` -- and both count as "too expensive" for `--faster`'s
+skip-ahead the same way a timeout does. Both sampling and enforcement work
+by polling every ~200ms (RSS via `/proc` or `ps`; disk via free-space delta
+on the relevant filesystems) rather than a hard `RLIMIT_AS`/`RLIMIT_FSIZE`:
+an rlimit on virtual address space would false-positive on mmap-heavy
+engines like DuckDB, which reserve far more address space than they
+actually use. This means detection (and the recorded peak) lags reality by
+up to a poll interval -- a query finishing faster than that is never
+sampled, and shows up blank rather than a misleading `0` -- and disk usage
+is inferred from a shared machine-wide free-space counter, so a
+concurrent, unrelated process filling the same disk can also trip
+`--max-disk-mb` or inflate the recorded peak. `.sql.sh` generator scripts
+(the SQL text they emit, not the query itself) aren't covered by either.
 
 No redirection is needed -- everything is written directly into `output_dir`:
 
-- `time.csv` -- header `database,engine,query class,query,time (in ms)`
-  (query class is the query's directory); the time is wall-clock. A query an
-  engine cannot run gets `ERROR`; `TIMEOUT` if it exceeds `timeout_ms`;
-  `OOM`/`DISKFULL` if it breaches `--max-ram-mb`/`--max-disk-mb`; `SKIPPED`
-  if `--faster` gave up on it.
+- `time.csv` -- header `database,engine,query class,query,time (in ms),max
+  ram (MB),max disk (MB)` (query class is the query's directory); the time
+  is wall-clock. A query an engine cannot run gets `ERROR`; `TIMEOUT` if it
+  exceeds `timeout_ms`; `OOM`/`DISKFULL` if it breaches
+  `--max-ram-mb`/`--max-disk-mb`; `SKIPPED` if `--faster` gave up on it. The
+  `max ram`/`max disk` columns are the experiment's peak RSS and peak disk
+  consumption (see `--max-ram-mb`/`--max-disk-mb` above for how each is
+  sampled) regardless of outcome -- blank, not `0`, if the query finished
+  faster than one poll interval and so was never sampled.
 - `errors.log` -- for every `ERROR` row, the engine's full error message
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
   (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries

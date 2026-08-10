@@ -27,10 +27,16 @@ Run the query benchmark against everything in `dbs/`:
 ```bash
 ./benchmark.py 5000 dbs results queries
 ```
+
 This runs every query under `queries/` against every graph in `dbs/`, on
 all four engines, with a 5-second timeout, and writes timings/outputs to
 `results/`. A console report prints as each group of comparable queries
 finishes, flagging any engines that disagree.
+
+`results/time.csv` also records each query's peak RAM and disk usage.
+Add `--max-ram-mb N` / `--max-disk-mb N` to kill a query that exceeds
+either (reported as `OOM`/`DISKFULL`, not a crash) -- useful for a
+deliberately-expensive query class like `bounded_reachability`.
 
 ## Where to go next
 

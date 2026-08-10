@@ -426,15 +426,18 @@ def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, 
 # --- execution / timing -----------------------------------------------------
 
 # One row per (database, engine, query class, queryname, label, value, n_rows,
-# digest). `queryname` is the bare query name (e.g. "bounded_reachability");
-# `label` additionally carries the parameter values (e.g.
-# "bounded_reachability[0,10]") and is what appears in time.csv / output
-# filenames. n_rows/digest are set only for successful ("ok") experiments.
+# digest, peak_rss, peak_disk). `queryname` is the bare query name (e.g.
+# "bounded_reachability"); `label` additionally carries the parameter values
+# (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
+# output filenames. n_rows/digest are set only for successful ("ok")
+# experiments; peak_rss/peak_disk (bytes) come from execute()'s polling and
+# may be None (unsampled, see execute()) for any kind, ok included.
 ROWS: list[tuple] = []
 
 
-def emit(dbname, engine, queryclass, queryname, label, value, n_rows=None, digest=None):
-    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest))
+def emit(dbname, engine, queryclass, queryname, label, value, n_rows=None, digest=None,
+         peak_rss=None, peak_disk=None):
+    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest, peak_rss, peak_disk))
 
 
 def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
@@ -568,11 +571,14 @@ def _disk_usage_anchors(raw_out_path: Path) -> dict[int, Path]:
     return anchors
 
 
-def _disk_over_budget(anchors: dict[int, Path], free_before: dict[int, int], max_bytes: int) -> bool:
-    """Whether any monitored filesystem has lost more than max_bytes of free
-    space since the experiment started. Best-effort: a concurrent, unrelated
-    process filling the same disk would also trip this."""
-    return any(free_before[dev] - shutil.disk_usage(p).free > max_bytes for dev, p in anchors.items())
+def _disk_consumed(anchors: dict[int, Path], free_before: dict[int, int]) -> int:
+    """Bytes of free space lost across every monitored filesystem since the
+    experiment started (see _disk_usage_anchors); never negative, so a
+    concurrent process freeing space elsewhere can't show as a decrease.
+    0 if there's nothing to monitor."""
+    if not anchors:
+        return 0
+    return max(max(free_before[dev] - shutil.disk_usage(p).free for dev, p in anchors.items()), 0)
 
 
 def _kill_process_group(proc: subprocess.Popen) -> None:
@@ -594,13 +600,19 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
     can be killed early on TIMEOUT/OOM/DISKFULL rather than only on wall
-    time. RAM/disk are checked against MAX_RAM_BYTES/MAX_DISK_BYTES (globals,
-    None means unchecked) via RSS/free-space polling rather than a hard
+    time. Peak RSS and disk consumption are sampled throughout (regardless
+    of whether MAX_RAM_BYTES/MAX_DISK_BYTES are set) for reporting; those
+    globals (None means unchecked) additionally trigger an early kill when
+    exceeded. Enforced via RSS/free-space polling rather than a hard
     rlimit: RLIMIT_AS would count virtual address space, which mmap-heavy
     engines like DuckDB reserve far in excess of what they actually use,
-    causing false positives unrelated to real memory pressure.
-    Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
-    anchors = _disk_usage_anchors(raw_out_path) if MAX_DISK_BYTES else {}
+    causing false positives unrelated to real memory pressure. A query that
+    finishes faster than one poll interval (RESOURCE_POLL_S) is never
+    sampled, so its peak RSS/disk come back as None rather than a
+    misleading 0.
+    Returns (kind, ms, stderr, peak_rss_bytes, peak_disk_bytes) where kind
+    is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
+    anchors = _disk_usage_anchors(raw_out_path)
     free_before = {dev: shutil.disk_usage(p).free for dev, p in anchors.items()}
 
     stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
@@ -619,6 +631,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
                     stdin_f.close()
 
             kind = None
+            peak_rss, peak_disk = None, None
             start = time.perf_counter()
             tick = 0
             while True:
@@ -631,11 +644,14 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
                 if elapsed > TIMEOUT_S:
                     kind = "timeout"
                 elif tick % USAGE_CHECK_EVERY == 0:
-                    if (MAX_RAM_BYTES is not None
-                            and (rss := _rss_bytes(proc.pid)) is not None
-                            and rss > MAX_RAM_BYTES):
+                    rss = _rss_bytes(proc.pid)
+                    if rss is not None:
+                        peak_rss = rss if peak_rss is None else max(peak_rss, rss)
+                    consumed = _disk_consumed(anchors, free_before)
+                    peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
+                    if MAX_RAM_BYTES is not None and peak_rss is not None and peak_rss > MAX_RAM_BYTES:
                         kind = "oom"
-                    elif MAX_DISK_BYTES is not None and _disk_over_budget(anchors, free_before, MAX_DISK_BYTES):
+                    elif MAX_DISK_BYTES is not None and peak_disk > MAX_DISK_BYTES:
                         kind = "diskfull"
                 tick += 1
                 if kind is not None:
@@ -648,25 +664,26 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
 
     if kind is not None:
         err_path.unlink(missing_ok=True)
-        return kind, None, None
+        return kind, None, None, peak_rss, peak_disk
     stderr_text = err_path.read_text() if err_path.exists() else ""
     err_path.unlink(missing_ok=True)
     if proc.returncode == 0:
-        return "ok", elapsed_ms, None
-    return "error", None, stderr_text
+        return "ok", elapsed_ms, None, peak_rss, peak_disk
+    return "error", None, stderr_text, peak_rss, peak_disk
 
 
-def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None):
+def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None,
+             peak_rss=None, peak_disk=None):
     if kind == "timeout":
-        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest)
+        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, peak_rss, peak_disk)
     elif kind == "oom":
-        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest)
+        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest, peak_rss, peak_disk)
     elif kind == "diskfull":
-        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest)
+        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest, peak_rss, peak_disk)
     elif kind == "ok":
-        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest)
+        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest, peak_rss, peak_disk)
     else:
-        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest)
+        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest, peak_rss, peak_disk)
         log_error(dbname, engine, queryclass, label, err)
 
 
@@ -692,9 +709,9 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=No
         out_path = result_path(queryclass, combo, queryname, dbname, engine)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         raw_path = out_path.parent / (out_path.name + ".raw")
-        kind, ms, err = execute(cmd, exec_sql, raw_path)
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_sql, raw_path)
         n_rows, digest = save_result(kind, raw_path, out_path, py=False, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
@@ -720,9 +737,9 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
         out_path = result_path(queryclass, combo, queryname, dbname, engine)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         raw_path = out_path.parent / (out_path.name + ".raw")
-        kind, ms, err = execute(cmd, None, raw_path, env=env)
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
         n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
@@ -794,6 +811,28 @@ def cyan_bold(s): return _c("1;36", s)
 MISMATCH_LOG_BLOCKS: list[str] = []
 
 
+def format_ms(ms: float) -> str:
+    """Human-friendly duration for the console; time.csv keeps raw milliseconds."""
+    if ms < 1000:
+        return f"{ms:.0f}ms"
+    seconds = ms / 1000
+    if seconds < 60:
+        return f"{seconds:.1f}s"
+    minutes, seconds = divmod(seconds, 60)
+    return f"{int(minutes)}m {seconds:.0f}s"
+
+
+def format_bytes(n: int) -> str:
+    """Human-friendly byte count for the console; time.csv keeps raw MB."""
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f}GB"
+    if n >= 1024 ** 2:
+        return f"{n / 1024 ** 2:.0f}MB"
+    if n >= 1024:
+        return f"{n / 1024:.0f}KB"
+    return f"{n}B"
+
+
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
     """Prints one section (everything comparable for queryclass/dbname/combo),
     engines ranked fastest to slowest, flagged in red on cross-engine digest
@@ -822,7 +861,7 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 
     ordered = sorted(rows, key=sort_key)
     width = max(len(f"{r[3]} with {r[1]}") for r in ordered)
-    for _, engine, _, queryname, _, value, _n_rows, _digest in ordered:
+    for _, engine, _, queryname, _, value, _n_rows, _digest, peak_rss, peak_disk in ordered:
         desc = f"{queryname} with {engine}".ljust(width)
         if value == "TIMEOUT":
             status = yellow("TIMEOUT")
@@ -835,9 +874,14 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         elif value == "ERROR":
             status = red("ERROR")
         else:
-            status = f"{value} ms"
+            status = format_ms(float(value))
             status = dim(status) if mismatch else green(status)
         line = f"\t- {desc} : {status}"
+        usage = [f"ram {format_bytes(peak_rss)}" if peak_rss is not None else None,
+                 f"disk {format_bytes(peak_disk)}" if peak_disk is not None else None]
+        usage = [u for u in usage if u is not None]
+        if usage:
+            line += "  " + dim(f"({', '.join(usage)})")
         if mismatch:
             line += "  " + red(bold("⚠ MISMATCH"))
         print(line)
@@ -849,7 +893,7 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
     if mismatch:
         params = ",".join(combo)
         block = [f"{queryclass}[{params}] on {dbname}: outputs differ across engines"]
-        for _, engine, _, queryname, _, value, n_rows, digest in ordered:
+        for _, engine, _, queryname, _, value, n_rows, digest, *_ in ordered:
             if digest is not None:
                 block.append(f"  {queryname} with {engine}: {n_rows} rows, sha256={digest}")
         MISMATCH_LOG_BLOCKS.append("\n".join(block) + "\n")
@@ -909,11 +953,14 @@ def main():
     time_csv_path = output_dir / "time.csv"
     with open(time_csv_path, "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "time (in ms)"])
-        for dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest in sorted(
+        writer.writerow(["database", "engine", "query class", "query", "time (in ms)",
+                          "max ram (MB)", "max disk (MB)"])
+        for dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, peak_rss, peak_disk in sorted(
             ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9))
         ):
-            writer.writerow([dbname, engine, queryclass, label, value])
+            ram_mb = f"{peak_rss / (1024 * 1024):.0f}" if peak_rss is not None else ""
+            disk_mb = f"{peak_disk / (1024 * 1024):.0f}" if peak_disk is not None else ""
+            writer.writerow([dbname, engine, queryclass, label, value, ram_mb, disk_mb])
 
     if MISMATCH_LOG_BLOCKS:
         with open(output_dir / "mismatches.log", "w") as f:
