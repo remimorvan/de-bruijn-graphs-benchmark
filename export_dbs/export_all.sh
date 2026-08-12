@@ -34,7 +34,8 @@ cleanup() {
            "$HOME/.vizitig/data/${DBNAME}.duckdb" \
            "$HOME/.vizitig/data/${DBNAME}_csv" \
            "$HOME/.vizitig/data/${DBNAME}_parquet" \
-           "$HOME/.vizitig/data/${DBNAME}.lbug"
+           "$HOME/.vizitig/data/${DBNAME}.lbug" \
+           "$HOME/.vizitig/data/${DBNAME}_3port.graphdb"
   fi
 }
 trap cleanup EXIT
@@ -42,6 +43,13 @@ trap cleanup EXIT
 # Create dbs
 python3 "$HERE/export_sqlite.py" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 echo -e "\033[0;32mCreated ${DBNAME}.sqlite\033[0m"
+# Built from the leftsign/rightsign columns just written above; stays in
+# ~/.vizitig/data (like $DBNAME.db) rather than being moved into $DIRNAME --
+# see export_3port_graph.py. Extension is deliberately not .db -- see
+# port_graph.PORT_GRAPH_SUFFIX (a .db file there would be picked up as a
+# bogus graph by vizitig.info.graphs_list()'s "*.db" glob).
+python3 "$HERE/export_3port_graph.py" "$DBNAME"
+echo -e "\033[0;32mCreated ${DBNAME}_3port.graphdb\033[0m"
 "$HERE/export_csv.sh" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}_csv/\033[0m"
 "$HERE/export_parquet.sh" "$DBNAME"

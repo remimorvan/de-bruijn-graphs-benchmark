@@ -18,8 +18,8 @@ the rest are optional and positional, in that order: `db_dir` (default
 (default `queries`). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
 the repo root for the defaults to line up. All four engines (`sqlite3`,
-`duckdb`, `vizitig`, `vizitig_ram`) always run, unless narrowed down with
-`--select`; there is no non-interactive engine filter.
+`duckdb`, `networkdisk_3port`, `networkdisk_3port_ram`) always run, unless
+narrowed down with `--select`; there is no non-interactive engine filter.
 
 `--faster` (a real flag, may appear anywhere; off by default) makes a
 `(query, engine)` that times out skip every larger value of that query's
@@ -73,16 +73,21 @@ No redirection is needed -- everything is written directly into `output_dir`:
 - `errors.log` -- for every `ERROR` row, the engine's full error message
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
   (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
-  (`.py`, vizitig + networkx) run as `venv/bin/python <query.py> <graph>
-  <params…>`, once on the `vizitig` engine (the graph as vizitig hands it
-  back, disk-backed) and once on `vizitig_ram` (the same script and args, but
-  with the `GRAPH_BACKEND` env var telling `graph_backend.get_graph()` --
-  which every `.py` query uses instead of calling `vizitig.info.get_graph()`
-  directly -- to hand back `G.copy_to_networkx()` instead, an in-memory
-  networkx copy). A query an engine cannot run -- rejected SQL, a held
-  DuckDB lock (close other `duckdb` sessions on the file), a missing db
-  file, or a Python error -- gets the value `ERROR` in `time.csv` and a
-  matching block here.
+  (`.py`, networkdisk + networkx) run as `venv/bin/python <query.py> <graph>
+  <params…>`, once on the `networkdisk_3port` engine (querying the graph
+  live via the networkdisk library, disk-backed) and once on
+  `networkdisk_3port_ram` (the same script and args, but with the
+  `GRAPH_BACKEND` env var telling `graph_backend.py` to hand back
+  `G.copy_to_networkx()` instead, an in-memory networkx copy). Most
+  reachability/bubbles queries run against the "3-port" state-expansion of
+  the graph (`graph_backend.get_port_graph()`, built ahead of time by
+  `export_dbs/export_3port_graph.py` -- see `port_graph.py` and
+  `queries/queries.md`'s "On directed paths" for why); tips/bicolouration
+  don't need that and use `graph_backend.get_graph()` (the plain DBG)
+  instead, under the same disk/RAM toggle. A query an engine cannot run --
+  rejected SQL, a held DuckDB lock (close other `duckdb` sessions on the
+  file), a missing db file, or a Python error -- gets the value `ERROR` in
+  `time.csv` and a matching block here.
 - `outputs/` -- for every successful experiment, its query output as CSV, at
   `outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv` -- one
   directory per (query class, parameter instance), shared by every query
@@ -158,13 +163,14 @@ values (step optional, default 1; both ends inclusive), e.g.
 
 The canonical `.sqlite` file (built by `export_sqlite.py`) has native-typed
 columns -- see CLAUDE.md's "Relational schema" section for the logical
-column list (`nodes(name)`, `edges(id, source, target, sign)`, etc.). The DuckDB/CSV/Parquet
-exports are produced from it with `sqlite_all_varchar=true`, so every column
-in *those* is `VARCHAR` regardless of its type in the `.sqlite` file:
+column list (`nodes(name)`, `edges(id, source, target, leftsign, rightsign)`,
+etc.). The DuckDB/CSV/Parquet exports are produced from it with
+`sqlite_all_varchar=true`, so every column in *those* is `VARCHAR` regardless
+of its type in the `.sqlite` file:
 
 ```
 CREATE TABLE nodes("name" VARCHAR);
-CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, sign VARCHAR);
+CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, leftsign VARCHAR, rightsign VARCHAR);
 CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
 CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
@@ -174,5 +180,21 @@ CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_
 
 ```
 CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
-CREATE REL TABLE To (FROM Unitigs TO Unitigs, sign STRING);
+CREATE REL TABLE To (FROM Unitigs TO Unitigs, leftsign INT8, rightsign INT8);
 ```
+
+### 3-port state graph
+
+`export_dbs/export_3port_graph.py` builds `<graph>_3port.graphdb`, a plain
+networkdisk-backed graph (like the vizitig/networkdisk graph itself, no
+node/edge data columns) whose nodes are `port_graph.py`-encoded `(node,
+port)` states and whose edges encode directed-path (strand-consistent)
+adjacency as plain graph adjacency -- see `port_graph.py` and
+`queries/queries.md`'s "On directed paths". It lives in `~/.vizitig/data`
+next to `<graph>.db`, not in the exported `output_dir`: `graph_backend.py`'s
+`.py`-query helpers consult it the same way they consult the live
+vizitig/networkdisk graph, not as one of the portable per-backend exports.
+Its extension is deliberately not `.db`: `vizitig.info.graphs_list()`
+enumerates vizitig's own graphs in that same directory by globbing `*.db`,
+so a `.db` file there would show up as a bogus graph in `vizitig info` and
+friends -- see `port_graph.PORT_GRAPH_SUFFIX`.

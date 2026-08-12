@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Runs every .sql/.sql.sh/.py query in queries_dir against each graph in
-db_dir, on all four engines (sqlite3, duckdb, vizitig, vizitig_ram), and
-records timings, per-experiment outputs, and cross-engine mismatches.
+db_dir, on all four engines (sqlite3, duckdb, networkdisk_3port,
+networkdisk_3port_ram), and records timings, per-experiment outputs, and
+cross-engine mismatches.
 
 Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
                      [--select] [--max-ram-mb N] [--max-disk-mb N]
@@ -29,9 +30,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
-PY_ENGINE = "vizitig"                              # .py queries, on the vizitig graph as-is (disk-backed)
-PY_ENGINE_RAM = "vizitig_ram"                      # same .py queries, on G.copy_to_networkx() (in RAM)
-# engine label -> value of the GRAPH_BACKEND env var graph_backend.get_graph() reads
+# .py queries, queried live via the networkdisk library rather than loaded
+# fully into RAM first. Named after networkdisk (not vizitig) because that's
+# the library actually answering the queries; most reachability/bubbles
+# queries run on the "3-port" state-expansion graph (see port_graph.py,
+# graph_backend.get_port_graph) rather than the original DBG -- that's the
+# graph this disk/RAM distinction actually applies to. tips/bicolouration
+# don't need it and just use graph_backend.get_graph() (the plain DBG)
+# instead, under the same disk/RAM toggle.
+PY_ENGINE = "networkdisk_3port"
+PY_ENGINE_RAM = "networkdisk_3port_ram"            # same .py queries, on G.copy_to_networkx() (in RAM)
+# engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
 ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, PY_ENGINE: 3, PY_ENGINE_RAM: 4}
 ALL_ENGINES = ("sqlite3", "duckdb", PY_ENGINE, PY_ENGINE_RAM)

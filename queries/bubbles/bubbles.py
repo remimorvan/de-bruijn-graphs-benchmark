@@ -1,6 +1,7 @@
-import sys 
+import sys
 
-from graph_backend import get_graph
+from graph_backend import get_graph, get_port_graph
+from port_graph import start_state, node_states, port_edges, sign_of_edge_data
 import networkx as nx
 
 if len(sys.argv) != 3:
@@ -8,19 +9,31 @@ if len(sys.argv) != 3:
     sys.exit(1)
 
 (G, _) = get_graph(sys.argv[1])
+H = get_port_graph(sys.argv[1])
 source = int(sys.argv[2])
+src_state = start_state(source)
 
-edges = list(G.edges())
+
+def is_reachable(target: int) -> bool:
+    return any(nx.has_path(H, src_state, s) for s in node_states(target))
+
+
+# Each original edge (u, v) becomes (<=2) port-state edges in H -- removing
+# the original edge means removing exactly those, checking reachability on H
+# (directed-path/strand-consistent, see port_graph.py) rather than G.
+edges = list(G.edges(data=True))
 bubble_targets = []
 for target in G:
 	always_reach = True
-	for e in edges:
-		G.remove_edge(*e)
-		if not nx.has_path(G, source, target):
-			G.add_edge(*e)
+	for u, v, data in edges:
+		leftsign, rightsign = sign_of_edge_data(data)
+		h_edges = list(port_edges(u, v, leftsign, rightsign))
+		H.remove_edges_from(h_edges)
+		if not is_reachable(target):
+			H.add_edges_from(h_edges)
 			always_reach = False
 			break
-		G.add_edge(*e)
+		H.add_edges_from(h_edges)
 	if always_reach:
 		bubble_targets.append(target)
 

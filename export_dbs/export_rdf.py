@@ -23,6 +23,11 @@ SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
 ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
 TOTALDEGREE_PRED_IRI = BASE_IRI + "total_degree"
 DEGREE_PRED_IRI = BASE_IRI + "degree"
+EDGE_SOURCE_PRED_IRI = BASE_IRI + "edgeSource"
+EDGE_TARGET_PRED_IRI = BASE_IRI + "edgeTarget"
+LEFTSIGN_PRED_IRI = BASE_IRI + "leftsign"
+RIGHTSIGN_PRED_IRI = BASE_IRI + "rightsign"
+XSD_BYTE = "http://www.w3.org/2001/XMLSchema#byte"
 
 
 import csv
@@ -76,6 +81,24 @@ def iter_degree_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]
             yield f'{colour_reif} <{DEGREE_PRED_IRI}> {row[i+1]} .'
 
 
+def iter_sign_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
+    """Reifies each annotated edge (leftsign/rightsign both non-NULL) as a
+    blank node linking to its endpoints and strand-orientation signs --
+    ex:successor alone can't carry edge-attached data. Values are encoded
+    the same way as the SQL leftsign/rightsign columns (1 for '+', -1 for
+    '-'). Edges with no strand annotation (graph built without
+    `vizitig create --edge-annotation`) emit nothing, mirroring the SQL
+    side's NULL/NULL."""
+    query = ("SELECT id, source, target, leftsign, rightsign FROM edges "
+              "WHERE leftsign IS NOT NULL")
+    for edge_id, source, target, leftsign, rightsign in cur.execute(query):
+        edge_node = make_edge_reif_blank_node(edge_id)
+        yield f'{edge_node} <{EDGE_SOURCE_PRED_IRI}> <{make_unitig_node(source)}> .'
+        yield f'{edge_node} <{EDGE_TARGET_PRED_IRI}> <{make_unitig_node(target)}> .'
+        yield f'{edge_node} <{LEFTSIGN_PRED_IRI}> "{leftsign}"^^<{XSD_BYTE}> .'
+        yield f'{edge_node} <{RIGHTSIGN_PRED_IRI}> "{rightsign}"^^<{XSD_BYTE}> .'
+
+
 def iter_colour_triples_format_3 (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
 
     def query(col):
@@ -107,6 +130,10 @@ def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
     return f'_:colour_{node_id}_{colour_idx}'
 
 
+def make_edge_reif_blank_node(edge_id: str) -> str:
+    return f'_:edge_{edge_id}'
+
+
 def make_colour_node(colour_name: str) -> str:
     return f'{BASE_IRI}{colour_name}'
 
@@ -131,10 +158,12 @@ def _export_format (path_to_db: Path, output_nt_path: Path, colours_names: List[
 
 
 def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Writes format 1 (successor edges + reified colour/abundance, no
-    degrees) to output_nt_path. Schema details: howto/ExportRdfEtRequetes.md."""
+    """Writes format 1 (successor edges + reified colour/abundance +
+    reified leftsign/rightsign, no degrees) to output_nt_path. Schema
+    details: howto/ExportRdfEtRequetes.md."""
     _export_format(path_to_db, output_nt_path, colours_names,
-                   [iter_successor_triples, iter_sequence_rdftype_triples, iter_colour_triples])
+                   [iter_successor_triples, iter_sequence_rdftype_triples,
+                    iter_colour_triples, iter_sign_triples])
 
 
 def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:

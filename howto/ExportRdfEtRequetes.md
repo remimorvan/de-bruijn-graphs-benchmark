@@ -32,6 +32,14 @@ _:bn       ex:colour     ex:fuchsia .
 _:bn       ex:abundance  x .
 ```
 
+De même, l'orientation de brin (`leftsign`/`rightsign`, voir `queries/queries.md` "On directed paths") de chaque arête annotée est réifiée, puisque `ex:successor` seul ne peut pas porter d'information propre à l'arête. Encodage identique aux colonnes SQL `edges.leftsign`/`rightsign` (`1` pour `+`, `-1` pour `-`), en `xsd:byte`. Les arêtes d'un graphe construit sans `--edge-annotation` n'ont pas de réification.
+```
+_:be  ex:edgeSource  ex:u1 .
+_:be  ex:edgeTarget  ex:u2 .
+_:be  ex:leftsign    "1"^^xsd:byte .
+_:be  ex:rightsign   "-1"^^xsd:byte .
+```
+
 ### Format 2
 
 Comme le Format 1, mais ajoute une arête `ex:total_degree` pour chaque sommet, et pour chaque couleur `couleur`, ajoute une arête `ex:dgeree` avec le degrée pour cette couleur seulement (extrait depuis la table `degrees`).

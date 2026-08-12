@@ -37,17 +37,22 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute(f"ATTACH '{path_to_vz_db.absolute()}' AS 'vz'")
     cur.execute("CREATE TABLE nodes (name INT PRIMARY KEY)")
     cur.execute("INSERT INTO nodes SELECT * FROM nodes1")
-    cur.execute("CREATE TABLE edges (id INT PRIMARY KEY, source INT, target INT, sign TEXT)")
-    # `sign` is the strand orientation ('--', '-+', '+-', '++') that vizitig
-    # records when the graph is built with `vizitig create --edge-annotation`.
-    # It lives in edge_data1, JSON-encoded, so both the key and the value are
-    # stored *with* their double quotes ('"sign"', '"++"'); TRIM strips them.
+    cur.execute("CREATE TABLE edges (id INT PRIMARY KEY, source INT, target INT, leftsign INT, rightsign INT)")
+    # `leftsign`/`rightsign` encode the strand orientation ('--', '-+', '+-',
+    # '++') that vizitig records when the graph is built with `vizitig create
+    # --edge-annotation`: each is 1 for '+' and -1 for '-'. The raw pair lives
+    # in edge_data1, JSON-encoded, so both the key and the value are stored
+    # *with* their double quotes ('"sign"', '"++"'); TRIM strips them, and
+    # substr(...,1,1)/substr(...,2,1) split the two-character pair.
     # LEFT JOIN, so a graph built without --edge-annotation still exports every
-    # edge (with sign NULL) instead of silently dropping them all.
+    # edge (with leftsign/rightsign NULL) instead of silently dropping them all.
     cur.execute("""
         INSERT INTO edges
             SELECT edges1.id, edges1.source, edges1.target,
-                   TRIM(edge_data1.value, '"')
+                   CASE substr(TRIM(edge_data1.value, '"'), 1, 1)
+                        WHEN '+' THEN 1 WHEN '-' THEN -1 END,
+                   CASE substr(TRIM(edge_data1.value, '"'), 2, 1)
+                        WHEN '+' THEN 1 WHEN '-' THEN -1 END
             FROM edges1
                 LEFT JOIN edge_data1
                     ON edge_data1.id = edges1.id AND edge_data1.key = '"sign"'
@@ -111,7 +116,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     """)
     cur.execute(f"""
         CREATE TABLE pg_to AS
-        SELECT source, target, sign
+        SELECT source, target, leftsign, rightsign
         FROM edges;
     """)
     db_connector.commit()
