@@ -5,6 +5,6 @@
 # <faster-monotonic>
 # <output>      node:int      dist:int
 # <dbname>      <SOURCE>      <MAXDIST>
-cic_k31_f1      0            2:10:2, 12:20:4
-chr21_k31_f1    0            2:10:2, 12:24:4, 24, 32
-chr21_k31_f1    10           2:10:2, 12:24:4, 24, 32
+cic_k31_f1      0            2:10:2,12:20:4
+chr21_k31_f1    0            2:10:2,12:24:4,24,32
+chr21_k31_f1    10           2:10:2,12:24:4,24,32
