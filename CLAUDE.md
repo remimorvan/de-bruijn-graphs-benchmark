@@ -112,3 +112,7 @@ Every query class has exactly **one** shared `<queryclass>/<queryclass>.params` 
 
 - The `dbs/` directory is gitignored — generated artifacts, not source.
 - `export_dbs/sqlite_export.sh` is a standalone helper (hardcoded Linux `SQLITEHOME`) for dumping arbitrary SQLite tables to CSV; not part of the main pipeline.
+
+## Guardrail: query semantics
+
+Never change the core algorithm/logic of a query implementation (e.g. swapping `nx.descendants` for `nx.has_path`, changing which graph/columns a query reads, altering how results are computed) without asking the user to confirm first, even if the change looks like a pure efficiency win with no behavioral difference. Cosmetic edits (formatting, comments, variable renames) don't need this. Flag the proposed change and what you believe it preserves/changes, then wait for explicit go-ahead before editing.

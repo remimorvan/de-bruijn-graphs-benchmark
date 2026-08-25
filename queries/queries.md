@@ -18,7 +18,6 @@ and $s_it_i$ represents the strand orientation of edge $e_i$.
 
 # Queries of the benchmark (name and semantics)
 
-
 Italics denote parameters of the query.
 **Whenever we use the terms "path", "reachable", etc.
 we implicitely use the directed path semantics defined above.**
