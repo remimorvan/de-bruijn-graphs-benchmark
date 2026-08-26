@@ -3,19 +3,18 @@
 -- queries/queries.md's "On directed paths"), each with A shortest such path
 -- (">"-separated node ids) and its length. bound.n caps the recursion the
 -- same way as reachability_oneend_dist.sql (see there for why a bound is
--- needed at all on this project's symmetric graphs, and for the *4 factor).
+-- needed at all on this project's symmetric graphs, and for the *3 factor).
 --
 -- Unlike plain distance, "path" differs per row even at the same dist, so
 -- UNION can't dedup detours -- without the instr() "already visited" guard,
 -- every walk (not just simple paths) would get its own row, exponential on
 -- a symmetric graph. The guard restricts expansion to paths simple in
--- (node, rightsign) space: rightsign is the path-so-far's exit sign, i.e.
--- exactly the state that determines which edges can extend it next (see
--- queries/queries.md) -- so revisiting a node is fine as long as the
--- rightsign differs (a genuinely different continuation), only revisiting
--- the same (node, rightsign) pair is a true cycle. leftsign doesn't affect
--- future extensions (it's fixed by the first edge, carried along only as
--- the composite path's own leftsign), so it's excluded from the guard.
+-- (node, sign) space: sign is the path-so-far's arrival state -- exactly
+-- the state that determines which edges can extend it next (see
+-- queries/queries.md, and port_graph.py's 3-port expansion) -- so
+-- revisiting a node is fine as long as the sign differs (a genuinely
+-- different continuation), only revisiting the same (node, sign) pair is a
+-- true cycle.
 -- The final SELECT keeps each node's minimum-dist rows, then picks one path
 -- via MIN(path); which shortest path wins is arbitrary, hence `path` is
 -- <digest-exclude>d in this class's .params.
@@ -31,11 +30,10 @@ bound(n) AS (
 		) SELECT node FROM bound_reachable
 	)
 ),
-reachable(node, path, states, leftsign, rightsign, dist) AS (
+reachable(node, path, states, sign, dist) AS (
 		SELECT <SOURCE>,
 			CAST(<SOURCE> AS TEXT),
 			CAST(<SOURCE> AS TEXT) || ':N',
-			NULL,
 			NULL,
 			0
 	UNION
@@ -43,18 +41,15 @@ reachable(node, path, states, leftsign, rightsign, dist) AS (
 		       reachable.path || '>' || edges.target,
 		       reachable.states || '>' || edges.target || ':'
 		           || COALESCE(CAST(edges.rightsign AS TEXT), 'N'),
-		       COALESCE(
-				CAST(reachable.leftsign AS INT),
-				CAST(edges.leftsign AS INT)),
 		       edges.rightsign,
 		       reachable.dist + 1
 		FROM reachable
 			JOIN edges ON reachable.node = edges.source
-				AND (reachable.rightsign = edges.leftsign
-				     OR reachable.rightsign IS NULL
+				AND (reachable.sign = edges.leftsign
+				     OR reachable.sign IS NULL
 				     OR edges.leftsign IS NULL)
 			CROSS JOIN bound
-		WHERE reachable.dist < 4 * bound.n
+		WHERE reachable.dist < 3 * bound.n
 			AND instr('>' || reachable.states || '>',
 			          '>' || CAST(edges.target AS TEXT) || ':'
 			              || COALESCE(CAST(edges.rightsign AS TEXT), 'N') || '>') = 0

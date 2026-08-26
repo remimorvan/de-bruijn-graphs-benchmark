@@ -1,17 +1,18 @@
 -- Parametric: substitute <SOURCE> from reachability_oneend_dist.params.
 -- All nodes reachable from <SOURCE> by a directed path (unbounded), with
 -- minimum distance (in edges) -- see queries/queries.md's "On directed
--- paths": a path's leftsign/rightsign are tracked alongside dist, and
--- extending it requires the accumulated path's rightsign to match the next
--- edge's leftsign (or either NULL, a wildcard).
+-- paths": a path's arrival sign is tracked alongside dist, and extending it
+-- requires the accumulated path's sign to match the next edge's leftsign
+-- (or either NULL, a wildcard) -- same "port" state as port_graph.py's
+-- 3-port expansion.
 -- Distance can't reach a fixpoint on its own: graphs store every adjacency
 -- symmetrically, so a node in a cycle would be re-derived at ever-increasing
 -- dist forever. bound.n (size of the *plain* reachable set, via its own
 -- terminating recursive CTE, ignoring signs) is a safe cap for the
 -- sign-tracking recursion below too: a shortest sign-consistent walk is
--- simple in (node, leftsign, rightsign) space (<=4 distinct sign-states per
--- node, since leftsign/rightsign each range over {+, -} once a path is
--- non-empty), so it needs strictly fewer hops than 4 * bound.n.
+-- simple in (node, sign) space (<=3 distinct sign-states per node: '+', '-',
+-- NULL, same as port_graph.py's PORTS), so it needs strictly fewer hops than
+-- 3 * bound.n.
 WITH RECURSIVE
 bound(n) AS (
 	SELECT COUNT(*) FROM (
@@ -24,22 +25,18 @@ bound(n) AS (
 		) SELECT node FROM bound_reachable
 	)
 ),
-reachable(node, leftsign, rightsign, dist) AS (
-		SELECT <SOURCE>, NULL, NULL, 0
+reachable(node, sign, dist) AS (
+		SELECT <SOURCE>, NULL, 0
 	UNION
 		SELECT edges.target,
-			COALESCE(
-				CAST(reachable.leftsign AS INT),
-				CAST(edges.leftsign AS INT)
-			),
 			edges.rightsign,
 			reachable.dist + 1
 		FROM reachable
 			JOIN edges ON reachable.node = edges.source
-				AND (reachable.rightsign = edges.leftsign
-				     OR reachable.rightsign IS NULL
+				AND (reachable.sign = edges.leftsign
+				     OR reachable.sign IS NULL
 				     OR edges.leftsign IS NULL)
 			CROSS JOIN bound
-		WHERE reachable.dist < 4 * bound.n
+		WHERE reachable.dist < 3 * bound.n
 )
 SELECT node, MIN(dist) FROM reachable GROUP BY node;
