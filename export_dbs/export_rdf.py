@@ -13,8 +13,10 @@ sh:Unitig {
   :sequence str ;                     # iter_sequence_rdftype_triples (table sequences)
   :colour {                           # iter_colour_triples (table colors)
     :colour sh:Colour ;               # iter_colour_triples (table colors)
-    :abundance int                    # iter_colour_triples (table colors)
+    :abundance int ;                  # iter_colour_triples (table colors)
+    :degree int                       # (Format 2) iter_degree_triples (table degrees)
   } *
+  :totalDegree int                    # (Format 2) iter_degree_triples (table degrees)
 }
 
 sh:UnitigPort {
@@ -25,7 +27,7 @@ sh:UnitigPort {
     |
     a :Unitig                         # iter_sequence_rdftype_triples (added with the unitig if the port is the unitig itself)
   ) ;
-  :successor @sh:UnitigPort *         # TODO info available in the edges table
+  :successor @sh:UnitigPort *         # iter_successor_triples (table edges)
 }
 
 sh:Colour {
@@ -84,13 +86,10 @@ def iter_successor_triples (cur: Cursor, colours_names, created_ports: Tuple[Set
             unitig_iri = make_unitig_node(unitig_id)
             port_iri = make_port_node(unitig_id, port_sign)
             result.append(f'<{port_iri}> <{RDF_TYPE}> <{UNITIG_PORT_CLASS}> .')
-            #yield f'<{port_iri}> <{RDF_TYPE}> <{UNITIG_PORT_CLASS}> .'
             created_ports_set.add(unitig_id)
             result.append(f'<{port_iri}> <{UNITIG_PRED_IRI}> <{unitig_iri}> .')
-            #yield f'<{port_iri}> <{UNITIG_PRED_IRI}> <{unitig_iri}> .'
             if port_sign is not None:
                 result.append(f'<{port_iri}> <{PORT_SIGN_PRED_IRI}> {TRUE_RDF if port_sign else FALSE_RDF} .')
-                #yield f'<{port_iri}> <{PORT_SIGN_PRED_IRI}> {TRUE_RDF if port_sign else FALSE_RDF} .'
         return result
 
     for row in cur.execute("SELECT source, target, leftsign, rightsign FROM edges"):
@@ -104,8 +103,6 @@ def iter_successor_triples (cur: Cursor, colours_names, created_ports: Tuple[Set
             yield triple
         for triple in create_port_triples(tgt_unitig_id, created_ports[0 if tgt_port_sign else 1], tgt_port_sign):
             yield triple
-        #iterate_port_triples(src_unitig_id, created_ports[0 if src_port_sign else 1], src_port_sign)
-        #iterate_port_triples(tgt_unitig_id, created_ports[0 if src_port_sign else 1], tgt_port_sign)
 
         # yield the edge itself
         yield (f'<{make_port_node(src_unitig_id, src_port_sign)}> '
@@ -256,7 +253,7 @@ def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List
     """Format 1 plus total_degree per node and per-colour degree. Schema
     details: howto/ExportRdfEtRequetes.md."""
     _export_format(path_to_db, output_nt_path, colours_names,
-                   [iter_successor_triples, iter_sequence_rdftype_triples,
+                   [iter_sequence_rdftype_triples, iter_successor_triples,
                     iter_colour_triples, iter_degree_triples])
 
 
