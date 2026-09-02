@@ -17,7 +17,7 @@ TEMPLATE="$HERE/templates/sqlite_to_csv.sql"
 TMP_SQL="$(mktemp)"
 
 # Replace all occurrences of NAME with the given argument
-sed "s/<DBNAME>/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
+sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd ~/.vizitig/data
 mkdir -p "${DBNAME}_csv"

@@ -69,7 +69,7 @@ The stages are strictly ordered because each consumes the previous stage's outpu
 4. **`export_pg.sh`** — `lbug` runs the Cypher import to build the `.lbug` property graph, splicing the color columns from the path given as its 2nd argument into the node-table DDL. `export_all.sh` creates this path with `mktemp` and passes the same one to both `export_sqlite.py` and `export_pg.sh`, so two exports running at once never share a file (the old design used a fixed `~/.vizitig/data/.color_sequences.txt`, which could be deleted by one export's cleanup while another was still reading it).
 5. Cleanup moves outputs into `output_dir`, restores the vizitig `.db`, and drops the temporary `pg_*` tables.
 
-The `.sql`/`.cypher` files under `export_dbs/templates/` (and `build_graphs/templates/`) are **templates**: `<DBNAME>`, `<COLORSEQUENCE>`, `<SOURCE>`, `<MAXDIST>`, `<OUTNAME>` placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders.
+The `.sql`/`.cypher` files under `export_dbs/templates/` (and `build_graphs/templates/`) are **templates**: placeholders are substituted with `sed` into a temp file before execution. When editing them, preserve those placeholders. SQL templates use the `:NAME` sigil (`:DBNAME`, `:SOURCE`, `:MAXDIST`, `:OUTNAME`) so that a SQL formatter parses them as named parameters and leaves them intact; the Cypher template keeps the older `<NAME>` form (`<DBNAME>`, `<COLORSEQUENCE>`), since `:` is Cypher's label sigil. Note that `<...>` in a script's usage line (e.g. `restrict_reachability.sh <base_graph> <SOURCE> <MAXDIST>`) is CLI metavariable notation, not a substitution placeholder.
 
 ## Repository layout
 

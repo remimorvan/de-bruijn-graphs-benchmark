@@ -1,5 +1,5 @@
--- Parametric: substitute <SOURCE> from reachability_oneend_path.params.
--- All nodes reachable from <SOURCE> by a directed path (unbounded; see
+-- Parametric: substitute :SOURCE from reachability_oneend_path.params.
+-- All nodes reachable from :SOURCE by a directed path (unbounded; see
 -- queries/queries.md's "On directed paths"), each with A shortest such path
 -- (">"-separated node ids) and its length. bound.n caps the recursion the
 -- same way as reachability_oneend_dist.sql (see there for why a bound is
@@ -22,7 +22,7 @@ WITH RECURSIVE
 bound(n) AS (
 	SELECT COUNT(*) FROM (
 		WITH RECURSIVE bound_reachable(node) AS (
-				SELECT <SOURCE>
+				SELECT :SOURCE
 			UNION
 				SELECT edges.target
 				FROM bound_reachable
@@ -31,9 +31,9 @@ bound(n) AS (
 	)
 ),
 reachable(node, path, states, sign, dist) AS (
-		SELECT <SOURCE>,
-			CAST(<SOURCE> AS TEXT),
-			CAST(<SOURCE> AS TEXT) || ':N',
+		SELECT :SOURCE,
+			CAST(:SOURCE AS TEXT),
+			CAST(:SOURCE AS TEXT) || ':N',
 			NULL,
 			0
 	UNION

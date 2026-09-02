@@ -44,7 +44,7 @@ cp "$SRC_DB" "$OUT_DB"
 
 TEMPLATE="$HERE/templates/restrict_reachable.sql"
 TMP_SQL="$(mktemp)"
-sed -e "s/<SOURCE>/${SOURCE}/g" -e "s/<MAXDIST>/${MAXDIST}/g" -e "s/<OUTNAME>/${OUTNAME}/g" "$TEMPLATE" > "$TMP_SQL"
+sed -e "s/:SOURCE/${SOURCE}/g" -e "s/:MAXDIST/${MAXDIST}/g" -e "s/:OUTNAME/${OUTNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 sqlite3 "$OUT_DB" < "$TMP_SQL"
 

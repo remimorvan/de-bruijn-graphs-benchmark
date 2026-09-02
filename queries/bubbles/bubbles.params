@@ -1,8 +1,8 @@
-# bubbles.{sql,py}. <SOURCE> is the id of the root node from which bubbles
+# bubbles.{sql,py}. :SOURCE is the id of the root node from which bubbles
 # are detected. NB: constrained_reachable is |V|x|E| in the worst case, so
 # large graphs are expected to hit the timeout -- that is part of the benchmark.
 # <output>      node:int
-# <dbname>      <SOURCE>
+# <dbname>      :SOURCE
 cic_k31_f1      0
 cic_k31_f1      18
 chr21_k31_f1    0

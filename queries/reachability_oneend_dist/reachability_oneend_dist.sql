@@ -1,5 +1,5 @@
--- Parametric: substitute <SOURCE> from reachability_oneend_dist.params.
--- All nodes reachable from <SOURCE> by a directed path (unbounded), with
+-- Parametric: substitute :SOURCE from reachability_oneend_dist.params.
+-- All nodes reachable from :SOURCE by a directed path (unbounded), with
 -- minimum distance (in edges) -- see queries/queries.md's "On directed
 -- paths": a path's arrival sign is tracked alongside dist, and extending it
 -- requires the accumulated path's sign to match the next edge's leftsign
@@ -17,7 +17,7 @@ WITH RECURSIVE
 bound(n) AS (
 	SELECT COUNT(*) FROM (
 		WITH RECURSIVE bound_reachable(node) AS (
-				SELECT <SOURCE>
+				SELECT :SOURCE
 			UNION
 				SELECT edges.target
 				FROM bound_reachable
@@ -26,7 +26,7 @@ bound(n) AS (
 	)
 ),
 reachable(node, sign, dist) AS (
-		SELECT <SOURCE>, NULL, 0
+		SELECT :SOURCE, NULL, 0
 	UNION
 		SELECT edges.target,
 			edges.rightsign,

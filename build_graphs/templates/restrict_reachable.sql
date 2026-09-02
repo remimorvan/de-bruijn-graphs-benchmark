@@ -2,11 +2,11 @@ PRAGMA foreign_keys = ON;
 
 CREATE TEMP TABLE reachable_nodes AS
     WITH RECURSIVE reachable(node, dist) AS (
-        SELECT <SOURCE>, 0
+        SELECT :SOURCE, 0
     UNION
         SELECT edges1.target, reachable.dist + 1
         FROM reachable
-            JOIN edges1 ON reachable.node = edges1.source AND reachable.dist < <MAXDIST>
+            JOIN edges1 ON reachable.node = edges1.source AND reachable.dist < :MAXDIST
     )
     SELECT DISTINCT node FROM reachable;
 
@@ -18,6 +18,6 @@ DELETE FROM nodes1 WHERE name NOT IN (SELECT node FROM reachable_nodes);
 -- 6-character string `"size"`, not `size`).
 UPDATE graph_info1 SET value = CAST((SELECT COUNT(*) FROM nodes1) AS TEXT) WHERE key = '"size"';
 UPDATE graph_info1 SET value = CAST((SELECT COUNT(*) FROM edges1) AS TEXT) WHERE key = '"edge_size"';
-UPDATE graph_info1 SET value = '"<OUTNAME>"' WHERE key = '"name"';
+UPDATE graph_info1 SET value = '":OUTNAME"' WHERE key = '"name"';
 
 VACUUM;

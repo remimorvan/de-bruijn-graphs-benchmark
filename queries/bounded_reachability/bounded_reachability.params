@@ -1,10 +1,10 @@
 # bounded_reachability_recursive.sql, bounded_reachability_joins.sql.sh,
-# bounded_reachability_shortestpath.py. <SOURCE> is the id of the source node
-# S; <MAXDIST> is the maximum distance (inclusive). Keep <MAXDIST> last (see
+# bounded_reachability_shortestpath.py. :SOURCE is the id of the source node
+# S; :MAXDIST is the maximum distance (inclusive). Keep :MAXDIST last (see
 # <faster-monotonic> in README.md/CLAUDE.md).
 # <faster-monotonic>
 # <output>      node:int      dist:int
-# <dbname>      <SOURCE>      <MAXDIST>
+# <dbname>      :SOURCE      :MAXDIST
 cic_k31_f1      0            2:10:2,12:20:4
 chr21_k31_f1    0            2:10:2,12:24:4,24,32
 chr21_k31_f1    10           2:10:2,12:24:4,24,32

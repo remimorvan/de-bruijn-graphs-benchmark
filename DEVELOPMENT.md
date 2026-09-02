@@ -147,11 +147,14 @@ two colours, reachability's start node), the same file adds a `<dbname>`
 header naming them and one data row per graph:
 ```
 # <output>      node:int
-# <dbname>      <COLOUR_A>              <COLOUR_B>
+# <dbname>      :COLOUR_A               :COLOUR_B
 cic_k31_f1      CIC_exons              ENST00000940332.1
 ```
-Every `.sql` file in the class gets these substituted into its `<PLACEHOLDER>`
-tokens; `.py`/generator files receive them positionally as argv.
+Every `.sql` file in the class gets these substituted into its `:PLACEHOLDER`
+tokens; `.py`/generator files receive them positionally as argv. The `:NAME`
+sigil is SQL's named-parameter syntax, chosen so that a SQL formatter leaves
+placeholders intact -- but substitution is still plain text (`benchmark.py`'s
+`sql.replace`), so they never reach an engine as real bound parameters.
 
 A numeric param value may be a union of ranges `start:stop:step` and single
 values (step optional, default 1; both ends inclusive), e.g.

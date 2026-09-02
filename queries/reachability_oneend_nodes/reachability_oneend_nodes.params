@@ -1,7 +1,7 @@
 # reachability_oneend_nodes.sql, _descendants.py, _dfs.py.
-# <SOURCE> is the id of the source node.
+# :SOURCE is the id of the source node.
 # <output>      node:int
-# <dbname>      <SOURCE>
+# <dbname>      :SOURCE
 cic_k31_f1      0
 chr21_k31_f1    0
 chr21_k31_f1    10

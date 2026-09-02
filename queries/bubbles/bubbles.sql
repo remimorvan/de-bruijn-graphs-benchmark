@@ -1,10 +1,10 @@
--- Parametric query: substitute <SOURCE> from bubbles.params.
--- Endpoints of bubbles rooted at node id <SOURCE>: all nodes t reachable from
--- <SOURCE> by (at least) two edge-disjoint directed paths (see
+-- Parametric query: substitute :SOURCE from bubbles.params.
+-- Endpoints of bubbles rooted at node id :SOURCE: all nodes t reachable from
+-- :SOURCE by (at least) two edge-disjoint directed paths (see
 -- queries/queries.md's "On directed paths"), i.e. no single edge removal
--- disconnects t from <SOURCE> (Menger, edge version). <SOURCE> itself is included.
+-- disconnects t from :SOURCE (Menger, edge version). :SOURCE itself is included.
 --
--- constrained_reachable(target, removed_edge): target is reachable from <SOURCE>
+-- constrained_reachable(target, removed_edge): target is reachable from :SOURCE
 -- by a directed path in the graph with edge `removed_edge` deleted -- same
 -- sign tracking as reachability_oneend_nodes.sql. A node qualifies iff it
 -- stays reachable for every deleted edge, i.e. its distinct
@@ -12,7 +12,7 @@
 -- before that count now, since a node can be reached via more than one
 -- sign-state for the same removed_edge.
 WITH RECURSIVE constrained_reachable(target, removed_edge, sign) AS (
-		SELECT <SOURCE>, id, NULL
+		SELECT :SOURCE, id, NULL
 		FROM edges
 	UNION
 		SELECT edges.target, constrained_reachable.removed_edge,

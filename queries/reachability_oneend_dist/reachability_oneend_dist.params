@@ -1,8 +1,8 @@
 # reachability_oneend_dist.sql, _shortestpath.py, _dijkstra.py, _bellman_ford.py.
-# <SOURCE> is the id of the source node. dist is its distance (in edges) from
-# <SOURCE>; the source itself is included, at dist 0.
+# :SOURCE is the id of the source node. dist is its distance (in edges) from
+# :SOURCE; the source itself is included, at dist 0.
 # <output>      node:int      dist:int
-# <dbname>      <SOURCE>
+# <dbname>      :SOURCE
 cic_k31_f1      0
 chr21_k31_f1    0
 chr21_k31_f1    10
