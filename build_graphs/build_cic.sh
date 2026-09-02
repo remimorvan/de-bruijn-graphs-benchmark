@@ -14,9 +14,9 @@ cp -a cic/. $TMPDIR
 cd $TMPDIR
 
 for f in *.fa; do
-  dir="${f%.fa}"
-  mkdir -p -- "$dir"
-  mv -- "$f" "$dir/"
+	dir="${f%.fa}"
+	mkdir -p -- "$dir"
+	mv -- "$f" "$dir/"
 done
 
 vizitig create . -k 31 -f 1 -n cic_k31_f1 --edge-annotation

@@ -31,7 +31,7 @@ for (( d=0; d<=MAXDIST; d++ )); do
 			fromclause+=" AND (e$prev.rightsign = e$j.leftsign OR e$prev.rightsign IS NULL OR e$j.leftsign IS NULL)"
 		done
 		printf '\tSELECT e%d.target AS node, %d AS dist FROM %s WHERE e1.source = %s\n' \
-			"$d" "$d" "$fromclause" "$SOURCE"
+		    "$d" "$d" "$fromclause" "$SOURCE"
 	fi
 done
 printf ') GROUP BY node;\n'

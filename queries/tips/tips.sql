@@ -1,3 +1,6 @@
-SELECT name
-FROM degrees
-WHERE degrees.total = 1;
+SELECT
+	name
+FROM
+	degrees
+WHERE
+	degrees.total = 1;

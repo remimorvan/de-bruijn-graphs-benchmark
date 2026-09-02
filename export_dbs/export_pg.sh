@@ -7,8 +7,8 @@ set -euo pipefail
 # ---
 
 if [ $# -ne 2 ]; then
-  echo "Usage: $0 <db_name> <color_sequence_path>" >&2
-  exit 1
+	echo "Usage: $0 <db_name> <color_sequence_path>" >&2
+	exit 1
 fi
 
 HERE=`dirname $0`

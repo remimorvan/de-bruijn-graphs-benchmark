@@ -19,8 +19,8 @@ GFF="$DATA/chr21.genes.gff"
 
 # Fail before the (slow) build rather than after it.
 if [ ! -f "$GFF" ]; then
-  echo "Missing annotation file: $GFF" >&2
-  exit 1
+	echo "Missing annotation file: $GFF" >&2
+	exit 1
 fi
 
 TMPDIR="$(mktemp -d)"
@@ -30,9 +30,9 @@ tar -xzf "$DATA/chr21.tgz" --directory "$TMPDIR/"
 cd "$TMPDIR/chr21"
 
 for f in *.fa; do
-  dir="${f%.fa}"
-  mkdir -p -- "$dir"
-  mv -- "$f" "$dir/"
+	dir="${f%.fa}"
+	mkdir -p -- "$dir"
+	mv -- "$f" "$dir/"
 done
 
 REF_FA="$TMPDIR/chr21/$REFNAME/$REFNAME.fa"
@@ -43,10 +43,10 @@ REF_FA="$TMPDIR/chr21/$REFNAME/$REFNAME.fa"
 # ends up with nothing on it, so check it up front.
 FA_KEY="$(head -1 "$REF_FA" | sed 's/^>//' | cut -d' ' -f1 | cut -d: -f1)"
 if ! awk -F'\t' '!/^#/ && NF>=9 {print $1}' "$GFF" | sort -u | grep -qx "$FA_KEY"; then
-  echo "Chromosome name mismatch: $REF_FA is called '$FA_KEY', but $GFF uses:" >&2
-  awk -F'\t' '!/^#/ && NF>=9 {print "  " $1}' "$GFF" | sort -u >&2
-  echo "Annotation would silently match nothing. Aborting." >&2
-  exit 1
+	echo "Chromosome name mismatch: $REF_FA is called '$FA_KEY', but $GFF uses:" >&2
+	awk -F'\t' '!/^#/ && NF>=9 {print "  " $1}' "$GFF" | sort -u >&2
+	echo "Annotation would silently match nothing. Aborting." >&2
+	exit 1
 fi
 
 vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation

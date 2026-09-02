@@ -7,8 +7,8 @@ set -euo pipefail
 # ---
 
 if [ $# -ne 2 ]; then
-  echo "Usage: $0 <db_name> <output_dir>" >&2
-  exit 1
+	echo "Usage: $0 <db_name> <output_dir>" >&2
+	exit 1
 fi
 
 HERE=`dirname $0`
@@ -23,20 +23,20 @@ mkdir -p "$HERE/../$2"
 COLOR_SEQUENCE_PATH=`mktemp`
 SUCCESS=0
 cleanup() {
-  rm -f "$COLOR_SEQUENCE_PATH"
-  # A failure before the final mv below leaves this graph's intermediate
-  # files stranded in ~/.vizitig/data (never moved into $DIRNAME), which
-  # then makes the *next* attempt fail too (e.g. "table nodes already
-  # exists" in export_sqlite.py). Clear them out so a retry starts clean.
-  # $DBNAME.db (the vizitig graph itself) is deliberately not touched.
-  if [ "$SUCCESS" -ne 1 ]; then
-    rm -rf "$HOME/.vizitig/data/${DBNAME}.sqlite" \
-           "$HOME/.vizitig/data/${DBNAME}.duckdb" \
-           "$HOME/.vizitig/data/${DBNAME}_csv" \
-           "$HOME/.vizitig/data/${DBNAME}_parquet" \
-           "$HOME/.vizitig/data/${DBNAME}.lbug" \
-           "$HOME/.vizitig/data/${DBNAME}_3port.graphdb"
-  fi
+	rm -f "$COLOR_SEQUENCE_PATH"
+	# A failure before the final mv below leaves this graph's intermediate
+	# files stranded in ~/.vizitig/data (never moved into $DIRNAME), which
+	# then makes the *next* attempt fail too (e.g. "table nodes already
+	# exists" in export_sqlite.py). Clear them out so a retry starts clean.
+	# $DBNAME.db (the vizitig graph itself) is deliberately not touched.
+	if [ "$SUCCESS" -ne 1 ]; then
+		rm -rf "$HOME/.vizitig/data/${DBNAME}.sqlite" \
+		       "$HOME/.vizitig/data/${DBNAME}.duckdb" \
+		       "$HOME/.vizitig/data/${DBNAME}_csv" \
+		       "$HOME/.vizitig/data/${DBNAME}_parquet" \
+		       "$HOME/.vizitig/data/${DBNAME}.lbug" \
+		       "$HOME/.vizitig/data/${DBNAME}_3port.graphdb"
+	fi
 }
 trap cleanup EXIT
 

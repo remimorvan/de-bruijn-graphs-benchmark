@@ -14,29 +14,54 @@
 -- NULL, same as port_graph.py's PORTS), so it needs strictly fewer hops than
 -- 3 * bound.n.
 WITH RECURSIVE
-bound(n) AS (
-	SELECT COUNT(*) FROM (
-		WITH RECURSIVE bound_reachable(node) AS (
-				SELECT :SOURCE
-			UNION
-				SELECT edges.target
-				FROM bound_reachable
-					JOIN edges ON bound_reachable.node = edges.source
-		) SELECT node FROM bound_reachable
-	)
-),
-reachable(node, sign, dist) AS (
-		SELECT :SOURCE, NULL, 0
-	UNION
-		SELECT edges.target,
+	bound (n) AS (
+		SELECT
+			COUNT(*)
+		FROM
+			(
+				WITH RECURSIVE
+					bound_reachable (node) AS (
+						SELECT
+							:SOURCE
+						UNION
+						SELECT
+							edges.target
+						FROM
+							bound_reachable
+							JOIN edges ON bound_reachable.node = edges.source
+					)
+				SELECT
+					node
+				FROM
+					bound_reachable
+			)
+	),
+	reachable (node, sign, dist) AS (
+		SELECT
+			:SOURCE,
+			NULL,
+			0
+		UNION
+		SELECT
+			edges.target,
 			edges.rightsign,
 			reachable.dist + 1
-		FROM reachable
+		FROM
+			reachable
 			JOIN edges ON reachable.node = edges.source
-				AND (reachable.sign = edges.leftsign
-				     OR reachable.sign IS NULL
-				     OR edges.leftsign IS NULL)
+			AND (
+				reachable.sign = edges.leftsign
+				OR reachable.sign IS NULL
+				OR edges.leftsign IS NULL
+			)
 			CROSS JOIN bound
-		WHERE reachable.dist < 3 * bound.n
-)
-SELECT node, MIN(dist) FROM reachable GROUP BY node;
+		WHERE
+			reachable.dist < 3 * bound.n
+	)
+SELECT
+	node,
+	MIN(dist)
+FROM
+	reachable
+GROUP BY
+	node;

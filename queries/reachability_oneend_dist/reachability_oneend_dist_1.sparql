@@ -4,6 +4,6 @@
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX ex: <http://example.org/>
 SELECT ?unitig WHERE {
-  # ?unitig rdf:type ex:Unitig .  # Optional
-  ex:unitig_0 ex:successor* ?unitig .
+	# ?unitig rdf:type ex:Unitig .  # Optional
+	ex:unitig_0 ex:successor* ?unitig .
 }

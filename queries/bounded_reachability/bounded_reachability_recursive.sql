@@ -6,18 +6,31 @@
 -- user-supplied cap, not a derived one.
 -- :MAXDIST is the maximum distance (inclusive): the recursion expands a node only
 -- while its distance is < :MAXDIST, so its successors (distance +1) reach up to :MAXDIST.
-WITH RECURSIVE reachable(node, sign, dist) AS (
-		SELECT :SOURCE,
+WITH RECURSIVE
+	reachable (node, sign, dist) AS (
+		SELECT
+			:SOURCE,
 			NULL,
 			0
-	UNION
-		SELECT edges.target,
+		UNION
+		SELECT
+			edges.target,
 			edges.rightsign,
 			reachable.dist + 1
-		FROM reachable
+		FROM
+			reachable
 			JOIN edges ON reachable.node = edges.source
-				AND (reachable.sign = edges.leftsign
-				     OR reachable.sign IS NULL
-				     OR edges.leftsign IS NULL)
-				AND reachable.dist < :MAXDIST
-) SELECT node, MIN(dist) FROM reachable GROUP BY node;
+			AND (
+				reachable.sign = edges.leftsign
+				OR reachable.sign IS NULL
+				OR edges.leftsign IS NULL
+			)
+			AND reachable.dist < :MAXDIST
+	)
+SELECT
+	node,
+	MIN(dist)
+FROM
+	reachable
+GROUP BY
+	node;

@@ -1,12 +1,24 @@
 INSTALL sqlite;
+
 LOAD sqlite;
+
 ATTACH ':DBNAME.sqlite' AS db (TYPE sqlite);
+
 USE db;
-SET sqlite_all_varchar=true;
+
+SET
+	sqlite_all_varchar = true;
+
 COPY edges TO ':DBNAME_csv/edges.csv' (HEADER, DELIMITER ',');
+
 COPY nodes TO ':DBNAME_csv/nodes.csv' (HEADER, DELIMITER ',');
+
 COPY colors TO ':DBNAME_csv/colors.csv' (HEADER, DELIMITER ',');
+
 COPY sequences TO ':DBNAME_csv/sequences.csv' (HEADER, DELIMITER ',');
+
 COPY degrees TO ':DBNAME_csv/degrees.csv' (HEADER, DELIMITER ',');
+
 COPY pg_unitigs TO ':DBNAME_csv/pg_unitigs.csv' (HEADER, DELIMITER ',');
+
 COPY pg_to TO ':DBNAME_csv/pg_to.csv' (HEADER, DELIMITER ',');

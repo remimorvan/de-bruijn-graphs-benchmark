@@ -19,42 +19,72 @@
 -- via MIN(path); which shortest path wins is arbitrary, hence `path` is
 -- <digest-exclude>d in this class's .params.
 WITH RECURSIVE
-bound(n) AS (
-	SELECT COUNT(*) FROM (
-		WITH RECURSIVE bound_reachable(node) AS (
-				SELECT :SOURCE
-			UNION
-				SELECT edges.target
-				FROM bound_reachable
-					JOIN edges ON bound_reachable.node = edges.source
-		) SELECT node FROM bound_reachable
-	)
-),
-reachable(node, path, states, sign, dist) AS (
-		SELECT :SOURCE,
+	bound (n) AS (
+		SELECT
+			COUNT(*)
+		FROM
+			(
+				WITH RECURSIVE
+					bound_reachable (node) AS (
+						SELECT
+							:SOURCE
+						UNION
+						SELECT
+							edges.target
+						FROM
+							bound_reachable
+							JOIN edges ON bound_reachable.node = edges.source
+					)
+				SELECT
+					node
+				FROM
+					bound_reachable
+			)
+	),
+	reachable (node, path, states, sign, dist) AS (
+		SELECT
+			:SOURCE,
 			CAST(:SOURCE AS TEXT),
 			CAST(:SOURCE AS TEXT) || ':N',
 			NULL,
 			0
-	UNION
-		SELECT edges.target,
-		       reachable.path || '>' || edges.target,
-		       reachable.states || '>' || edges.target || ':'
-		           || COALESCE(CAST(edges.rightsign AS TEXT), 'N'),
-		       edges.rightsign,
-		       reachable.dist + 1
-		FROM reachable
+		UNION
+		SELECT
+			edges.target,
+			reachable.path || '>' || edges.target,
+			reachable.states || '>' || edges.target || ':' || COALESCE(CAST(edges.rightsign AS TEXT), 'N'),
+			edges.rightsign,
+			reachable.dist + 1
+		FROM
+			reachable
 			JOIN edges ON reachable.node = edges.source
-				AND (reachable.sign = edges.leftsign
-				     OR reachable.sign IS NULL
-				     OR edges.leftsign IS NULL)
+			AND (
+				reachable.sign = edges.leftsign
+				OR reachable.sign IS NULL
+				OR edges.leftsign IS NULL
+			)
 			CROSS JOIN bound
-		WHERE reachable.dist < 3 * bound.n
-			AND instr('>' || reachable.states || '>',
-			          '>' || CAST(edges.target AS TEXT) || ':'
-			              || COALESCE(CAST(edges.rightsign AS TEXT), 'N') || '>') = 0
-)
-SELECT node, MIN(path) AS path, MIN(dist) AS length
-FROM reachable r
-WHERE dist = (SELECT MIN(dist) FROM reachable r2 WHERE r2.node = r.node)
-GROUP BY node;
+		WHERE
+			reachable.dist < 3 * bound.n
+			AND INSTR(
+				'>' || reachable.states || '>',
+				'>' || CAST(edges.target AS TEXT) || ':' || COALESCE(CAST(edges.rightsign AS TEXT), 'N') || '>'
+			) = 0
+	)
+SELECT
+	node,
+	MIN(path) AS path,
+	MIN(dist) AS length
+FROM
+	reachable r
+WHERE
+	dist = (
+		SELECT
+			MIN(dist)
+		FROM
+			reachable r2
+		WHERE
+			r2.node = r.node
+	)
+GROUP BY
+	node;

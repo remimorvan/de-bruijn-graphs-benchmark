@@ -11,8 +11,8 @@ set -euo pipefail
 # ---
 
 if [ $# -ne 3 ]; then
-  echo "Usage: $0 <base_graph> <SOURCE> <MAXDIST>" >&2
-  exit 1
+	echo "Usage: $0 <base_graph> <SOURCE> <MAXDIST>" >&2
+	exit 1
 fi
 
 HERE=`dirname $0`
@@ -26,17 +26,17 @@ SRC_DB="$DATADIR/${BASENAME}.db"
 OUT_DB="$DATADIR/${OUTNAME}.db"
 
 if [ ! -f "$SRC_DB" ]; then
-  echo "No such graph: $SRC_DB" >&2
-  exit 1
+	echo "No such graph: $SRC_DB" >&2
+	exit 1
 fi
 if [ -f "$OUT_DB" ]; then
-  echo "Graph already exists: $OUT_DB" >&2
-  exit 1
+	echo "Graph already exists: $OUT_DB" >&2
+	exit 1
 fi
 
 cleanup_on_error() {
-  echo "Failed -- removing incomplete graph '$OUT_DB'" >&2
-  rm -f "$OUT_DB"
+	echo "Failed -- removing incomplete graph '$OUT_DB'" >&2
+	rm -f "$OUT_DB"
 }
 trap cleanup_on_error ERR
 
