@@ -6,3 +6,4 @@ venv
 dbs/*
 results/*
 .claude/settings.json
+jobs/log/
