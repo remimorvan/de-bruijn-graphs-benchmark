@@ -45,6 +45,6 @@ we implicitely use the directed path semantics defined above.**
   All pairs of nodes such that the first one has colour _A_, the second one has colour _B_,
   and there is a path from the first to the second only visiting nodes that have colour _C_, but neither colour _A_ nor _B_.
 - Bubbles:
-  All nodes reachable from the node of id _S_ by a pair of edge-disjoint paths.
+  All nodes reachable from the node of id _S_ by a pair of distinct directed paths that are node-disjoint.
 - Sequence containment (not yet implemented):
   (…)
