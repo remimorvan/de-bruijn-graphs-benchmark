@@ -7,3 +7,4 @@ dbs/*
 results/*
 .claude/settings.json
 jobs/log/
+.vscode/settings.json
