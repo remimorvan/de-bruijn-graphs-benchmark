@@ -19,6 +19,10 @@ COPY sequences TO ':DBNAME_csv/sequences.csv' (HEADER, DELIMITER ',');
 
 COPY degrees TO ':DBNAME_csv/degrees.csv' (HEADER, DELIMITER ',');
 
+COPY annotations TO ':DBNAME_csv/annotations.csv' (HEADER, DELIMITER ',');
+
 COPY pg_unitigs TO ':DBNAME_csv/pg_unitigs.csv' (HEADER, DELIMITER ',');
 
 COPY pg_to TO ':DBNAME_csv/pg_to.csv' (HEADER, DELIMITER ',');
+
+COPY pg_annotations TO ':DBNAME_csv/pg_annotations.csv' (HEADER, DELIMITER ',');

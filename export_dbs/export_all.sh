@@ -71,5 +71,5 @@ mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
 SUCCESS=1
 
 # Cleaning ($COLOR_SEQUENCE_PATH itself is removed by the EXIT trap above)
-echo "DROP TABLE pg_unitigs; DROP TABLE pg_to;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
+echo "DROP TABLE pg_unitigs; DROP TABLE pg_to; DROP TABLE pg_annotations;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
 rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*

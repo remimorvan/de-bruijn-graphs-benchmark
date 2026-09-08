@@ -177,6 +177,7 @@ CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, leftsign VARC
 CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
 CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
 CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
+CREATE TABLE annotations("name" VARCHAR, annotation VARCHAR);
 ```
 
 ### Property graphs
@@ -184,6 +185,8 @@ CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_
 ```
 CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
 CREATE REL TABLE To (FROM Unitigs TO Unitigs, leftsign INT8, rightsign INT8);
+CREATE NODE TABLE Annotations (name STRING PRIMARY KEY);
+CREATE REL TABLE HasAnnotation (FROM Unitigs TO Annotations);
 ```
 
 ### 3-port state graph

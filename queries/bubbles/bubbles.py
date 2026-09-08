@@ -9,7 +9,7 @@ if len(sys.argv) != 3:
     sys.exit(1)
 
 (G, _) = get_graph(sys.argv[1])
-H = get_port_graph(sys.argv[1])
+H = get_port_graph(sys.argv[1]).to_undirected()  # Undirected port-graph
 source = int(sys.argv[2])
 src_state = start_state(source)
 
@@ -24,17 +24,17 @@ def is_reachable(target: int) -> bool:
 edges = list(G.edges(data=True))
 bubble_targets = []
 for target in G:
-	always_reach = True
-	for u, v, data in edges:
-		leftsign, rightsign = sign_of_edge_data(data)
-		h_edges = list(port_edges(u, v, leftsign, rightsign))
-		H.remove_edges_from(h_edges)
-		if not is_reachable(target):
-			H.add_edges_from(h_edges)
-			always_reach = False
-			break
-		H.add_edges_from(h_edges)
-	if always_reach:
-		bubble_targets.append(target)
+    always_reach = True
+    for u, v, data in edges:
+        leftsign, rightsign = sign_of_edge_data(data)
+        h_edges = list(port_edges(u, v, leftsign, rightsign))
+        H.remove_edges_from(h_edges)
+        if not is_reachable(target):
+            H.add_edges_from(h_edges)
+            always_reach = False
+            break
+        H.add_edges_from(h_edges)
+    if always_reach:
+        bubble_targets.append(target)
 
 print("\n".join(str(n) for n in bubble_targets))

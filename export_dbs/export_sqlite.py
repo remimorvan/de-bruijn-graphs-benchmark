@@ -1,7 +1,7 @@
 """
 Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
-derives `sequences`, `colors`, and `degrees`. See CLAUDE.md's "Relational
-schema" section for the column list.
+derives `sequences`, `colors`, `annotations`, and `degrees`. See CLAUDE.md's
+"Relational schema" section for the column list.
 """
 from pathlib import Path
 import sqlite3
@@ -28,6 +28,18 @@ def get_key_color(name: str) -> int:
     )
 
 colors = [(get_key_color(name), name) for name in colors_name]
+
+# Every other metadata type -- Exon, Gene, Transcript, CDS, ... -- is stored in
+# node_data exactly like a color, under its own key; only Color gets a column
+# in `colors`. `annotations` carries the rest, one (node, "Type(id)") row per
+# annotated node.
+annotation_types = [t for t in graph.metadata.types_list if t != "Color"]
+
+annotations = [
+    (graph.schema.nodes.get("key").encode(meta), f"{meta.type}({meta.id})")
+    for annotation_type in annotation_types
+    for meta in graph.metadata.get_all_by_type(annotation_type)
+]
 
 
 # Create the SQLite database
@@ -83,6 +95,20 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             FROM node_data
             WHERE key = -1"""
     )
+    # A graph annotated with `vizitig annotate` has one node_data row per
+    # (node, annotation), keyed by the annotation's encoded key; the join
+    # replaces that key by the annotation's label. The key table is dropped
+    # again: `annotations` is the exported form, keys are vizitig-internal.
+    cur.execute("CREATE TABLE annotation_keys (key INT PRIMARY KEY, annotation TEXT)")
+    cur.executemany("INSERT INTO annotation_keys VALUES (?, ?)", annotations)
+    cur.execute("""
+        CREATE TABLE annotations AS
+            SELECT node_data.name AS name,
+                   annotation_keys.annotation AS annotation
+            FROM node_data
+                JOIN annotation_keys ON annotation_keys.key = node_data.key
+    """)
+    cur.execute("DROP TABLE annotation_keys;")
     cur.execute("DROP TABLE node_data;")
 
     db_connector.commit()
@@ -118,6 +144,14 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
         CREATE TABLE pg_to AS
         SELECT source, target, leftsign, rightsign
         FROM edges;
+    """)
+    # The Annotations node table: the labels themselves, one row each. The
+    # node-to-annotation relation needs no staging table -- `annotations` is
+    # already (FROM, TO)-shaped, and Cypher COPYs annotations.csv directly.
+    cur.execute(f"""
+        CREATE TABLE pg_annotations AS
+        SELECT DISTINCT annotation AS name
+        FROM annotations;
     """)
     db_connector.commit()
 

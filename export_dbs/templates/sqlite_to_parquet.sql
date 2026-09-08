@@ -41,4 +41,10 @@ SELECT
 FROM
 	sqlite.degrees;
 
+CREATE TABLE annotations AS
+SELECT
+	*
+FROM
+	sqlite.annotations;
+
 EXPORT DATABASE ':DBNAME_parquet' (FORMAT parquet);
