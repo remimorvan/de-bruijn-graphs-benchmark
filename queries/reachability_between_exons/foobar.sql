@@ -1,5 +1,5 @@
 WITH RECURSIVE
-	exonic_endpoints (node) AS (
+	exonic_ends (node) AS (
 		SELECT DISTINCT
 			(source)
 		FROM
@@ -14,18 +14,26 @@ WITH RECURSIVE
 		HAVING
 			COUNT(target) = 2
 	),
-	reachable (source, target, sign) AS (
+	bound (n) AS (
 		SELECT
-			node,
-			node,
-			NULL
+			COUNT(*)
 		FROM
-			exonic_endpoints
+			nodes
+	),
+	reachable (source, target, sign, dist) AS (
+		SELECT
+			exonic_ends.node,
+			exonic_ends.node,
+			NULL,
+			0
+		FROM
+			exonic_ends
 		UNION
 		SELECT
 			reachable.source,
 			edges.target,
-			edges.rightsign
+			edges.rightsign,
+			reachable.dist + 1
 		FROM
 			reachable
 			JOIN edges ON reachable.target = edges.source
@@ -34,15 +42,20 @@ WITH RECURSIVE
 				OR reachable.sign IS NULL
 				OR edges.leftsign IS NULL
 			)
+			CROSS JOIN bound
+		WHERE
+			reachable.dist < 3 * bound.n
 	)
 SELECT
 	source,
-	target
+	target,
+	dist
 FROM
 	reachable
-LIMIT
-	10;
-
--- Todo : remove source = target
--- Todo : add restriction that target is exonic endpoint
--- Todo: add restriction that intermediate nodes are non-exonic
+	JOIN exonic_ends ON reachable.target = exonic_ends.node
+WHERE
+	source <> target
+	-- LIMIT
+	-- 	1000
+ORDER BY
+	dist;

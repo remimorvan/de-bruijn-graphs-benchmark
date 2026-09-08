@@ -23,23 +23,7 @@ WITH RECURSIVE
 		SELECT
 			COUNT(*)
 		FROM
-			(
-				WITH RECURSIVE
-					bound_reachable (node) AS (
-						SELECT
-							:SOURCE
-						UNION
-						SELECT
-							edges.target
-						FROM
-							bound_reachable
-							JOIN edges ON bound_reachable.node = edges.source
-					)
-				SELECT
-					node
-				FROM
-					bound_reachable
-			)
+			nodes
 	),
 	reachable (node, path, states, sign, dist) AS (
 		SELECT
