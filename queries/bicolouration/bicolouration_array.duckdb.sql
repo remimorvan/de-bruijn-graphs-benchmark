@@ -1,5 +1,5 @@
 -- Parametric: substitute :COLOUR_A/:COLOUR_B from bicolouration.params.
--- All nodes having both colours (abundance of each at least 1), array layout.
+-- All nodes having both colours (nonzero abundance of each), array layout.
 SELECT
 	colors.node
 FROM
@@ -9,5 +9,5 @@ FROM
 WHERE
 	a.name = ':COLOUR_A'
 	AND b.name = ':COLOUR_B'
-	AND colors.colors_array[a.idx] >= 1
-	AND colors.colors_array[b.idx] >= 1;
+	AND colors.colors_array[a.idx] <> 0
+	AND colors.colors_array[b.idx] <> 0;
