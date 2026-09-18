@@ -1,6 +1,6 @@
 SELECT
-	name
+	node
 FROM
-	degrees
+	degrees_total
 WHERE
-	degrees.total = 1;
+	degrees_total.total = 1;

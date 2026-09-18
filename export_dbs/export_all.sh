@@ -35,7 +35,7 @@ cleanup() {
 		       "$HOME/.vizitig/data/${DBNAME}_csv" \
 		       "$HOME/.vizitig/data/${DBNAME}_parquet" \
 		       "$HOME/.vizitig/data/${DBNAME}.lbug" \
-		       "$HOME/.vizitig/data/${DBNAME}_3port.graphdb"
+		       "$HOME/.vizitig/data/${DBNAME}_signed.graphdb"
 	fi
 }
 trap cleanup EXIT
@@ -45,17 +45,18 @@ python3 "$HERE/export_sqlite.py" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 echo -e "\033[0;32mCreated ${DBNAME}.sqlite\033[0m"
 # Built from the leftsign/rightsign columns just written above; stays in
 # ~/.vizitig/data (like $DBNAME.db) rather than being moved into $DIRNAME --
-# see export_3port_graph.py. Extension is deliberately not .db -- see
-# port_graph.PORT_GRAPH_SUFFIX (a .db file there would be picked up as a
+# see export_signed_graph.py. Extension is deliberately not .db -- see
+# signed_graph.SIGNED_GRAPH_SUFFIX (a .db file there would be picked up as a
 # bogus graph by vizitig.info.graphs_list()'s "*.db" glob).
-python3 "$HERE/export_3port_graph.py" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}_3port.graphdb\033[0m"
+python3 "$HERE/export_signed_graph.py" "$DBNAME"
+echo -e "\033[0;32mCreated ${DBNAME}_signed.graphdb\033[0m"
 "$HERE/export_csv.sh" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}_csv/\033[0m"
 "$HERE/export_parquet.sh" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}.duckdb and ${DBNAME}_parquet/\033[0m"
-"$HERE/export_pg.sh" "$DBNAME" "$COLOR_SEQUENCE_PATH"
-echo -e "\033[0;32mCreated ${DBNAME}.lbug\033[0m"
+# Property-graph stage disabled: not yet ported to the current schema.
+# "$HERE/export_pg.sh" "$DBNAME" "$COLOR_SEQUENCE_PATH"
+# echo -e "\033[0;32mCreated ${DBNAME}.lbug\033[0m"
 
 # Move them to new dir. Listed explicitly (not "$DBNAME"*) so a graph name
 # that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
@@ -65,11 +66,10 @@ mv "$HOME/.vizitig/data/$DBNAME.db" \
    "$HOME/.vizitig/data/${DBNAME}.duckdb" \
    "$HOME/.vizitig/data/${DBNAME}_csv" \
    "$HOME/.vizitig/data/${DBNAME}_parquet" \
-   "$HOME/.vizitig/data/${DBNAME}.lbug" \
    "$HERE/../$DIRNAME"
 mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
 SUCCESS=1
 
 # Cleaning ($COLOR_SEQUENCE_PATH itself is removed by the EXIT trap above)
-echo "DROP TABLE pg_unitigs; DROP TABLE pg_to; DROP TABLE pg_annotations;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
-rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*
+# echo "DROP TABLE pg_unitigs; DROP TABLE pg_to; DROP TABLE pg_annotations;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
+# rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*

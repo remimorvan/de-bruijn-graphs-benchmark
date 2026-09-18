@@ -8,7 +8,11 @@ WITH RECURSIVE
 	reachable (node, sign) AS (
 		SELECT
 			:SOURCE,
-			NULL
+			1
+		UNION
+		SELECT
+			:SOURCE,
+			-1
 		UNION
 		SELECT
 			edges.target,
@@ -16,11 +20,7 @@ WITH RECURSIVE
 		FROM
 			reachable
 			JOIN edges ON reachable.node = edges.source
-			AND (
-				reachable.sign = edges.leftsign
-				OR reachable.sign IS NULL
-				OR edges.leftsign IS NULL
-			)
+			AND reachable.sign = edges.leftsign
 	)
 SELECT DISTINCT
 	:SOURCE,

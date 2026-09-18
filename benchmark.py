@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Runs every .sql/.sql.sh/.py query in queries_dir against each graph in
-db_dir, on all four engines (sqlite3, duckdb, networkdisk_3port,
-networkdisk_3port_ram), and records timings, per-experiment outputs, and
+db_dir, on all four engines (sqlite3, duckdb, networkdisk_signed,
+networkdisk_signed_ram), and records timings, per-experiment outputs, and
 cross-engine mismatches.
 
 Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
@@ -33,17 +33,20 @@ PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + network
 # .py queries, queried live via the networkdisk library rather than loaded
 # fully into RAM first. Named after networkdisk (not vizitig) because that's
 # the library actually answering the queries; most reachability/bubbles
-# queries run on the "3-port" state-expansion graph (see port_graph.py,
-# graph_backend.get_port_graph) rather than the original DBG -- that's the
+# queries run on the signed graph (see signed_graph.py,
+# graph_backend.get_signed_graph) rather than the original DBG -- that's the
 # graph this disk/RAM distinction actually applies to. tips/bicolouration
 # don't need it and just use graph_backend.get_graph() (the plain DBG)
 # instead, under the same disk/RAM toggle.
-PY_ENGINE = "networkdisk_3port"
-PY_ENGINE_RAM = "networkdisk_3port_ram"            # same .py queries, on G.copy_to_networkx() (in RAM)
+PY_ENGINE = "networkdisk_signed"
+PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on G.copy_to_networkx() (in RAM)
 # engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
 ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, PY_ENGINE: 3, PY_ENGINE_RAM: 4}
 ALL_ENGINES = ("sqlite3", "duckdb", PY_ENGINE, PY_ENGINE_RAM)
+SQL_ENGINES = ("sqlite3", "duckdb")
+# query-file suffix (before .sql) restricting it to one SQL engine
+SQL_ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb"}
 
 # Engines allowed to run this session -- all four unless --select narrows it
 # down interactively in main(). Checked by run_sql/run_py/run_generator.
@@ -352,6 +355,7 @@ class QuerySpec:
     queryname: str
     qtype: str  # 'sql' | 'generator' | 'py'
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
+    sql_engines: tuple[str, ...] = SQL_ENGINES  # <q>.sqlite.sql / <q>.duckdb.sql: that engine only
 
 
 def classify(path: Path) -> QuerySpec:
@@ -362,6 +366,10 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".py")]), "py"
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
+    sql_engines = SQL_ENGINES
+    for engine, suffix in SQL_ENGINE_SUFFIX.items():
+        if qtype == "sql" and base.name.endswith(suffix):
+            base, sql_engines = base.with_name(base.name[: -len(suffix)]), (engine,)
     queryclass = path.parent.name
     return QuerySpec(
         path=path,
@@ -369,6 +377,7 @@ def classify(path: Path) -> QuerySpec:
         queryname=base.name,
         qtype=qtype,
         params=path.parent / f"{queryclass}.params",
+        sql_engines=sql_engines,
     )
 
 
@@ -696,10 +705,11 @@ def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows
         log_error(dbname, engine, queryclass, label, err)
 
 
-def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=None):
+def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=None,
+            engines=None):
     exec_sql = SQL_CSV_PREFIX + sql_text
     group_key = combo_group_key(combo)
-    for engine in ("sqlite3", "duckdb"):
+    for engine in engines or SQL_ENGINES:
         if engine not in SELECTED_ENGINES:
             continue
         if gave_up is not None and (queryname, engine, group_key) in gave_up:
@@ -757,7 +767,7 @@ def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(),
     """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
     directly, rather than falling through to run_sql("")."""
-    active_engines = [e for e in ("sqlite3", "duckdb") if e in SELECTED_ENGINES]
+    active_engines = [e for e in SQL_ENGINES if e in SELECTED_ENGINES]
     if not active_engines:
         return
     group_key = combo_group_key(combo)
@@ -795,7 +805,8 @@ def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
         if vals:
             for ph, v in zip(PLACEHOLDERS[spec.queryclass], vals):
                 sql = sql.replace(ph, v)
-        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, combo, gave_up)
+        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, combo, gave_up,
+                spec.sql_engines)
 
 
 # --- reporting ---------------------------------------------------------------

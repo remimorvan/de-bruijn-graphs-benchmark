@@ -17,16 +17,16 @@
 WITH
 	unique_exon (node, exon) AS (
 		SELECT
-			annotations.name,
+			annotations.node,
 			ANY_VALUE (annotations.annotation)
 		FROM
 			annotations
-			JOIN degrees ON annotations.name = degrees.name
+			JOIN degrees_total ON annotations.node = degrees_total.node
 		WHERE
 			SUBSTRING(annotation, 1, 4) = 'Exon'
-			AND degrees.total <> 1
+			AND degrees_total.total <> 1
 		GROUP BY
-			annotations.name
+			annotations.node
 		HAVING
 			COUNT(annotation) = 1
 	),
@@ -38,11 +38,11 @@ WITH
 			JOIN edges AS rightedges ON leftedges.target = rightedges.source
 			AND leftedges.rightsign = rightedges.leftsign
 			AND leftedges.source != rightedges.target
-			JOIN annotations AS leftannotations ON leftannotations.name = leftedges.source
-			JOIN annotations AS centerannotations ON centerannotations.name = leftedges.target
+			JOIN annotations AS leftannotations ON leftannotations.node = leftedges.source
+			JOIN annotations AS centerannotations ON centerannotations.node = leftedges.target
 			AND leftannotations.annotation = centerannotations.annotation
 			AND SUBSTRING(centerannotations.annotation, 1, 4) = 'Exon'
-			JOIN annotations AS rightannotations ON rightannotations.name = rightedges.target
+			JOIN annotations AS rightannotations ON rightannotations.node = rightedges.target
 			AND rightannotations.annotation = centerannotations.annotation
 	)
 SELECT

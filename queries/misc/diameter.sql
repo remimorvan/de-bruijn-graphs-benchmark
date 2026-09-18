@@ -2,9 +2,9 @@
 -- Solution : start from the knowledge that the graph is (strongly) connected and 
 -- increase the bound(n) one by one until paths exist.
 WITH RECURSIVE
-	random_nodes (name) AS (
+	random_nodes (node) AS (
 		SELECT
-			name
+			node
 		FROM
 			nodes
 		ORDER BY
@@ -20,8 +20,15 @@ WITH RECURSIVE
 	),
 	reachable (target, sign, dist) AS (
 		SELECT
-			random_nodes.name,
-			NULL,
+			random_nodes.node,
+			1,
+			0
+		FROM
+			random_nodes
+		UNION
+		SELECT
+			random_nodes.node,
+			-1,
 			0
 		FROM
 			random_nodes
@@ -33,11 +40,7 @@ WITH RECURSIVE
 		FROM
 			reachable
 			JOIN edges ON reachable.target = edges.source
-			AND (
-				reachable.sign = edges.leftsign
-				OR reachable.sign IS NULL
-				OR edges.leftsign IS NULL
-			)
+			AND reachable.sign = edges.leftsign
 			CROSS JOIN bound
 		WHERE
 			reachable.dist <= 2 * bound.n + 5 -- TODO: check if this bound makes sense

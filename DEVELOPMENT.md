@@ -18,7 +18,7 @@ the rest are optional and positional, in that order: `db_dir` (default
 (default `queries`). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
 the repo root for the defaults to line up. All four engines (`sqlite3`,
-`duckdb`, `networkdisk_3port`, `networkdisk_3port_ram`) always run, unless
+`duckdb`, `networkdisk_signed`, `networkdisk_signed_ram`) always run, unless
 narrowed down with `--select`; there is no non-interactive engine filter.
 
 `--faster` (a real flag, may appear anywhere; off by default) makes a
@@ -72,16 +72,19 @@ No redirection is needed -- everything is written directly into `output_dir`:
   faster than one poll interval and so was never sampled.
 - `errors.log` -- for every `ERROR` row, the engine's full error message
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
-  (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`); Python queries
+  (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`) -- except
+  `<q>.sqlite.sql` / `<q>.duckdb.sql`, which run on that engine only and are
+  reported under query name `<q>` (for SQL the two dialects can't share,
+  e.g. indexing `colors.colors_array`); Python queries
   (`.py`, networkdisk + networkx) run as `venv/bin/python <query.py> <graph>
-  <params…>`, once on the `networkdisk_3port` engine (querying the graph
+  <params…>`, once on the `networkdisk_signed` engine (querying the graph
   live via the networkdisk library, disk-backed) and once on
-  `networkdisk_3port_ram` (the same script and args, but with the
+  `networkdisk_signed_ram` (the same script and args, but with the
   `GRAPH_BACKEND` env var telling `graph_backend.py` to hand back
   `G.copy_to_networkx()` instead, an in-memory networkx copy). Most
-  reachability/bubbles queries run against the "3-port" state-expansion of
-  the graph (`graph_backend.get_port_graph()`, built ahead of time by
-  `export_dbs/export_3port_graph.py` -- see `port_graph.py` and
+  reachability/bubbles queries run against the signed graph of
+  the graph (`graph_backend.get_signed_graph()`, built ahead of time by
+  `export_dbs/export_signed_graph.py` -- see `signed_graph.py` and
   `queries/queries.md`'s "On directed paths" for why); tips/bicolouration
   don't need that and use `graph_backend.get_graph()` (the plain DBG)
   instead, under the same disk/RAM toggle. A query an engine cannot run --
@@ -101,8 +104,7 @@ No redirection is needed -- everything is written directly into `output_dir`:
   and re-encoded through Python's `csv` module), so the files for the same
   query are directly diffable across engines. Unlike `.mode quote`, `.mode
   csv` doesn't add SQL-type-based quoting, so a VARCHAR column holding an
-  integer-looking string (as in DuckDB's all-VARCHAR export) renders
-  identically to a native `INT` column. `TIMEOUT`/`ERROR`/`SKIPPED`
+  integer-looking string renders identically to a native `INT` column. `TIMEOUT`/`ERROR`/`SKIPPED`
   experiments write no file here.
 - `mismatches.log` -- for every section (see below) whose engines disagreed,
   each engine's row count and content digest.
@@ -164,23 +166,34 @@ values (step optional, default 1; both ends inclusive), e.g.
 
 ### Relational databases
 
-The canonical `.sqlite` file (built by `export_sqlite.py`) has native-typed
-columns -- see CLAUDE.md's "Relational schema" section for the logical
-column list (`nodes(name)`, `edges(id, source, target, leftsign, rightsign)`,
-etc.). The DuckDB/CSV/Parquet exports are produced from it with
-`sqlite_all_varchar=true`, so every column in *those* is `VARCHAR` regardless
-of its type in the `.sqlite` file:
+The canonical `.sqlite` file (built by `export_sqlite.py`) and the `.duckdb`
+file (built from it by `sqlite_to_parquet.sql`) are both typed and
+constrained -- see CLAUDE.md's "Relational schema" section for the logical
+column list and the constraints (every column `NOT NULL`, foreign keys to
+`nodes(node)`/`color_names(idx)`, `UNIQUE`, `CHECK`s), omitted below.
+DuckDB (the Parquet files, exported from it, have the same types):
 
 ```
-CREATE TABLE nodes("name" VARCHAR);
-CREATE TABLE edges(id VARCHAR, "source" VARCHAR, "target" VARCHAR, leftsign VARCHAR, rightsign VARCHAR);
-CREATE TABLE colors("name" VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-CREATE TABLE "sequences"("name" VARCHAR, "value" VARCHAR);
-CREATE TABLE degrees("name" VARCHAR, total VARCHAR, color_1 VARCHAR, ..., color_n VARCHAR);
-CREATE TABLE annotations("name" VARCHAR, annotation VARCHAR);
+CREATE TABLE nodes(node INTEGER PRIMARY KEY);
+CREATE TABLE edges("source" INTEGER, "target" INTEGER, leftsign TINYINT, rightsign TINYINT, PRIMARY KEY("source", "target"));
+CREATE TABLE "sequences"(node INTEGER PRIMARY KEY, "sequence" VARCHAR);
+CREATE TABLE annotations(node INTEGER, annotation VARCHAR, PRIMARY KEY(node, annotation));
+CREATE TABLE color_names(idx INTEGER PRIMARY KEY, name VARCHAR);
+CREATE TABLE colors(node INTEGER PRIMARY KEY, colors_array INTEGER[]);
+CREATE TABLE colors_by_line(node INTEGER, colorid INTEGER, abundance INTEGER, PRIMARY KEY(node, colorid));
+CREATE VIEW degrees_total AS ...;   -- (node, total)
+CREATE VIEW degrees_color AS ...;   -- (node, colorid, degree)
 ```
+
+SQLite is the same with `INTEGER` signs, `TEXT` strings,
+`colors_array TEXT` holding a JSON array, and `WITHOUT ROWID` on `edges`,
+`colors_by_line` and `annotations`. The views are
+defined once, in `export_dbs/templates/degrees_views.sql`. The CSV export
+has the tables only (no views), `colors_array` as `[1,0,...]` text.
 
 ### Property graphs
+
+Disabled for now (not yet ported to the schema above); the last schema was:
 
 ```
 CREATE NODE TABLE Unitigs (name INT PRIMARY KEY, color_1 FLOAT, ..., color_n FLOAT, sequence STRING);
@@ -189,13 +202,13 @@ CREATE NODE TABLE Annotations (name STRING PRIMARY KEY);
 CREATE REL TABLE HasAnnotation (FROM Unitigs TO Annotations);
 ```
 
-### 3-port state graph
+### Signed graph
 
-`export_dbs/export_3port_graph.py` builds `<graph>_3port.graphdb`, a plain
+`export_dbs/export_signed_graph.py` builds `<graph>_signed.graphdb`, a plain
 networkdisk-backed graph (like the vizitig/networkdisk graph itself, no
-node/edge data columns) whose nodes are `port_graph.py`-encoded `(node,
-port)` states and whose edges encode directed-path (strand-consistent)
-adjacency as plain graph adjacency -- see `port_graph.py` and
+node/edge data columns) whose nodes are `signed_graph.py`-encoded `(node,
+sign)` states and whose edges encode directed-path (strand-consistent)
+adjacency as plain graph adjacency -- see `signed_graph.py` and
 `queries/queries.md`'s "On directed paths". It lives in `~/.vizitig/data`
 next to `<graph>.db`, not in the exported `output_dir`: `graph_backend.py`'s
 `.py`-query helpers consult it the same way they consult the live
@@ -203,4 +216,4 @@ vizitig/networkdisk graph, not as one of the portable per-backend exports.
 Its extension is deliberately not `.db`: `vizitig.info.graphs_list()`
 enumerates vizitig's own graphs in that same directory by globbing `*.db`,
 so a `.db` file there would show up as a bogus graph in `vizitig info` and
-friends -- see `port_graph.PORT_GRAPH_SUFFIX`.
+friends -- see `signed_graph.SIGNED_GRAPH_SUFFIX`.

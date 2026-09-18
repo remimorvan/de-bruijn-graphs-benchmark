@@ -1,5 +1,5 @@
-# bicolouration.{sql,py}. Colour names must match the colour columns of that
-# graph's `colors` table.
+# bicolouration_array.{duckdb,sqlite}.sql, bicolouration_by_line.sql,
+# bicolouration.py. Colour names must match that graph's `color_names.name`.
 # <output>      node:int
 # <dbname>      :COLOUR_A              :COLOUR_B
 cic_k31_f1      CIC_exons              ENST00000940332.1

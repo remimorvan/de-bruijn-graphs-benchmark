@@ -4,17 +4,27 @@
 --
 WITH RECURSIVE
 	reachable (source, target, sign, dist) AS (
-		(
-			SELECT
-				node,
-				node,
-				NULL,
-				0
-			FROM
-				exonic_ends
-			LIMIT
-				100
-		)
+		SELECT
+			seeds.node,
+			seeds.node,
+			signs.sign,
+			0
+		FROM
+			(
+				SELECT
+					node
+				FROM
+					exonic_ends
+				LIMIT
+					100
+			) AS seeds
+			CROSS JOIN (
+				SELECT
+					1 AS sign
+				UNION
+				SELECT
+					-1
+			) AS signs
 		UNION
 		SELECT
 			reachable.source,
@@ -24,11 +34,7 @@ WITH RECURSIVE
 		FROM
 			reachable
 			JOIN edges ON reachable.target = edges.source
-			AND (
-				reachable.sign = edges.leftsign
-				OR reachable.sign IS NULL
-				OR edges.leftsign IS NULL
-			)
+			AND reachable.sign = edges.leftsign
 		WHERE
 			reachable.dist < 20
 	)

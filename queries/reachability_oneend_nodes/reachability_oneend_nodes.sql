@@ -4,18 +4,22 @@
 -- the strand-consistency join, not plain graph reachability.
 -- Unlike reachability_oneend_dist.sql, this needs no distance bound: UNION
 -- dedups a (node, sign) row against any prior identical row, so once every
--- reachable (node, sign-state) has been found once, no new rows appear and
+-- reachable (node, sign) state has been found once, no new rows appear and
 -- the recursion reaches a fixpoint on its own -- even though the graph
 -- stores every adjacency symmetrically (every edge part of a 2-cycle).
--- `sign` is the state a path arrives at `node` with -- the sign the next
--- edge's leftsign must match (or either is NULL, a wildcard) -- same "port"
--- state as port_graph.py's 3-port expansion (encode_state/PORTS): NULL for
--- the empty path (just :SOURCE), then each step's edges.rightsign.
+-- `sign` is the last sign of the path reaching `node` -- the sign the next
+-- edge's leftsign must match -- same state as signed_graph.py's signed graph
+-- (encode_state/SIGNS): both signs for the empty path (just :SOURCE), then
+-- each step's edges.rightsign.
 WITH RECURSIVE
 	reachable (node, sign) AS (
 		SELECT
 			:SOURCE,
-			NULL
+			1
+		UNION
+		SELECT
+			:SOURCE,
+			-1
 		UNION
 		SELECT
 			edges.target,
@@ -23,11 +27,7 @@ WITH RECURSIVE
 		FROM
 			reachable
 			JOIN edges ON reachable.node = edges.source
-			AND (
-				reachable.sign = edges.leftsign
-				OR reachable.sign IS NULL
-				OR edges.leftsign IS NULL
-			)
+			AND reachable.sign = edges.leftsign
 	)
 SELECT DISTINCT
 	node

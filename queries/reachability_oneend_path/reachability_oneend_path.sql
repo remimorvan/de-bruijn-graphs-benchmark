@@ -3,15 +3,15 @@
 -- queries/queries.md's "On directed paths"), each with A shortest such path
 -- (">"-separated node ids) and its length. bound.n caps the recursion the
 -- same way as reachability_oneend_dist.sql (see there for why a bound is
--- needed at all on this project's symmetric graphs, and for the *3 factor).
+-- needed at all on this project's symmetric graphs, and for the *2 factor).
 --
 -- Unlike plain distance, "path" differs per row even at the same dist, so
 -- UNION can't dedup detours -- without the instr() "already visited" guard,
 -- every walk (not just simple paths) would get its own row, exponential on
 -- a symmetric graph. The guard restricts expansion to paths simple in
--- (node, sign) space: sign is the path-so-far's arrival state -- exactly
+-- (node, sign) space: sign is the path-so-far's last sign -- exactly
 -- the state that determines which edges can extend it next (see
--- queries/queries.md, and port_graph.py's 3-port expansion) -- so
+-- queries/queries.md, and signed_graph.py's signed graph) -- so
 -- revisiting a node is fine as long as the sign differs (a genuinely
 -- different continuation), only revisiting the same (node, sign) pair is a
 -- true cycle.
@@ -29,30 +29,33 @@ WITH RECURSIVE
 		SELECT
 			:SOURCE,
 			CAST(:SOURCE AS TEXT),
-			CAST(:SOURCE AS TEXT) || ':N',
-			NULL,
+			CAST(:SOURCE AS TEXT) || ':1',
+			1,
+			0
+		UNION
+		SELECT
+			:SOURCE,
+			CAST(:SOURCE AS TEXT),
+			CAST(:SOURCE AS TEXT) || ':-1',
+			-1,
 			0
 		UNION
 		SELECT
 			edges.target,
 			reachable.path || '>' || edges.target,
-			reachable.states || '>' || edges.target || ':' || COALESCE(CAST(edges.rightsign AS TEXT), 'N'),
+			reachable.states || '>' || edges.target || ':' || edges.rightsign,
 			edges.rightsign,
 			reachable.dist + 1
 		FROM
 			reachable
 			JOIN edges ON reachable.node = edges.source
-			AND (
-				reachable.sign = edges.leftsign
-				OR reachable.sign IS NULL
-				OR edges.leftsign IS NULL
-			)
+			AND reachable.sign = edges.leftsign
 			CROSS JOIN bound
 		WHERE
-			reachable.dist < 3 * bound.n
+			reachable.dist < 2 * bound.n
 			AND INSTR(
 				'>' || reachable.states || '>',
-				'>' || CAST(edges.target AS TEXT) || ':' || COALESCE(CAST(edges.rightsign AS TEXT), 'N') || '>'
+				'>' || CAST(edges.target AS TEXT) || ':' || CAST(edges.rightsign AS TEXT) || '>'
 			) = 0
 	)
 SELECT

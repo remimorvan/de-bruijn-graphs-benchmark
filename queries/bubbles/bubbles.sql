@@ -33,12 +33,11 @@ WITH RECURSIVE
 	),
 	reachable_without_first (target, sign, blocked) AS (
 		-- all states (`target`, `sign`) reachable from :SOURCE when the edge
-		-- `blocked`, one of the edges leaving :SOURCE, is barred on the first
-		-- step only
+		-- :SOURCE -> `blocked` is barred on the first step only
 		SELECT
 			:SOURCE,
 			NULL,
-			id
+			target
 		FROM
 			edges
 		WHERE
@@ -60,7 +59,7 @@ WITH RECURSIVE
 			NOT (
 				reachable_without_first.target = :SOURCE
 				AND reachable_without_first.sign IS NULL
-				AND edges.id = reachable_without_first.blocked
+				AND edges.target = reachable_without_first.blocked
 			)
 	),
 	constrained_reachable_state (target, sign, removed_node, removed_sign) AS (
@@ -114,8 +113,8 @@ FROM
 			reachable_without_first.target AS node
 		FROM
 			reachable_without_first
-			JOIN edges ON edges.id = reachable_without_first.blocked
-			AND edges.target = reachable_without_first.target
+		WHERE
+			reachable_without_first.target = reachable_without_first.blocked
 		UNION
 		-- (2) no edge :SOURCE -> `target`, and `target` is still reachable
 		-- under the deletion of every state that is not one of its own
