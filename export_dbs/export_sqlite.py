@@ -1,7 +1,7 @@
 """
 Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
 derives `sequences`, `color_names`, `colors`, `colors_by_line`, `annotations`,
-and the `degrees_total`/`degrees_color` views. See CLAUDE.md's "Relational
+`graph_info`, and the `degrees_total`/`degrees_color` views. See CLAUDE.md's "Relational
 schema" section for the column list.
 """
 from pathlib import Path
@@ -153,6 +153,14 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     """)
     cur.execute("DROP TABLE annotation_keys;")
     cur.execute("DROP TABLE node_data;")
+    # The graph's name and k-mer size, as recorded by vizitig; a single row.
+    cur.execute("""
+        CREATE TABLE graph_info (
+            name TEXT NOT NULL PRIMARY KEY,
+            k INTEGER NOT NULL
+        )""")
+    cur.execute("INSERT INTO graph_info VALUES (?, ?)",
+                (graph.metadata.name, graph.metadata.k))
 
     db_connector.commit()
 

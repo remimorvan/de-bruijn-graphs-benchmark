@@ -181,6 +181,7 @@ CREATE TABLE annotations(node INTEGER, annotation VARCHAR, PRIMARY KEY(node, ann
 CREATE TABLE color_names(idx INTEGER PRIMARY KEY, name VARCHAR);
 CREATE TABLE colors(node INTEGER PRIMARY KEY, colors_array INTEGER[]);
 CREATE TABLE colors_by_line(node INTEGER, colorid INTEGER, abundance INTEGER, PRIMARY KEY(node, colorid));
+CREATE TABLE graph_info(name VARCHAR PRIMARY KEY, k INTEGER);
 CREATE VIEW degrees_total AS ...;   -- (node, total)
 CREATE VIEW degrees_color AS ...;   -- (node, colorid, degree)
 ```

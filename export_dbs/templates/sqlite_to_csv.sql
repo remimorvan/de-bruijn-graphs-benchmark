@@ -23,6 +23,8 @@ COPY sequences TO ':DBNAME_csv/sequences.csv' (HEADER, DELIMITER ',');
 
 COPY annotations TO ':DBNAME_csv/annotations.csv' (HEADER, DELIMITER ',');
 
+COPY graph_info TO ':DBNAME_csv/graph_info.csv' (HEADER, DELIMITER ',');
+
 -- Property-graph stage disabled: not yet ported to the current schema.
 -- COPY pg_unitigs TO ':DBNAME_csv/pg_unitigs.csv' (HEADER, DELIMITER ',');
 --

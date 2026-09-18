@@ -24,6 +24,6 @@ WHERE
 	AND belowleft.rightsign = belowright.leftsign
 	AND aboveleft.leftsign = belowleft.leftsign
 	AND aboveright.rightsign = belowright.rightsign
-	AND LENGTH(sequencesbelow.sequence) = 61
-	AND LENGTH(sequencesabove.sequence) = 61
+	AND LENGTH(sequencesbelow.sequence) = (SELECT 2 * k - 1 FROM graph_info)
+	AND LENGTH(sequencesabove.sequence) = (SELECT 2 * k - 1 FROM graph_info)
 	AND aboveleft.target < belowleft.target;

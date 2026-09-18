@@ -104,6 +104,19 @@ SELECT
 FROM
 	sqlite.colors_by_line;
 
+CREATE TABLE graph_info (
+	name VARCHAR NOT NULL PRIMARY KEY,
+	k INTEGER NOT NULL
+);
+
+INSERT INTO
+	graph_info
+SELECT
+	name,
+	k
+FROM
+	sqlite.graph_info;
+
 .read :VIEWS
 
 EXPORT DATABASE ':DBNAME_parquet' (FORMAT parquet);
