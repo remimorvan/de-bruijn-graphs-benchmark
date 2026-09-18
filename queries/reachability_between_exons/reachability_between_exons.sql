@@ -1,0 +1,5 @@
+-- Parameters:	:EXONLEFT, :EXONRIGHT and :THRESHOLD
+-- Query: Identify the minimal sequence-length (total number of nucleobases)
+-- of a path starting from a unitig tagged with :EXONLEFT,
+-- ending at a unitig tagged with :EXONRIGHT,
+-- and of sequence-length at most :THRESHOLD.
