@@ -117,4 +117,8 @@ Every query class has exactly **one** shared `<queryclass>/<queryclass>.params` 
 
 ## Guardrail: query semantics
 
-Never change the core algorithm/logic of a query implementation (e.g. swapping `nx.descendants` for `nx.has_path`, changing which graph/columns a query reads, altering how results are computed) without asking the user to confirm first, even if the change looks like a pure efficiency win with no behavioral difference. Cosmetic edits (formatting, comments, variable renames) don't need this. Flag the proposed change and what you believe it preserves/changes, then wait for explicit go-ahead before editing.
+Never change the core algorithm/logic of a query implementation (e.g. swapping `nx.descendants` for `nx.has_path`, changing which graph/columns a query reads, altering how results are computed) without asking the user to confirm first, even if the change looks like a pure efficiency win with no behavioral difference. Cosmetic edits (formatting, variable renames) don't need this; comments are not cosmetic, see below. Flag the proposed change and what you believe it preserves/changes, then wait for explicit go-ahead before editing.
+
+## Guardrail: comments
+
+Comment edits are not cosmetic. Before adding, rewording, or deleting a comment on your own initiative (anywhere in the repo), show the user the proposed change and wait for explicit go-ahead. This does not apply to updating a comment that a requested code change has made wrong.
