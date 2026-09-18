@@ -43,11 +43,8 @@ trap cleanup EXIT
 # Create dbs
 python3 "$HERE/export_sqlite.py" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 echo -e "\033[0;32mCreated ${DBNAME}.sqlite\033[0m"
-# Built from the leftsign/rightsign columns just written above; stays in
-# ~/.vizitig/data (like $DBNAME.db) rather than being moved into $DIRNAME --
-# see export_signed_graph.py. Extension is deliberately not .db -- see
-# signed_graph.SIGNED_GRAPH_SUFFIX (a .db file there would be picked up as a
-# bogus graph by vizitig.info.graphs_list()'s "*.db" glob).
+# Builds the signed graph, which stays in
+# ~/.vizitig/data (like $DBNAME.db) rather than being moved into $DIRNAME.
 python3 "$HERE/export_signed_graph.py" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}_signed.graphdb\033[0m"
 "$HERE/export_csv.sh" "$DBNAME"

@@ -91,7 +91,7 @@ FROM
 CREATE TABLE colors_by_line (
 	node INTEGER NOT NULL REFERENCES nodes(node),
 	colorid INTEGER NOT NULL REFERENCES color_names(idx),
-	abundance INTEGER NOT NULL CHECK (abundance > 0),
+	abundance INTEGER NOT NULL CHECK (abundance <> 0),
 	PRIMARY KEY (node, colorid)
 );
 
