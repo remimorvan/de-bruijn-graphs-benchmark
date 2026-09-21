@@ -8,7 +8,7 @@ layout, see [CLAUDE.md](CLAUDE.md).
 ## `benchmark.py`
 
 ```
-./benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]
+./benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
 # e.g. ./benchmark.py 5000 dbs results queries --max-ram-mb 4000 --max-disk-mb 2000
 ```
 
@@ -32,6 +32,16 @@ the last-declared placeholder really is a cost knob (larger => at least as
 expensive) -- this can't be inferred automatically (e.g. a colour name or an
 unrelated node id has no such ordering), so classes that don't opt in always
 run every combo under `--faster`, exactly as if the flag were off for them.
+
+A finished run commits its own run directory, with the message `benchmark
+results <YYYY-MM-DD-HH-MM-SS-UTC> (autocommit)`, and prints the resulting
+commit hash. `results/` stays gitignored: the directory is force-added, so
+runs that aren't committed -- and everything else ignored -- keep out of
+`git status`. The directory is also the commit's only pathspec, so anything
+else staged stays staged and uncommitted. Git never fails a run: if the
+results aren't in a repository, or the commit is rejected, that is reported
+and the results remain on disk. `--no-commit` skips this, for a throwaway or
+debugging run that shouldn't become history.
 
 `--select` (also real, also off by default) interactively prompts -- via a
 terminal checkbox menu, or a plain numbered prompt if stdin/stdout isn't a

@@ -8,7 +8,7 @@ Each run writes to its own results_dir/<YYYY-MM-DD-HH-MM-SS> directory, named
 after the time the run started.
 
 Usage: benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster]
-                     [--select] [--max-ram-mb N] [--max-disk-mb N]
+                     [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
 
 Full reference (flag semantics, run directory layout, .params file format) is
 in DEVELOPMENT.md.
@@ -125,11 +125,12 @@ def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
 def parse_cli(argv):
     faster = "--faster" in argv
     select = "--select" in argv
-    argv = [a for a in argv if a not in ("--faster", "--select")]
+    no_commit = "--no-commit" in argv
+    argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit")]
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
     usage = (f"Usage: {argv[0]} timeout_ms [db_dir] [results_dir] [queries_dir] "
-             "[--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]")
+             "[--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]")
     if len(argv) < 2:
         print(usage, file=sys.stderr)
         sys.exit(2)
@@ -149,7 +150,7 @@ def parse_cli(argv):
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
     return (timeout_ms / 1000, db_dir, run_dir, query_dir, scratch_dir, queries_dir, faster,
-            select, max_ram_bytes, max_disk_bytes)
+            select, no_commit, max_ram_bytes, max_disk_bytes)
 
 
 # --- interactive selection (--select) ---------------------------------------
@@ -1006,6 +1007,41 @@ def print_run_dir(run_dir: Path) -> None:
         print(f"    {name.ljust(width)}  {dim(note)}")
 
 
+# --- committing the run ------------------------------------------------------
+
+def commit_run_dir(run_dir: Path) -> None:
+    """Commits the run directory, and nothing else: it is force-added because
+    results/ is gitignored, and named as the commit's only pathspec so that
+    whatever else is staged stays staged. A run whose results are already on
+    disk is never failed by git, only reported."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(run_dir), *args],
+                              capture_output=True, text=True)
+
+    try:
+        inside = git("rev-parse", "--show-toplevel")
+    except OSError as exc:
+        print(yellow(f"! results not committed: {exc}"))
+        return
+    if inside.returncode != 0:
+        print(dim(f"! results not committed: {run_dir} is not in a git repository"))
+        return
+
+    target = str(run_dir.resolve())
+    message = f"benchmark results {run_dir.name} (autocommit)"
+    added = git("add", "-f", "--", target)
+    if added.returncode != 0:
+        print(yellow(f"! results not committed: {added.stderr.strip()}"))
+        return
+    committed = git("commit", "-m", message, "--", target)
+    if committed.returncode != 0:
+        detail = (committed.stderr.strip() or committed.stdout.strip()).splitlines()
+        print(yellow(f"! results not committed: {detail[0] if detail else 'git commit failed'}"))
+        return
+    revision = git("rev-parse", "--short", "HEAD")
+    print(green(bold(f"✓ Results committed as {revision.stdout.strip() or '(unknown)'}")))
+
+
 # --- main --------------------------------------------------------------------
 
 def _sigterm_as_interrupt(signum, frame):
@@ -1017,7 +1053,7 @@ def _sigterm_as_interrupt(signum, frame):
 def main():
     global DBDIR, QUERIESDIR, QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
     (TIMEOUT_S, DBDIR, run_dir, QUERY_DIR, SCRATCH_DIR, QUERIESDIR, faster, select,
-     MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
+     no_commit, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
@@ -1057,6 +1093,7 @@ def main():
          ("run dir", str(run_dir.resolve())),
          ("--faster", "on" if faster else "off"),
          ("--select", "on (sets below are what it chose)" if select else "off"),
+         ("--no-commit", "on" if no_commit else "off"),
          ("--max-ram-mb", f"{MAX_RAM_BYTES // (1024 * 1024)}" if MAX_RAM_BYTES else "unlimited"),
          ("--max-disk-mb", f"{MAX_DISK_BYTES // (1024 * 1024)}" if MAX_DISK_BYTES else "unlimited"),
          ("graphs", ", ".join(graphs) or "(none)"),
@@ -1139,6 +1176,8 @@ def main():
         print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print_run_dir(run_dir)
+    if not no_commit:
+        commit_run_dir(run_dir)
 
 
 if __name__ == "__main__":
