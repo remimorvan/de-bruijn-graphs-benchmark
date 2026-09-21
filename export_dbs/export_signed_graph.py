@@ -7,7 +7,7 @@ queries/queries.md's "On directed paths".
 Persisted as a networkdisk-backed graph (like the vizitig graph itself), so
 .py queries can query it live (disk-backed) or load it fully into RAM via
 copy_to_networkx() -- see graph_backend.get_signed_graph(). It lives in
-~/.vizitig/data next to <db_name>.db, not in the exported output_dir: it's
+~/.vizitig/data next to <db_name>.db, not in the exported dbs/: it's
 consulted the same way the live vizitig/networkdisk graph is, not one of the
 portable per-backend exports (sqlite/duckdb/csv/parquet). Its extension is
 deliberately not .db -- see signed_graph.SIGNED_GRAPH_SUFFIX.

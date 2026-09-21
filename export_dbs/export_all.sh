@@ -59,13 +59,11 @@ echo -e "\033[0;32mCreated ${DBNAME}.duckdb and ${DBNAME}_parquet/\033[0m"
 # Move them to dbs/. Listed explicitly (not "$DBNAME"*) so a graph name
 # that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
 # the other graph's files.
-mv "$HOME/.vizitig/data/$DBNAME.db" \
-   "$HOME/.vizitig/data/${DBNAME}.sqlite" \
+mv "$HOME/.vizitig/data/${DBNAME}.sqlite" \
    "$HOME/.vizitig/data/${DBNAME}.duckdb" \
    "$HOME/.vizitig/data/${DBNAME}_csv" \
    "$HOME/.vizitig/data/${DBNAME}_parquet" \
    "$DBDIR/"
-mv "$DBDIR/$DBNAME.db" ~/.vizitig/data/
 SUCCESS=1
 
 # Cleaning ($COLOR_SEQUENCE_PATH itself is removed by the EXIT trap above)

@@ -332,7 +332,7 @@ node/edge data columns) whose nodes are `utils/signed_graph.py`-encoded `(node,
 sign)` states and whose edges encode directed-path (strand-consistent)
 adjacency as plain graph adjacency -- see `utils/signed_graph.py` and
 `queries/queries.md`'s "On directed paths". It lives in `~/.vizitig/data`
-next to `<graph>.db`, not in the exported `output_dir`: `utils/graph_backend.py`'s
+next to `<graph>.db`, not in the exported `dbs/`: `utils/graph_backend.py`'s
 `.py`-query helpers consult it the same way they consult the live
 vizitig/networkdisk graph, not as one of the portable per-backend exports.
 Its extension is deliberately not `.db`: `vizitig.info.graphs_list()`
