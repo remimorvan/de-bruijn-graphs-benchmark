@@ -8,17 +8,19 @@ layout, see [CLAUDE.md](CLAUDE.md).
 ## `benchmark.py`
 
 ```
-./benchmark.py timeout_ms [--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
+./benchmark.py timeout_ms [--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 # e.g. ./benchmark.py 5000 --max-ram-mb 4000 --max-disk-mb 2000
 ```
 
 `timeout_ms` (queries that exceed it get the value `TIMEOUT`) is the only
 positional argument; everything else is a flag. The three directories a run
-uses are fixed next to `benchmark.py` and are not configurable: `dbs/` (the
-graphs), `results/` (created if missing) and `queries/` (subdirectories whose
-name starts with `_` are archives and are not run). They do not depend on the
-current working directory, so a run reads and writes the same places whatever
-directory it was launched from. All four engines (`sqlite3`,
+uses are fixed next to `benchmark.py`: `dbs/` (the graphs), `results/`
+(created if missing) and `queries/` (subdirectories whose name starts with
+`_` are archives and are not run). They do not depend on the current working
+directory, so a run reads and writes the same places whatever directory it
+was launched from. `dbs/` and `queries/` cannot be pointed elsewhere at all;
+only `--results-dir` moves the output, and only for that one run (see
+below). All four engines (`sqlite3`,
 `duckdb`, `networkdisk_signed`, `networkdisk_signed_ram`) always run, unless
 narrowed down with `--select`; there is no non-interactive engine filter.
 
@@ -47,6 +49,14 @@ directory as the commit's only pathspec -- runs left uncommitted by
 `--no-commit` stay untracked in the worktree rather than being swept in.
 `--no-commit` skips this, for a throwaway or debugging run that shouldn't
 become history.
+
+`--results-dir DIR` goes further and writes the whole run somewhere else, so
+a throwaway run leaves the worktree alone instead of sitting in it untracked
+until deleted. It implies `--no-commit` -- that directory is not the results
+branch, so there is nothing to commit to -- and the run says so once rather
+than reporting a commit that failed. `DIR` is resolved against the current
+working directory and created if missing. It moves nothing else: the graphs
+and queries are still read from the repo root.
 
 The worktree is created on demand: a run whose results directory is absent
 or empty checks the branch out there, creating the orphan branch itself

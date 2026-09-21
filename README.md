@@ -30,7 +30,7 @@ Run the query benchmark against everything in `dbs/`:
 
 This runs every query under `queries/` against every graph in `dbs/`, on
 all four engines, with a 5-second timeout. Those directories sit next to
-`benchmark.py` and aren't configurable, so it can be run from anywhere. Each
+`benchmark.py`, so it can be run from anywhere. Each
 run gets its own directory `results/<YYYY-MM-DD-HH-MM-SS-UTC>`, named for
 when it was launched, holding the
 timings (`time.csv`), each query's row count and output hash (`result.csv`),

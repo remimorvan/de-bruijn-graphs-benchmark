@@ -5,11 +5,12 @@ all four engines (sqlite3, duckdb, networkdisk_signed, networkdisk_signed_ram),
 and records timings, per-experiment row counts and output hashes, the queries
 as they were run, and cross-engine mismatches. Each run writes to its own
 results/<YYYY-MM-DD-HH-MM-SS-UTC> directory, named after the time the run
-started. All three directories are at the repo root, so a run reads and writes
-the same places wherever it was launched from.
+started. The three directories are at the repo root, so where a run is
+launched from doesn't change what it reads or writes; --results-dir sends one
+run's output elsewhere instead.
 
 Usage: benchmark.py timeout_ms [--faster] [--select] [--no-commit]
-                     [--max-ram-mb N] [--max-disk-mb N]
+                     [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
 in DEVELOPMENT.md.
@@ -132,11 +133,13 @@ def parse_cli(argv):
     argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit")]
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
+    argv, results_dir_arg = _extract_valued_flag(argv, "--results-dir")
     usage = (f"Usage: {argv[0]} timeout_ms [--faster] [--select] [--no-commit] "
-             "[--max-ram-mb N] [--max-disk-mb N]")
+             "[--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]")
     if len(argv) > 2:
-        print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db, results and "
-              f"queries directories are fixed at {HERE}", file=sys.stderr)
+        print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db and queries "
+              f"directories are fixed at {HERE}; use --results-dir to send the "
+              "results elsewhere", file=sys.stderr)
         print(usage, file=sys.stderr)
         sys.exit(2)
     if len(argv) < 2:
@@ -147,15 +150,20 @@ def parse_cli(argv):
     except ValueError:
         print(f"benchmark.py: timeout_ms must be an integer, got '{argv[1]}'", file=sys.stderr)
         sys.exit(2)
+    # A run sent elsewhere never reaches the results branch, so it is never
+    # committed and the worktree machinery is never pointed at that directory.
+    scratch_results = results_dir_arg is not None
+    results_dir = Path(results_dir_arg).resolve() if scratch_results else RESULTS_DIR
+    no_commit = no_commit or scratch_results
     # Named for when the run was launched; created only once everything has
     # been validated, so an aborted run leaves no empty directory behind.
-    run_dir = RESULTS_DIR / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
+    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
     query_dir = run_dir / "query"
     scratch_dir = run_dir / SCRATCH_DIRNAME
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
     return (timeout_ms / 1000, run_dir, query_dir, scratch_dir, faster,
-            select, no_commit, max_ram_bytes, max_disk_bytes)
+            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes)
 
 
 # --- interactive selection (--select) ---------------------------------------
@@ -1159,7 +1167,7 @@ def _sigterm_as_interrupt(signum, frame):
 def main():
     global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
     (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
-     no_commit, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
+     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
@@ -1202,6 +1210,7 @@ def main():
          ("--faster", "on" if faster else "off"),
          ("--select", "on (sets below are what it chose)" if select else "off"),
          ("--no-commit", "on" if no_commit else "off"),
+         ("--results-dir", str(run_dir.parent) if scratch_results else "off"),
          ("--max-ram-mb", f"{MAX_RAM_BYTES // (1024 * 1024)}" if MAX_RAM_BYTES else "unlimited"),
          ("--max-disk-mb", f"{MAX_DISK_BYTES // (1024 * 1024)}" if MAX_DISK_BYTES else "unlimited"),
          ("graphs", ", ".join(graphs) or "(none)"),
@@ -1291,7 +1300,9 @@ def main():
                            "these results are not reproducible.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print_run_dir(run_dir)
-    if not no_commit and commit_run_dir(run_dir):
+    if scratch_results:
+        print(dim("(not committed: --results-dir is a throwaway run)"))
+    elif not no_commit and commit_run_dir(run_dir):
         push_run_dir(run_dir)
 
 
