@@ -4,15 +4,8 @@ CHR21_BOUNDED_GRAPH := chr21_k31_f1_reach0d20
 GRAPHS              := $(CIC_GRAPH) $(CHR21_GRAPH) $(CHR21_BOUNDED_GRAPH)
 
 DB_DIR      := dbs
-RESULTS_DIR := results
 
-.PHONY: clean graphs dbs
-
-clean:
-	-git worktree remove --force $(RESULTS_DIR)
-	-git worktree prune
-	rm -rf $(DB_DIR) $(RESULTS_DIR)
-	for g in $(GRAPHS); do vizitig rm "$$g" || true; done
+.PHONY: graphs dbs
 
 graphs:
 	./build_graphs/build_cic.sh

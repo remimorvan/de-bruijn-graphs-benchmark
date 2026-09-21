@@ -57,9 +57,11 @@ adopt one -- and the run reports that instead of committing.
 Because the worktree is a repository boundary inside the main one, the
 `.gitignore` entry is `results/` and not `results/*`: the latter ignores the
 directory's *contents*, leaving `results/` itself showing as untracked on
-the code branch. For the same reason `make clean` runs `git worktree remove
---force` before deleting the directory, so it doesn't leave a stale
-registration behind; committed runs survive on the branch either way.
+the code branch. Nothing in the repository deletes `results/`: the `Makefile`
+has no `clean` target, so results are never removed by a build step. To
+retire the worktree deliberately, `git worktree remove results` (it refuses
+while uncommitted runs are in there) and `git worktree prune`; committed runs
+survive on the branch regardless.
 
 The commit is then pushed with `push -u origin benchmark-results`. Because
 the branch is an orphan, this publishes only results commits, never a code
