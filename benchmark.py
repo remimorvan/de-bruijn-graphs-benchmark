@@ -1073,6 +1073,13 @@ def _checked_out_branch(path: Path) -> str | None:
     return probe.stdout.strip()
 
 
+def _is_results_worktree(path: Path) -> bool:
+    """Whether `path` is itself a worktree with RESULTS_BRANCH checked out. A
+    plain directory inside the repository is not, even though git answers for
+    it from the enclosing checkout."""
+    return (path / ".git").exists() and _checked_out_branch(path) == RESULTS_BRANCH
+
+
 def ensure_results_worktree(results_dir: Path) -> None:
     """Checks RESULTS_BRANCH out as a worktree at results_dir, creating the
     orphan branch on first use, so that a run writes its results straight
@@ -1080,9 +1087,7 @@ def ensure_results_worktree(results_dir: Path) -> None:
     absent or empty: git will not adopt one that already holds files."""
     # Absolute: git resolves a relative path against -C's directory, not ours.
     results_dir = results_dir.resolve()
-    if _checked_out_branch(results_dir) == RESULTS_BRANCH:
-        return
-    if results_dir.exists() and any(results_dir.iterdir()):
+    if _is_results_worktree(results_dir):
         return
     anchor = results_dir.parent
     if not anchor.exists():
@@ -1092,11 +1097,23 @@ def ensure_results_worktree(results_dir: Path) -> None:
         return
     known = _git("-C", str(anchor), "rev-parse", "--verify", "--quiet",
                  f"refs/heads/{RESULTS_BRANCH}")
-    if known is not None and known.returncode == 0:
-        added = _git("-C", str(anchor), "worktree", "add", str(results_dir), RESULTS_BRANCH)
-    else:
-        added = _git("-C", str(anchor), "worktree", "add", "--orphan", "-b", RESULTS_BRANCH,
-                     str(results_dir))
+    branch_exists = known is not None and known.returncode == 0
+    add_args = ([str(results_dir), RESULTS_BRANCH] if branch_exists
+                else ["--orphan", "-b", RESULTS_BRANCH, str(results_dir)])
+    if results_dir.exists() and any(results_dir.iterdir()):
+        name = results_dir.name
+        add = (f"git worktree add {name} {RESULTS_BRANCH}" if branch_exists
+               else f"git worktree add --orphan -b {RESULTS_BRANCH} {name}")
+        print(yellow(f"! {name}{os.sep} holds files but is not a {RESULTS_BRANCH} "
+                      "worktree, so runs written there cannot be committed."))
+        print(yellow("  To adopt it, keeping the runs already in it:"))
+        print(dim(f"      cd {anchor}"))
+        print(dim(f"      mv {name} {name}.bak"))
+        print(dim(f"      {add}"))
+        print(dim(f"      mv {name}.bak/* {name}/ && rmdir {name}.bak"))
+        print()
+        return
+    added = _git("-C", str(anchor), "worktree", "add", *add_args)
     if added is None or added.returncode != 0:
         detail = _git_failure(added) if added is not None else "git could not be run"
         print(yellow(f"! results worktree not created: {detail}"))
@@ -1109,13 +1126,9 @@ def commit_run_dir(run_dir: Path) -> bool:
     commit's only pathspec so that nothing else there is swept in. Results
     already on disk are never lost to a git failure, only reported."""
     worktree = run_dir.parent
-    branch = _checked_out_branch(worktree)
-    if branch is None:
-        print(dim(f"! results not committed: {worktree} is not a git worktree"))
-        return False
-    if branch != RESULTS_BRANCH:
-        print(yellow(f"! results not committed: {worktree} has {branch} checked out, "
-                      f"not {RESULTS_BRANCH}"))
+    if not _is_results_worktree(worktree):
+        print(yellow(f"! results not committed: {worktree}{os.sep} is not a "
+                      f"{RESULTS_BRANCH} worktree"))
         return False
     added = _git("-C", str(worktree), "add", "-f", "--", run_dir.name)
     if added is None or added.returncode != 0:
@@ -1193,7 +1206,7 @@ def main():
 
     n_mismatches = 0
     started = time.time()
-    if not no_commit:
+    if not scratch_results:
         ensure_results_worktree(run_dir.parent)
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     env_log = run_dir / "environment.log"
