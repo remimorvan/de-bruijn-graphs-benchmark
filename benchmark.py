@@ -79,10 +79,8 @@ RESOURCE_POLL_S = 0.05
 USAGE_CHECK_EVERY = 4
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 
-# Where each experiment's raw output is captured, inside the run directory and
-# deleted once the run ends. It lives there, rather than in the system temp
-# dir, so that execute()'s disk-usage polling still watches the filesystem the
-# results are written to (see _disk_usage_anchors).
+# Where each experiment's raw output is captured, inside the run directory
+# and deleted once the run ends.
 SCRATCH_DIRNAME = ".scratch"
 
 # Per-class metadata, populated once in main() before any graph runs (see
@@ -139,10 +137,11 @@ def parse_cli(argv):
     db_dir = Path(argv[2]) if len(argv) > 2 else Path("dbs")
     results_dir = Path(argv[3]) if len(argv) > 3 else Path("results")
     queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
+    # Named for when the run was launched; created only once everything has
+    # been validated, so an aborted run leaves no empty directory behind.
     run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
     query_dir = run_dir / "query"
     scratch_dir = run_dir / SCRATCH_DIRNAME
-    scratch_dir.mkdir(parents=True, exist_ok=True)
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
     return (timeout_ms / 1000, db_dir, run_dir, query_dir, scratch_dir, queries_dir, faster,
@@ -1012,6 +1011,7 @@ def main():
         DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)
 
     n_mismatches = 0
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     try:
         with open(run_dir / "errors.log", "w") as errlog:
             ERRLOG = errlog
