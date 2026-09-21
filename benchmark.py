@@ -921,6 +921,11 @@ def format_bytes(n: int) -> str:
     return f"{n}B"
 
 
+def format_dirty(dirty: list[tuple[str, int]]) -> str:
+    """The checkouts carrying uncommitted changes, as one phrase."""
+    return " and ".join(f"{name} ({n} file{'s' if n != 1 else ''})" for name, n in dirty)
+
+
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
     """Prints one section (everything comparable for queryclass/dbname/combo),
     engines ranked fastest to slowest, flagged in red on cross-engine digest
@@ -1178,7 +1183,7 @@ def main():
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     env_log = run_dir / "environment.log"
     engines = [e for e in ALL_ENGINES if e in SELECTED_ENGINES]
-    write_environment_log(
+    dirty = write_environment_log(
         env_log,
         [("started", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started))),
          ("command", shlex.join(sys.argv)),
@@ -1196,6 +1201,10 @@ def main():
          ("classes", ", ".join(classes) or "(none)"),
          ("engines", ", ".join(engines) or "(none)")],
         python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
+    if dirty:
+        print(yellow(bold(f"⚠ Uncommitted changes in {format_dirty(dirty)} -- "
+                           "these results will not be reproducible.")))
+        print()
     signal.signal(signal.SIGTERM, _sigterm_as_interrupt)
     try:
         with open(run_dir / "errors.log", "w") as errlog:
@@ -1270,6 +1279,9 @@ def main():
                            f"output ({detail}).")))
     else:
         print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
+    if dirty:
+        print(yellow(bold(f"⚠ Uncommitted changes in {format_dirty(dirty)} -- "
+                           "these results are not reproducible.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print_run_dir(run_dir)
     if not no_commit and commit_run_dir(run_dir):

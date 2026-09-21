@@ -67,17 +67,19 @@ def _section(title: str, lines: list[str]) -> str:
 
 # --- software ---------------------------------------------------------------
 
-def git_lines(repo: Path) -> list[str]:
+def git_lines(repo: Path) -> tuple[list[str], int]:
     """A checkout's branch, commit and whether it has uncommitted changes --
-    a commit alone doesn't identify what ran if the tree is dirty."""
+    a commit alone doesn't identify what ran if the tree is dirty -- with the
+    number of files carrying them."""
     if not (repo / ".git").exists():
-        return [_kv("path", str(repo)), _kv("git", "not a git checkout")]
+        return [_kv("path", str(repo)), _kv("git", "not a git checkout")], 0
     branch = _cmd("git", "-C", str(repo), "rev-parse", "--abbrev-ref", "HEAD")
     commit = _cmd("git", "-C", str(repo), "log", "-1", "--format=%H %cI %s")
     dirty = _cmd("git", "-C", str(repo), "status", "--porcelain")
     n_dirty = len(dirty.splitlines()) if dirty else 0
     tree = f"DIRTY ({n_dirty} file{'s' if n_dirty != 1 else ''} modified)" if n_dirty else "clean"
-    return [_kv("path", str(repo)), _kv("branch", branch), _kv("commit", commit), _kv("tree", tree)]
+    return ([_kv("path", str(repo)), _kv("branch", branch), _kv("commit", commit),
+             _kv("tree", tree)], n_dirty)
 
 
 def _tool_version(name: str, *version_args: str) -> str:
@@ -131,17 +133,18 @@ def engine_lines(python: Path) -> list[str]:
     return lines
 
 
-def vizitig_lines(python: Path) -> list[str]:
+def vizitig_lines(python: Path) -> tuple[list[str], int]:
     """vizitig ships no __version__, so it is identified by its checkout."""
     if not python.exists():
-        return [_kv("vizitig", UNAVAILABLE)]
+        return [_kv("vizitig", UNAVAILABLE)], 0
     source = _py(python, "import vizitig, pathlib;"
                           " print(pathlib.Path(vizitig.__file__).resolve().parent.parent)")
     if source is None:
-        return [_kv("vizitig", "not importable by the venv interpreter")]
+        return [_kv("vizitig", "not importable by the venv interpreter")], 0
     freeze = _cmd(str(python), "-m", "pip", "freeze") or ""
     pinned = next((l for l in freeze.splitlines() if "vizitig" in l.lower()), None)
-    return [_kv("pip", pinned)] + git_lines(Path(source))
+    lines, n_dirty = git_lines(Path(source))
+    return [_kv("pip", pinned)] + lines, n_dirty
 
 
 def write_pip_log(python: Path, path: Path) -> int | None:
@@ -325,16 +328,20 @@ def database_lines(db_dir: Path, graphs: list[str], python: Path) -> list[str]:
 # --- the file ---------------------------------------------------------------
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
-                           repo: Path, db_dir: Path, graphs: list[str], pip_path: Path) -> None:
+                           repo: Path, db_dir: Path, graphs: list[str],
+                           pip_path: Path) -> list[tuple[str, int]]:
     """Writes everything known before the first experiment. `run_fields` is
-    the caller's own account of the invocation (flags, what was selected)."""
+    the caller's own account of the invocation (flags, what was selected).
+    Returns the checkouts whose tree is dirty, as (name, files modified)."""
     n_packages = write_pip_log(python, pip_path)
+    repo_lines, repo_dirty = git_lines(repo)
+    viz_lines, viz_dirty = vizitig_lines(python)
     blocks = [
         _section("run", [_kv(k, v) for k, v in run_fields]),
-        _section("benchmark repo", git_lines(repo)),
+        _section("benchmark repo", repo_lines),
         _section("engines", engine_lines(python)),
         _section("engine settings", engine_settings_lines()),
-        _section("vizitig", vizitig_lines(python)),
+        _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent)])),
         _section("load", load_lines()),
@@ -344,6 +351,7 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
                                                  if n_packages is not None else UNAVAILABLE)]),
     ]
     path.write_text("\n".join(blocks))
+    return [(name, n) for name, n in (("benchmark repo", repo_dirty), ("vizitig", viz_dirty)) if n]
 
 
 def _duration(started: float) -> str:
