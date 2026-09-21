@@ -327,6 +327,13 @@ def read_faster_monotonic(params_path: Path) -> bool:
     return read_header_tokens(params_path, "<faster-monotonic>") is not None
 
 
+def read_row_dbnames(params_path: Path) -> list[str]:
+    """The graph named by each data row, in order -- used to spot rows that
+    name no graph the run can see."""
+    return [line.split()[0] for line in params_path.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
 def read_matching_rows(params_path: Path, dbname: str) -> list[list[str]]:
     """Raw parameter fields (unexpanded) for each row whose first field is dbname."""
     pattern = re.compile(r"^" + re.escape(dbname) + r"\s")
@@ -1189,10 +1196,11 @@ def main():
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
-    graphs = discover_graphs()
+    all_graphs = discover_graphs()
+    graphs = all_graphs
 
     if select:
-        graphs = interactive_select("Select databases (graphs) to run", graphs)
+        graphs = interactive_select("Select databases (graphs) to run", all_graphs)
         classes = interactive_select("Select query classes to run", classes)
         SELECTED_ENGINES = set(interactive_select("Select engines to run", list(ALL_ENGINES)))
         specs = [s for s in specs if s.queryclass in classes]
@@ -1208,6 +1216,18 @@ def main():
         OUTPUT_TYPES[queryclass] = read_output_types(params_path)
         FASTER_MONOTONIC[queryclass] = read_faster_monotonic(params_path)
         DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)
+
+    for queryclass in classes:
+        if not PLACEHOLDERS[queryclass]:
+            continue
+        params_path = class_params[queryclass]
+        unusable = [name for name in dict.fromkeys(read_row_dbnames(params_path))
+                    if name not in all_graphs]
+        if unusable:
+            print(yellow(f"! {params_path.name} names graphs not in {DBDIR}{os.sep}: "
+                          f"{', '.join(unusable)}"))
+            print(dim("  (those rows will not run)"))
+            print()
 
     n_mismatches = 0
     started = time.time()
