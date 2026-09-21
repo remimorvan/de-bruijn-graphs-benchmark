@@ -12,6 +12,7 @@ consulted the same way the live vizitig/networkdisk graph is, not one of the
 portable per-backend exports (sqlite/duckdb/csv/parquet). Its extension is
 deliberately not .db -- see signed_graph.SIGNED_GRAPH_SUFFIX.
 """
+import contextlib
 import itertools
 import sqlite3
 import sys
@@ -35,9 +36,16 @@ SIGN_OF_VALUE = {1: "+", -1: "-"}
 
 NODE_BATCH_SIZE = 100_000
 
+if not sqlite_path.exists():
+    raise SystemExit(f"{sqlite_path} does not exist -- run export_sqlite.py first")
+
 signed_graph_path.unlink(missing_ok=True)
 
-with sqlite3.connect(sqlite_path) as conn:
+# Read-only, so a missing or unreadable file fails instead of being created
+# empty here and failing on the first query.
+with contextlib.closing(
+    sqlite3.connect(f"{sqlite_path.resolve().as_uri()}?mode=ro", uri=True)
+) as conn:
     cur = conn.cursor()
     node_ids = [row[0] for row in cur.execute("SELECT node FROM nodes")]
     edge_rows = cur.execute(
