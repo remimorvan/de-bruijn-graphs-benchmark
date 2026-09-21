@@ -139,7 +139,7 @@ def parse_cli(argv):
     queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
     # Named for when the run was launched; created only once everything has
     # been validated, so an aborted run leaves no empty directory behind.
-    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
+    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
     query_dir = run_dir / "query"
     scratch_dir = run_dir / SCRATCH_DIRNAME
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
@@ -509,8 +509,8 @@ def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: st
 
 def record_py(queryclass: str, combo: tuple[str, ...], pyfile: Path, cmd: list[str]):
     """Saves a .py query as a copy of the script plus a .cmd file holding the
-    exact command line per database (the script takes the database as an
-    argument, so unlike SQL it isn't shared across them)."""
+    command line it runs with, one per database (the script takes the
+    database as an argument, so unlike SQL it isn't shared across them)."""
     dirpath = query_dir_for(queryclass, combo)
     shutil.copyfile(pyfile, dirpath / pyfile.name)
     cmd_path = dirpath / f"{pyfile.name}.cmd"
@@ -797,6 +797,11 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
     """Runs a .py query once per PY_ENGINES entry: same script and args,
     only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
+    # Only the environment differs between the two engines, so one command
+    # line covers both.
+    cmd = [str(PYTHON), str(pyfile), dbname, *args]
+    if any(engine in SELECTED_ENGINES for engine in PY_ENGINES):
+        record_py(queryclass, combo, pyfile, cmd)
     for engine, backend in PY_ENGINES.items():
         if engine not in SELECTED_ENGINES:
             continue
@@ -807,11 +812,9 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
             emit(dbname, engine, queryclass, queryname, label, "ERROR")
             log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
             continue
-        cmd = [str(PYTHON), str(pyfile), dbname, *args]
         existing_pp = os.environ.get("PYTHONPATH", "")
         pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
         env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": backend}
-        record_py(queryclass, combo, pyfile, cmd)
         raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
         raw_path.parent.mkdir(parents=True, exist_ok=True)
         kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)

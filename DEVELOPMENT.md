@@ -123,8 +123,11 @@ instead of overwriting each other:
   dialects of one query don't collide. Neither depends on the database, so
   all of them share one file. A `.py` query, having no substituted text, is
   stored as a verbatim copy of the script plus a `<query>.py.cmd` file
-  holding the exact command line -- one per database, since the script takes
-  the database as an argument.
+  holding the command line it runs with -- one per database, since the script
+  takes the database as an argument. Every query the run covered is recorded,
+  including ones `--faster` skipped, so a `result.csv` row points at a file
+  here whatever its status -- the one exception being a `.sql.sh` generator
+  that failed or timed out, which never produced any SQL to record.
 - `mismatches.log` -- for every section (see below) whose engines disagreed,
   each engine's row count and content digest.
 
