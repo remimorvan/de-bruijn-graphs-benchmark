@@ -14,42 +14,44 @@
 -- Possible alternative definition (more permissive)
 -- replace "annotated with *any* exon" by "annotated with *the same* exon"
 --
-WITH
-	unique_exon (node, exon) AS (
-		SELECT
-			annotations.node,
-			ANY_VALUE (annotations.annotation)
-		FROM
-			annotations
-			JOIN degrees_total ON annotations.node = degrees_total.node
-		WHERE
-			SUBSTRING(annotation, 1, 4) = 'Exon'
-			AND degrees_total.total <> 1
-		GROUP BY
-			annotations.node
-		HAVING
-			COUNT(annotation) = 1
-	),
-	exon_inbetween_two_exons (node) AS (
-		SELECT DISTINCT
-			leftedges.target
-		FROM
-			edges AS leftedges
-			JOIN edges AS rightedges ON leftedges.target = rightedges.source
-			AND leftedges.rightsign = rightedges.leftsign
-			AND leftedges.source != rightedges.target
-			JOIN annotations AS leftannotations ON leftannotations.node = leftedges.source
-			JOIN annotations AS centerannotations ON centerannotations.node = leftedges.target
-			AND leftannotations.annotation = centerannotations.annotation
-			AND SUBSTRING(centerannotations.annotation, 1, 4) = 'Exon'
-			JOIN annotations AS rightannotations ON rightannotations.node = rightedges.target
-			AND rightannotations.annotation = centerannotations.annotation
-	)
-SELECT
-	unique_exon.node,
-	unique_exon.exon
-FROM
-	unique_exon
-	LEFT JOIN exon_inbetween_two_exons ON unique_exon.node = exon_inbetween_two_exons.node
-WHERE
-	exon_inbetween_two_exons.node IS NULL;
+CREATE TABLE exonic_ends (node, exon) AS (
+	WITH
+		unique_exon (node, exon) AS (
+			SELECT
+				annotations.node,
+				ANY_VALUE (annotations.annotation)
+			FROM
+				annotations
+				JOIN degrees_total ON annotations.node = degrees_total.node
+			WHERE
+				SUBSTRING(annotation, 1, 4) = 'Exon'
+				AND degrees_total.total <> 1
+			GROUP BY
+				annotations.node
+			HAVING
+				COUNT(annotation) = 1
+		),
+		exon_inbetween_two_exons (node) AS (
+			SELECT DISTINCT
+				leftedges.target
+			FROM
+				edges AS leftedges
+				JOIN edges AS rightedges ON leftedges.target = rightedges.source
+				AND leftedges.rightsign = rightedges.leftsign
+				AND leftedges.source != rightedges.target
+				JOIN annotations AS leftannotations ON leftannotations.node = leftedges.source
+				JOIN annotations AS centerannotations ON centerannotations.node = leftedges.target
+				AND leftannotations.annotation = centerannotations.annotation
+				AND SUBSTRING(centerannotations.annotation, 1, 4) = 'Exon'
+				JOIN annotations AS rightannotations ON rightannotations.node = rightedges.target
+				AND rightannotations.annotation = centerannotations.annotation
+		)
+	SELECT
+		unique_exon.node,
+		unique_exon.exon
+	FROM
+		unique_exon
+		LEFT JOIN exon_inbetween_two_exons ON unique_exon.node = exon_inbetween_two_exons.node
+	WHERE
+		exon_inbetween_two_exons.node IS NULL
+);

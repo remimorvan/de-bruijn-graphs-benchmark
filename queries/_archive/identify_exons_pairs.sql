@@ -39,15 +39,16 @@ WITH RECURSIVE
 			reachable.dist < 20
 	)
 SELECT
-	source,
-	target,
+	exonic_ends_source.exon,
+	exonic_ends_target.exon,
 	MIN(dist)
 FROM
 	reachable
-	JOIN exonic_ends ON reachable.target = exonic_ends.node
+	JOIN exonic_ends AS exonic_ends_source ON reachable.source = exonic_ends_source.node
+	JOIN exonic_ends AS exonic_ends_target ON reachable.target = exonic_ends_target.node
 WHERE
 	source != target
 GROUP BY
-	(source, target)
+	(exonic_ends_source.exon, exonic_ends_target.exon)
 ORDER BY
-	MIN(dst);
+	MIN(dist);
