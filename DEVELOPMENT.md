@@ -43,6 +43,18 @@ results aren't in a repository, or the commit is rejected, that is reported
 and the results remain on disk. `--no-commit` skips this, for a throwaway or
 debugging run that shouldn't become history.
 
+The commit is then pushed, creating the branch's upstream (`push -u origin
+<branch>`) the first time. Note that this publishes the **whole branch**, not
+just that commit -- git cannot push a commit without its ancestors -- so a
+first push on a branch with unpushed work publishes that work too. The push
+is never forced and never interactive (`GIT_TERMINAL_PROMPT=0`, ssh
+`BatchMode=yes`) and gives up after two minutes, so a credential git would
+have to ask for fails there rather than hanging a finished run. A rejected
+push -- typically the remote having moved on -- is reported and left alone:
+nothing is fetched, rebased or forced, and the commit stays local until you
+resolve it. `--no-commit` skips the push too, since there is then nothing to
+push.
+
 `--select` (also real, also off by default) interactively prompts -- via a
 terminal checkbox menu, or a plain numbered prompt if stdin/stdout isn't a
 TTY -- for which graphs, query classes, and engines to run, and restricts

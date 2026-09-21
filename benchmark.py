@@ -1009,7 +1009,21 @@ def print_run_dir(run_dir: Path) -> None:
 
 # --- committing the run ------------------------------------------------------
 
-def commit_run_dir(run_dir: Path) -> None:
+# A push that outlives this is treated as failed rather than left to hang a
+# finished run.
+PUSH_TIMEOUT_S = 120
+
+
+def _git_failure(proc) -> str:
+    """The line of git's output that says what went wrong."""
+    lines = [line.strip() for line in (proc.stderr + proc.stdout).splitlines() if line.strip()]
+    for line in lines:
+        if line.startswith(("error:", "fatal:")) or "rejected" in line:
+            return line
+    return lines[0] if lines else "git failed"
+
+
+def commit_run_dir(run_dir: Path) -> bool:
     """Commits the run directory, and nothing else: it is force-added because
     results/ is gitignored, and named as the commit's only pathspec so that
     whatever else is staged stays staged. A run whose results are already on
@@ -1022,24 +1036,64 @@ def commit_run_dir(run_dir: Path) -> None:
         inside = git("rev-parse", "--show-toplevel")
     except OSError as exc:
         print(yellow(f"! results not committed: {exc}"))
-        return
+        return False
     if inside.returncode != 0:
         print(dim(f"! results not committed: {run_dir} is not in a git repository"))
-        return
+        return False
 
     target = str(run_dir.resolve())
     message = f"benchmark results {run_dir.name} (autocommit)"
     added = git("add", "-f", "--", target)
     if added.returncode != 0:
-        print(yellow(f"! results not committed: {added.stderr.strip()}"))
-        return
+        print(yellow(f"! results not committed: {_git_failure(added)}"))
+        return False
     committed = git("commit", "-m", message, "--", target)
     if committed.returncode != 0:
-        detail = (committed.stderr.strip() or committed.stdout.strip()).splitlines()
-        print(yellow(f"! results not committed: {detail[0] if detail else 'git commit failed'}"))
-        return
+        print(yellow(f"! results not committed: {_git_failure(committed)}"))
+        return False
     revision = git("rev-parse", "--short", "HEAD")
     print(green(bold(f"✓ Results committed as {revision.stdout.strip() or '(unknown)'}")))
+    return True
+
+
+def push_run_dir(run_dir: Path) -> None:
+    """Publishes the branch the results were just committed to, creating its
+    upstream on the first push. This sends the whole branch, not only that
+    commit -- git cannot push a commit without its ancestors. Never forced,
+    and never interactive: a credential git would have to ask for fails here
+    instead of hanging a finished run."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0",
+           "GIT_SSH_COMMAND": os.environ.get("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")}
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(run_dir), *args], capture_output=True,
+                              text=True, env=env, timeout=PUSH_TIMEOUT_S)
+
+    try:
+        branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        if branch == "HEAD":
+            print(dim("! results not pushed: HEAD is detached"))
+            return
+        created = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}").returncode != 0
+        if not created:
+            pushed = git("push")
+        elif git("remote", "get-url", "origin").returncode == 0:
+            pushed = git("push", "-u", "origin", branch)
+        else:
+            print(dim("! results not pushed: no 'origin' remote"))
+            return
+    except subprocess.TimeoutExpired:
+        print(yellow(f"! results not pushed: git push exceeded {PUSH_TIMEOUT_S}s"))
+        return
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(yellow(f"! results not pushed: {exc}"))
+        return
+    if pushed.returncode != 0:
+        print(yellow(f"! results not pushed: {_git_failure(pushed)}"))
+        return
+    target = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}").stdout.strip()
+    print(green(bold(f"✓ Results pushed to {target or 'origin'}"
+                      + (" (branch created)" if created else ""))))
 
 
 # --- main --------------------------------------------------------------------
@@ -1176,8 +1230,8 @@ def main():
         print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print_run_dir(run_dir)
-    if not no_commit:
-        commit_run_dir(run_dir)
+    if not no_commit and commit_run_dir(run_dir):
+        push_run_dir(run_dir)
 
 
 if __name__ == "__main__":
