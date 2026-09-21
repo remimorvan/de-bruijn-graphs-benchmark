@@ -15,7 +15,8 @@ layout, see [CLAUDE.md](CLAUDE.md).
 `timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
 the rest are optional and positional, in that order: `db_dir` (default
 `dbs`), `output_dir` (default `results`, created if missing), `queries_dir`
-(default `queries`). Paths are resolved relative to the current working
+(default `queries`; its subdirectories whose name starts with `_` are
+archives and are not run). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
 the repo root for the defaults to line up. All four engines (`sqlite3`,
 `duckdb`, `networkdisk_signed`, `networkdisk_signed_ram`) always run, unless

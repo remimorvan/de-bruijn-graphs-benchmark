@@ -387,7 +387,7 @@ def discover_queries() -> list[QuerySpec]:
         + sorted(QUERIESDIR.glob("*/*.sql.sh"))
         + sorted(QUERIESDIR.glob("*/*.py"))
     )
-    return [classify(p) for p in files]
+    return [classify(p) for p in files if not p.parent.name.startswith("_")]
 
 
 def discover_graphs() -> list[str]:
