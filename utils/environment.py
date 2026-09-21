@@ -24,12 +24,21 @@ UNAVAILABLE = "unavailable"
 KEY_WIDTH = 14
 
 
+def _run(*args, timeout=PROBE_TIMEOUT_S):
+    """`args`' completed process; None if it could not be run or timed out.
+    Distinct from a command that ran and printed nothing, which _cmd cannot
+    express."""
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def _cmd(*args, timeout=PROBE_TIMEOUT_S) -> str | None:
     """`args`' stdout, stripped; None if it fails, times out or prints
     nothing."""
-    try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.SubprocessError):
+    proc = _run(*args, timeout=timeout)
+    if proc is None:
         return None
     return proc.stdout.strip() or None if proc.returncode == 0 else None
 
@@ -67,17 +76,22 @@ def _section(title: str, lines: list[str]) -> str:
 
 # --- software ---------------------------------------------------------------
 
-def git_lines(repo: Path) -> tuple[list[str], int]:
+def git_lines(repo: Path) -> tuple[list[str], int | None]:
     """A checkout's branch, commit and whether it has uncommitted changes --
     a commit alone doesn't identify what ran if the tree is dirty -- with the
-    number of files carrying them."""
+    number of files carrying them, or None if git could not say."""
     if not (repo / ".git").exists():
-        return [_kv("path", str(repo)), _kv("git", "not a git checkout")], 0
+        return [_kv("path", str(repo)), _kv("git", "not a git checkout")], None
     branch = _cmd("git", "-C", str(repo), "rev-parse", "--abbrev-ref", "HEAD")
     commit = _cmd("git", "-C", str(repo), "log", "-1", "--format=%H %cI %s")
-    dirty = _cmd("git", "-C", str(repo), "status", "--porcelain")
-    n_dirty = len(dirty.splitlines()) if dirty else 0
-    tree = f"DIRTY ({n_dirty} file{'s' if n_dirty != 1 else ''} modified)" if n_dirty else "clean"
+    status = _run("git", "-C", str(repo), "status", "--porcelain")
+    n_dirty = len(status.stdout.splitlines()) if status is not None and status.returncode == 0 else None
+    if n_dirty is None:
+        tree = f"unknown (git status did not complete within {PROBE_TIMEOUT_S}s)"
+    elif n_dirty:
+        tree = f"DIRTY ({n_dirty} file{'s' if n_dirty != 1 else ''} modified)"
+    else:
+        tree = "clean"
     return ([_kv("path", str(repo)), _kv("branch", branch), _kv("commit", commit),
              _kv("tree", tree)], n_dirty)
 
@@ -133,14 +147,14 @@ def engine_lines(python: Path) -> list[str]:
     return lines
 
 
-def vizitig_lines(python: Path) -> tuple[list[str], int]:
+def vizitig_lines(python: Path) -> tuple[list[str], int | None]:
     """vizitig ships no __version__, so it is identified by its checkout."""
     if not python.exists():
-        return [_kv("vizitig", UNAVAILABLE)], 0
+        return [_kv("vizitig", UNAVAILABLE)], None
     source = _py(python, "import vizitig, pathlib;"
                           " print(pathlib.Path(vizitig.__file__).resolve().parent.parent)")
     if source is None:
-        return [_kv("vizitig", "not importable by the venv interpreter")], 0
+        return [_kv("vizitig", "not importable by the venv interpreter")], None
     freeze = _cmd(str(python), "-m", "pip", "freeze") or ""
     pinned = next((l for l in freeze.splitlines() if "vizitig" in l.lower()), None)
     lines, n_dirty = git_lines(Path(source))
@@ -329,10 +343,11 @@ def database_lines(db_dir: Path, graphs: list[str], python: Path) -> list[str]:
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
                            repo: Path, db_dir: Path, graphs: list[str],
-                           pip_path: Path) -> list[tuple[str, int]]:
+                           pip_path: Path) -> list[tuple[str, int | None]]:
     """Writes everything known before the first experiment. `run_fields` is
     the caller's own account of the invocation (flags, what was selected).
-    Returns the checkouts whose tree is dirty, as (name, files modified)."""
+    Returns the checkouts not known to be clean, as (name, files modified),
+    the count being None where git could not say."""
     n_packages = write_pip_log(python, pip_path)
     repo_lines, repo_dirty = git_lines(repo)
     viz_lines, viz_dirty = vizitig_lines(python)
@@ -351,7 +366,8 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
                                                  if n_packages is not None else UNAVAILABLE)]),
     ]
     path.write_text("\n".join(blocks))
-    return [(name, n) for name, n in (("benchmark repo", repo_dirty), ("vizitig", viz_dirty)) if n]
+    return [(name, n) for name, n in (("benchmark repo", repo_dirty), ("vizitig", viz_dirty))
+            if n != 0]
 
 
 def _duration(started: float) -> str:

@@ -934,9 +934,14 @@ def format_bytes(n: int) -> str:
     return f"{n}B"
 
 
-def format_dirty(dirty: list[tuple[str, int]]) -> str:
-    """The checkouts carrying uncommitted changes, as one phrase."""
-    return " and ".join(f"{name} ({n} file{'s' if n != 1 else ''})" for name, n in dirty)
+def format_dirty(dirty: list[tuple[str, int | None]]) -> str:
+    """The checkouts not known to be clean, as one phrase -- a file count
+    where git could say, and why not where it couldn't."""
+    return ", ".join(
+        f"{name} ({n} file{'s' if n != 1 else ''} changed)" if n is not None
+        else f"{name} (could not be checked)"
+        for name, n in dirty
+    )
 
 
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
@@ -1231,8 +1236,7 @@ def main():
          ("engines", ", ".join(engines) or "(none)")],
         python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
     if dirty:
-        print(yellow(bold(f"⚠ Uncommitted changes in {format_dirty(dirty)} -- "
-                           "these results will not be reproducible.")))
+        print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
         print()
     signal.signal(signal.SIGTERM, _sigterm_as_interrupt)
     try:
@@ -1309,8 +1313,7 @@ def main():
     else:
         print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
     if dirty:
-        print(yellow(bold(f"⚠ Uncommitted changes in {format_dirty(dirty)} -- "
-                           "these results are not reproducible.")))
+        print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print_run_dir(run_dir)
     if scratch_results:
