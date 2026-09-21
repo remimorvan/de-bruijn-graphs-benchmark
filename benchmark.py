@@ -1003,9 +1003,6 @@ def print_run_dir(run_dir: Path) -> None:
     print(f"\n{bold(str(run_dir) + os.sep)}")
     width = max(len(name) for name, _ in present)
     for name, note in present:
-        path = run_dir / name.rstrip("/")
-        if path.is_file() and path.stat().st_size == 0:
-            note = "empty"
         print(f"    {name.ljust(width)}  {dim(note)}")
 
 
