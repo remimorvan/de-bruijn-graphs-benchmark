@@ -11,8 +11,14 @@ if [ $# -ne 2 ]; then
 	exit 1
 fi
 
-HERE=`dirname $0`
+HERE="$(cd "$(dirname "$0")" && pwd)"
 DBNAME="$1"
+case "$DBNAME" in
+	""|*[!A-Za-z0-9._-]*)
+		echo "$0: invalid graph name '$DBNAME' (letters, digits, '.', '_', '-' only)" >&2
+		exit 1 ;;
+esac
+
 COLOR_SEQUENCE_PATH="$2"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`

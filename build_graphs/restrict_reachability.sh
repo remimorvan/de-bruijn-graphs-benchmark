@@ -15,10 +15,29 @@ if [ $# -ne 3 ]; then
 	exit 1
 fi
 
-HERE=`dirname $0`
+HERE="$(cd "$(dirname "$0")" && pwd)"
 BASENAME="$1"
 SOURCE="$2"
 MAXDIST="$3"
+
+# All three are substituted into the SQL template: the name into a string
+# literal, SOURCE and MAXDIST into bare expressions.
+case "$BASENAME" in
+	""|*[!A-Za-z0-9._-]*)
+		echo "$0: invalid graph name '$BASENAME' (letters, digits, '.', '_', '-' only)" >&2
+		exit 1 ;;
+esac
+case "$SOURCE" in
+	""|*[!0-9]*)
+		echo "$0: SOURCE must be a non-negative integer, got '$SOURCE'" >&2
+		exit 1 ;;
+esac
+case "$MAXDIST" in
+	""|*[!0-9]*)
+		echo "$0: MAXDIST must be a non-negative integer, got '$MAXDIST'" >&2
+		exit 1 ;;
+esac
+
 OUTNAME="${BASENAME}_reach${SOURCE}d${MAXDIST}"
 
 DATADIR=~/.vizitig/data

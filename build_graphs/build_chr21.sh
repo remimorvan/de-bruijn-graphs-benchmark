@@ -23,11 +23,11 @@ if [ ! -f "$GFF" ]; then
 	exit 1
 fi
 
-TMPDIR="$(mktemp -d)"
-trap 'rm -rf "$TMPDIR"' EXIT
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
 
-tar -xzf "$DATA/chr21.tgz" --directory "$TMPDIR/"
-cd "$TMPDIR/chr21"
+tar -xzf "$DATA/chr21.tgz" --directory "$WORKDIR/"
+cd "$WORKDIR/chr21"
 
 for f in *.fa; do
 	dir="${f%.fa}"
@@ -35,7 +35,7 @@ for f in *.fa; do
 	mv -- "$f" "$dir/"
 done
 
-REF_FA="$TMPDIR/chr21/$REFNAME/$REFNAME.fa"
+REF_FA="$WORKDIR/chr21/$REFNAME/$REFNAME.fa"
 
 # Check if the GFF annotations match the FASTA header.
 FA_KEY="$(head -1 "$REF_FA" | sed 's/^>//' | cut -d' ' -f1 | cut -d: -f1)"

@@ -7,11 +7,12 @@ set -euo pipefail
 # as a SQLite database.
 # ---
 
-HERE=`dirname $0`
-cd $HERE/../data
-TMPDIR="$(mktemp -d)"
-cp -a cic/. $TMPDIR
-cd $TMPDIR
+HERE="$(cd "$(dirname "$0")" && pwd)"
+cd "$HERE/../data"
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+cp -a cic/. "$WORKDIR"
+cd "$WORKDIR"
 
 for f in *.fa; do
 	dir="${f%.fa}"
@@ -21,5 +22,4 @@ done
 
 vizitig create . -k 31 -f 1 -n cic_k31_f1 --edge-annotation
 
-rm -r $TMPDIR
 echo -e "\033[0;32mSuccessfully created DBG 'cic_k31_f1'.\033[0m"

@@ -47,7 +47,7 @@ annotations = [
 # (this way the original Vizitig database is left unchanged)
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
-    cur.execute(f"ATTACH '{path_to_vz_db.absolute()}' AS 'vz'")
+    cur.execute("ATTACH DATABASE ? AS vz", (str(path_to_vz_db.absolute()),))
     cur.execute("CREATE TABLE nodes (node INTEGER NOT NULL PRIMARY KEY)")
     cur.execute("INSERT INTO nodes SELECT name FROM nodes1")
     cur.execute("""

@@ -11,8 +11,14 @@ if [ $# -ne 1 ]; then
 	exit 1
 fi
 
-HERE=`dirname $0`
+HERE="$(cd "$(dirname "$0")" && pwd)"
 DBNAME="$1"
+case "$DBNAME" in
+	""|*[!A-Za-z0-9._-]*)
+		echo "$0: invalid graph name '$DBNAME' (letters, digits, '.', '_', '-' only)" >&2
+		exit 1 ;;
+esac
+
 # benchmark.py reads its graphs from dbs/ at the repo root and nowhere else.
 DBDIR="$HERE/../dbs"
 
