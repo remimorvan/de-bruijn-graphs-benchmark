@@ -2,20 +2,21 @@
 set -euo pipefail
 
 # ---
-# Creates all databases of a Vizitig graph (first argument),
-# and stores them in a new directory (second argument).
+# Creates all databases of a Vizitig graph (its only argument),
+# and stores them in dbs/ at the repo root.
 # ---
 
-if [ $# -ne 2 ]; then
-	echo "Usage: $0 <db_name> <output_dir>" >&2
+if [ $# -ne 1 ]; then
+	echo "Usage: $0 <db_name>" >&2
 	exit 1
 fi
 
 HERE=`dirname $0`
 DBNAME="$1"
-DIRNAME=`echo "$2" | sed 's![^/]$!&/!'` # Postpend a '/' to second arg if it doesn't end with one
+# benchmark.py reads its graphs from dbs/ at the repo root and nowhere else.
+DBDIR="$HERE/../dbs"
 
-mkdir -p "$HERE/../$2"
+mkdir -p "$DBDIR"
 
 # Per-invocation temp file carrying the color-column DDL fragment from
 # export_sqlite.py to export_pg.sh. A unique path (rather than a fixed name
@@ -25,7 +26,7 @@ SUCCESS=0
 cleanup() {
 	rm -f "$COLOR_SEQUENCE_PATH"
 	# A failure before the final mv below leaves this graph's intermediate
-	# files stranded in ~/.vizitig/data (never moved into $DIRNAME), which
+	# files stranded in ~/.vizitig/data (never moved into dbs/), which
 	# then makes the *next* attempt fail too (e.g. "table nodes already
 	# exists" in export_sqlite.py). Clear them out so a retry starts clean.
 	# $DBNAME.db (the vizitig graph itself) is deliberately not touched.
@@ -44,7 +45,7 @@ trap cleanup EXIT
 python3 "$HERE/export_sqlite.py" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 echo -e "\033[0;32mCreated ${DBNAME}.sqlite\033[0m"
 # Builds the signed graph, which stays in
-# ~/.vizitig/data (like $DBNAME.db) rather than being moved into $DIRNAME.
+# ~/.vizitig/data (like $DBNAME.db) rather than being moved into dbs/.
 python3 "$HERE/export_signed_graph.py" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}_signed.graphdb\033[0m"
 "$HERE/export_csv.sh" "$DBNAME"
@@ -55,7 +56,7 @@ echo -e "\033[0;32mCreated ${DBNAME}.duckdb and ${DBNAME}_parquet/\033[0m"
 # "$HERE/export_pg.sh" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 # echo -e "\033[0;32mCreated ${DBNAME}.lbug\033[0m"
 
-# Move them to new dir. Listed explicitly (not "$DBNAME"*) so a graph name
+# Move them to dbs/. Listed explicitly (not "$DBNAME"*) so a graph name
 # that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
 # the other graph's files.
 mv "$HOME/.vizitig/data/$DBNAME.db" \
@@ -63,10 +64,10 @@ mv "$HOME/.vizitig/data/$DBNAME.db" \
    "$HOME/.vizitig/data/${DBNAME}.duckdb" \
    "$HOME/.vizitig/data/${DBNAME}_csv" \
    "$HOME/.vizitig/data/${DBNAME}_parquet" \
-   "$HERE/../$DIRNAME"
-mv "$HERE/../$DIRNAME/$DBNAME.db" ~/.vizitig/data/
+   "$DBDIR/"
+mv "$DBDIR/$DBNAME.db" ~/.vizitig/data/
 SUCCESS=1
 
 # Cleaning ($COLOR_SEQUENCE_PATH itself is removed by the EXIT trap above)
-# echo "DROP TABLE pg_unitigs; DROP TABLE pg_to; DROP TABLE pg_annotations;" | sqlite3 "$HERE/../$DIRNAME/${DBNAME}.sqlite"
-# rm "$HERE/../$DIRNAME/${DBNAME}_csv/pg_"*
+# echo "DROP TABLE pg_unitigs; DROP TABLE pg_to; DROP TABLE pg_annotations;" | sqlite3 "$DBDIR/${DBNAME}.sqlite"
+# rm "$DBDIR/${DBNAME}_csv/pg_"*

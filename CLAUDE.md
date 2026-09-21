@@ -35,10 +35,10 @@ that don't scale to the full genome, e.g. path enumeration, bubble detection):
 
 Export a built graph into all relational + property-graph representations:
 ```
-./export_dbs/export_all.sh <graph_name> <output_dir>
-# e.g. ./export_dbs/export_all.sh cic_k31_f1 dbs
+./export_dbs/export_all.sh <graph_name>
+# e.g. ./export_dbs/export_all.sh cic_k31_f1
 ```
-`output_dir` must not already exist but its parent must. Graph names encode parameters: `<data>_k<kmer>_f<filter>`.
+The outputs always go to `dbs/` at the repo root, created if missing — that is the only place `benchmark.py` looks for graphs. Graph names encode parameters: `<data>_k<kmer>_f<filter>`.
 
 Generate the RDF exports (writes `<graph>_1.nt`, `<graph>_2.nt`, and `<graph>_3.nt` in the current directory):
 ```

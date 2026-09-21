@@ -15,7 +15,7 @@ Build a graph, then export it into every backend:
 
 ```bash
 ./build_graphs/build_cic.sh
-./export_dbs/export_all.sh cic_k31_f1 dbs
+./export_dbs/export_all.sh cic_k31_f1
 ```
 
 The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene,
