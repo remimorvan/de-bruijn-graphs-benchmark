@@ -1,7 +1,7 @@
 import sys
 
-from graph_backend import get_signed_graph
-from signed_graph import node_states, collapse_nodes
+from utils.graph_backend import get_signed_graph
+from utils.signed_graph import node_states, collapse_nodes
 import networkx as nx
 
 if len(sys.argv) != 3:

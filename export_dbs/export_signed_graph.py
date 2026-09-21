@@ -12,12 +12,13 @@ consulted the same way the live vizitig/networkdisk graph is, not one of the
 portable per-backend exports (sqlite/duckdb/csv/parquet). Its extension is
 deliberately not .db -- see signed_graph.SIGNED_GRAPH_SUFFIX.
 """
+import itertools
 import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from signed_graph import SIGNED_GRAPH_NAME, node_states, signed_edge, signed_graph_filename
+from utils.signed_graph import SIGNED_GRAPH_NAME, node_states, signed_edge, signed_graph_filename
 
 from networkdisk.sqlite import DiGraph
 from vizitig.env_var import VIZITIG_DIR
@@ -32,6 +33,8 @@ signed_graph_path = VIZITIG_DIR / "data" / signed_graph_filename(db_name)
 # Stored as 1 ('+') / -1 ('-') in the SQLite `edges` table -- see export_sqlite.py.
 SIGN_OF_VALUE = {1: "+", -1: "-"}
 
+NODE_BATCH_SIZE = 100_000
+
 signed_graph_path.unlink(missing_ok=True)
 
 with sqlite3.connect(sqlite_path) as conn:
@@ -42,9 +45,10 @@ with sqlite3.connect(sqlite_path) as conn:
     ).fetchall()
 
 H = DiGraph(db=str(signed_graph_path), schema=dict(node="INT"), name=SIGNED_GRAPH_NAME)
-H.add_nodes_from(
-    state for node in node_ids for state in node_states(node)
-)
+for batch in itertools.batched(
+    (state for node in node_ids for state in node_states(node)), NODE_BATCH_SIZE
+):
+    H.add_nodes_from(list(batch))
 H.add_edges_from(
     signed_edge(source, target, SIGN_OF_VALUE[leftsign], SIGN_OF_VALUE[rightsign])
     for source, target, leftsign, rightsign in edge_rows

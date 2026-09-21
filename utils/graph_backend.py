@@ -22,7 +22,7 @@ from networkdisk.sqlite import DiGraph
 from vizitig.env_var import VIZITIG_DIR
 from vizitig.info import get_graph as _get_graph
 
-from signed_graph import SIGNED_GRAPH_NAME, signed_graph_filename
+from utils.signed_graph import SIGNED_GRAPH_NAME, signed_graph_filename
 
 
 def get_graph(name: str):

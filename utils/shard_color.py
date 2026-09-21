@@ -1,0 +1,166 @@
+"""Colours a vizitig graph with one colour per file of a folder -- the graph
+`vizitig color GRAPH --folder FOLDER` would produce -- by colouring s copies
+of the graph in parallel, each with a share of the files, then merging them.
+
+Usage (from the repo root, with the vizitig venv active):
+    python -m utils.shard_color GRAPH FOLDER --shards s --workdir DIR
+        [--vizitig-dir SRC] [--out NAME]
+
+GRAPH is read from SRC (default: $VIZITIG_DIR, else ~/.vizitig) and left
+untouched; the coloured graph is written to SRC as NAME (default:
+GRAPH_colored). DIR holds the shards, their logs, and timings.json.
+
+vizitig keys a colour by its metadata offset (key = -(offset + 10)), and
+offsets are assigned in insertion order, so every shard numbers its colours
+from the same offsets: the merge registers the other shards' colours in
+shard 0's graph, then copies their node_data1 rows with the keys remapped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+VIZITIG = Path(sys.executable).parent / "vizitig"
+
+
+def vizitig_env(vizitig_dir: Path) -> dict:
+    return {**os.environ, "VIZITIG_DIR": str(vizitig_dir)}
+
+
+def copy_graph(src: Path, dst: Path, graph: str) -> None:
+    """dst: a fresh vizitig dir holding a copy of src's `graph` (db + kmer index)."""
+    (dst / "data").mkdir(parents=True)
+    (dst / "log").mkdir()
+    shutil.copy2(src / "data" / f"{graph}.db", dst / "data" / f"{graph}.db")
+    shutil.copytree(src / "index" / graph, dst / "index" / graph)
+
+
+def colour_offsets(vizitig_dir: Path, graph: str, register: list[str] = ()) -> dict[str, int]:
+    """{colour id: offset} of `graph`, after adding the colours `register`.
+    Run in a subprocess: vizitig binds VIZITIG_DIR at import time."""
+    out = subprocess.run(
+        [sys.executable, "-m", "utils.shard_color", "_offsets", graph],
+        input=json.dumps(list(register)), capture_output=True, text=True,
+        env=vizitig_env(vizitig_dir), check=True,
+    )
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def _offsets_main(graph: str) -> None:
+    from vizitig.info import get_graph
+    from vizitig.types import Color
+
+    G = get_graph(graph)
+    register = json.loads(sys.stdin.read())
+    if register:
+        G.metadata.add_iterative_metadatas([Color(id=c, description="") for c in register])
+    print(json.dumps({c.id: c.offset for c in G.metadata.get_all_by_type("Color")}))
+
+
+def key(offset: int) -> int:
+    return -(offset + 10)
+
+
+def run(args) -> dict:
+    src = Path(args.vizitig_dir).expanduser().resolve()
+    work = Path(args.workdir).resolve()
+    out_name = args.out or f"{args.graph}_colored"
+    if (src / "data" / f"{out_name}.db").exists():
+        sys.exit(f"{src}/data/{out_name}.db already exists")
+    work.mkdir(parents=True)
+    t = {}
+
+    # shard i colours files[i::s], each file under its own name, via symlinks
+    t0 = time.time()
+    files = sorted(p for p in Path(args.folder).resolve().iterdir() if p.is_file())
+    shards = [work / f"shard_{i}" for i in range(args.shards)]
+    for i, shard in enumerate(shards):
+        copy_graph(src, shard / "vizitig", args.graph)
+        (shard / "files").mkdir()
+        for f in files[i :: args.shards]:
+            (shard / "files" / f.name).symlink_to(f)
+    t["prepare_s"] = time.time() - t0
+
+    t0 = time.time()
+    procs = []
+    for shard in shards:
+        log = open(shard / "color.log", "w")
+        procs.append((shard, log, time.time(), subprocess.Popen(
+            [str(VIZITIG), "color", args.graph, "--folder", str(shard / "files")],
+            stdout=log, stderr=subprocess.STDOUT, env=vizitig_env(shard / "vizitig"),
+        )))
+    t["shard_colour_s"] = []
+    for shard, log, start, p in procs:
+        if p.wait() != 0:
+            sys.exit(f"colouring failed, see {shard / 'color.log'}")
+        log.close()
+        t["shard_colour_s"].append(time.time() - start)
+    t["colour_s"] = time.time() - t0
+
+    # merged graph = shard 0's result, plus every other shard's colours
+    t0 = time.time()
+    merged = work / "merged"
+    shutil.copytree(shards[0] / "vizitig", merged)
+    shard_offsets = [colour_offsets(s / "vizitig", args.graph) for s in shards]
+    for s, offs in zip(shards, shard_offsets):
+        if len(offs) != len(list((s / "files").iterdir())):
+            sys.exit(f"{s}: {len(offs)} colours for {len(list((s / 'files').iterdir()))} files")
+    others = [c for offs in shard_offsets[1:] for c in offs]
+    merged_offsets = colour_offsets(merged, args.graph, register=others)
+    t["register_s"] = time.time() - t0
+
+    t0 = time.time()
+    db = sqlite3.connect(merged / "data" / f"{args.graph}.db")
+    db.execute("CREATE TEMP TABLE keymap (old INTEGER PRIMARY KEY, new INTEGER)")
+    for s, offs in zip(shards[1:], shard_offsets[1:]):
+        db.execute("DELETE FROM keymap")
+        db.executemany("INSERT INTO keymap VALUES (?, ?)",
+                       [(key(o), key(merged_offsets[c])) for c, o in offs.items()])
+        db.execute("ATTACH ? AS shard", (str(s / "vizitig" / "data" / f"{args.graph}.db"),))
+        db.execute("""
+            INSERT INTO node_data1 (name, key, value)
+            SELECT n.name, keymap.new, n.value
+            FROM shard.node_data1 AS n JOIN keymap ON keymap.old = n.key
+            ORDER BY n.name, keymap.new""")
+        db.commit()
+        db.execute("DETACH shard")
+    db.close()
+    t["copy_rows_s"] = time.time() - t0
+
+    t0 = time.time()
+    if out_name != args.graph:
+        subprocess.run([str(VIZITIG), "rename", args.graph, out_name],
+                       env=vizitig_env(merged), check=True, capture_output=True)
+    shutil.copy2(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
+    shutil.copytree(merged / "index" / out_name, src / "index" / out_name)
+    t["finalize_s"] = time.time() - t0
+
+    t["total_s"] = sum(v for k, v in t.items() if k.endswith("_s") and k != "shard_colour_s")
+    t.update(shards=args.shards, files=len(files), colours=len(merged_offsets))
+    (work / "timings.json").write_text(json.dumps(t, indent=2))
+    return t
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "_offsets":
+        return _offsets_main(sys.argv[2])
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("graph")
+    p.add_argument("folder", help="one colour per file, named as `vizitig color --folder` names it")
+    p.add_argument("--shards", type=int, required=True)
+    p.add_argument("--workdir", required=True, help="must not exist")
+    p.add_argument("--vizitig-dir", default=os.environ.get("VIZITIG_DIR", "~/.vizitig"))
+    p.add_argument("--out", help="name of the coloured graph (default: GRAPH_colored)")
+    print(json.dumps(run(p.parse_args()), indent=2))
+
+
+if __name__ == "__main__":
+    main()

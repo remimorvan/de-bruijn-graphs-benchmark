@@ -88,6 +88,14 @@ SELECT
 FROM
 	sqlite.colors;
 
+CREATE TEMP TABLE colors_by_line_staging AS
+SELECT
+	node,
+	colorid,
+	abundance
+FROM
+	sqlite.colors_by_line;
+
 CREATE TABLE colors_by_line (
 	node INTEGER NOT NULL REFERENCES nodes(node),
 	colorid INTEGER NOT NULL REFERENCES color_names(idx),
@@ -102,7 +110,9 @@ SELECT
 	colorid,
 	abundance
 FROM
-	sqlite.colors_by_line;
+	colors_by_line_staging;
+
+DROP TABLE colors_by_line_staging;
 
 CREATE TABLE graph_info (
 	name VARCHAR NOT NULL PRIMARY KEY,

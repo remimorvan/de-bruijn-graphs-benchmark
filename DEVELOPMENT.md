@@ -80,11 +80,11 @@ No redirection is needed -- everything is written directly into `output_dir`:
   <params…>`, once on the `networkdisk_signed` engine (querying the graph
   live via the networkdisk library, disk-backed) and once on
   `networkdisk_signed_ram` (the same script and args, but with the
-  `GRAPH_BACKEND` env var telling `graph_backend.py` to hand back
+  `GRAPH_BACKEND` env var telling `utils/graph_backend.py` to hand back
   `G.copy_to_networkx()` instead, an in-memory networkx copy). Most
   reachability/bubbles queries run against the signed graph of
   the graph (`graph_backend.get_signed_graph()`, built ahead of time by
-  `export_dbs/export_signed_graph.py` -- see `signed_graph.py` and
+  `export_dbs/export_signed_graph.py` -- see `utils/signed_graph.py` and
   `queries/queries.md`'s "On directed paths" for why); tips/bicolouration
   don't need that and use `graph_backend.get_graph()` (the plain DBG)
   instead, under the same disk/RAM toggle. A query an engine cannot run --
@@ -207,11 +207,11 @@ CREATE REL TABLE HasAnnotation (FROM Unitigs TO Annotations);
 
 `export_dbs/export_signed_graph.py` builds `<graph>_signed.graphdb`, a plain
 networkdisk-backed graph (like the vizitig/networkdisk graph itself, no
-node/edge data columns) whose nodes are `signed_graph.py`-encoded `(node,
+node/edge data columns) whose nodes are `utils/signed_graph.py`-encoded `(node,
 sign)` states and whose edges encode directed-path (strand-consistent)
-adjacency as plain graph adjacency -- see `signed_graph.py` and
+adjacency as plain graph adjacency -- see `utils/signed_graph.py` and
 `queries/queries.md`'s "On directed paths". It lives in `~/.vizitig/data`
-next to `<graph>.db`, not in the exported `output_dir`: `graph_backend.py`'s
+next to `<graph>.db`, not in the exported `output_dir`: `utils/graph_backend.py`'s
 `.py`-query helpers consult it the same way they consult the live
 vizitig/networkdisk graph, not as one of the portable per-backend exports.
 Its extension is deliberately not `.db`: `vizitig.info.graphs_list()`

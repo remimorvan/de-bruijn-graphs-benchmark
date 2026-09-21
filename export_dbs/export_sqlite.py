@@ -104,6 +104,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             SELECT node_data.name, color_keys.idx, CAST(node_data.value AS INTEGER)
             FROM node_data
                 JOIN color_keys ON color_keys.key = node_data.key
+            ORDER BY node_data.name, color_keys.idx
     """)
     # colors_array[i] (JSON, 0-based: '$[i-1]') is the abundance of color i, 0 if absent.
     cur.execute("""

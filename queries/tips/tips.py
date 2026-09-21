@@ -1,6 +1,6 @@
 import sys 
 
-from graph_backend import get_graph
+from utils.graph_backend import get_graph
 
 if len(sys.argv) != 2:
     print(f"Usage: python {sys.argv[0]} vizitig_graph_name")
