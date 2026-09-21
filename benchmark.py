@@ -2,13 +2,15 @@
 """
 Runs every .sql/.sql.sh/.py query in queries_dir against each graph in
 db_dir, on all four engines (sqlite3, duckdb, networkdisk_signed,
-networkdisk_signed_ram), and records timings, per-experiment outputs, and
-cross-engine mismatches.
+networkdisk_signed_ram), and records timings, per-experiment row counts and
+output hashes, the queries as they were run, and cross-engine mismatches.
+Each run writes to its own results_dir/<YYYY-MM-DD-HH-MM-SS> directory, named
+after the time the run started.
 
-Usage: benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster]
+Usage: benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster]
                      [--select] [--max-ram-mb N] [--max-disk-mb N]
 
-Full reference (flag semantics, output_dir layout, .params file format) is
+Full reference (flag semantics, run directory layout, .params file format) is
 in DEVELOPMENT.md.
 """
 
@@ -19,6 +21,7 @@ import io
 import itertools
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -57,7 +60,8 @@ SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 # by the discovery/execution functions below.
 DBDIR: Path
 QUERIESDIR: Path
-OUTPUTS_DIR: Path
+QUERY_DIR: Path
+SCRATCH_DIR: Path
 TIMEOUT_S: float
 MAX_RAM_BYTES: int | None = None
 MAX_DISK_BYTES: int | None = None
@@ -74,6 +78,12 @@ RESOURCE_POLL_S = 0.05
 # _rss_bytes) tens of times a second when a query runs for a while.
 USAGE_CHECK_EVERY = 4
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
+
+# Where each experiment's raw output is captured, inside the run directory and
+# deleted once the run ends. It lives there, rather than in the system temp
+# dir, so that execute()'s disk-usage polling still watches the filesystem the
+# results are written to (see _disk_usage_anchors).
+SCRATCH_DIRNAME = ".scratch"
 
 # Per-class metadata, populated once in main() before any graph runs (see
 # "fail fast" in main()) and read thereafter -- same "resolve once" pattern.
@@ -116,7 +126,7 @@ def parse_cli(argv):
     argv = [a for a in argv if a not in ("--faster", "--select")]
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
-    usage = (f"Usage: {argv[0]} timeout_ms [db_dir] [output_dir] [queries_dir] "
+    usage = (f"Usage: {argv[0]} timeout_ms [db_dir] [results_dir] [queries_dir] "
              "[--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]")
     if len(argv) < 2:
         print(usage, file=sys.stderr)
@@ -127,14 +137,16 @@ def parse_cli(argv):
         print(f"benchmark.py: timeout_ms must be an integer, got '{argv[1]}'", file=sys.stderr)
         sys.exit(2)
     db_dir = Path(argv[2]) if len(argv) > 2 else Path("dbs")
-    output_dir = Path(argv[3]) if len(argv) > 3 else Path("results")
+    results_dir = Path(argv[3]) if len(argv) > 3 else Path("results")
     queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
-    outputs_dir = output_dir / "outputs"
-    outputs_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
+    query_dir = run_dir / "query"
+    scratch_dir = run_dir / SCRATCH_DIRNAME
+    scratch_dir.mkdir(parents=True, exist_ok=True)
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
-    return (timeout_ms / 1000, db_dir, output_dir, outputs_dir, queries_dir, faster, select,
-            max_ram_bytes, max_disk_bytes)
+    return (timeout_ms / 1000, db_dir, run_dir, query_dir, scratch_dir, queries_dir, faster,
+            select, max_ram_bytes, max_disk_bytes)
 
 
 # --- interactive selection (--select) ---------------------------------------
@@ -444,18 +456,19 @@ def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, 
 # --- execution / timing -----------------------------------------------------
 
 # One row per (database, engine, query class, queryname, label, value, n_rows,
-# digest, peak_rss, peak_disk). `queryname` is the bare query name (e.g.
+# digest, sha, peak_rss, peak_disk). `queryname` is the bare query name (e.g.
 # "bounded_reachability"); `label` additionally carries the parameter values
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
-# output filenames. n_rows/digest are set only for successful ("ok")
+# result.csv. n_rows/digest/sha are set only for successful ("ok")
 # experiments; peak_rss/peak_disk (bytes) come from execute()'s polling and
 # may be None (unsampled, see execute()) for any kind, ok included.
 ROWS: list[tuple] = []
 
 
 def emit(dbname, engine, queryclass, queryname, label, value, n_rows=None, digest=None,
-         peak_rss=None, peak_disk=None):
-    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest, peak_rss, peak_disk))
+         sha=None, peak_rss=None, peak_disk=None):
+    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
+                 peak_rss, peak_disk))
 
 
 def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
@@ -473,20 +486,60 @@ def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
     ERRLOG.flush()
 
 
+# --- recording the queries that ran -----------------------------------------
+
+# Command lines already recorded for one .py query file, keyed by the .cmd
+# path they are written to: one per database, accumulated across the run.
+PY_CMDS: dict[Path, list[str]] = {}
+
+
+def query_dir_for(queryclass: str, combo: tuple[str, ...]) -> Path:
+    dirpath = QUERY_DIR / queryclass
+    if combo:
+        dirpath = dirpath / combo_dirname(combo)
+    dirpath.mkdir(parents=True, exist_ok=True)
+    return dirpath
+
+
+def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: str):
+    """Saves the query as it was actually run -- placeholders substituted, a
+    .sql.sh generator's emitted SQL -- under query/<queryclass>/<params>/. The
+    text depends on the parameters only, so every database shares one file."""
+    (query_dir_for(queryclass, combo) / qfile).write_text(sql_text)
+
+
+def record_py(queryclass: str, combo: tuple[str, ...], pyfile: Path, cmd: list[str]):
+    """Saves a .py query as a copy of the script plus a .cmd file holding the
+    exact command line per database (the script takes the database as an
+    argument, so unlike SQL it isn't shared across them)."""
+    dirpath = query_dir_for(queryclass, combo)
+    shutil.copyfile(pyfile, dirpath / pyfile.name)
+    cmd_path = dirpath / f"{pyfile.name}.cmd"
+    line = shlex.join(cmd)
+    lines = PY_CMDS.setdefault(cmd_path, [])
+    if line not in lines:
+        lines.append(line)
+        cmd_path.write_text("\n".join(lines) + "\n")
+
+
 # Disables the header row and switches to real CSV output, identical between
 # sqlite3 and duckdb. Known gap: NULL renders as empty in sqlite3, "NULL" in
 # duckdb; to_int_safe() below tolerates that without aborting the run.
 SQL_CSV_PREFIX = ".headers off\n.mode csv\n"
 
 
-def result_path(queryclass: str, combo: tuple[str, ...], queryname: str, dbname: str, engine: str) -> Path:
-    """outputs/<queryclass>/<params>/<queryname>__<dbname>__<engine>.csv --
-    one directory per (query class, parameter instance), shared by every
-    query/database/engine run for that combination."""
-    dirpath = OUTPUTS_DIR / queryclass
+def combo_dirname(combo: tuple[str, ...]) -> str:
+    """The directory naming one parameter instance."""
+    return ",".join(combo).replace("/", "_")
+
+
+def scratch_path(queryclass: str, combo: tuple[str, ...], queryname: str, dbname: str, engine: str) -> Path:
+    """Where one experiment's raw output is captured, under SCRATCH_DIR; read
+    back for its row count and hash, then deleted."""
+    dirpath = SCRATCH_DIR / queryclass
     if combo:
-        dirpath = dirpath / ",".join(combo).replace("/", "_")
-    return dirpath / f"{queryname}__{dbname}__{engine}.csv"
+        dirpath = dirpath / combo_dirname(combo)
+    return dirpath / f"{queryname}__{dbname}__{engine}.raw"
 
 
 def py_line_to_csv_row(line: str) -> str:
@@ -524,33 +577,36 @@ def digest_row(row: str, exclude: set[int]) -> str:
     return buf.getvalue()
 
 
-def normalize_and_write(text: str, out_path: Path, py: bool, queryclass: str):
-    """Converts raw query output to sorted CSV (see row_sort_key) and writes
-    it to out_path. Returns (n_rows, digest): a sha256 over every column
-    except any <digest-exclude>d ones, used to check engines agree."""
+def _sha256_rows(rows: list[str]) -> str:
+    return hashlib.sha256(("\n".join(rows) + ("\n" if rows else "")).encode()).hexdigest()
+
+
+def summarize(text: str, py: bool, queryclass: str):
+    """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
+    returns (n_rows, sha, digest) -- sha over every column, recorded in
+    result.csv; digest over every column but the <digest-exclude>d ones, used
+    to check engines agree. The rows themselves are not kept."""
     output_types = OUTPUT_TYPES[queryclass]
     exclude = DIGEST_EXCLUDE[queryclass]
     rows = [line for line in text.splitlines() if line.strip()]
     if py:
         rows = [py_line_to_csv_row(line) for line in rows]
     rows.sort(key=lambda r: row_sort_key(r, output_types))
-    content = "\n".join(rows) + ("\n" if rows else "")
-    out_path.write_text(content)
-    digest_rows = [digest_row(r, exclude) for r in rows] if exclude else rows
-    digest_content = "\n".join(digest_rows) + ("\n" if digest_rows else "")
-    return len(rows), hashlib.sha256(digest_content.encode()).hexdigest()
+    sha = _sha256_rows(rows)
+    digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
+    return len(rows), sha, digest
 
 
-def save_result(kind: str, raw_path: Path, out_path: Path, py: bool, queryclass: str):
+def save_result(kind: str, raw_path: Path, py: bool, queryclass: str):
     """If the experiment succeeded, post-processes (untimed) the raw captured
-    output into a sorted, normalized CSV at out_path, returning (n_rows,
-    digest). Either way, removes the raw temp file. Returns (None, None) when
-    there's nothing to save (TIMEOUT/ERROR/SKIPPED)."""
+    output into (n_rows, sha, digest). Either way, removes the raw file.
+    Returns (None, None, None) when there's nothing to read
+    (TIMEOUT/ERROR/SKIPPED)."""
     try:
         if kind == "ok":
             text = raw_path.read_text() if raw_path.exists() else ""
-            return normalize_and_write(text, out_path, py, queryclass)
-        return None, None
+            return summarize(text, py, queryclass)
+        return None, None, None
     finally:
         raw_path.unlink(missing_ok=True)
 
@@ -691,25 +747,28 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
 
 
 def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None,
-             peak_rss=None, peak_disk=None):
+             sha=None, peak_rss=None, peak_disk=None):
     if kind == "timeout":
-        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, sha, peak_rss, peak_disk)
     elif kind == "oom":
-        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest, sha, peak_rss, peak_disk)
     elif kind == "diskfull":
-        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest, sha, peak_rss, peak_disk)
     elif kind == "ok":
-        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest, sha, peak_rss, peak_disk)
     else:
-        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest, sha, peak_rss, peak_disk)
         log_error(dbname, engine, queryclass, label, err)
 
 
-def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=None,
+def run_sql(dbname, queryclass, queryname, label, sql_text, qfile, combo=(), gave_up=None,
             engines=None):
     exec_sql = SQL_CSV_PREFIX + sql_text
     group_key = combo_group_key(combo)
-    for engine in engines or SQL_ENGINES:
+    engines = engines or SQL_ENGINES
+    if any(engine in SELECTED_ENGINES for engine in engines):
+        record_sql(queryclass, combo, qfile, sql_text)
+    for engine in engines:
         if engine not in SELECTED_ENGINES:
             continue
         if gave_up is not None and (queryname, engine, group_key) in gave_up:
@@ -725,12 +784,12 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, combo=(), gave_up=No
             emit(dbname, engine, queryclass, queryname, label, "ERROR")
             log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
             continue
-        out_path = result_path(queryclass, combo, queryname, dbname, engine)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        raw_path = out_path.parent / (out_path.name + ".raw")
+        raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
         kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_sql, raw_path)
-        n_rows, digest = save_result(kind, raw_path, out_path, py=False, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, peak_rss, peak_disk)
+        n_rows, sha, digest = save_result(kind, raw_path, py=False, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
@@ -753,12 +812,13 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
         existing_pp = os.environ.get("PYTHONPATH", "")
         pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
         env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": backend}
-        out_path = result_path(queryclass, combo, queryname, dbname, engine)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        raw_path = out_path.parent / (out_path.name + ".raw")
+        record_py(queryclass, combo, pyfile, cmd)
+        raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
         kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
-        n_rows, digest = save_result(kind, raw_path, out_path, py=True, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, peak_rss, peak_disk)
+        n_rows, sha, digest = save_result(kind, raw_path, py=True, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
             gave_up.add((queryname, engine, group_key))
 
@@ -788,7 +848,8 @@ def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(),
             log_error(dbname, engine, queryclass, label, proc.stderr,
                       note=f"generator {genfile.name} failed (exit {proc.returncode})")
         return
-    run_sql(dbname, queryclass, queryname, label, proc.stdout, combo, gave_up)
+    qfile = genfile.name[: -len(".sql.sh")] + ".sql"
+    run_sql(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
 def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
@@ -805,8 +866,8 @@ def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
         if vals:
             for ph, v in zip(PLACEHOLDERS[spec.queryclass], vals):
                 sql = sql.replace(ph, v)
-        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, combo, gave_up,
-                spec.sql_engines)
+        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, spec.path.name, combo,
+                gave_up, spec.sql_engines)
 
 
 # --- reporting ---------------------------------------------------------------
@@ -881,7 +942,7 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 
     ordered = sorted(rows, key=sort_key)
     width = max(len(f"{r[3]} with {r[1]}") for r in ordered)
-    for _, engine, _, queryname, _, value, _n_rows, _digest, peak_rss, peak_disk in ordered:
+    for _, engine, _, queryname, _, value, _n_rows, _digest, _sha, peak_rss, peak_disk in ordered:
         desc = f"{queryname} with {engine}".ljust(width)
         if value == "TIMEOUT":
             status = yellow("TIMEOUT")
@@ -924,8 +985,8 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 # --- main --------------------------------------------------------------------
 
 def main():
-    global DBDIR, QUERIESDIR, OUTPUTS_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
-    (TIMEOUT_S, DBDIR, output_dir, OUTPUTS_DIR, QUERIESDIR, faster, select,
+    global DBDIR, QUERIESDIR, QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
+    (TIMEOUT_S, DBDIR, run_dir, QUERY_DIR, SCRATCH_DIR, QUERIESDIR, faster, select,
      MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
 
     specs = discover_queries()
@@ -951,48 +1012,63 @@ def main():
         DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)
 
     n_mismatches = 0
-    with open(output_dir / "errors.log", "w") as errlog:
-        ERRLOG = errlog
-        for dbname in graphs:
-            for queryclass in classes:
-                class_specs = [s for s in specs if s.queryclass == queryclass]
-                combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
-                if faster and FASTER_MONOTONIC[queryclass]:
-                    combos = ordered_combos_for_faster(combos)
-                    gave_up = set()
-                else:
-                    combos = sorted(combos)
-                    gave_up = None
-                for combo in combos:
-                    n_before = len(ROWS)
-                    for spec in class_specs:
-                        run_spec(dbname, spec, combo, gave_up)
-                    if print_section(dbname, queryclass, combo, ROWS[n_before:]):
-                        n_mismatches += 1
+    try:
+        with open(run_dir / "errors.log", "w") as errlog:
+            ERRLOG = errlog
+            for dbname in graphs:
+                for queryclass in classes:
+                    class_specs = [s for s in specs if s.queryclass == queryclass]
+                    combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
+                    if faster and FASTER_MONOTONIC[queryclass]:
+                        combos = ordered_combos_for_faster(combos)
+                        gave_up = set()
+                    else:
+                        combos = sorted(combos)
+                        gave_up = None
+                    for combo in combos:
+                        n_before = len(ROWS)
+                        for spec in class_specs:
+                            run_spec(dbname, spec, combo, gave_up)
+                        if print_section(dbname, queryclass, combo, ROWS[n_before:]):
+                            n_mismatches += 1
+    finally:
+        shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
 
-    time_csv_path = output_dir / "time.csv"
+    time_csv_path = run_dir / "time.csv"
+    ordered_rows = sorted(ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9)))
     with open(time_csv_path, "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["database", "engine", "query class", "query", "time (in ms)",
                           "max ram (MB)", "max disk (MB)"])
-        for dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, peak_rss, peak_disk in sorted(
-            ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9))
-        ):
+        for (dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, _sha,
+             peak_rss, peak_disk) in ordered_rows:
             ram_mb = f"{peak_rss / (1024 * 1024):.0f}" if peak_rss is not None else ""
             disk_mb = f"{peak_disk / (1024 * 1024):.0f}" if peak_disk is not None else ""
             writer.writerow([dbname, engine, queryclass, label, value, ram_mb, disk_mb])
 
+    # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
+    # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
+    result_csv_path = run_dir / "result.csv"
+    with open(result_csv_path, "w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["database", "engine", "query class", "query", "rows", "sha256"])
+        for (dbname, engine, queryclass, _queryname, label, _value, n_rows, _digest, sha,
+             _peak_rss, _peak_disk) in ordered_rows:
+            writer.writerow([dbname, engine, queryclass, label,
+                             "" if n_rows is None else n_rows, sha or ""])
+
     if MISMATCH_LOG_BLOCKS:
-        with open(output_dir / "mismatches.log", "w") as f:
+        with open(run_dir / "mismatches.log", "w") as f:
             f.write("\n".join(MISMATCH_LOG_BLOCKS))
 
     if n_mismatches:
         verb, noun = ("has", "section") if n_mismatches == 1 else ("have", "sections")
         print(red(bold(f"⚠ {n_mismatches} {noun} {verb} mismatched output across engines "
-                        f"(see {output_dir / 'mismatches.log'}).")))
+                        f"(see {run_dir / 'mismatches.log'}).")))
     else:
         print(green(bold("✓ All comparable outputs matched across engines.")))
-    print(f"Wrote {len(ROWS)} timing rows to {time_csv_path}; per-experiment outputs in {OUTPUTS_DIR}/")
+    print(f"Wrote {len(ROWS)} rows to {time_csv_path} and {result_csv_path}; "
+          f"queries as run in {QUERY_DIR}/")
 
 
 if __name__ == "__main__":

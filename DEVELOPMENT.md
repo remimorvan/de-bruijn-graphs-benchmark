@@ -8,13 +8,13 @@ layout, see [CLAUDE.md](CLAUDE.md).
 ## `benchmark.py`
 
 ```
-./benchmark.py timeout_ms [db_dir] [output_dir] [queries_dir] [--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]
+./benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster] [--select] [--max-ram-mb N] [--max-disk-mb N]
 # e.g. ./benchmark.py 5000 dbs results queries --max-ram-mb 4000 --max-disk-mb 2000
 ```
 
 `timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
 the rest are optional and positional, in that order: `db_dir` (default
-`dbs`), `output_dir` (default `results`, created if missing), `queries_dir`
+`dbs`), `results_dir` (default `results`, created if missing), `queries_dir`
 (default `queries`; its subdirectories whose name starts with `_` are
 archives and are not run). Paths are resolved relative to the current working
 directory, not the script's own location -- run it from
@@ -60,7 +60,10 @@ concurrent, unrelated process filling the same disk can also trip
 `--max-disk-mb` or inflate the recorded peak. `.sql.sh` generator scripts
 (the SQL text they emit, not the query itself) aren't covered by either.
 
-No redirection is needed -- everything is written directly into `output_dir`:
+No redirection is needed -- everything is written directly into a fresh
+directory per run, `results_dir/<YYYY-MM-DD-HH-MM-SS>` (24h local time,
+named for when the run was launched), so runs accumulate side by side
+instead of overwriting each other:
 
 - `time.csv` -- header `database,engine,query class,query,time (in ms),max
   ram (MB),max disk (MB)` (query class is the query's directory); the time
@@ -92,31 +95,49 @@ No redirection is needed -- everything is written directly into `output_dir`:
   rejected SQL, a held DuckDB lock (close other `duckdb` sessions on the
   file), a missing db file, or a Python error -- gets the value `ERROR` in
   `time.csv` and a matching block here.
-- `outputs/` -- for every successful experiment, its query output as CSV, at
-  `outputs/<queryclass>/<params>/<query>__<database>__<engine>.csv` -- one
-  directory per (query class, parameter instance), shared by every query
-  variant/database/engine for that combination, so neither the class nor the
-  params need repeating in the filename (a non-parametric class like `tips`
-  has no `<params>` directory level at all). Each file is one row per line,
-  sorted for a deterministic order using each column's declared type
-  (numeric columns sort as integers, not text -- see the params section
-  below) -- normalized the same way for all engines (SQL queries are
-  re-run internally with `.headers off` / `.mode csv`; `.py` output is parsed
-  and re-encoded through Python's `csv` module), so the files for the same
-  query are directly diffable across engines. Unlike `.mode quote`, `.mode
-  csv` doesn't add SQL-type-based quoting, so a VARCHAR column holding an
-  integer-looking string renders identically to a native `INT` column. `TIMEOUT`/`ERROR`/`SKIPPED`
-  experiments write no file here.
+- `result.csv` -- header `database,engine,query class,query,rows,sha256`:
+  what each experiment returned, rather than how long it took. `rows` is the
+  number of rows, `sha256` a hash of the whole output. Both are blank for an
+  experiment that produced none (`TIMEOUT`/`ERROR`/`OOM`/`DISKFULL`/`SKIPPED`),
+  whose row is kept all the same: `result.csv` has exactly the rows of
+  `time.csv`, in the same order, with the same four leading columns, so the
+  two join 1:1. The output itself is **not** stored -- two engines agree iff
+  their row count and hash agree.
+
+  The hash is taken over the output normalized to one CSV row per line and
+  sorted by each column's declared type (numeric columns sort as integers,
+  not text -- see the params section below), identically for every engine
+  (SQL queries are re-run internally with `.headers off` / `.mode csv`;
+  `.py` output is parsed and re-encoded through Python's `csv` module), so
+  the same result hashes the same whichever engine produced it. Unlike
+  `.mode quote`, `.mode csv` doesn't add SQL-type-based quoting, so a VARCHAR
+  column holding an integer-looking string renders identically to a native
+  `INT` column.
+- `query/` -- every query as it was actually run, at
+  `query/<queryclass>/<params>/<query file>` -- one directory per (query
+  class, parameter instance), as `result.csv`'s first four columns name them
+  (a non-parametric class like `tips` has no `<params>` directory level at
+  all). A `.sql` file is stored with its placeholders substituted, and a
+  `.sql.sh` generator as the SQL it emitted, under the generator's name minus
+  the `.sh`; both keep any `.sqlite`/`.duckdb` engine suffix, so the two
+  dialects of one query don't collide. Neither depends on the database, so
+  all of them share one file. A `.py` query, having no substituted text, is
+  stored as a verbatim copy of the script plus a `<query>.py.cmd` file
+  holding the exact command line -- one per database, since the script takes
+  the database as an argument.
 - `mismatches.log` -- for every section (see below) whose engines disagreed,
   each engine's row count and content digest.
 
-Saving `outputs/` doesn't add measurable overhead to the recorded time: the
-timed subprocess call writes its output straight to a temp file (OS-level
+Hashing the output doesn't add measurable overhead to the recorded time: the
+timed subprocess call writes its output straight to a scratch file (OS-level
 redirection, like shell `>`, no Python-side buffering/decoding); only after
-timing stops is that file read back, sorted/normalized, and moved into
-place. No query file needs its own `ORDER BY`/`.sort()`: sorting is done
+timing stops is that file read back, sorted/normalized and hashed, then
+deleted. No query file needs its own `ORDER BY`/`.sort()`: sorting is done
 once, centrally, here -- a query's own sort algorithm would otherwise become
-part of its measured time.
+part of its measured time. The scratch files live in a `.scratch/` directory
+inside the run directory, removed when the run ends; they are kept there
+rather than in the system temp dir so that the disk-usage polling above still
+watches the filesystem the results are written to.
 
 While it runs, a console report prints one **section** at a time, as soon as
 it's ready -- a section is every query file in a class (e.g.
@@ -142,8 +163,9 @@ differ between engines/algorithms even when its length doesn't:
 ```
 # <digest-exclude>      path
 ```
-Excluded columns are still saved to `outputs/` normally, just not compared
-for agreement; absent for a class, every column participates (the default).
+Excluded columns still count towards `result.csv`'s `sha256`, which always
+covers the whole output; only the cross-engine comparison drops them. Absent
+for a class, every column participates in both (the default).
 
 If the class also takes parameters (e.g. bicolouration's
 two colours, reachability's start node), the same file adds a `<dbname>`
