@@ -43,6 +43,30 @@ def copy_graph(src: Path, dst: Path, graph: str) -> None:
     shutil.copytree(src / "index" / graph, dst / "index" / graph)
 
 
+def installed(vizitig_dir: Path, graph: str) -> tuple[Path, Path]:
+    """The two paths a graph occupies in a vizitig dir: db and kmer index."""
+    return vizitig_dir / "data" / f"{graph}.db", vizitig_dir / "index" / graph
+
+
+def graph_size(vizitig_dir: Path, graph: str) -> int:
+    db, index = installed(vizitig_dir, graph)
+    return db.stat().st_size + sum(
+        f.stat().st_size for f in index.rglob("*") if f.is_file()
+    )
+
+
+def require_space(src: Path, work: Path, graph: str, shards: int) -> None:
+    """Refuses to start unless `work` can hold a copy of `graph` per shard,
+    plus the merged one. A floor: colouring grows each copy."""
+    need = (shards + 1) * graph_size(src, graph)
+    free = shutil.disk_usage(work).free
+    if need > free:
+        sys.exit(
+            f"{work} has {free / 1e9:.1f} GB free; {shards} shards of {graph} "
+            f"need at least {need / 1e9:.1f} GB"
+        )
+
+
 def colour_offsets(
     vizitig_dir: Path, graph: str, register: list[str] = ()
 ) -> dict[str, int]:
@@ -80,9 +104,13 @@ def run(args) -> dict:
     src = Path(args.vizitig_dir).expanduser().resolve()
     work = Path(args.workdir).resolve()
     out_name = args.out or f"{args.graph}_colored"
-    if (src / "data" / f"{out_name}.db").exists():
-        sys.exit(f"{src}/data/{out_name}.db already exists")
+    if args.shards < 1:
+        sys.exit(f"--shards must be at least 1, got {args.shards}")
+    for existing in installed(src, out_name):
+        if existing.exists():
+            sys.exit(f"{existing} already exists")
     work.mkdir(parents=True)
+    require_space(src, work, args.graph, args.shards)
     t = {}
 
     # shard i colours files[i::s], each file under its own name, via symlinks
@@ -171,8 +199,11 @@ def run(args) -> dict:
             check=True,
             capture_output=True,
         )
-    shutil.copy2(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
+    for existing in installed(src, out_name):
+        if existing.exists():
+            sys.exit(f"{existing} appeared while the run was in progress")
     shutil.copytree(merged / "index" / out_name, src / "index" / out_name)
+    shutil.copy2(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
     t["finalize_s"] = time.time() - t0
 
     t["total_s"] = sum(
