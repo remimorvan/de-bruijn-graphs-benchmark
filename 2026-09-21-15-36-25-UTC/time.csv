@@ -1,0 +1,19 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+chr21_k31_f1,sqlite3,simple_bubbles,simple_bubbles,2515,12,2
+chr21_k31_f1,duckdb,simple_bubbles,simple_bubbles,163,86,0
+cic_k31_f1,sqlite3,simple_bubbles,simple_bubbles,9,,
+cic_k31_f1,duckdb,simple_bubbles,simple_bubbles,95,12,0
+covid2k_k31_f1,sqlite3,simple_bubbles,simple_bubbles,39,,
+covid2k_k31_f1,duckdb,simple_bubbles,simple_bubbles,36,,
+chr21_k31_f1,sqlite3,tips,tips,291,11,0
+chr21_k31_f1,duckdb,tips,tips,60,93,0
+chr21_k31_f1,networkdisk_signed,tips,tips,3179,190,0
+chr21_k31_f1,networkdisk_signed_ram,tips,tips,TIMEOUT,752,3
+cic_k31_f1,sqlite3,tips,tips,4,,
+cic_k31_f1,duckdb,tips,tips,39,,
+cic_k31_f1,networkdisk_signed,tips,tips,374,50,0
+cic_k31_f1,networkdisk_signed_ram,tips,tips,306,53,0
+covid2k_k31_f1,sqlite3,tips,tips,19,,
+covid2k_k31_f1,duckdb,tips,tips,39,,
+covid2k_k31_f1,networkdisk_signed,tips,tips,341,56,0
+covid2k_k31_f1,networkdisk_signed_ram,tips,tips,TIMEOUT,632,0
