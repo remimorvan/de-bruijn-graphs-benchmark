@@ -353,12 +353,19 @@ def _duration(started: float) -> str:
             else f"{minutes}m {seconds}s" if minutes else f"{seconds}s")
 
 
-def append_completion(path: Path, started: float, n_experiments: int, n_mismatches: int) -> None:
-    """Closes the file on a run that finished."""
+def append_completion(path: Path, started: float, n_experiments: int, n_mismatches: int,
+                       no_output: dict[str, int] | None = None) -> None:
+    """Closes the file on a run that finished. `no_output` counts the
+    experiments that produced none, by status, so an incomplete run is
+    recorded as such and not just printed."""
+    missing = {v: n for v, n in (no_output or {}).items() if n}
+    n_missing = sum(missing.values())
+    detail = ", ".join(f"{n} {v}" for v, n in missing.items())
     lines = [
         _kv("finished", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
         _kv("duration", _duration(started)),
-        _kv("experiments", str(n_experiments)),
+        _kv("experiments", f"{n_experiments} ({n_experiments - n_missing} produced output"
+                            + (f", {detail}" if detail else "") + ")"),
         _kv("mismatches", str(n_mismatches)),
     ]
     with open(path, "a") as f:

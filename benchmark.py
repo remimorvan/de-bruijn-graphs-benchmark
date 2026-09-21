@@ -80,6 +80,8 @@ RESOURCE_POLL_S = 0.05
 # _rss_bytes) tens of times a second when a query runs for a while.
 USAGE_CHECK_EVERY = 4
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
+# time.csv values of an experiment that produced no output, most serious first
+NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
 
 # Where each experiment's raw output is captured, inside the run directory
 # and deleted once the run ends.
@@ -1105,7 +1107,19 @@ def main():
                         f"(see {run_dir / 'mismatches.log'}).")))
     else:
         print(green(bold("✓ All comparable outputs matched across engines.")))
-    append_completion(env_log, started, len(ROWS), n_mismatches)
+
+    # Whether the engines agreed and whether they all ran are different facts:
+    # a run where an engine never produced a number would otherwise read like
+    # a clean pass.
+    no_output = {v: sum(1 for r in ROWS if r[5] == v) for v in NO_OUTPUT_VALUES}
+    n_missing = sum(no_output.values())
+    if n_missing:
+        detail = ", ".join(f"{n} {v}" for v, n in no_output.items() if n)
+        print(yellow(bold(f"⚠ {len(ROWS) - n_missing} of {len(ROWS)} experiments produced "
+                           f"output ({detail}).")))
+    else:
+        print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
+    append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
     print(f"Wrote {len(ROWS)} rows to {time_csv_path} and {result_csv_path}; "
           f"queries as run in {QUERY_DIR}/, environment in {env_log}")
 

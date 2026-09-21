@@ -182,6 +182,14 @@ it's ready -- a section is every query file in a class (e.g.
 given SOURCE/MAXDIST, so they're reported together), with engines ranked
 fastest to slowest and flagged if they don't all agree.
 
+It closes on two separate verdicts, because whether the engines agreed and
+whether they all ran are different questions: one line for cross-engine
+agreement, and one for how many experiments produced any output at all,
+listing the statuses of those that didn't. Without the second, a run in
+which an engine never produced a number -- a timeout, or a DuckDB lock held
+by another session -- reads exactly like a clean pass. The same tally is
+recorded in `environment.log`'s `[completed]` section.
+
 ## `.params` files
 
 Every query class has exactly one shared `<queryclass>/<queryclass>.params`
