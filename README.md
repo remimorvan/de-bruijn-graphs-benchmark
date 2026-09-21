@@ -25,12 +25,14 @@ The first command creates a de Bruijn graph called `cic_k31_f1` (CIC gene,
 Run the query benchmark against everything in `dbs/`:
 
 ```bash
-./benchmark.py 5000 dbs results queries
+./benchmark.py 5000
 ```
 
 This runs every query under `queries/` against every graph in `dbs/`, on
-all four engines, with a 5-second timeout. Each run gets its own directory
-`results/<YYYY-MM-DD-HH-MM-SS>`, named for when it was launched, holding the
+all four engines, with a 5-second timeout. Those directories sit next to
+`benchmark.py` and aren't configurable, so it can be run from anywhere. Each
+run gets its own directory `results/<YYYY-MM-DD-HH-MM-SS-UTC>`, named for
+when it was launched, holding the
 timings (`time.csv`), each query's row count and output hash (`result.csv`),
 every query as it was actually run, parameters substituted (`query/`), and
 what it all ran on -- engine and library versions, the machine, the databases

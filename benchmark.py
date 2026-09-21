@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-Runs every .sql/.sql.sh/.py query in queries_dir against each graph in
-db_dir, on all four engines (sqlite3, duckdb, networkdisk_signed,
-networkdisk_signed_ram), and records timings, per-experiment row counts and
-output hashes, the queries as they were run, and cross-engine mismatches.
-Each run writes to its own results_dir/<YYYY-MM-DD-HH-MM-SS> directory, named
-after the time the run started.
+Runs every .sql/.sql.sh/.py query in queries/ against each graph in dbs/, on
+all four engines (sqlite3, duckdb, networkdisk_signed, networkdisk_signed_ram),
+and records timings, per-experiment row counts and output hashes, the queries
+as they were run, and cross-engine mismatches. Each run writes to its own
+results/<YYYY-MM-DD-HH-MM-SS-UTC> directory, named after the time the run
+started. All three directories are at the repo root, so a run reads and writes
+the same places wherever it was launched from.
 
-Usage: benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster]
-                     [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
+Usage: benchmark.py timeout_ms [--faster] [--select] [--no-commit]
+                     [--max-ram-mb N] [--max-disk-mb N]
 
 Full reference (flag semantics, run directory layout, .params file format) is
 in DEVELOPMENT.md.
@@ -35,6 +36,11 @@ from utils.environment import append_completion, append_interrupted, write_envir
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
+# The three directories a run reads and writes, at the repo root rather than
+# relative to the caller, so where it was launched from doesn't change what ran.
+DBDIR = HERE / "dbs"
+RESULTS_DIR = HERE / "results"
+QUERIESDIR = HERE / "queries"
 # .py queries, queried live via the networkdisk library rather than loaded
 # fully into RAM first. Named after networkdisk (not vizitig) because that's
 # the library actually answering the queries; most reachability/bubbles
@@ -57,11 +63,8 @@ SQL_ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb"}
 # down interactively in main(). Checked by run_sql/run_py/run_generator.
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
-# Configuration resolved once in main() from the CLI (relative to the caller's
-# current working directory, not this script's location) and read thereafter
-# by the discovery/execution functions below.
-DBDIR: Path
-QUERIESDIR: Path
+# Configuration resolved once in main() from the CLI and read thereafter by
+# the discovery/execution functions below.
 QUERY_DIR: Path
 SCRATCH_DIR: Path
 TIMEOUT_S: float
@@ -129,8 +132,13 @@ def parse_cli(argv):
     argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit")]
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
-    usage = (f"Usage: {argv[0]} timeout_ms [db_dir] [results_dir] [queries_dir] "
-             "[--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]")
+    usage = (f"Usage: {argv[0]} timeout_ms [--faster] [--select] [--no-commit] "
+             "[--max-ram-mb N] [--max-disk-mb N]")
+    if len(argv) > 2:
+        print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db, results and "
+              f"queries directories are fixed at {HERE}", file=sys.stderr)
+        print(usage, file=sys.stderr)
+        sys.exit(2)
     if len(argv) < 2:
         print(usage, file=sys.stderr)
         sys.exit(2)
@@ -139,17 +147,14 @@ def parse_cli(argv):
     except ValueError:
         print(f"benchmark.py: timeout_ms must be an integer, got '{argv[1]}'", file=sys.stderr)
         sys.exit(2)
-    db_dir = Path(argv[2]) if len(argv) > 2 else Path("dbs")
-    results_dir = Path(argv[3]) if len(argv) > 3 else Path("results")
-    queries_dir = Path(argv[4]) if len(argv) > 4 else Path("queries")
     # Named for when the run was launched; created only once everything has
     # been validated, so an aborted run leaves no empty directory behind.
-    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
+    run_dir = RESULTS_DIR / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
     query_dir = run_dir / "query"
     scratch_dir = run_dir / SCRATCH_DIRNAME
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
-    return (timeout_ms / 1000, db_dir, run_dir, query_dir, scratch_dir, queries_dir, faster,
+    return (timeout_ms / 1000, run_dir, query_dir, scratch_dir, faster,
             select, no_commit, max_ram_bytes, max_disk_bytes)
 
 
@@ -1065,6 +1070,8 @@ def ensure_results_worktree(results_dir: Path) -> None:
     orphan branch on first use, so that a run writes its results straight
     into the branch that keeps them. Only done for a directory that is
     absent or empty: git will not adopt one that already holds files."""
+    # Absolute: git resolves a relative path against -C's directory, not ours.
+    results_dir = results_dir.resolve()
     if _checked_out_branch(results_dir) == RESULTS_BRANCH:
         return
     if results_dir.exists() and any(results_dir.iterdir()):
@@ -1150,8 +1157,8 @@ def _sigterm_as_interrupt(signum, frame):
 
 
 def main():
-    global DBDIR, QUERIESDIR, QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
-    (TIMEOUT_S, DBDIR, run_dir, QUERY_DIR, SCRATCH_DIR, QUERIESDIR, faster, select,
+    global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
+    (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
      no_commit, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
 
     specs = discover_queries()

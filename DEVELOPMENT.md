@@ -8,17 +8,17 @@ layout, see [CLAUDE.md](CLAUDE.md).
 ## `benchmark.py`
 
 ```
-./benchmark.py timeout_ms [db_dir] [results_dir] [queries_dir] [--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
-# e.g. ./benchmark.py 5000 dbs results queries --max-ram-mb 4000 --max-disk-mb 2000
+./benchmark.py timeout_ms [--faster] [--select] [--no-commit] [--max-ram-mb N] [--max-disk-mb N]
+# e.g. ./benchmark.py 5000 --max-ram-mb 4000 --max-disk-mb 2000
 ```
 
-`timeout_ms` is mandatory (queries that exceed it get the value `TIMEOUT`);
-the rest are optional and positional, in that order: `db_dir` (default
-`dbs`), `results_dir` (default `results`, created if missing), `queries_dir`
-(default `queries`; its subdirectories whose name starts with `_` are
-archives and are not run). Paths are resolved relative to the current working
-directory, not the script's own location -- run it from
-the repo root for the defaults to line up. All four engines (`sqlite3`,
+`timeout_ms` (queries that exceed it get the value `TIMEOUT`) is the only
+positional argument; everything else is a flag. The three directories a run
+uses are fixed next to `benchmark.py` and are not configurable: `dbs/` (the
+graphs), `results/` (created if missing) and `queries/` (subdirectories whose
+name starts with `_` are archives and are not run). They do not depend on the
+current working directory, so a run reads and writes the same places whatever
+directory it was launched from. All four engines (`sqlite3`,
 `duckdb`, `networkdisk_signed`, `networkdisk_signed_ram`) always run, unless
 narrowed down with `--select`; there is no non-interactive engine filter.
 
@@ -100,8 +100,8 @@ concurrent, unrelated process filling the same disk can also trip
 (the SQL text they emit, not the query itself) aren't covered by either.
 
 No redirection is needed -- everything is written directly into a fresh
-directory per run, `results_dir/<YYYY-MM-DD-HH-MM-SS>` (24h local time,
-named for when the run was launched), so runs accumulate side by side
+directory per run, `results/<YYYY-MM-DD-HH-MM-SS-UTC>` (UTC, named for when
+the run was launched), so runs accumulate side by side
 instead of overwriting each other:
 
 - `time.csv` -- header `database,engine,query class,query,time (in ms),max
