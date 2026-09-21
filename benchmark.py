@@ -31,7 +31,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from utils.environment import append_completion, write_environment_log
+from utils.environment import append_completion, append_interrupted, write_environment_log
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
@@ -988,6 +988,12 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 
 # --- main --------------------------------------------------------------------
 
+def _sigterm_as_interrupt(signum, frame):
+    """Makes `kill` unwind like Ctrl-C, so a terminated run still records
+    that it was killed and still clears its scratch directory."""
+    raise KeyboardInterrupt
+
+
 def main():
     global DBDIR, QUERIESDIR, QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
     (TIMEOUT_S, DBDIR, run_dir, QUERY_DIR, SCRATCH_DIR, QUERIESDIR, faster, select,
@@ -1037,6 +1043,7 @@ def main():
          ("classes", ", ".join(classes) or "(none)"),
          ("engines", ", ".join(engines) or "(none)")],
         python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
+    signal.signal(signal.SIGTERM, _sigterm_as_interrupt)
     try:
         with open(run_dir / "errors.log", "w") as errlog:
             ERRLOG = errlog
@@ -1056,6 +1063,12 @@ def main():
                             run_spec(dbname, spec, combo, gave_up)
                         if print_section(dbname, queryclass, combo, ROWS[n_before:]):
                             n_mismatches += 1
+    except KeyboardInterrupt:
+        append_interrupted(env_log, started, len(ROWS), "interrupted (Ctrl-C or SIGTERM)")
+        raise
+    except Exception as exc:
+        append_interrupted(env_log, started, len(ROWS), f"{type(exc).__name__}: {exc}")
+        raise
     finally:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
 

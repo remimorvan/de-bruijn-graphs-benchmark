@@ -8,12 +8,16 @@ unexpectedly yields "unavailable", never an exception -- recording the
 environment must not be able to abort a benchmark.
 """
 
+import csv
 import os
 import platform
 import shutil
 import subprocess
+import textwrap
 import time
 from pathlib import Path
+
+from utils.signed_graph import SIGNED_GRAPH_SUFFIX
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -84,6 +88,29 @@ def _tool_version(name: str, *version_args: str) -> str:
     version = _cmd(name, *version_args)
     first = version.splitlines()[0] if version else UNAVAILABLE
     return _kv(name, f"{first}   ({path})")
+
+
+def engine_settings_lines() -> list[str]:
+    """The configuration each engine actually runs with -- it moves timings
+    more than the version does, and doesn't follow from the version string."""
+    lines = []
+    options = _cmd("sqlite3", ":memory:", "PRAGMA compile_options;")
+    if options:
+        names = options.split()
+        lines.append(_kv("sqlite3", f"{len(names)} compile options:"))
+        lines += [" " * KEY_WIDTH + line for line in textwrap.wrap(" ".join(names), width=92)]
+    else:
+        lines.append(_kv("sqlite3", UNAVAILABLE))
+    settings = _cmd("duckdb", "-csv", "-noheader", "-c",
+                    "SELECT current_setting('memory_limit'), current_setting('threads'),"
+                    " current_setting('temp_directory');")
+    fields = next(csv.reader([settings]), []) if settings else []
+    if len(fields) == 3:
+        lines.append(_kv("duckdb", f"memory_limit={fields[0]}   threads={fields[1]}"
+                                    f"   temp_directory={fields[2]}"))
+    else:
+        lines.append(_kv("duckdb", UNAVAILABLE))
+    return lines
 
 
 def engine_lines(python: Path) -> list[str]:
@@ -258,22 +285,39 @@ def load_lines() -> list[str]:
 
 # --- databases --------------------------------------------------------------
 
-def database_lines(db_dir: Path, graphs: list[str]) -> list[str]:
-    """Each graph's backing files and k-mer size -- a timing means little
-    without the size of what it ran against."""
+def _vizitig_data_dir(python: Path) -> Path | None:
+    """~/.vizitig/data, as graph_backend.py resolves it."""
+    if not python.exists():
+        return None
+    out = _py(python, "from vizitig.env_var import VIZITIG_DIR; print(VIZITIG_DIR)")
+    return Path(out) / "data" if out else None
+
+
+def database_lines(db_dir: Path, graphs: list[str], python: Path) -> list[str]:
+    """Every file the engines read for each graph, and its k-mer size -- the
+    exported .sqlite/.duckdb, plus the vizitig graph and the signed graph the
+    networkdisk engines query in place. A timing means little without the
+    size of what it ran against."""
     if not graphs:
         return [_kv("(none)", "no graph ran")]
-    lines = []
+    data_dir = _vizitig_data_dir(python)
+    lines = [_kv("db dir", str(db_dir)),
+             _kv("vizitig dir", str(data_dir) if data_dir else UNAVAILABLE)]
     for graph in graphs:
         sqlite_file = db_dir / f"{graph}.sqlite"
         info = _cmd("sqlite3", str(sqlite_file), "SELECT k FROM graph_info;") if sqlite_file.exists() else None
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
-        present = [s for s in (".sqlite", ".duckdb") if (db_dir / f"{graph}{s}").exists()]
-        for suffix in present:
-            path = db_dir / f"{graph}{suffix}"
-            lines.append(_kv(f"  {suffix}", f"{_human_bytes(path.stat().st_size)}"
-                                             f"   built {_mtime(path)}"))
-        if not present:
+        candidates = [(s, db_dir / f"{graph}{s}") for s in (".sqlite", ".duckdb")]
+        if data_dir is not None:
+            candidates += [(".db", data_dir / f"{graph}.db"),
+                           (SIGNED_GRAPH_SUFFIX, data_dir / f"{graph}{SIGNED_GRAPH_SUFFIX}")]
+        found = False
+        for label, path in candidates:
+            if path.exists():
+                found = True
+                lines.append(_kv(f"  {label}", f"{_human_bytes(path.stat().st_size)}"
+                                                f"   built {_mtime(path)}"))
+        if not found:
             lines.append(_kv("  files", "none found"))
     return lines
 
@@ -289,11 +333,12 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", git_lines(repo)),
         _section("engines", engine_lines(python)),
+        _section("engine settings", engine_settings_lines()),
         _section("vizitig", vizitig_lines(python)),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent)])),
         _section("load", load_lines()),
-        _section("databases", database_lines(db_dir, graphs)),
+        _section("databases", database_lines(db_dir, graphs, python)),
         _section("packages", [_kv("venv", str(python)),
                               _kv("pip freeze", f"{n_packages} packages, in {pip_path.name}"
                                                  if n_packages is not None else UNAVAILABLE)]),
@@ -301,19 +346,35 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
     path.write_text("\n".join(blocks))
 
 
-def append_completion(path: Path, started: float, n_experiments: int, n_mismatches: int) -> None:
-    """Closes the file once the run ends; its absence means the run was
-    killed."""
-    elapsed = time.time() - started
-    hours, rest = divmod(int(elapsed), 3600)
+def _duration(started: float) -> str:
+    hours, rest = divmod(int(time.time() - started), 3600)
     minutes, seconds = divmod(rest, 60)
-    duration = (f"{hours}h {minutes}m {seconds}s" if hours
-                else f"{minutes}m {seconds}s" if minutes else f"{seconds}s")
+    return (f"{hours}h {minutes}m {seconds}s" if hours
+            else f"{minutes}m {seconds}s" if minutes else f"{seconds}s")
+
+
+def append_completion(path: Path, started: float, n_experiments: int, n_mismatches: int) -> None:
+    """Closes the file on a run that finished."""
     lines = [
         _kv("finished", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
-        _kv("duration", duration),
+        _kv("duration", _duration(started)),
         _kv("experiments", str(n_experiments)),
         _kv("mismatches", str(n_mismatches)),
     ]
     with open(path, "a") as f:
         f.write("\n" + _section("completed", lines))
+
+
+def append_interrupted(path: Path, started: float, n_experiments: int, reason: str) -> None:
+    """Closes the file on a run that died. Neither this section nor
+    [completed] means it was killed outright (SIGKILL), leaving nothing able
+    to record it."""
+    lines = [
+        _kv("stopped", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+        _kv("ran for", _duration(started)),
+        _kv("reason", reason),
+        _kv("experiments", f"{n_experiments} completed, not recorded"),
+        _kv("results", "no time.csv / result.csv: both are written after the run"),
+    ]
+    with open(path, "a") as f:
+        f.write("\n" + _section("interrupted", lines))

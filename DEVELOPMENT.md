@@ -138,18 +138,28 @@ instead of overwriting each other:
   ran, which is how `--select`'s choices are recorded), `benchmark repo` and
   `vizitig` (branch, commit, and whether the tree was dirty -- a commit alone
   doesn't identify what ran), `engines` (sqlite3/duckdb/lbug versions and the
-  binary used, plus the venv's python, networkdisk and networkx), `machine`
+  binary used, plus the venv's python, networkdisk and networkx), `engine
+  settings` (sqlite3's compile options and DuckDB's
+  `memory_limit`/`threads`/`temp_directory` -- configuration moves timings
+  more than a version string does), `machine`
   (`uname -a`, OS, CPU, cores, RAM), `storage` (the device behind the db and
   run directories, whether it's an SSD or network-mounted, and free space),
   `load` (AC or battery, and load average -- both silently make timings
   incomparable), and `databases` (each graph's k and the size and build time
-  of its `.sqlite`/`.duckdb`). Probing is best-effort: anything that can't be
-  determined reads `unavailable` rather than failing the run.
+  of every file the engines read for it: the exported `.sqlite`/`.duckdb`,
+  plus the vizitig `.db` and the `_signed.graphdb` that the networkdisk
+  engines query in place under `~/.vizitig/data`). Probing is best-effort:
+  anything that can't be determined reads `unavailable` rather than failing
+  the run.
 
-  An interrupted run (Ctrl-C, or an exception in the loop) keeps only
+  A run that dies instead gets an `[interrupted]` section naming what
+  stopped it -- Ctrl-C, `kill` (SIGTERM unwinds like Ctrl-C), or the
+  exception -- and how many experiments had finished. Such a run keeps only
   `environment.log`, `pip.log`, `query/` and a partial `errors.log`:
   `time.csv`, `result.csv` and `mismatches.log` are all written after the
-  loop, so the timings collected so far are lost.
+  loop, so the timings collected so far are lost. Neither `[completed]` nor
+  `[interrupted]` means the process was killed outright (SIGKILL), which
+  nothing can record.
 - `pip.log` -- `pip freeze` for the venv, one package per line, kept separate
   so `environment.log` stays readable and two runs' dependencies diff
   directly.
