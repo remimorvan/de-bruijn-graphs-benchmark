@@ -988,6 +988,27 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
     return mismatch
 
 
+def print_run_dir(run_dir: Path) -> None:
+    """The run directory, then what it holds, one file per line."""
+    entries = [("time.csv", "times"),
+               ("result.csv", "rows, hashes"),
+               ("mismatches.log", "mismatches"),
+               ("errors.log", "errors"),
+               ("query/", "queries"),
+               ("environment.log", "environment"),
+               ("pip.log", "packages")]
+    present = [(name, note) for name, note in entries if (run_dir / name.rstrip("/")).exists()]
+    if not present:
+        return
+    print(f"\n{bold(str(run_dir) + os.sep)}")
+    width = max(len(name) for name, _ in present)
+    for name, note in present:
+        path = run_dir / name.rstrip("/")
+        if path.is_file() and path.stat().st_size == 0:
+            note = "empty"
+        print(f"    {name.ljust(width)}  {dim(note)}")
+
+
 # --- main --------------------------------------------------------------------
 
 def _sigterm_as_interrupt(signum, frame):
@@ -1120,8 +1141,7 @@ def main():
     else:
         print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
     append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
-    print(f"Wrote {len(ROWS)} rows to {time_csv_path} and {result_csv_path}; "
-          f"queries as run in {QUERY_DIR}/, environment in {env_log}")
+    print_run_dir(run_dir)
 
 
 if __name__ == "__main__":

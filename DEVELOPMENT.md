@@ -188,7 +188,10 @@ agreement, and one for how many experiments produced any output at all,
 listing the statuses of those that didn't. Without the second, a run in
 which an engine never produced a number -- a timeout, or a DuckDB lock held
 by another session -- reads exactly like a clean pass. The same tally is
-recorded in `environment.log`'s `[completed]` section.
+recorded in `environment.log`'s `[completed]` section. Last comes the run
+directory and the files in it, one per line, each with a word on what it
+holds; a file that was created but stayed empty (a clean run's
+`errors.log`) says so rather than being left out.
 
 ## `.params` files
 
