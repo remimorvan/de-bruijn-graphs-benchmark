@@ -130,6 +130,24 @@ instead of overwriting each other:
   that failed or timed out, which never produced any SQL to record.
 - `mismatches.log` -- for every section (see below) whose engines disagreed,
   each engine's row count and content digest.
+- `environment.log` -- what the run ran on, written before the first
+  experiment (so it survives a run that is killed) and closed with a
+  `[completed]` section holding the duration when the run ends -- no such
+  section means the run didn't finish. In `[...]`-headed sections: `run` (the
+  full command line, the flags, and the graphs/classes/engines that actually
+  ran, which is how `--select`'s choices are recorded), `benchmark repo` and
+  `vizitig` (branch, commit, and whether the tree was dirty -- a commit alone
+  doesn't identify what ran), `engines` (sqlite3/duckdb/lbug versions and the
+  binary used, plus the venv's python, networkdisk and networkx), `machine`
+  (`uname -a`, OS, CPU, cores, RAM), `storage` (the device behind the db and
+  run directories, whether it's an SSD or network-mounted, and free space),
+  `load` (AC or battery, and load average -- both silently make timings
+  incomparable), and `databases` (each graph's k and the size and build time
+  of its `.sqlite`/`.duckdb`). Probing is best-effort: anything that can't be
+  determined reads `unavailable` rather than failing the run.
+- `pip.log` -- `pip freeze` for the venv, one package per line, kept separate
+  so `environment.log` stays readable and two runs' dependencies diff
+  directly.
 
 Hashing the output doesn't add measurable overhead to the recorded time: the
 timed subprocess call writes its output straight to a scratch file (OS-level

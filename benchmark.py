@@ -31,6 +31,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from utils.environment import append_completion, write_environment_log
+
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
 # .py queries, queried live via the networkdisk library rather than loaded
@@ -1014,7 +1016,27 @@ def main():
         DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)
 
     n_mismatches = 0
+    started = time.time()
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    env_log = run_dir / "environment.log"
+    engines = [e for e in ALL_ENGINES if e in SELECTED_ENGINES]
+    write_environment_log(
+        env_log,
+        [("started", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started))),
+         ("command", shlex.join(sys.argv)),
+         ("cwd", str(Path.cwd())),
+         ("timeout", f"{TIMEOUT_S * 1000:.0f} ms"),
+         ("db dir", str(DBDIR.resolve())),
+         ("queries dir", str(QUERIESDIR.resolve())),
+         ("run dir", str(run_dir.resolve())),
+         ("--faster", "on" if faster else "off"),
+         ("--select", "on (sets below are what it chose)" if select else "off"),
+         ("--max-ram-mb", f"{MAX_RAM_BYTES // (1024 * 1024)}" if MAX_RAM_BYTES else "unlimited"),
+         ("--max-disk-mb", f"{MAX_DISK_BYTES // (1024 * 1024)}" if MAX_DISK_BYTES else "unlimited"),
+         ("graphs", ", ".join(graphs) or "(none)"),
+         ("classes", ", ".join(classes) or "(none)"),
+         ("engines", ", ".join(engines) or "(none)")],
+        python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
     try:
         with open(run_dir / "errors.log", "w") as errlog:
             ERRLOG = errlog
@@ -1070,8 +1092,9 @@ def main():
                         f"(see {run_dir / 'mismatches.log'}).")))
     else:
         print(green(bold("✓ All comparable outputs matched across engines.")))
+    append_completion(env_log, started, len(ROWS), n_mismatches)
     print(f"Wrote {len(ROWS)} rows to {time_csv_path} and {result_csv_path}; "
-          f"queries as run in {QUERY_DIR}/")
+          f"queries as run in {QUERY_DIR}/, environment in {env_log}")
 
 
 if __name__ == "__main__":

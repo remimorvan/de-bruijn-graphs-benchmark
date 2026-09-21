@@ -32,8 +32,10 @@ This runs every query under `queries/` against every graph in `dbs/`, on
 all four engines, with a 5-second timeout. Each run gets its own directory
 `results/<YYYY-MM-DD-HH-MM-SS>`, named for when it was launched, holding the
 timings (`time.csv`), each query's row count and output hash (`result.csv`),
-and every query as it was actually run, parameters substituted (`query/`).
-The outputs themselves are not kept. A console report prints as each group of
+every query as it was actually run, parameters substituted (`query/`), and
+what it all ran on -- engine and library versions, the machine, the databases
+(`environment.log`, with the venv's packages in `pip.log`). The outputs
+themselves are not kept. A console report prints as each group of
 comparable queries finishes, flagging any engines that disagree.
 
 `time.csv` also records each query's peak RAM and disk usage.
