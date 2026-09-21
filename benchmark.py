@@ -924,7 +924,8 @@ def format_bytes(n: int) -> str:
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
     """Prints one section (everything comparable for queryclass/dbname/combo),
     engines ranked fastest to slowest, flagged in red on cross-engine digest
-    mismatch. Returns whether a mismatch was found."""
+    mismatch, or a note when no selected engine runs the class. Returns
+    whether a mismatch was found."""
     digests = {r[7] for r in rows if r[7] is not None}
     mismatch = len(digests) > 1
 
@@ -932,6 +933,12 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
     if combo:
         header += f" {dim('[' + ','.join(combo) + ']')}"
     print(header + ":")
+
+    if not rows:
+        print("\t" + dim("(no selected engine runs this)"))
+        print()
+        sys.stdout.flush()
+        return False
 
     def sort_key(r):
         _, engine, _, queryname, _, value, *_ = r
