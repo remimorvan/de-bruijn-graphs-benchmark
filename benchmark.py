@@ -1009,6 +1009,10 @@ def print_run_dir(run_dir: Path) -> None:
 
 # --- committing the run ------------------------------------------------------
 
+# Results live on their own orphan branch: run directories at its root, no
+# shared history with the code branches, so publishing results never
+# publishes code (and the reverse).
+RESULTS_BRANCH = "benchmark-results"
 # A push that outlives this is treated as failed rather than left to hang a
 # finished run.
 PUSH_TIMEOUT_S = 120
@@ -1023,77 +1027,95 @@ def _git_failure(proc) -> str:
     return lines[0] if lines else "git failed"
 
 
-def commit_run_dir(run_dir: Path) -> bool:
-    """Commits the run directory, and nothing else: it is force-added because
-    results/ is gitignored, and named as the commit's only pathspec so that
-    whatever else is staged stays staged. A run whose results are already on
-    disk is never failed by git, only reported."""
-    def git(*args):
-        return subprocess.run(["git", "-C", str(run_dir), *args],
-                              capture_output=True, text=True)
-
+def _git(*args, index: Path | None = None, timeout: int | None = None):
+    """Runs git, with GIT_INDEX_FILE pointed at `index` when given. None if
+    git could not be run at all."""
+    env = dict(os.environ)
+    if index is not None:
+        env["GIT_INDEX_FILE"] = str(index)
+    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    env.setdefault("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")
     try:
-        inside = git("rev-parse", "--show-toplevel")
-    except OSError as exc:
-        print(yellow(f"! results not committed: {exc}"))
+        return subprocess.run(["git", *args], capture_output=True, text=True, env=env,
+                              timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def commit_run_dir(run_dir: Path) -> bool:
+    """Commits the run directory onto RESULTS_BRANCH, at the branch's root.
+    The branch is never checked out and the commit is assembled in a
+    temporary index, so the working tree, the current branch and whatever is
+    staged are all left alone. Results already on disk are never lost to a
+    git failure, only reported."""
+    run_dir = run_dir.resolve()
+    probe = _git("-C", str(run_dir), "rev-parse", "--absolute-git-dir")
+    if probe is None:
+        print(yellow("! results not committed: git could not be run"))
         return False
-    if inside.returncode != 0:
+    if probe.returncode != 0:
         print(dim(f"! results not committed: {run_dir} is not in a git repository"))
         return False
+    git_dir = probe.stdout.strip()
+    ref = f"refs/heads/{RESULTS_BRANCH}"
+    head = _git("--git-dir", git_dir, "rev-parse", "--verify", "--quiet", ref)
+    tip = head.stdout.strip() if head is not None and head.returncode == 0 else ""
 
-    target = str(run_dir.resolve())
+    with tempfile.TemporaryDirectory() as tmp:
+        index = Path(tmp) / "index"
+        steps = []
+        if tip:
+            steps.append(_git("--git-dir", git_dir, "read-tree", tip, index=index))
+        # Adding from the run directory's parent puts it at the branch root.
+        steps.append(_git("--git-dir", git_dir, "--work-tree", str(run_dir.parent),
+                          "add", "-f", "--", run_dir.name, index=index))
+        written = _git("--git-dir", git_dir, "write-tree", index=index)
+        steps.append(written)
+        for step in steps:
+            if step is None or step.returncode != 0:
+                detail = _git_failure(step) if step is not None else "git could not be run"
+                print(yellow(f"! results not committed: {detail}"))
+                return False
+        tree = written.stdout.strip()
+
     message = f"benchmark results {run_dir.name} (autocommit)"
-    added = git("add", "-f", "--", target)
-    if added.returncode != 0:
-        print(yellow(f"! results not committed: {_git_failure(added)}"))
+    parent = ["-p", tip] if tip else []
+    made = _git("--git-dir", git_dir, "commit-tree", tree, *parent, "-m", message)
+    if made is None or made.returncode != 0:
+        print(yellow(f"! results not committed: {_git_failure(made) if made else 'commit-tree'}"))
         return False
-    committed = git("commit", "-m", message, "--", target)
-    if committed.returncode != 0:
-        print(yellow(f"! results not committed: {_git_failure(committed)}"))
+    commit = made.stdout.strip()
+    # The old value is asserted so a concurrent run can't be overwritten.
+    updated = _git("--git-dir", git_dir, "update-ref", ref, commit, tip)
+    if updated is None or updated.returncode != 0:
+        print(yellow(f"! results not committed: {_git_failure(updated) if updated else 'update-ref'}"))
         return False
-    revision = git("rev-parse", "--short", "HEAD")
-    print(green(bold(f"✓ Results committed as {revision.stdout.strip() or '(unknown)'}")))
+    print(green(bold(f"✓ Results committed as {commit[:7]} on {RESULTS_BRANCH}")))
     return True
 
 
 def push_run_dir(run_dir: Path) -> None:
-    """Publishes the branch the results were just committed to, creating its
-    upstream on the first push. This sends the whole branch, not only that
-    commit -- git cannot push a commit without its ancestors. Never forced,
+    """Publishes RESULTS_BRANCH. Being an orphan branch, it carries only
+    results commits -- no code commit is published with them. Never forced,
     and never interactive: a credential git would have to ask for fails here
     instead of hanging a finished run."""
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0",
-           "GIT_SSH_COMMAND": os.environ.get("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")}
-
-    def git(*args):
-        return subprocess.run(["git", "-C", str(run_dir), *args], capture_output=True,
-                              text=True, env=env, timeout=PUSH_TIMEOUT_S)
-
-    try:
-        branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-        if branch == "HEAD":
-            print(dim("! results not pushed: HEAD is detached"))
-            return
-        created = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}").returncode != 0
-        if not created:
-            pushed = git("push")
-        elif git("remote", "get-url", "origin").returncode == 0:
-            pushed = git("push", "-u", "origin", branch)
-        else:
-            print(dim("! results not pushed: no 'origin' remote"))
-            return
-    except subprocess.TimeoutExpired:
-        print(yellow(f"! results not pushed: git push exceeded {PUSH_TIMEOUT_S}s"))
+    git_dir = _git("-C", str(run_dir.resolve()), "rev-parse", "--absolute-git-dir")
+    if git_dir is None or git_dir.returncode != 0:
         return
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(yellow(f"! results not pushed: {exc}"))
+    args = ("--git-dir", git_dir.stdout.strip())
+    origin = _git(*args, "remote", "get-url", "origin")
+    if origin is None or origin.returncode != 0:
+        print(dim("! results not pushed: no 'origin' remote"))
+        return
+    pushed = _git(*args, "push", "-u", "origin", RESULTS_BRANCH, timeout=PUSH_TIMEOUT_S)
+    if pushed is None:
+        print(yellow(f"! results not pushed: git push failed or exceeded {PUSH_TIMEOUT_S}s"))
         return
     if pushed.returncode != 0:
         print(yellow(f"! results not pushed: {_git_failure(pushed)}"))
         return
-    target = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}").stdout.strip()
-    print(green(bold(f"✓ Results pushed to {target or 'origin'}"
-                      + (" (branch created)" if created else ""))))
+    created = " (branch created)" if "new branch" in pushed.stderr else ""
+    print(green(bold(f"✓ Results pushed to origin/{RESULTS_BRANCH}{created}")))
 
 
 # --- main --------------------------------------------------------------------

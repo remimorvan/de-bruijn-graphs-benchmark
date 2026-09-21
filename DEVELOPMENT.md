@@ -33,27 +33,30 @@ expensive) -- this can't be inferred automatically (e.g. a colour name or an
 unrelated node id has no such ordering), so classes that don't opt in always
 run every combo under `--faster`, exactly as if the flag were off for them.
 
-A finished run commits its own run directory, with the message `benchmark
-results <YYYY-MM-DD-HH-MM-SS-UTC> (autocommit)`, and prints the resulting
-commit hash. `results/` stays gitignored: the directory is force-added, so
-runs that aren't committed -- and everything else ignored -- keep out of
-`git status`. The directory is also the commit's only pathspec, so anything
-else staged stays staged and uncommitted. Git never fails a run: if the
-results aren't in a repository, or the commit is rejected, that is reported
-and the results remain on disk. `--no-commit` skips this, for a throwaway or
-debugging run that shouldn't become history.
+A finished run commits its own run directory onto **`benchmark-results`**, an
+orphan branch holding nothing else, with the message `benchmark results
+<YYYY-MM-DD-HH-MM-SS-UTC> (autocommit)`. Run directories sit at that
+branch's root (the `results/` prefix would say nothing there), and it shares
+no history with the code branches, so publishing results never publishes
+code and vice versa. `--no-commit` skips this, for a throwaway or debugging
+run that shouldn't become history.
 
-The commit is then pushed, creating the branch's upstream (`push -u origin
-<branch>`) the first time. Note that this publishes the **whole branch**, not
-just that commit -- git cannot push a commit without its ancestors -- so a
-first push on a branch with unpushed work publishes that work too. The push
-is never forced and never interactive (`GIT_TERMINAL_PROMPT=0`, ssh
-`BatchMode=yes`) and gives up after two minutes, so a credential git would
-have to ask for fails there rather than hanging a finished run. A rejected
-push -- typically the remote having moved on -- is reported and left alone:
-nothing is fetched, rebased or forced, and the commit stays local until you
-resolve it. `--no-commit` skips the push too, since there is then nothing to
-push.
+The branch is never checked out: the commit is assembled in a temporary
+index (`GIT_INDEX_FILE`), written with `write-tree`/`commit-tree`, and the
+ref moved with `update-ref` asserting its old value. So a run leaves the
+working tree, the current branch and anything staged exactly as they were,
+and a concurrent run can't clobber the ref. On disk the results stay under
+`results/`, gitignored as before -- committed or not, they never appear in
+`git status`.
+
+The commit is then pushed with `push -u origin benchmark-results`. Because
+the branch is an orphan, this publishes only results commits, never a code
+commit that happens to precede them. The push is never forced and never
+interactive (`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`) and gives up
+after two minutes, so a credential git would have to ask for fails there
+rather than hanging a finished run. A rejected push -- typically the remote
+having moved on -- is reported and left alone: nothing is fetched, rebased
+or forced, and the commit stays local until you resolve it.
 
 `--select` (also real, also off by default) interactively prompts -- via a
 terminal checkbox menu, or a plain numbered prompt if stdin/stdout isn't a
