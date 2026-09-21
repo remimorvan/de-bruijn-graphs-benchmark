@@ -145,6 +145,11 @@ instead of overwriting each other:
   incomparable), and `databases` (each graph's k and the size and build time
   of its `.sqlite`/`.duckdb`). Probing is best-effort: anything that can't be
   determined reads `unavailable` rather than failing the run.
+
+  An interrupted run (Ctrl-C, or an exception in the loop) keeps only
+  `environment.log`, `pip.log`, `query/` and a partial `errors.log`:
+  `time.csv`, `result.csv` and `mismatches.log` are all written after the
+  loop, so the timings collected so far are lost.
 - `pip.log` -- `pip freeze` for the venv, one package per line, kept separate
   so `environment.log` stays readable and two runs' dependencies diff
   directly.
