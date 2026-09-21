@@ -1213,6 +1213,11 @@ def main():
     started = time.time()
     if not scratch_results:
         ensure_results_worktree(run_dir.parent)
+    try:
+        run_dir.mkdir(parents=True)
+    except FileExistsError:
+        sys.exit(f"benchmark.py: {run_dir} already exists -- another run started in "
+                 "the same second; its scratch files and CSVs would be overwritten")
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     env_log = run_dir / "environment.log"
     engines = [e for e in ALL_ENGINES if e in SELECTED_ENGINES]
