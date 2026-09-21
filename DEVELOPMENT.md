@@ -115,8 +115,11 @@ instead of overwriting each other:
   faster than one poll interval and so was never sampled.
 - `errors.log` -- for every `ERROR` row, the engine's full error message
   verbatim. SQL queries (`.sql`/`.sql.sh`) run against `dbs/<graph>.sqlite`
-  (sqlite3) and `dbs/<graph>.duckdb` (duckdb, `-readonly`) -- except
-  `<q>.sqlite.sql` / `<q>.duckdb.sql`, which run on that engine only and are
+  (sqlite3) and `dbs/<graph>.duckdb` (duckdb), both opened `-readonly`, so a
+  query that tries to write reports `ERROR` instead of altering the database
+  every other representation derives from (`CREATE TEMP TABLE` still works:
+  the temp database is separate) -- except `<q>.sqlite.sql` /
+  `<q>.duckdb.sql`, which run on that engine only and are
   reported under query name `<q>` (for SQL the two dialects can't share,
   e.g. indexing `colors.colors_array`); Python queries
   (`.py`, networkdisk + networkx) run as `venv/bin/python <query.py> <graph>

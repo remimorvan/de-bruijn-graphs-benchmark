@@ -780,7 +780,7 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, qfile, combo=(), gav
             continue
         if engine == "sqlite3":
             dbfile = DBDIR / f"{dbname}.sqlite"
-            cmd = ["sqlite3", str(dbfile)]
+            cmd = ["sqlite3", "-readonly", str(dbfile)]
         else:
             dbfile = DBDIR / f"{dbname}.duckdb"
             cmd = ["duckdb", "-readonly", str(dbfile)]
