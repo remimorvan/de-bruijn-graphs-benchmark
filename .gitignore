@@ -4,7 +4,7 @@ venv
 **/.idea
 **/*~
 dbs/*
-results/*
+results/
 .claude/settings.json
 jobs/log/
 .vscode/settings.json

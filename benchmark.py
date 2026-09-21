@@ -1027,13 +1027,9 @@ def _git_failure(proc) -> str:
     return lines[0] if lines else "git failed"
 
 
-def _git(*args, index: Path | None = None, timeout: int | None = None):
-    """Runs git, with GIT_INDEX_FILE pointed at `index` when given. None if
-    git could not be run at all."""
-    env = dict(os.environ)
-    if index is not None:
-        env["GIT_INDEX_FILE"] = str(index)
-    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+def _git(*args, timeout: int | None = None):
+    """Runs git, never interactively. None if git could not be run at all."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     env.setdefault("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")
     try:
         return subprocess.run(["git", *args], capture_output=True, text=True, env=env,
@@ -1042,55 +1038,72 @@ def _git(*args, index: Path | None = None, timeout: int | None = None):
         return None
 
 
+def _checked_out_branch(path: Path) -> str | None:
+    """The branch the worktree containing `path` has checked out -- named
+    even when the branch has no commits yet -- or None if `path` isn't in a
+    worktree."""
+    probe = _git("-C", str(path), "symbolic-ref", "--short", "HEAD")
+    if probe is None or probe.returncode != 0:
+        return None
+    return probe.stdout.strip()
+
+
+def ensure_results_worktree(results_dir: Path) -> None:
+    """Checks RESULTS_BRANCH out as a worktree at results_dir, creating the
+    orphan branch on first use, so that a run writes its results straight
+    into the branch that keeps them. Only done for a directory that is
+    absent or empty: git will not adopt one that already holds files."""
+    if _checked_out_branch(results_dir) == RESULTS_BRANCH:
+        return
+    if results_dir.exists() and any(results_dir.iterdir()):
+        return
+    anchor = results_dir.parent
+    if not anchor.exists():
+        return
+    in_repo = _git("-C", str(anchor), "rev-parse", "--absolute-git-dir")
+    if in_repo is None or in_repo.returncode != 0:
+        return
+    known = _git("-C", str(anchor), "rev-parse", "--verify", "--quiet",
+                 f"refs/heads/{RESULTS_BRANCH}")
+    if known is not None and known.returncode == 0:
+        added = _git("-C", str(anchor), "worktree", "add", str(results_dir), RESULTS_BRANCH)
+    else:
+        added = _git("-C", str(anchor), "worktree", "add", "--orphan", "-b", RESULTS_BRANCH,
+                     str(results_dir))
+    if added is None or added.returncode != 0:
+        detail = _git_failure(added) if added is not None else "git could not be run"
+        print(yellow(f"! results worktree not created: {detail}"))
+        return
+    print(green(f"✓ {RESULTS_BRANCH} checked out as a worktree at {results_dir}{os.sep}"))
+
+
 def commit_run_dir(run_dir: Path) -> bool:
-    """Commits the run directory onto RESULTS_BRANCH, at the branch's root.
-    The branch is never checked out and the commit is assembled in a
-    temporary index, so the working tree, the current branch and whatever is
-    staged are all left alone. Results already on disk are never lost to a
-    git failure, only reported."""
-    run_dir = run_dir.resolve()
-    probe = _git("-C", str(run_dir), "rev-parse", "--absolute-git-dir")
-    if probe is None:
-        print(yellow("! results not committed: git could not be run"))
+    """Commits the run directory in the results worktree, naming it as the
+    commit's only pathspec so that nothing else there is swept in. Results
+    already on disk are never lost to a git failure, only reported."""
+    worktree = run_dir.parent
+    branch = _checked_out_branch(worktree)
+    if branch is None:
+        print(dim(f"! results not committed: {worktree} is not a git worktree"))
         return False
-    if probe.returncode != 0:
-        print(dim(f"! results not committed: {run_dir} is not in a git repository"))
+    if branch != RESULTS_BRANCH:
+        print(yellow(f"! results not committed: {worktree} has {branch} checked out, "
+                      f"not {RESULTS_BRANCH}"))
         return False
-    git_dir = probe.stdout.strip()
-    ref = f"refs/heads/{RESULTS_BRANCH}"
-    head = _git("--git-dir", git_dir, "rev-parse", "--verify", "--quiet", ref)
-    tip = head.stdout.strip() if head is not None and head.returncode == 0 else ""
-
-    with tempfile.TemporaryDirectory() as tmp:
-        index = Path(tmp) / "index"
-        steps = []
-        if tip:
-            steps.append(_git("--git-dir", git_dir, "read-tree", tip, index=index))
-        # Adding from the run directory's parent puts it at the branch root.
-        steps.append(_git("--git-dir", git_dir, "--work-tree", str(run_dir.parent),
-                          "add", "-f", "--", run_dir.name, index=index))
-        written = _git("--git-dir", git_dir, "write-tree", index=index)
-        steps.append(written)
-        for step in steps:
-            if step is None or step.returncode != 0:
-                detail = _git_failure(step) if step is not None else "git could not be run"
-                print(yellow(f"! results not committed: {detail}"))
-                return False
-        tree = written.stdout.strip()
-
+    added = _git("-C", str(worktree), "add", "-f", "--", run_dir.name)
+    if added is None or added.returncode != 0:
+        detail = _git_failure(added) if added is not None else "git could not be run"
+        print(yellow(f"! results not committed: {detail}"))
+        return False
     message = f"benchmark results {run_dir.name} (autocommit)"
-    parent = ["-p", tip] if tip else []
-    made = _git("--git-dir", git_dir, "commit-tree", tree, *parent, "-m", message)
-    if made is None or made.returncode != 0:
-        print(yellow(f"! results not committed: {_git_failure(made) if made else 'commit-tree'}"))
+    committed = _git("-C", str(worktree), "commit", "-m", message, "--", run_dir.name)
+    if committed is None or committed.returncode != 0:
+        detail = _git_failure(committed) if committed is not None else "git could not be run"
+        print(yellow(f"! results not committed: {detail}"))
         return False
-    commit = made.stdout.strip()
-    # The old value is asserted so a concurrent run can't be overwritten.
-    updated = _git("--git-dir", git_dir, "update-ref", ref, commit, tip)
-    if updated is None or updated.returncode != 0:
-        print(yellow(f"! results not committed: {_git_failure(updated) if updated else 'update-ref'}"))
-        return False
-    print(green(bold(f"✓ Results committed as {commit[:7]} on {RESULTS_BRANCH}")))
+    revision = _git("-C", str(worktree), "rev-parse", "--short", "HEAD")
+    commit = revision.stdout.strip() if revision is not None else ""
+    print(green(bold(f"✓ Results committed as {commit or '(unknown)'} on {RESULTS_BRANCH}")))
     return True
 
 
@@ -1099,15 +1112,13 @@ def push_run_dir(run_dir: Path) -> None:
     results commits -- no code commit is published with them. Never forced,
     and never interactive: a credential git would have to ask for fails here
     instead of hanging a finished run."""
-    git_dir = _git("-C", str(run_dir.resolve()), "rev-parse", "--absolute-git-dir")
-    if git_dir is None or git_dir.returncode != 0:
-        return
-    args = ("--git-dir", git_dir.stdout.strip())
-    origin = _git(*args, "remote", "get-url", "origin")
+    worktree = run_dir.parent
+    origin = _git("-C", str(worktree), "remote", "get-url", "origin")
     if origin is None or origin.returncode != 0:
         print(dim("! results not pushed: no 'origin' remote"))
         return
-    pushed = _git(*args, "push", "-u", "origin", RESULTS_BRANCH, timeout=PUSH_TIMEOUT_S)
+    pushed = _git("-C", str(worktree), "push", "-u", "origin", RESULTS_BRANCH,
+                  timeout=PUSH_TIMEOUT_S)
     if pushed is None:
         print(yellow(f"! results not pushed: git push failed or exceeded {PUSH_TIMEOUT_S}s"))
         return
@@ -1155,6 +1166,8 @@ def main():
 
     n_mismatches = 0
     started = time.time()
+    if not no_commit:
+        ensure_results_worktree(run_dir.parent)
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     env_log = run_dir / "environment.log"
     engines = [e for e in ALL_ENGINES if e in SELECTED_ENGINES]

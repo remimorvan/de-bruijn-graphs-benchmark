@@ -9,6 +9,8 @@ RESULTS_DIR := results
 .PHONY: clean graphs dbs
 
 clean:
+	-git worktree remove --force $(RESULTS_DIR)
+	-git worktree prune
 	rm -rf $(DB_DIR) $(RESULTS_DIR)
 	for g in $(GRAPHS); do vizitig rm "$$g" || true; done
 

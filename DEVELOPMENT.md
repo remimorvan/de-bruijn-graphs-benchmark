@@ -33,21 +33,33 @@ expensive) -- this can't be inferred automatically (e.g. a colour name or an
 unrelated node id has no such ordering), so classes that don't opt in always
 run every combo under `--faster`, exactly as if the flag were off for them.
 
-A finished run commits its own run directory onto **`benchmark-results`**, an
-orphan branch holding nothing else, with the message `benchmark results
-<YYYY-MM-DD-HH-MM-SS-UTC> (autocommit)`. Run directories sit at that
-branch's root (the `results/` prefix would say nothing there), and it shares
-no history with the code branches, so publishing results never publishes
-code and vice versa. `--no-commit` skips this, for a throwaway or debugging
-run that shouldn't become history.
+Results live on **`benchmark-results`**, an orphan branch holding nothing
+else, checked out as a **git worktree at `results/`**. The directory runs
+write to is therefore the branch itself: `cd results && git log` shows every
+recorded run, and no copying or syncing happens. Run directories sit at the
+branch's root (a `results/` prefix would say nothing there), and the branch
+shares no history with the code branches, so publishing results never
+publishes code and vice versa.
 
-The branch is never checked out: the commit is assembled in a temporary
-index (`GIT_INDEX_FILE`), written with `write-tree`/`commit-tree`, and the
-ref moved with `update-ref` asserting its old value. So a run leaves the
-working tree, the current branch and anything staged exactly as they were,
-and a concurrent run can't clobber the ref. On disk the results stay under
-`results/`, gitignored as before -- committed or not, they never appear in
-`git status`.
+A finished run commits its own run directory there, with the message
+`benchmark results <YYYY-MM-DD-HH-MM-SS-UTC> (autocommit)`, naming that
+directory as the commit's only pathspec -- runs left uncommitted by
+`--no-commit` stay untracked in the worktree rather than being swept in.
+`--no-commit` skips this, for a throwaway or debugging run that shouldn't
+become history.
+
+The worktree is created on demand: a run whose results directory is absent
+or empty checks the branch out there, creating the orphan branch itself
+(`git worktree add --orphan`) the first time, so a fresh clone needs no
+setup. A directory that already holds files is left alone -- git will not
+adopt one -- and the run reports that instead of committing.
+
+Because the worktree is a repository boundary inside the main one, the
+`.gitignore` entry is `results/` and not `results/*`: the latter ignores the
+directory's *contents*, leaving `results/` itself showing as untracked on
+the code branch. For the same reason `make clean` runs `git worktree remove
+--force` before deleting the directory, so it doesn't leave a stale
+registration behind; committed runs survive on the branch either way.
 
 The commit is then pushed with `push -u origin benchmark-results`. Because
 the branch is an orphan, this publishes only results commits, never a code
