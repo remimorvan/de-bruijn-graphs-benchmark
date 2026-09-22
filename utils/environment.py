@@ -510,8 +510,9 @@ def append_interrupted(path: Path, started: float, n_experiments: int, reason: s
         _kv("stopped", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
         _kv("ran for", _duration(started)),
         _kv("reason", reason),
-        _kv("experiments", f"{n_experiments} completed, not recorded"),
-        _kv("results", "no time.csv / result.csv: both are written after the run"),
+        _kv("experiments", f"{n_experiments} completed before it stopped"),
+        _kv("results", "time.csv / result.csv hold those experiments;"
+                       " mismatches.log is written after the run, so there is none"),
     ]
     with open(path, "a") as f:
         f.write("\n" + _section("interrupted", lines))

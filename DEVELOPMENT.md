@@ -230,10 +230,18 @@ instead of overwriting each other:
   after the loop. Neither `[completed]` nor `[interrupted]` means the
   process was killed outright (SIGKILL), which nothing can record.
 
-  An interrupted run's directory is renamed with an `_interrupted` suffix,
-  so a partial run is recognisable in the results branch without opening its
-  `environment.log`, and its autocommit message says `(autocommit,
-  interrupted)`. The run then asks what to do with it: keep and commit
+  A run that ends early has its directory renamed -- `_interrupted` when it
+  was stopped, `_crash` when an exception escaped the loop -- so a partial
+  run is recognisable in the results branch without opening its
+  `environment.log`. Note that a query failing is neither: a bad SQL
+  statement, a held DuckDB lock or a timeout is an ordinary recorded
+  outcome (`ERROR`/`TIMEOUT` in `time.csv`, detail in `errors.log`) and the
+  run carries on. `_crash` means the run itself could not continue.
+
+  A crashed run is left where it is, uncommitted, with what it had recorded:
+  a crash is a bug to look at, not a decision to make, so nothing is asked.
+  An interrupted run's autocommit message says `(autocommit, interrupted)`,
+  and the run asks what to do with it: keep and commit
   (the default), keep without committing, or delete. Under `--no-commit` or
   `--results-dir`, where nothing would be committed anyway, the choice is
   just keep (the default) or delete. The question is only asked on a

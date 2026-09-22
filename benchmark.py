@@ -1241,6 +1241,20 @@ def push_run_dir(run_dir: Path) -> None:
 
 
 INTERRUPTED_SUFFIX = "_interrupted"
+CRASHED_SUFFIX = "_crash"
+
+
+def mark_run_dir(run_dir: Path, suffix: str) -> Path:
+    """Renames a run directory to record that it ended early, so a partial
+    run is recognisable in the results branch without opening its
+    environment.log. Returns where it now is."""
+    marked = run_dir.with_name(run_dir.name + suffix)
+    try:
+        run_dir.rename(marked)
+    except OSError as exc:
+        print(yellow(f"! could not rename {run_dir.name}: {exc}"))
+        return run_dir
+    return marked
 
 
 def ask_interrupted(can_commit: bool) -> str:
@@ -1280,12 +1294,7 @@ def finish_interrupted(run_dir: Path, can_commit: bool) -> None:
     commits or deletes it as chosen. The suffix is on the directory name so
     that a partial run is recognisable in the results branch without opening
     its environment.log."""
-    marked = run_dir.with_name(run_dir.name + INTERRUPTED_SUFFIX)
-    try:
-        run_dir.rename(marked)
-    except OSError as exc:
-        print(yellow(f"! could not rename {run_dir.name}: {exc}"))
-        marked = run_dir
+    marked = mark_run_dir(run_dir, INTERRUPTED_SUFFIX)
     choice = ask_interrupted(can_commit)
     if choice == "delete":
         shutil.rmtree(marked, ignore_errors=True)
@@ -1420,6 +1429,11 @@ def main():
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
         append_interrupted(env_log, started, len(ROWS), f"{type(exc).__name__}: {exc}")
         write_result_csvs(run_dir)
+        # No question asked: a crash is a bug to look at, not a decision, so
+        # the directory stays put, uncommitted, with what it had recorded.
+        marked = mark_run_dir(run_dir, CRASHED_SUFFIX)
+        print(yellow(bold(f"\n⚠ Crashed after {len(ROWS)} experiments; their timings "
+                           f"are in {marked}{os.sep}")))
         raise
     finally:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
