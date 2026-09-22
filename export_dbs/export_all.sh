@@ -62,9 +62,10 @@ echo -e "\033[0;32mCreated ${DBNAME}.duckdb and ${DBNAME}_parquet/\033[0m"
 # "$HERE/export_pg.sh" "$DBNAME" "$COLOR_SEQUENCE_PATH"
 # echo -e "\033[0;32mCreated ${DBNAME}.lbug\033[0m"
 
-# Move them to dbs/. Listed explicitly (not "$DBNAME"*) so a graph name
-# that is a prefix of another (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up
-# the other graph's files.
+# Drop every database this graph already has in dbs/, then move the new ones
+# in. The globs stop at '.' or '_' so a graph name that is a prefix of another
+# (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up the other graph's files.
+rm -rf "$DBDIR/${DBNAME}."* "$DBDIR/${DBNAME}_"*
 mv "$HOME/.vizitig/data/${DBNAME}.sqlite" \
    "$HOME/.vizitig/data/${DBNAME}.duckdb" \
    "$HOME/.vizitig/data/${DBNAME}_csv" \
