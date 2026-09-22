@@ -55,16 +55,26 @@ def graph_size(vizitig_dir: Path, graph: str) -> int:
     )
 
 
+def require_free(target: Path, need: int, what: str) -> None:
+    """Refuses to go on unless the filesystem holding `target` has `need`
+    bytes free. `target` need not exist yet."""
+    anchor = next(p for p in (target, *target.parents) if p.exists())
+    free = shutil.disk_usage(anchor).free
+    if need > free:
+        sys.exit(
+            f"{target} has {free / 1e9:.1f} GB free; {what} needs "
+            f"{need / 1e9:.1f} GB"
+        )
+
+
 def require_space(src: Path, work: Path, graph: str, shards: int) -> None:
     """Refuses to start unless `work` can hold a copy of `graph` per shard,
     plus the merged one. A floor: colouring grows each copy."""
-    need = (shards + 1) * graph_size(src, graph)
-    free = shutil.disk_usage(work).free
-    if need > free:
-        sys.exit(
-            f"{work} has {free / 1e9:.1f} GB free; {shards} shards of {graph} "
-            f"need at least {need / 1e9:.1f} GB"
-        )
+    require_free(
+        work,
+        (shards + 1) * graph_size(src, graph),
+        f"{shards} shards of {graph}",
+    )
 
 
 def colour_offsets(
@@ -106,11 +116,14 @@ def run(args) -> dict:
     out_name = args.out or f"{args.graph}_colored"
     if args.shards < 1:
         sys.exit(f"--shards must be at least 1, got {args.shards}")
+    for missing in installed(src, args.graph):
+        if not missing.exists():
+            sys.exit(f"{missing} does not exist")
     for existing in installed(src, out_name):
         if existing.exists():
             sys.exit(f"{existing} already exists")
-    work.mkdir(parents=True)
     require_space(src, work, args.graph, args.shards)
+    work.mkdir(parents=True)
     t = {}
 
     # shard i colours files[i::s], each file under its own name, via symlinks
@@ -158,6 +171,12 @@ def run(args) -> dict:
     # merged graph = shard 0's result, plus every other shard's colours
     t0 = time.time()
     merged = work / "merged"
+    require_free(
+        work,
+        sum(graph_size(s / "vizitig", args.graph) for s in shards)
+        - (args.shards - 1) * graph_size(src, args.graph),
+        f"the merge of {args.shards} coloured shard(s)",
+    )
     shutil.copytree(shards[0] / "vizitig", merged)
     shard_offsets = [colour_offsets(s / "vizitig", args.graph) for s in shards]
     for s, offs in zip(shards, shard_offsets):
@@ -202,6 +221,7 @@ def run(args) -> dict:
     for existing in installed(src, out_name):
         if existing.exists():
             sys.exit(f"{existing} appeared while the run was in progress")
+    require_free(src, graph_size(merged, out_name), f"the coloured graph {out_name}")
     shutil.copytree(merged / "index" / out_name, src / "index" / out_name)
     shutil.copy2(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
     t["finalize_s"] = time.time() - t0
