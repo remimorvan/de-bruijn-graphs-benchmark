@@ -14,7 +14,7 @@
 -- Possible alternative definition (more permissive)
 -- replace "annotated with *any* exon" by "annotated with *the same* exon"
 --
-CREATE TABLE exonic_ends (node, exon) AS (
+CREATE TEMPORARY TABLE exonic_ends (node, exon) AS (
 	WITH
 		unique_exon (node, exon) AS (
 			SELECT
