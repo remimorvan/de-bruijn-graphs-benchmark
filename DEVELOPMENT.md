@@ -35,7 +35,7 @@ expensive) -- this can't be inferred automatically (e.g. a colour name or an
 unrelated node id has no such ordering), so classes that don't opt in always
 run every combo under `--faster`, exactly as if the flag were off for them.
 
-Results live on **`benchmark-results`**, an orphan branch holding nothing
+Results live on **`results`**, an orphan branch holding nothing
 else, checked out as a **git worktree at `results/`**, a sibling of the code
 worktree rather than a directory inside it. The directory runs write to is
 therefore the branch itself: `cd ../results && git log` shows every recorded
@@ -74,7 +74,7 @@ retire the worktree deliberately, `git worktree remove results` (it refuses
 while uncommitted runs are in there) and `git worktree prune`; committed runs
 survive on the branch regardless.
 
-The commit is then pushed with `push -u origin benchmark-results`. Because
+The commit is then pushed with `push -u origin results`. Because
 the branch is an orphan, this publishes only results commits, never a code
 commit that happens to precede them. The push is never forced and never
 interactive (`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`) and gives up

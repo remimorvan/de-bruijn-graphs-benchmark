@@ -1081,7 +1081,7 @@ def print_run_dir(run_dir: Path) -> None:
 # Results live on their own orphan branch: run directories at its root, no
 # shared history with the code branches, so publishing results never
 # publishes code (and the reverse).
-RESULTS_BRANCH = "benchmark-results"
+RESULTS_BRANCH = "results"
 # A push that outlives this is treated as failed rather than left to hang a
 # finished run.
 PUSH_TIMEOUT_S = 120
