@@ -29,7 +29,7 @@ KEY_WIDTH = 14
 # where git could not say. Empty lists mean clean.
 Changes = tuple[list[str], list[str]] | None
 CLEAN: Changes = ([], [])
-IGNORED_PATHS = ("*.DS_Store", "paper/*")
+IGNORED_PATHS = ("*.DS_Store",)
 
 
 def _run(*args, timeout=PROBE_TIMEOUT_S):

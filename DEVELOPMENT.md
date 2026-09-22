@@ -36,9 +36,10 @@ unrelated node id has no such ordering), so classes that don't opt in always
 run every combo under `--faster`, exactly as if the flag were off for them.
 
 Results live on **`benchmark-results`**, an orphan branch holding nothing
-else, checked out as a **git worktree at `results/`**. The directory runs
-write to is therefore the branch itself: `cd results && git log` shows every
-recorded run, and no copying or syncing happens. Run directories sit at the
+else, checked out as a **git worktree at `results/`**, a sibling of the code
+worktree rather than a directory inside it. The directory runs write to is
+therefore the branch itself: `cd ../results && git log` shows every recorded
+run, and no copying or syncing happens. Run directories sit at the
 branch's root (a `results/` prefix would say nothing there), and the branch
 shares no history with the code branches, so publishing results never
 publishes code and vice versa.
@@ -56,7 +57,7 @@ until deleted. It implies `--no-commit` -- that directory is not the results
 branch, so there is nothing to commit to -- and the run says so once rather
 than reporting a commit that failed. `DIR` is resolved against the current
 working directory and created if missing. It moves nothing else: the graphs
-and queries are still read from the repo root.
+and queries are still read from the code worktree.
 
 The worktree is created on demand: a run whose results directory is absent
 or empty checks the branch out there, creating the orphan branch itself
@@ -64,10 +65,10 @@ or empty checks the branch out there, creating the orphan branch itself
 setup. A directory that already holds files is left alone -- git will not
 adopt one -- and the run reports that instead of committing.
 
-Because the worktree is a repository boundary inside the main one, the
-`.gitignore` entry is `results/` and not `results/*`: the latter ignores the
-directory's *contents*, leaving `results/` itself showing as untracked on
-the code branch. Nothing in the repository deletes `results/`: the `Makefile`
+The worktree sits beside the code one, not inside it, so the code branch
+needs no `.gitignore` entry for it and -- more importantly -- no checkout,
+rebase or branch switch on the code branch can write to or delete a recorded
+run. Nothing in the repository deletes `results/`: the `Makefile`
 has no `clean` target, so results are never removed by a build step. To
 retire the worktree deliberately, `git worktree remove results` (it refuses
 while uncommitted runs are in there) and `git worktree prune`; committed runs

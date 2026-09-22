@@ -4,6 +4,52 @@ Measures how different database technologies (SQLite, DuckDB, a Kùzu
 property graph, RDF/SPARQL, and vizitig/networkx directly) perform when
 querying the same de Bruijn graph.
 
+## Repository layout
+
+The project is checked out as three worktrees of one repository, one per
+branch, side by side under a project root that is itself a bare repository:
+
+```
+de-bruijn-graphs-benchmark/
+├── .bare/     the repository; the root's .git file points at it
+├── code/      branch main               <- you are here
+├── results/   branch benchmark-results  one directory per recorded run
+└── paper/     branch paper              the write-up
+```
+
+`benchmark-results` and `paper` are orphan branches sharing no history with
+`main`, so pushing either never pushes code, and nothing done on the code
+branch -- a checkout, a rebase, a branch switch -- can reach a recorded run.
+
+### Setting this up from a fresh clone
+
+```bash
+mkdir de-bruijn-graphs-benchmark && cd de-bruijn-graphs-benchmark
+git clone --bare git@github.com:remimorvan/de-bruijn-graphs-benchmark.git .bare
+echo 'gitdir: ./.bare' > .git
+git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git fetch origin
+for b in main benchmark-results paper; do
+    git branch --set-upstream-to="origin/$b" "$b"
+done
+git worktree add code    main
+git worktree add results benchmark-results
+git worktree add paper   paper
+```
+
+A bare clone copies `refs/heads/*` but sets no fetch refspec and no
+upstreams, which is what the `git config` and `git branch` lines above
+restore -- without them `git pull` inside a worktree has nothing to pull
+from.
+
+Then point `code/venv` at a python environment with `vizitig` installed:
+
+```bash
+ln -s /path/to/vizitig/venv code/venv
+```
+
+`code/dbs/` is created by the export pipeline and is not in git.
+
 ## Requirements
 
 A python virtual environment with `vizitig` installed, plus `sqlite3`,
@@ -29,9 +75,10 @@ Run the query benchmark against everything in `dbs/`:
 ```
 
 This runs every query under `queries/` against every graph in `dbs/`, on
-all four engines, with a 5-second timeout. Those directories sit next to
-`benchmark.py`, so it can be run from anywhere. Each
-run gets its own directory `results/<YYYY-MM-DD-HH-MM-SS-UTC>`, named for
+all four engines, with a 5-second timeout. `dbs/` and `queries/` sit next
+to `benchmark.py` and `results/` is the worktree beside it, so it can be run
+from anywhere. Each run gets its own directory
+`../results/<YYYY-MM-DD-HH-MM-SS-UTC>`, named for
 when it was launched, holding the
 timings (`time.csv`), each query's row count and output hash (`result.csv`),
 every query as it was actually run, parameters substituted (`query/`), and

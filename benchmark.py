@@ -4,10 +4,11 @@ Runs every .sql/.sql.sh/.py query in queries/ against each graph in dbs/, on
 all four engines (sqlite3, duckdb, networkdisk_signed, networkdisk_signed_ram),
 and records timings, per-experiment row counts and output hashes, the queries
 as they were run, and cross-engine mismatches. Each run writes to its own
-results/<YYYY-MM-DD-HH-MM-SS-UTC> directory, named after the time the run
-started. The three directories are at the repo root, so where a run is
-launched from doesn't change what it reads or writes; --results-dir sends one
-run's output elsewhere instead.
+../results/<YYYY-MM-DD-HH-MM-SS-UTC> directory, named after the time the run
+started. dbs/ and queries/ sit next to benchmark.py in the code worktree and
+results/ is the worktree beside it, so where a run is launched from doesn't
+change what it reads or writes; --results-dir sends one run's output elsewhere
+instead.
 
 Usage: benchmark.py timeout_ms [--faster] [--select] [--no-commit]
                      [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
@@ -38,10 +39,11 @@ from utils.environment import (Changes, append_completion, append_interrupted,
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
-# The three directories a run reads and writes, at the repo root rather than
-# relative to the caller, so where it was launched from doesn't change what ran.
+# The three directories a run reads and writes, fixed rather than relative to
+# the caller, so where it was launched from doesn't change what ran. results/
+# is the worktree beside this one, not a directory inside it.
 DBDIR = HERE / "dbs"
-RESULTS_DIR = HERE / "results"
+RESULTS_DIR = HERE.parent / "results"
 QUERIESDIR = HERE / "queries"
 # .py queries, queried live via the networkdisk library rather than loaded
 # fully into RAM first. Named after networkdisk (not vizitig) because that's
