@@ -732,29 +732,33 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
             peak_rss, peak_disk = None, None
             start = time.perf_counter()
             tick = 0
-            while True:
-                try:
-                    proc.wait(timeout=RESOURCE_POLL_S)
-                    break
-                except subprocess.TimeoutExpired:
-                    pass
-                elapsed = time.perf_counter() - start
-                if elapsed > TIMEOUT_S:
-                    kind = "timeout"
-                elif tick % USAGE_CHECK_EVERY == 0:
-                    rss = _rss_bytes(proc.pid)
-                    if rss is not None:
-                        peak_rss = rss if peak_rss is None else max(peak_rss, rss)
-                    consumed = _disk_consumed(anchors, free_before)
-                    peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
-                    if MAX_RAM_BYTES is not None and peak_rss is not None and peak_rss > MAX_RAM_BYTES:
-                        kind = "oom"
-                    elif MAX_DISK_BYTES is not None and peak_disk > MAX_DISK_BYTES:
-                        kind = "diskfull"
-                tick += 1
-                if kind is not None:
-                    _kill_process_group(proc)
-                    break
+            try:
+                while True:
+                    try:
+                        proc.wait(timeout=RESOURCE_POLL_S)
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+                    elapsed = time.perf_counter() - start
+                    if elapsed > TIMEOUT_S:
+                        kind = "timeout"
+                    elif tick % USAGE_CHECK_EVERY == 0:
+                        rss = _rss_bytes(proc.pid)
+                        if rss is not None:
+                            peak_rss = rss if peak_rss is None else max(peak_rss, rss)
+                        consumed = _disk_consumed(anchors, free_before)
+                        peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
+                        if MAX_RAM_BYTES is not None and peak_rss is not None and peak_rss > MAX_RAM_BYTES:
+                            kind = "oom"
+                        elif MAX_DISK_BYTES is not None and peak_disk > MAX_DISK_BYTES:
+                            kind = "diskfull"
+                    tick += 1
+                    if kind is not None:
+                        _kill_process_group(proc)
+                        break
+            except BaseException:
+                _kill_process_group(proc)
+                raise
             elapsed_ms = (time.perf_counter() - start) * 1000
     finally:
         if stdin_path is not None:
