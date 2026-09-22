@@ -286,7 +286,7 @@ mkdir run && ln -s <dir-of-genomes> run/co_assemble
 vizitig create run -k 31 -f 1 -n <graph> --edge-annotation
 vizitig color <graph> --folder <dir-of-genomes>
 
-# sharded colouring (route C), from the repo root, vizitig venv active
+# sharded colouring (route C), from code/, vizitig venv active
 python -m utils.shard_color <graph> <dir-of-genomes> --shards 8 \
     --workdir /tmp/shardwork --out <graph>_coloured
 ```

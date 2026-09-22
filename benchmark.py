@@ -37,7 +37,7 @@ from pathlib import Path
 from utils.environment import (Changes, append_completion, append_interrupted,
                                write_environment_log)
 
-HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
+HERE = Path(__file__).resolve().parent            # code worktree root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
 # The three directories a run reads and writes, fixed rather than relative to
 # the caller, so where it was launched from doesn't change what ran. results/

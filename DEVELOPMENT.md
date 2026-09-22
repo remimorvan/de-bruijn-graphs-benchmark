@@ -211,9 +211,8 @@ instead of overwriting each other:
   the run.
 
   Both kinds count as making the tree dirty, all of them except the few
-  paths matching `IGNORED_PATHS` (`utils/environment.py`): today
-  `*.DS_Store` and `paper/*`, neither of which any query can read, whether
-  they are tracked or not. The list
+  paths matching `IGNORED_PATHS` (`utils/environment.py`): today just
+  `*.DS_Store`, which no query can read, whether tracked or not. The list
   is deliberately a **denylist, not an allowlist of things that matter**.
   The two mistakes are not symmetric: a missing denylist entry costs one
   spurious warning, which you see and fix, whereas a missing allowlist entry

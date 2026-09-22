@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ---
 # Creates all databases of a Vizitig graph (its only argument),
-# and stores them in dbs/ at the repo root.
+# and stores them in dbs/ at the root of the code worktree.
 # ---
 
 if [ $# -ne 1 ]; then
@@ -19,7 +19,7 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-# benchmark.py reads its graphs from dbs/ at the repo root and nowhere else.
+# benchmark.py reads its graphs from dbs/ beside it and nowhere else.
 DBDIR="$HERE/../dbs"
 
 mkdir -p "$DBDIR"

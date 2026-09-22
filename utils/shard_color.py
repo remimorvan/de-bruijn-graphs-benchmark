@@ -2,7 +2,7 @@
 `vizitig color GRAPH --folder FOLDER` would produce -- by colouring s copies
 of the graph in parallel, each with a share of the files, then merging them.
 
-Usage (from the repo root, with the vizitig venv active):
+Usage (from code/, with the vizitig venv active):
     python -m utils.shard_color GRAPH FOLDER --shards s --workdir DIR
         [--vizitig-dir SRC] [--out NAME]
 
