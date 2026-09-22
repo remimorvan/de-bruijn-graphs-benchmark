@@ -9,6 +9,8 @@ environment must not be able to abort a benchmark.
 """
 
 import csv
+import fnmatch
+import json
 import os
 import platform
 import shutil
@@ -22,6 +24,12 @@ from utils.signed_graph import SIGNED_GRAPH_SUFFIX
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
 KEY_WIDTH = 14
+
+# A checkout's uncommitted changes: (tracked paths, untracked paths), or None
+# where git could not say. Empty lists mean clean.
+Changes = tuple[list[str], list[str]] | None
+CLEAN: Changes = ([], [])
+IGNORED_PATHS = ("*.DS_Store", "paper/*")
 
 
 def _run(*args, timeout=PROBE_TIMEOUT_S):
@@ -46,6 +54,44 @@ def _cmd(*args, timeout=PROBE_TIMEOUT_S) -> str | None:
 def _py(python: Path, code: str) -> str | None:
     """`code`'s output, run by the venv interpreter."""
     return _cmd(str(python), "-c", code)
+
+
+_VENV_PROBE = """
+import json, sys
+out = {"python": sys.version.split()[0]}
+for name in ("networkdisk", "networkx"):
+    try:
+        out[name] = getattr(__import__(name), "__version__", "?")
+    except Exception:
+        out[name] = None
+try:
+    import pathlib, vizitig
+    out["vizitig_source"] = str(pathlib.Path(vizitig.__file__).resolve().parent.parent)
+except Exception:
+    out["vizitig_source"] = None
+try:
+    from vizitig.env_var import VIZITIG_DIR
+    out["vizitig_dir"] = str(VIZITIG_DIR)
+except Exception:
+    out["vizitig_dir"] = None
+print(json.dumps(out))
+"""
+
+
+def probe_venv(python: Path) -> dict[str, str | None]:
+    """Everything the log asks the venv interpreter, in one start-up: its own
+    version, networkdisk's and networkx's, vizitig's source directory and
+    VIZITIG_DIR. Empty if the interpreter is missing or answered
+    unexpectedly; the last line is read, so an import banner can't corrupt it."""
+    if not python.exists():
+        return {}
+    out = _py(python, _VENV_PROBE)
+    if not out:
+        return {}
+    try:
+        return json.loads(out.splitlines()[-1])
+    except (ValueError, IndexError):
+        return {}
 
 
 def _human_bytes(n: float | None) -> str:
@@ -76,24 +122,66 @@ def _section(title: str, lines: list[str]) -> str:
 
 # --- software ---------------------------------------------------------------
 
-def git_lines(repo: Path) -> tuple[list[str], int | None]:
+def is_ignored_path(path: str) -> bool:
+    """Whether a path is one of the few that provably can't have taken part
+    in a run, tracked or not. Everything else counts: an unrecognised file
+    is assumed to matter, so a new query language or engine needs no change
+    here."""
+    return any(fnmatch.fnmatch(path, pattern) for pattern in IGNORED_PATHS)
+
+
+def git_status(repo: Path) -> Changes:
+    """The paths a checkout has uncommitted, split into tracked changes and
+    untracked files, the two being counted apart because a commit identifies
+    only the first. Untracked files are listed in full (-uall) so one inside
+    an untracked directory is still seen. Both kinds drop the IGNORED_PATHS
+    excuses."""
+    status = _run("git", "-C", str(repo), "status", "--porcelain", "-uall")
+    if status is None or status.returncode != 0:
+        return None
+    tracked, untracked = [], []
+    for line in status.stdout.splitlines():
+        path = line[3:]
+        if is_ignored_path(path):
+            continue
+        (untracked if line.startswith("??") else tracked).append(path)
+    return tracked, untracked
+
+
+def describe_changes(changes: Changes) -> str:
+    """A checkout's tree state as one phrase: clean, why it is unknown, or
+    how many files are tracked-but-modified and how many are untracked."""
+    if changes is None:
+        return f"unknown (git status did not complete within {PROBE_TIMEOUT_S}s)"
+    tracked, untracked = changes
+    if not tracked and not untracked:
+        return "clean"
+    counts = ([f"{len(tracked)} tracked modified"] if tracked else []) + \
+             ([f"{len(untracked)} untracked"] if untracked else [])
+    return "DIRTY (" + ", ".join(counts) + ")"
+
+
+def changed_file_lines(changes: Changes) -> list[str]:
+    """Every uncommitted path, labelled by kind -- a count alone doesn't say
+    whether what changed could have affected the run."""
+    if changes is None:
+        return []
+    tracked, untracked = changes
+    return ([_kv("  modified", f) for f in tracked]
+            + [_kv("  untracked", f) for f in untracked])
+
+
+def git_lines(repo: Path) -> tuple[list[str], Changes]:
     """A checkout's branch, commit and whether it has uncommitted changes --
     a commit alone doesn't identify what ran if the tree is dirty -- with the
-    number of files carrying them, or None if git could not say."""
+    paths carrying them, or None if git could not say."""
     if not (repo / ".git").exists():
         return [_kv("path", str(repo)), _kv("git", "not a git checkout")], None
     branch = _cmd("git", "-C", str(repo), "rev-parse", "--abbrev-ref", "HEAD")
     commit = _cmd("git", "-C", str(repo), "log", "-1", "--format=%H %cI %s")
-    status = _run("git", "-C", str(repo), "status", "--porcelain")
-    n_dirty = len(status.stdout.splitlines()) if status is not None and status.returncode == 0 else None
-    if n_dirty is None:
-        tree = f"unknown (git status did not complete within {PROBE_TIMEOUT_S}s)"
-    elif n_dirty:
-        tree = f"DIRTY ({n_dirty} file{'s' if n_dirty != 1 else ''} modified)"
-    else:
-        tree = "clean"
+    changes = git_status(repo)
     return ([_kv("path", str(repo)), _kv("branch", branch), _kv("commit", commit),
-             _kv("tree", tree)], n_dirty)
+             _kv("tree", describe_changes(changes))] + changed_file_lines(changes), changes)
 
 
 def _tool_version(name: str, *version_args: str) -> str:
@@ -106,9 +194,12 @@ def _tool_version(name: str, *version_args: str) -> str:
     return _kv(name, f"{first}   ({path})")
 
 
-def engine_settings_lines() -> list[str]:
+def engine_settings_lines(duckdb_file: Path | None) -> list[str]:
     """The configuration each engine actually runs with -- it moves timings
-    more than the version does, and doesn't follow from the version string."""
+    more than the version does, and doesn't follow from the version string.
+    duckdb is probed through `duckdb_file`, opened as the queries open it:
+    temp_directory is derived from the database, so an in-memory probe would
+    report a spill directory no query ever uses."""
     lines = []
     options = _cmd("sqlite3", ":memory:", "PRAGMA compile_options;")
     if options:
@@ -117,53 +208,65 @@ def engine_settings_lines() -> list[str]:
         lines += [" " * KEY_WIDTH + line for line in textwrap.wrap(" ".join(names), width=92)]
     else:
         lines.append(_kv("sqlite3", UNAVAILABLE))
-    settings = _cmd("duckdb", "-csv", "-noheader", "-c",
+    opened = ["-readonly", str(duckdb_file)] if duckdb_file is not None else []
+    settings = _cmd("duckdb", "-csv", "-noheader", *opened, "-c",
                     "SELECT current_setting('memory_limit'), current_setting('threads'),"
                     " current_setting('temp_directory');")
     fields = next(csv.reader([settings]), []) if settings else []
     if len(fields) == 3:
         lines.append(_kv("duckdb", f"memory_limit={fields[0]}   threads={fields[1]}"
                                     f"   temp_directory={fields[2]}"))
+        lines.append(" " * KEY_WIDTH + (f"(as read from {duckdb_file.name})" if duckdb_file
+                                        else "(in-memory: no .duckdb among the graphs)"))
     else:
         lines.append(_kv("duckdb", UNAVAILABLE))
     return lines
 
 
-def engine_lines(python: Path) -> list[str]:
+def engine_lines(python: Path, probe: dict) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
         _tool_version("duckdb", "--version"),
         _tool_version("lbug", "--version"),
     ]
-    if python.exists():
-        lines.append(_kv("python", f"{_py(python, 'import sys; print(sys.version.split()[0])')}"
-                                    f"   ({python})"))
-        lines.append(_kv("networkdisk", _py(python, "import networkdisk as n;"
-                                                     " print(getattr(n, '__version__', '?'))")))
-        lines.append(_kv("networkx", _py(python, "import networkx as n;"
-                                                  " print(getattr(n, '__version__', '?'))")))
-    else:
+    if not python.exists():
         lines.append(_kv("python", f"venv interpreter not found: {python}"))
+    elif not probe:
+        lines.append(_kv("python", f"{UNAVAILABLE}   ({python})"))
+    else:
+        lines.append(_kv("python", f"{probe.get('python')}   ({python})"))
+        lines.append(_kv("networkdisk", probe.get("networkdisk")))
+        lines.append(_kv("networkx", probe.get("networkx")))
     return lines
 
 
-def vizitig_lines(python: Path) -> tuple[list[str], int | None]:
-    """vizitig ships no __version__, so it is identified by its checkout."""
+def vizitig_lines(python: Path, probe: dict, freeze: str | None) -> tuple[list[str], Changes]:
+    """vizitig ships no __version__, so a checkout is identified by its git
+    state and a wheel by the version pip pinned. A wheel is immutable, hence
+    CLEAN: there is no working tree that could make the run irreproducible."""
     if not python.exists():
         return [_kv("vizitig", UNAVAILABLE)], None
-    source = _py(python, "import vizitig, pathlib;"
-                          " print(pathlib.Path(vizitig.__file__).resolve().parent.parent)")
+    source = probe.get("vizitig_source")
     if source is None:
         return [_kv("vizitig", "not importable by the venv interpreter")], None
-    freeze = _cmd(str(python), "-m", "pip", "freeze") or ""
-    pinned = next((l for l in freeze.splitlines() if "vizitig" in l.lower()), None)
-    lines, n_dirty = git_lines(Path(source))
-    return [_kv("pip", pinned)] + lines, n_dirty
+    pinned = next((l for l in (freeze or "").splitlines() if "vizitig" in l.lower()), None)
+    repo = Path(source)
+    if not (repo / ".git").exists():
+        version = pinned.split("==", 1)[1] if pinned and "==" in pinned else None
+        return ([_kv("pip", pinned), _kv("path", str(repo)),
+                 _kv("install", f"pip-installed, version {version}" if version
+                                 else "pip-installed, version unavailable")], CLEAN)
+    lines, changes = git_lines(repo)
+    return [_kv("pip", pinned)] + lines, changes
 
 
-def write_pip_log(python: Path, path: Path) -> int | None:
+def read_freeze(python: Path) -> str | None:
+    """The venv's package list, resolved once for every consumer."""
+    return _cmd(str(python), "-m", "pip", "freeze") if python.exists() else None
+
+
+def write_pip_log(freeze: str | None, python: Path, path: Path) -> int | None:
     """Every package installed in the venv; returns how many, or None."""
-    freeze = _cmd(str(python), "-m", "pip", "freeze") if python.exists() else None
     if freeze is None:
         path.write_text(f"{UNAVAILABLE}: could not run pip freeze with {python}\n")
         return None
@@ -302,27 +405,26 @@ def load_lines() -> list[str]:
 
 # --- databases --------------------------------------------------------------
 
-def _vizitig_data_dir(python: Path) -> Path | None:
+def _vizitig_data_dir(probe: dict) -> Path | None:
     """~/.vizitig/data, as graph_backend.py resolves it."""
-    if not python.exists():
-        return None
-    out = _py(python, "from vizitig.env_var import VIZITIG_DIR; print(VIZITIG_DIR)")
+    out = probe.get("vizitig_dir")
     return Path(out) / "data" if out else None
 
 
-def database_lines(db_dir: Path, graphs: list[str], python: Path) -> list[str]:
+def database_lines(db_dir: Path, graphs: list[str], probe: dict) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
     exported .sqlite/.duckdb, plus the vizitig graph and the signed graph the
     networkdisk engines query in place. A timing means little without the
     size of what it ran against."""
     if not graphs:
         return [_kv("(none)", "no graph ran")]
-    data_dir = _vizitig_data_dir(python)
+    data_dir = _vizitig_data_dir(probe)
     lines = [_kv("db dir", str(db_dir)),
              _kv("vizitig dir", str(data_dir) if data_dir else UNAVAILABLE)]
     for graph in graphs:
         sqlite_file = db_dir / f"{graph}.sqlite"
-        info = _cmd("sqlite3", str(sqlite_file), "SELECT k FROM graph_info;") if sqlite_file.exists() else None
+        info = (_cmd("sqlite3", "-readonly", str(sqlite_file), "SELECT k FROM graph_info;")
+                if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}") for s in (".sqlite", ".duckdb")]
         if data_dir is not None:
@@ -343,31 +445,35 @@ def database_lines(db_dir: Path, graphs: list[str], python: Path) -> list[str]:
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
                            repo: Path, db_dir: Path, graphs: list[str],
-                           pip_path: Path) -> list[tuple[str, int | None]]:
+                           pip_path: Path) -> list[tuple[str, Changes]]:
     """Writes everything known before the first experiment. `run_fields` is
     the caller's own account of the invocation (flags, what was selected).
-    Returns the checkouts not known to be clean, as (name, files modified),
-    the count being None where git could not say."""
-    n_packages = write_pip_log(python, pip_path)
-    repo_lines, repo_dirty = git_lines(repo)
-    viz_lines, viz_dirty = vizitig_lines(python)
+    Returns the checkouts not known to be clean, as (name, changes) -- a
+    checkout git could not read at all being (name, None)."""
+    probe = probe_venv(python)
+    freeze = read_freeze(python)
+    n_packages = write_pip_log(freeze, python, pip_path)
+    repo_lines, repo_changes = git_lines(repo)
+    viz_lines, viz_changes = vizitig_lines(python, probe, freeze)
+    duckdb_file = next((db_dir / f"{g}.duckdb" for g in graphs
+                        if (db_dir / f"{g}.duckdb").exists()), None)
     blocks = [
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", repo_lines),
-        _section("engines", engine_lines(python)),
-        _section("engine settings", engine_settings_lines()),
+        _section("engines", engine_lines(python, probe)),
+        _section("engine settings", engine_settings_lines(duckdb_file)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent)])),
         _section("load", load_lines()),
-        _section("databases", database_lines(db_dir, graphs, python)),
+        _section("databases", database_lines(db_dir, graphs, probe)),
         _section("packages", [_kv("venv", str(python)),
                               _kv("pip freeze", f"{n_packages} packages, in {pip_path.name}"
                                                  if n_packages is not None else UNAVAILABLE)]),
     ]
     path.write_text("\n".join(blocks))
-    return [(name, n) for name, n in (("benchmark repo", repo_dirty), ("vizitig", viz_dirty))
-            if n != 0]
+    return [(name, c) for name, c in (("benchmark repo", repo_changes), ("vizitig", viz_changes))
+            if c is None or any(c)]
 
 
 def _duration(started: float) -> str:

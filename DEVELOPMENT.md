@@ -188,12 +188,17 @@ instead of overwriting each other:
   section means the run didn't finish. In `[...]`-headed sections: `run` (the
   full command line, the flags, and the graphs/classes/engines that actually
   ran, which is how `--select`'s choices are recorded), `benchmark repo` and
-  `vizitig` (branch, commit, and whether the tree was dirty -- a commit alone
-  doesn't identify what ran), `engines` (sqlite3/duckdb/lbug versions and the
+  `vizitig` (branch, commit, and what the tree carries uncommitted -- a commit
+  alone doesn't identify what ran -- listed path by path, with tracked
+  changes counted apart from untracked files, and untracked files listed in
+  full (`-uall`) so one inside an untracked directory is still seen. A
+  pip-installed vizitig has no tree and is recorded by its pinned version
+  instead), `engines` (sqlite3/duckdb/lbug versions and the
   binary used, plus the venv's python, networkdisk and networkx), `engine
   settings` (sqlite3's compile options and DuckDB's
-  `memory_limit`/`threads`/`temp_directory` -- configuration moves timings
-  more than a version string does), `machine`
+  `memory_limit`/`threads`/`temp_directory`, read through one of the run's
+  own `.duckdb` files because DuckDB derives the spill directory from the
+  database -- configuration moves timings more than a version string does), `machine`
   (`uname -a`, OS, CPU, cores, RAM), `storage` (the device behind the db and
   run directories, whether it's an SSD or network-mounted, and free space),
   `load` (AC or battery, and load average -- both silently make timings
@@ -203,6 +208,19 @@ instead of overwriting each other:
   engines query in place under `~/.vizitig/data`). Probing is best-effort:
   anything that can't be determined reads `unavailable` rather than failing
   the run.
+
+  Both kinds count as making the tree dirty, all of them except the few
+  paths matching `IGNORED_PATHS` (`utils/environment.py`): today
+  `*.DS_Store` and `paper/*`, neither of which any query can read, whether
+  they are tracked or not. The list
+  is deliberately a **denylist, not an allowlist of things that matter**.
+  The two mistakes are not symmetric: a missing denylist entry costs one
+  spurious warning, which you see and fix, whereas a missing allowlist entry
+  silently withholds the warning for a file that did take part in the run,
+  and records an irreproducible result as reproducible. So a new engine,
+  query language, or data format needs no change here -- an unrecognised
+  untracked file warns by default, which is the safe direction. Only add a
+  pattern once you are sure nothing the benchmark reads can match it.
 
   A run that dies instead gets an `[interrupted]` section naming what
   stopped it -- Ctrl-C, `kill` (SIGTERM unwinds like Ctrl-C), or the

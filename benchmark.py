@@ -33,7 +33,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from utils.environment import append_completion, append_interrupted, write_environment_log
+from utils.environment import (Changes, append_completion, append_interrupted,
+                               write_environment_log)
 
 HERE = Path(__file__).resolve().parent            # repo root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
@@ -941,14 +942,43 @@ def format_bytes(n: int) -> str:
     return f"{n}B"
 
 
-def format_dirty(dirty: list[tuple[str, int | None]]) -> str:
-    """The checkouts not known to be clean, as one phrase -- a file count
-    where git could say, and why not where it couldn't."""
-    return ", ".join(
-        f"{name} ({n} file{'s' if n != 1 else ''} changed)" if n is not None
-        else f"{name} (could not be checked)"
-        for name, n in dirty
-    )
+def format_dirty(dirty: list[tuple[str, Changes]]) -> str:
+    """The checkouts not known to be clean, as one phrase -- what each one
+    carries where git could say, and why not where it couldn't. Tracked and
+    untracked are counted apart: a commit identifies only the first."""
+    parts = []
+    for name, changes in dirty:
+        if changes is None:
+            parts.append(f"{name} (could not be checked)")
+            continue
+        tracked, untracked = changes
+        counts = ([f"{len(tracked)} tracked modified"] if tracked else []
+                  ) + ([f"{len(untracked)} untracked"] if untracked else [])
+        parts.append(f"{name} ({', '.join(counts)})")
+    return ", ".join(parts)
+
+
+DIRTY_FILES_SHOWN = 20
+
+
+def dirty_file_lines(dirty: list[tuple[str, Changes]]) -> list[str]:
+    """The uncommitted paths behind the warning, grouped by checkout and
+    capped -- printed once, where the run starts and they can still be acted
+    on; environment.log carries the full list."""
+    lines = []
+    for name, changes in dirty:
+        if changes is None:
+            continue
+        tracked, untracked = changes
+        files = [("modified", f) for f in tracked] + [("untracked", f) for f in untracked]
+        if not files:
+            continue
+        lines.append(f"    {name}")
+        lines += [f"      {kind:<10} {f}" for kind, f in files[:DIRTY_FILES_SHOWN]]
+        if len(files) > DIRTY_FILES_SHOWN:
+            lines.append(f"      ... and {len(files) - DIRTY_FILES_SHOWN} more"
+                          " (full list in environment.log)")
+    return lines
 
 
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
@@ -1270,6 +1300,8 @@ def main():
         python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
+        for line in dirty_file_lines(dirty):
+            print(dim(line))
         print()
     signal.signal(signal.SIGTERM, _sigterm_as_interrupt)
     try:
