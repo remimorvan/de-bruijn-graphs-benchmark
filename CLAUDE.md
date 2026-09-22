@@ -76,19 +76,20 @@ The `.sql`/`.cypher` files under `export_dbs/templates/` (and `build_graphs/temp
 
 ## Repository layout
 
-The project root holds no files of its own: it is a bare repository (`.bare/`)
-plus one worktree per branch, so the three kinds of thing this project produces
-never sit inside one another.
+The repository is checked out as four worktrees, one per branch, so the
+different kinds of thing this project produces never sit inside one another.
 
 | directory  | branch              | holds                                        |
 |------------|---------------------|----------------------------------------------|
-| `code/`    | `main`              | everything below, plus `dbs/` and `venv`      |
+| `.` (root) | `main`              | the README, and nothing else                  |
+| `code/`    | `code`              | everything below, plus `dbs/` and `venv`      |
 | `results/` | `benchmark-results` | one directory per recorded run, at its root   |
 | `paper/`   | `paper`             | the write-up (`main.tex`)                     |
 
-`benchmark-results` and `paper` are orphan branches, sharing no history with
-`main` or with each other, so publishing either never publishes code. Setting
-this up from a fresh clone is in the root `README.md`.
+The four branches share no history with one another, so publishing results or
+the paper never publishes code. `main` is the repository's default branch and
+holds only `README.md`, which is what a plain `git clone` gives you and where
+the setup instructions live; `code/` is a worktree checked out beside it.
 
 Inside `code/`, graph creation and graph export are two separate stages, in two directories:
 - **`build_graphs/`** — builds vizitig graphs into `~/.vizitig/data` (`build_cic.sh`, `build_chr21.sh`, `restrict_reachability.sh`, plus `templates/restrict_reachable.sql`). Nothing here touches `dbs/`.
