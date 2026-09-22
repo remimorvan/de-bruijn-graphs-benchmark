@@ -327,23 +327,17 @@ def read_faster_monotonic(params_path: Path) -> bool:
     return read_header_tokens(params_path, "<faster-monotonic>") is not None
 
 
-def read_row_dbnames(params_path: Path) -> list[str]:
-    """The graph named by each data row, in order -- used to spot rows that
-    name no graph the run can see."""
-    return [line.split()[0] for line in params_path.read_text().splitlines()
+def read_data_rows(params_path: Path) -> list[list[str]]:
+    """Whitespace-separated fields of every data row -- the lines that are
+    neither blank nor a comment. The one place a row is split into fields, so
+    that every reader agrees on which rows exist and what they name."""
+    return [line.split() for line in params_path.read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")]
 
 
 def read_matching_rows(params_path: Path, dbname: str) -> list[list[str]]:
     """Raw parameter fields (unexpanded) for each row whose first field is dbname."""
-    pattern = re.compile(r"^" + re.escape(dbname) + r"\s")
-    rows = []
-    for line in params_path.read_text().splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if pattern.match(line):
-            rows.append(line.split()[1:])
-    return rows
+    return [fields[1:] for fields in read_data_rows(params_path) if fields[0] == dbname]
 
 
 def seq_expand(start: str, step: str, stop: str) -> list[str]:
@@ -439,6 +433,8 @@ def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) ->
         return [()]
     combos = []
     for rawvals in read_matching_rows(params_path, dbname):
+        if len(rawvals) != len(placeholders):
+            continue
         expanded = [expand_field(f) for f in rawvals]
         combos.extend(itertools.product(*expanded))
     return list(dict.fromkeys(combos))
@@ -1225,11 +1221,19 @@ def main():
         if not PLACEHOLDERS[queryclass]:
             continue
         params_path = class_params[queryclass]
-        unusable = [name for name in dict.fromkeys(read_row_dbnames(params_path))
+        rows = read_data_rows(params_path)
+        unusable = [name for name in dict.fromkeys(f[0] for f in rows)
                     if name not in all_graphs]
+        want = len(PLACEHOLDERS[queryclass]) + 1
+        misshapen = [(i, len(f)) for i, f in enumerate(rows, 1) if len(f) != want]
         if unusable:
             print(yellow(f"! {params_path.name} names graphs not in {DBDIR}{os.sep}: "
                           f"{', '.join(unusable)}"))
+        for i, n in misshapen:
+            print(yellow(f"! {params_path.name} row {i} carries {n} "
+                          f"field{'s' if n != 1 else ''}, expected {want} "
+                          f"(graph, {', '.join(PLACEHOLDERS[queryclass])})"))
+        if unusable or misshapen:
             print(dim("  (those rows will not run)"))
             print()
 
