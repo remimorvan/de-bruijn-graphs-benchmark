@@ -224,12 +224,23 @@ instead of overwriting each other:
 
   A run that dies instead gets an `[interrupted]` section naming what
   stopped it -- Ctrl-C, `kill` (SIGTERM unwinds like Ctrl-C), or the
-  exception -- and how many experiments had finished. Such a run keeps only
-  `environment.log`, `pip.log`, `query/` and a partial `errors.log`:
-  `time.csv`, `result.csv` and `mismatches.log` are all written after the
-  loop, so the timings collected so far are lost. Neither `[completed]` nor
-  `[interrupted]` means the process was killed outright (SIGKILL), which
-  nothing can record.
+  exception -- and how many experiments had finished. `time.csv` and
+  `result.csv` are written on the way out too, so the experiments that did
+  finish keep their timings; only `mismatches.log` is lost, being written
+  after the loop. Neither `[completed]` nor `[interrupted]` means the
+  process was killed outright (SIGKILL), which nothing can record.
+
+  An interrupted run's directory is renamed with an `_interrupted` suffix,
+  so a partial run is recognisable in the results branch without opening its
+  `environment.log`, and its autocommit message says `(autocommit,
+  interrupted)`. The run then asks what to do with it: keep and commit
+  (the default), keep without committing, or delete. Under `--no-commit` or
+  `--results-dir`, where nothing would be committed anyway, the choice is
+  just keep (the default) or delete. The question is only asked on a
+  terminal: a run with no tty -- `nohup`, a batch scheduler killing it at
+  its walltime -- takes the default and says so rather than blocking on
+  input that cannot come, and a second Ctrl-C or an EOF at the prompt takes
+  the default too.
 - `pip.log` -- `pip freeze` for the venv, one package per line, kept separate
   so `environment.log` stays readable and two runs' dependencies diff
   directly.

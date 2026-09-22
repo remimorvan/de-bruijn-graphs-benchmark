@@ -1165,7 +1165,33 @@ def ensure_results_worktree(results_dir: Path) -> None:
     print(green(f"✓ {RESULTS_BRANCH} checked out as a worktree at {results_dir}{os.sep}"))
 
 
-def commit_run_dir(run_dir: Path) -> bool:
+def write_result_csvs(run_dir: Path) -> None:
+    """time.csv and result.csv for every experiment recorded so far. Written
+    on the way out whether the run finished or was stopped, so a run that
+    ends early still keeps the measurements it had already taken."""
+    ordered_rows = sorted(ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9)))
+    with open(run_dir / "time.csv", "w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["database", "engine", "query class", "query", "time (in ms)",
+                          "max ram (MB)", "max disk (MB)"])
+        for (dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, _sha,
+             peak_rss, peak_disk) in ordered_rows:
+            ram_mb = f"{peak_rss / (1024 * 1024):.0f}" if peak_rss is not None else ""
+            disk_mb = f"{peak_disk / (1024 * 1024):.0f}" if peak_disk is not None else ""
+            writer.writerow([dbname, engine, queryclass, label, value, ram_mb, disk_mb])
+
+    # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
+    # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
+    with open(run_dir / "result.csv", "w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["database", "engine", "query class", "query", "rows", "sha256"])
+        for (dbname, engine, queryclass, _queryname, label, _value, n_rows, _digest, sha,
+             _peak_rss, _peak_disk) in ordered_rows:
+            writer.writerow([dbname, engine, queryclass, label,
+                             "" if n_rows is None else n_rows, sha or ""])
+
+
+def commit_run_dir(run_dir: Path, interrupted: bool = False) -> bool:
     """Commits the run directory in the results worktree, naming it as the
     commit's only pathspec so that nothing else there is swept in. Results
     already on disk are never lost to a git failure, only reported."""
@@ -1179,7 +1205,8 @@ def commit_run_dir(run_dir: Path) -> bool:
         detail = _git_failure(added) if added is not None else "git could not be run"
         print(yellow(f"! results not committed: {detail}"))
         return False
-    message = f"benchmark results {run_dir.name} (autocommit)"
+    message = (f"benchmark results {run_dir.name} (autocommit"
+               + (", interrupted)" if interrupted else ")"))
     committed = _git("-C", str(worktree), "commit", "-m", message, "--", run_dir.name)
     if committed is None or committed.returncode != 0:
         detail = _git_failure(committed) if committed is not None else "git could not be run"
@@ -1211,6 +1238,62 @@ def push_run_dir(run_dir: Path) -> None:
         return
     created = " (branch created)" if "new branch" in pushed.stderr else ""
     print(green(bold(f"✓ Results pushed to origin/{RESULTS_BRANCH}{created}")))
+
+
+INTERRUPTED_SUFFIX = "_interrupted"
+
+
+def ask_interrupted(can_commit: bool) -> str:
+    """What to do with a run that was stopped: "commit", "keep" or "delete".
+    Keeping, and committing where the run could have committed at all, is the
+    default: the experiments that did finish are already in the CSVs. Never
+    blocks -- with no terminal to answer (a batch job, nohup, a scheduler
+    killing the run at its walltime) it takes the default rather than waiting
+    for input that cannot come."""
+    default = "commit" if can_commit else "keep"
+    choices = ([("1", "commit", "keep and commit"), ("2", "keep", "keep, don't commit"),
+                ("3", "delete", "delete")] if can_commit
+               else [("1", "keep", "keep"), ("2", "delete", "delete")])
+    if not sys.stdin.isatty():
+        print(dim(f"  no terminal to ask on, so: {dict((v, l) for _, v, l in choices)[default]}"))
+        return default
+    print()
+    for token, value, label in choices:
+        print(f"  {token}) {label}" + (dim("   [default]") if value == default else ""))
+    for _ in range(3):
+        try:
+            answer = input(bold("What should happen to this run? [1] ")).strip()
+        except (KeyboardInterrupt, EOFError):
+            print()
+            return default
+        if not answer:
+            return default
+        for token, value, _label in choices:
+            if answer == token:
+                return value
+        print(yellow(f"! not one of {', '.join(t for t, _, _ in choices)}"))
+    return default
+
+
+def finish_interrupted(run_dir: Path, can_commit: bool) -> None:
+    """Marks a stopped run's directory with INTERRUPTED_SUFFIX, then keeps,
+    commits or deletes it as chosen. The suffix is on the directory name so
+    that a partial run is recognisable in the results branch without opening
+    its environment.log."""
+    marked = run_dir.with_name(run_dir.name + INTERRUPTED_SUFFIX)
+    try:
+        run_dir.rename(marked)
+    except OSError as exc:
+        print(yellow(f"! could not rename {run_dir.name}: {exc}"))
+        marked = run_dir
+    choice = ask_interrupted(can_commit)
+    if choice == "delete":
+        shutil.rmtree(marked, ignore_errors=True)
+        print(dim(f"  deleted {marked.name}{os.sep}"))
+        return
+    print_run_dir(marked)
+    if choice == "commit" and commit_run_dir(marked, interrupted=True):
+        push_run_dir(marked)
 
 
 # --- main --------------------------------------------------------------------
@@ -1326,36 +1409,22 @@ def main():
                         if print_section(dbname, queryclass, combo, ROWS[n_before:]):
                             n_mismatches += 1
     except KeyboardInterrupt:
+        shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
         append_interrupted(env_log, started, len(ROWS), "interrupted (Ctrl-C or SIGTERM)")
-        raise
+        write_result_csvs(run_dir)
+        print(yellow(bold(f"\n⚠ Interrupted after {len(ROWS)} experiments; "
+                           "their timings are recorded.")))
+        finish_interrupted(run_dir, can_commit=not scratch_results and not no_commit)
+        sys.exit(130)
     except Exception as exc:
+        shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
         append_interrupted(env_log, started, len(ROWS), f"{type(exc).__name__}: {exc}")
+        write_result_csvs(run_dir)
         raise
     finally:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
 
-    time_csv_path = run_dir / "time.csv"
-    ordered_rows = sorted(ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9)))
-    with open(time_csv_path, "w", newline="") as f:
-        writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "time (in ms)",
-                          "max ram (MB)", "max disk (MB)"])
-        for (dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, _sha,
-             peak_rss, peak_disk) in ordered_rows:
-            ram_mb = f"{peak_rss / (1024 * 1024):.0f}" if peak_rss is not None else ""
-            disk_mb = f"{peak_disk / (1024 * 1024):.0f}" if peak_disk is not None else ""
-            writer.writerow([dbname, engine, queryclass, label, value, ram_mb, disk_mb])
-
-    # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
-    # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
-    result_csv_path = run_dir / "result.csv"
-    with open(result_csv_path, "w", newline="") as f:
-        writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "rows", "sha256"])
-        for (dbname, engine, queryclass, _queryname, label, _value, n_rows, _digest, sha,
-             _peak_rss, _peak_disk) in ordered_rows:
-            writer.writerow([dbname, engine, queryclass, label,
-                             "" if n_rows is None else n_rows, sha or ""])
+    write_result_csvs(run_dir)
 
     if MISMATCH_LOG_BLOCKS:
         with open(run_dir / "mismatches.log", "w") as f:
