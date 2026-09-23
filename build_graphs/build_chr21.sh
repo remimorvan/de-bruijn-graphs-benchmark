@@ -12,8 +12,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA="$HERE/../data"
 GRAPH="chr21_k31_f1"
-# The GFF's coordinates are on the maternal haplotype (its source column says
-# hg002v1.1.mat), so that is the reference the annotations are read against.
+# The GFF's coordinates are on the maternal haplotype (its seqid is chr21_MATERNAL),
+# so that is the reference the annotations are read against.
 REFNAME="chr21_MATERNAL"
 GFF="$DATA/chr21.genes.gff"
 
