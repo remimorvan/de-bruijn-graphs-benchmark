@@ -16,7 +16,7 @@ WITH RECURSIVE
 				FROM
 					exonic_ends
 				LIMIT
-					100
+					150
 			) AS seeds
 			CROSS JOIN (
 				SELECT
@@ -36,7 +36,7 @@ WITH RECURSIVE
 			JOIN edges ON reachable.target = edges.source
 			AND reachable.sign = edges.leftsign
 		WHERE
-			reachable.dist < 20
+			reachable.dist < 25
 	)
 SELECT
 	exonic_ends_source.exon,
