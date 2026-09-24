@@ -28,3 +28,5 @@ runs in \textbf{quadratic} time (\todo{actually check this in detail: what is qu
 Without a better semantics allowing to access to whole union,, we could simply check if the node already occur in the result and not add it.
 This is not doable with most engines, but there is an important exception. In \textbf{duckdb}, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#accessing-the-union-table-with-recurring}{{\texttt{recurring.<ctename>} [doc]}}, you can access this union.
 You can then essentially do an efficient depth-first-search, and not add a node if it already occurs in the result, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#recursive-ctes-with-using-key}{{\texttt{USING KEY} keyword [doc]}}. This should run in linear time.
+
+Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
