@@ -330,11 +330,36 @@ def read_faster_monotonic(params_path: Path) -> bool:
     return read_header_tokens(params_path, "<faster-monotonic>") is not None
 
 
+def split_outside_quotes(s: str, delim: str | None = None) -> list[str]:
+    """Split s on delim (or whitespace if delim is None), ignoring delimiters
+    inside single quotes ('...')."""
+    parts = []
+    current = []
+    in_quote = False
+    for ch in s:
+        if ch == "'":
+            in_quote = not in_quote
+            current.append(ch)
+        elif not in_quote and (ch.isspace() if delim is None else ch == delim):
+            if delim is None:
+                if current:
+                    parts.append("".join(current))
+                    current = []
+            else:
+                parts.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current or delim is not None:
+        parts.append("".join(current))
+    return parts
+
+
 def read_data_rows(params_path: Path) -> list[list[str]]:
     """Whitespace-separated fields of every data row -- the lines that are
     neither blank nor a comment. The one place a row is split into fields, so
     that every reader agrees on which rows exist and what they name."""
-    return [line.split() for line in params_path.read_text().splitlines()
+    return [split_outside_quotes(line) for line in params_path.read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")]
 
 
@@ -364,11 +389,13 @@ def seq_expand(start: str, step: str, stop: str) -> list[str]:
 
 def expand_field(field: str) -> list[str]:
     """A field is a comma-separated union of single values and/or "start:stop:step"
-    ranges. Returns the expanded values, deduped preserving first-seen order."""
+    ranges. Colons or commas inside single quotes ('...') are treated as literal text
+    rather than range or union delimiters. Returns the expanded values, deduped
+    preserving first-seen order."""
     out = []
-    for item in field.split(","):
-        if ":" in item:
-            parts = item.split(":")
+    for item in split_outside_quotes(field, ","):
+        parts = split_outside_quotes(item, ":")
+        if len(parts) > 1:
             start, stop = parts[0], parts[1]
             step = parts[2] if len(parts) > 2 else "1"
             out.extend(seq_expand(start, step, stop))

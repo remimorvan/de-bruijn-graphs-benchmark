@@ -318,7 +318,9 @@ placeholders intact -- but substitution is still plain text (`benchmark.py`'s
 
 A numeric param value may be a union of ranges `start:stop:step` and single
 values (step optional, default 1; both ends inclusive), e.g.
-`K = 1:20:1,20:30:2`.
+`K = 1:20:1,20:30:2`. Text enclosed in single quotes (e.g. `'Exon(transcript:ENST...)'`)
+is treated as a string literal: colons or commas inside quotes are not recognized
+as range or union delimiters.
 
 ## Schemas
 
