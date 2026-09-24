@@ -1,0 +1,7 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+chr21_k31_f1,sqlite3,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017390)','Exon(transcript:ENST05315017914)']",ERROR,,
+chr21_k31_f1,duckdb,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017390)','Exon(transcript:ENST05315017914)']",ERROR,,
+chr21_k31_f1,sqlite3,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017451)','Exon(transcript:ENST05315017772)']",ERROR,,
+chr21_k31_f1,duckdb,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017451)','Exon(transcript:ENST05315017772)']",ERROR,,
+chr21_k31_f1,sqlite3,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017454)','Exon(transcript:ENST05315017440)']",ERROR,,
+chr21_k31_f1,duckdb,reachability_between_exons,"reachability_between_exons['Exon(transcript:ENST05315017454)','Exon(transcript:ENST05315017440)']",ERROR,,

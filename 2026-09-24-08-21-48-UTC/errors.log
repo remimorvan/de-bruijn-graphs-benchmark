@@ -1,0 +1,36 @@
+===== ERROR | chr21_k31_f1 | duckdb | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017390)','Exon(transcript:ENST05315017914)'] =====
+Binder Error: column "length" must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use "ANY_VALUE(length)" if the exact value of "length" is not important.
+
+LINE 45: 				reachable.length + LENGTH(sequences.sequence) - (
+         ^
+
+===== ERROR | chr21_k31_f1 | sqlite3 | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017390)','Exon(transcript:ENST05315017914)'] =====
+Parse error near line 10: near "(": syntax error
+  on = 'Exon(transcript:ENST05315017390)'   UNION   ( -- Paths that have reached
+                                      error here ---^
+
+===== ERROR | chr21_k31_f1 | duckdb | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017451)','Exon(transcript:ENST05315017772)'] =====
+Binder Error: column "length" must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use "ANY_VALUE(length)" if the exact value of "length" is not important.
+
+LINE 45: 				reachable.length + LENGTH(sequences.sequence) - (
+         ^
+
+===== ERROR | chr21_k31_f1 | sqlite3 | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017451)','Exon(transcript:ENST05315017772)'] =====
+Parse error near line 10: near "(": syntax error
+  on = 'Exon(transcript:ENST05315017451)'   UNION   ( -- Paths that have reached
+                                      error here ---^
+
+===== ERROR | chr21_k31_f1 | duckdb | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017454)','Exon(transcript:ENST05315017440)'] =====
+Binder Error: column "length" must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use "ANY_VALUE(length)" if the exact value of "length" is not important.
+
+LINE 45: 				reachable.length + LENGTH(sequences.sequence) - (
+         ^
+
+===== ERROR | chr21_k31_f1 | sqlite3 | reachability_between_exons | reachability_between_exons['Exon(transcript:ENST05315017454)','Exon(transcript:ENST05315017440)'] =====
+Parse error near line 10: near "(": syntax error
+  on = 'Exon(transcript:ENST05315017454)'   UNION   ( -- Paths that have reached
+                                      error here ---^
+
