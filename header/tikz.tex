@@ -1,0 +1,64 @@
+\usepackage{tikz}
+\usepackage{tikz-cd}
+
+\usetikzlibrary{calc, positioning, arrows.meta, hobby, decorations.pathreplacing, decorations.markings, patterns, decorations.pathmorphing, fit, backgrounds, shapes, fadings}
+\tikzfading[name=myfading, outer color=transparent!100, inner color=transparent!0]
+
+% ---
+% Automata
+% ---
+\usetikzlibrary{automata}
+\tikzset{
+    initial text={},
+    accepting/.style=accepting by double,
+	every state/.style={minimum size=2em}
+}
+
+\tikzset{
+	node distance = 1.5em,
+	line width = .75pt,
+	>={Classical TikZ Rightarrow},
+	font = \footnotesize,
+	big vertex/.style={
+		draw,
+		fill,
+		fill opacity=.4,
+		circle,
+		line width=1pt,
+		outer sep=2pt,
+		inner sep=2pt
+	},
+	vertex/.style={
+		draw,
+		circle,
+		line width=1pt,
+		outer sep=2pt,
+		inner sep=2pt
+	},
+	tiny vertex/.style={
+		draw,
+		circle,
+		line width=.66pt,
+		outer sep=0pt,
+		inner sep=1.33pt
+	},
+	edge/.style={
+		->,
+		line width=1pt
+	},
+	implication/.style={
+		->,
+		double,
+		line width=.66pt,
+		arrows = {-Classical TikZ Rightarrow[length=0pt 3 .9]}
+	}
+}
+
+% https://tex.stackexchange.com/questions/238169/tilted-arrows-that-points-at-specific-variables-of-equation
+\usetikzlibrary{fit}
+\usetikzlibrary{arrows.meta}
+\tikzset{
+    inode/.style={
+        inner xsep=0pt,
+	}
+}

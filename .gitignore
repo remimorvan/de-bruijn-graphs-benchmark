@@ -329,3 +329,7 @@ TSWLatexianTemp*
 
 # xwatermark package
 *.xwm
+
+# knowledge
+*.diagnose
+*.kaux

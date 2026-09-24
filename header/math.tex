@@ -1,0 +1,24 @@
+% ---
+% Basic
+% --- 
+\newrobustcmd\defeq{\mathrel{\hat{=}}}
+\newrobustcmd\?{\mathbf}
+\newrobustcmd\+{\mathcal}
+
+\newrobustcmd\card[1]{|#1|}
+\newrobustcmd{\set}[1]{\{#1\}}
+\newrobustcmd{\tup}[1]{\langle#1\rangle}
+
+\newrobustcmd\N{\mathbb{N}} % natural numbers
+\newrobustcmd\Np{\N_{>0}} % strictly positive nat. numbers
+\knowledgenewrobustcmd\intInt[1]{\cmdkl{\lBrack} #1 \cmdkl{\rBrack}} % interval of integers
+\usepackage{bbm}
+
+\knowledgenewrobustcmd\restr[2]{{% function restriction
+  #1 \cmdkl{\raisebox{-.1em}{$\vert$}{}_{#2}}
+}}
+
+\knowledgenewrobustcmd\pset[1]{\cmdkl{\mathfrak{P}(#1)}} % powerset
+\knowledgenewrobustcmd\psetp[1]{\cmdkl{\mathfrak{P}_+(#1)}} % strict powerset
+
+\knowledgenewrobustcmd{\transition}[1]{\mathrel{\cmdkl{\smashxrightarrow{\ensuremath{#1}}}}}
