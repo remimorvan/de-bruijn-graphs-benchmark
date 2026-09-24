@@ -1,4 +1,4 @@
-\section{Scratchpad}
+\section*{Scratchpad}
 
 {
 	\color{cRed}
@@ -13,3 +13,18 @@
 	Dear co-author, please use the \textsf{knowledge package}.
 	A very nice tutorial can be found \href{https://raw.githubusercontent.com/remimorvan/knowledge-examples/main/tutorial/kl-tutorial.pdf}{-> here <-}.
 }
+
+\subsection*{Recursion Semantics in SQL}
+
+For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
+access $f^n(x_0)$ at step $n+1$ and not $\bigcup_{k=0}^n f^k(x_0)$. This is \textbf{bad}.
+
+Example: you want to query "all nodes reachable from node $x$, together with their (minimal) 
+distance from $x$". Because of the recursion semantics, it requires computing a fixpoint/recursive 
+CTE computing pairs $\tup{\text{nodes}, \text{distance}}$ for all $\text{distance} \leq \text{total nb. of nodes}$. This last requirement is directly caused by the recursion semantics, and is necessary to ensure termination.
+Hence, the query $\tup{\text{nodes}, \text{distance}}$ 
+runs in \textbf{quadratic} time (\todo{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
+
+Without a better semantics allowing to access to whole union,, we could simply check if the node already occur in the result and not add it.
+This is not doable with most engines, but there is an important exception. In \textbf{duckdb}, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#accessing-the-union-table-with-recurring}{{\texttt{recurring.<ctename>} [doc]}}, you can access this union.
+You can then essentially do an efficient depth-first-search, and not add a node if it already occurs in the result, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#recursive-ctes-with-using-key}{{\texttt{USING KEY} keyword [doc]}}. This should run in linear time.
