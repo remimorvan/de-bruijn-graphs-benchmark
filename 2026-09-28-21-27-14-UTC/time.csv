@@ -1,0 +1,3 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+covid2k_k31_f1,duckdb,tips,tips,116,0,0
+covid2k_k31_f1,networkdisk_signed,tips,tips,1455,54,0
