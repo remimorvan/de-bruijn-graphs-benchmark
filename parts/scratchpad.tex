@@ -3,7 +3,8 @@
 {
 	\color{mPink}
 	This is a temporary section.
-	Its goal is to take notes on what we want to say/include in the paper.
+	Its goal is to take notes on what we want to say/include in the paper,
+	or what we want to remember.
 	Once it has been included, we can then remove it from here.
 	Claims (at least the ones written by me (Rémi)) written here should be carefully checked before being included in the paper.
 }
@@ -24,18 +25,83 @@
 
 \subsection*{Bidirected Graphs}
 
-Two different definitions of bidirected graphs: either you enter
-and leave a node from the same sign, or you enter and leave a node
-from different signs. \cite{SenaPolitov2026Bubbles} uses
-the ``same side'' view.
-``Different sides'' corresponds to encoding the edge-annotation as ``which strand I am reading this on'' and the ``same side'' corresponds to encoding
-unitig extremities.
+Two different definitions of bidirected graphs:
+\begin{itemize}
+	\item the undirected one: 
+		vertices have two sides $+$ and $-$;
+		edges are unordered pairs of vertex sides;
+		a path that enters through a side
+		must exit by the opposite one.
+		This is the model used in
+		\cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+	\itemAP the directed and symmetric one:
+		edges are annotated by a pair
+		of $\set{+,-}$-signs denoted by
+		$u \intro*\edgearrow{st} v$;
+		an $st$-edge can only be followed
+		by a $tu$-edge.
+		This is the model used in BCAML
+		and GGCAT.
+\end{itemize}
+The signed vertex model (undirected, opposite side condition)
+corresponds to focusing on
+unitig extremities;
+the edge annotated model (directed symmetric,
+same side condition) essentially encodes the ``which strand I am reading this on'' information.
+
+De Bruijn Graphs naturally exist for both models.
+\cite{SchmidtAlanko2023Eulertigs} uses the following terminology:
+\begin{itemize}
+	\item ``node-centric DBG'' for the edge-annotated model;
+	\item ``arc-centric DBG'' for the signed vertex model.
+\end{itemize}
+The reason is, in the node-centric model, unitigs corresponds to nodes,
+while in the arc-centric models, unitigs corresponds to arcs/arrows.
+
 There are easy translations from one model to the other:
 \begin{itemize}
-	\item ``different sign'' $\to$ ``same sign'': $(u, v, a, b) \mapsto \{u^a, v^{\hat b}\}$
-	\item ``same sign'' $\to$ ``different sign'': $\{u\alpha, v\beta\} \mapsto (u, v, \alpha, \hat{\beta})$. Orienting the unordered pair the other way gives the symmetric, so this is well-defined.
+	\item Encoding of the edge-annotated model to the signed vertex model:
+		split each $u$ into $u+$, $u-$ and replace a $u \edgearrow{st} v$
+		arrow by an ${us, v\hat{t}}$-arrow.
+	\item Encoding of the signed vertex model to the edge-annotated model:
+		for each $u+$, $u-$ in the graph, keep a single vertex $u$,
+		and replace every a $\{us, vt\}$-edge by an
+		$(u \edgearrow{s \hat{t}} v)$ arrow.
+		Note that since $\set{us, vt} = \set{vt, us}$,
+		we also get the symmetric arrow
+		$v \edgearrow{t \hat{s}} u$ at the same time.
 \end{itemize}
-``Same side'' is unordered, while ``different side'' is ordered.
+
+\subsection*{Bubbles: Snarls, Supperbubbles and Ultrabubbles}
+
+Based on \cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+
+\begin{itemize}
+	\item Snarls are a very weak notion of ``bubbles'', see \cite[Figure~3]{SenaPolitov2026Bubbles} where the caption says
+	that both $\set{e+, h+}$ and $\set{h-, i-}$ are
+	snarls. Snarls only require a separability and
+	minimality condition; there can be quadratically many of them \cite[\S~3.3]{SenaPolitov2026Bubbles}.
+	\item Superbubbles are defined for directed 
+	graphs, not bidirected graphs
+	\cite[{\S\!\S~3.2~\&~4}]{SenaPolitov2026Bubbles}.
+	\item Ultrabubbles are the generalization
+		of Supperbubbles to bidirected graphs.
+\end{itemize}
+
+\textbf{Conclusion:} The relevant notion for us
+is \emph{\textbf{ultrabubbles}}.
+\cite[{\S~3.4}]{SenaPolitov2026Bubbles}
+says that ultrabubbles were ``introduced as a canonical generalization of superbubbles'',
+but that ``their resemblance with superbubbles
+is not entirely clear''.
+Contrary to snarls, ultrabubbles have a reachability condition: every node in an $(x,y)$-ultrabubble 
+lies on a bidirected path between $x$ and $y$.
+
+Snarls and ultrabubbles have been introduced in \cite{PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+The same article mention biedges graphs,
+a model that is equivalent to bidirected graphs,
+and close to the Vizitig representation of graphs.
+This paper uses the ``opposite sign'' convention.
 
 
 \subsection*{Recursion Semantics in SQL}
