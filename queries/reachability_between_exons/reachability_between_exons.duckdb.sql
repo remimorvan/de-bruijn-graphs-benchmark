@@ -4,9 +4,9 @@
 -- ending at a unitig tagged with :EXONRIGHT,
 -- and such that no intermediate node in the path has an exon annotation.
 -- Returns the total number of nucleobases in the shortest path if a
--- path exists ; returns NULL otherwise.
+-- path exists ; returns no row otherwise.
 WITH RECURSIVE
-	reachable (node, sign, length) AS (
+	reachable (node, sign, length) USING KEY (node, sign) AS (
 		SELECT
 			annotations.node,
 			signs.sign,
@@ -23,59 +23,78 @@ WITH RECURSIVE
 			) AS signs
 		WHERE
 			annotations.annotation = :EXONLEFT
-		UNION
-		( -- Paths that have reached :EXONRIGHT
-			SELECT
-				edges.target,
-				edges.rightsign,
-				reachable.length + LENGTH(sequences.sequence) - (
-					SELECT
-						k
-					FROM
-						graph_info
-				) - 1
-			FROM
-				reachable
-				JOIN edges ON reachable.node = edges.source
-				AND reachable.sign = edges.leftsign
-				JOIN annotations AS annotations_newtarget ON annotations_newtarget.node = edges.target
-				JOIN annotations AS annotations_oldtarget ON annotations_oldtarget.node = edges.target
-				JOIN sequences ON sequences.node = edges.target
-			WHERE
-				annotations_oldtarget.annotation <> :EXONRIGHT
-				AND annotations_newtarget.annotation = :EXONRIGHT
-			UNION
-			-- Paths that have reached an non-exonic unitig
-			SELECT
-				edges.target,
-				edges.rightsign,
-				reachable.length + LENGTH(sequences.sequence) - (
-					SELECT
-						k
-					FROM
-						graph_info
-				) - 1
-			FROM
-				reachable
-				JOIN edges ON reachable.node = edges.source
-				AND reachable.sign = edges.leftsign
-				JOIN annotations AS annotations_newtarget ON annotations_newtarget.node = edges.target
-				JOIN annotations AS annotations_oldtarget ON annotations_oldtarget.node = edges.target
-				JOIN sequences ON sequences.node = edges.target
-			WHERE
-				annotations_oldtarget.annotation <> :EXONRIGHT
-				AND SUBSTRING(annotations_newtarget.annotation, 1, 4) = 'Exon'
-			GROUP BY
-				edges.target,
-				edges.rightsign
-			HAVING
-				COUNT(annotations_newtarget.annotation) = 0
-		)
+		UNION ALL
+		SELECT
+			extensions.node,
+			extensions.sign,
+			extensions.length
+		FROM
+			(
+				SELECT
+					edges.target AS node,
+					edges.rightsign AS sign,
+					MIN(
+						reachable.length + LENGTH(sequences.sequence) - (
+							SELECT
+								k
+							FROM
+								graph_info
+						) + 1
+					) AS length
+				FROM
+					reachable
+					JOIN edges ON reachable.node = edges.source
+					AND reachable.sign = edges.leftsign
+					JOIN sequences ON sequences.node = edges.target
+				WHERE
+					-- Paths that have not yet reached :EXONRIGHT
+					NOT EXISTS (
+						SELECT
+							1
+						FROM
+							annotations
+						WHERE
+							annotations.node = reachable.node
+							AND annotations.annotation = :EXONRIGHT
+					)
+					AND (
+						-- Paths that have reached :EXONRIGHT
+						EXISTS (
+							SELECT
+								1
+							FROM
+								annotations
+							WHERE
+								annotations.node = edges.target
+								AND annotations.annotation = :EXONRIGHT
+						)
+						-- Paths that have reached an non-exonic unitig
+						OR NOT EXISTS (
+							SELECT
+								1
+							FROM
+								annotations
+							WHERE
+								annotations.node = edges.target
+								AND SUBSTRING(annotations.annotation, 1, 4) = 'Exon'
+						)
+					)
+				GROUP BY
+					edges.target,
+					edges.rightsign
+			) AS extensions
+			LEFT JOIN recurring.reachable AS known ON known.node = extensions.node
+			AND known.sign = extensions.sign
+		WHERE
+			known.length IS NULL
+			OR extensions.length < known.length
 	)
-SELECT DISTINCT
+SELECT
 	MIN(reachable.length)
 FROM
 	reachable
 	JOIN annotations ON annotations.node = reachable.node
 WHERE
-	annotations.annotation = :EXONRIGHT;
+	annotations.annotation = :EXONRIGHT
+HAVING
+	COUNT(*) > 0;

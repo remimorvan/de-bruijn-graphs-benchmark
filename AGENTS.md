@@ -140,6 +140,7 @@ Every query class has exactly **one** shared `<queryclass>/<queryclass>.params` 
   - networkdisk's `add_nodes_from` falls back to one `add_node` (a `SELECT` + `INSERT`) per node when given an iterator (`iter(x) is x`, e.g. a generator) and the schema cascades deletes, as the signed graph's does; a list or other re-iterable takes the bulk-insert path (27 s → 0.1 s for 36 k nodes).
   - vizitig's `node_data1` is ordered by colour, not by node, so inserting into a `WITHOUT ROWID` table keyed `(node, …)` without an `ORDER BY` on that key does random B-tree inserts (`colors_by_line`: 45 s → 11 s with it). Reading `vz.node_data1` in node order through its `(name, key)` index is slower still: `value` isn't in the index, so every row is a random read into the vizitig file.
   - In DuckDB, `INSERT`ing into a table with foreign keys straight from the SQLite scanner is ~3× slower than staging the rows in a DuckDB temp table first. A larger SQLite `cache_size` or `journal_mode = OFF` gave no measurable gain.
+- Recursive CTEs that carry a distance/length column never reach a fixpoint under `UNION` on a cyclic region, since each lap yields a new row. DuckDB's `USING KEY` fixes this only if the recursive step emits a key's row solely when it strictly improves on `recurring.<cte>`; DuckDB 1.5 also deprecates plain `UNION` there in favour of `UNION ALL`. SQLite has neither, so its queries bound an iteration counter instead (see `reachability_between_exons`).
 
 ## Guardrail: query semantics
 
