@@ -22,6 +22,22 @@
 	\item Benchmark for graphs of pangenome metadata \cite{ArnouxBonifatiCalteauDumbravaGautreau2024Pangenome}
 \end{itemize}
 
+\subsection*{Bidirected Graphs}
+
+Two different definitions of bidirected graphs: either you enter
+and leave a node from the same sign, or you enter and leave a node
+from different signs. \cite{SenaPolitov2026Bubbles} uses
+the ``same side'' view.
+``Different sides'' corresponds to encoding the edge-annotation as ``which strand I am reading this on'' and the ``same side'' corresponds to encoding
+unitig extremities.
+There are easy translations from one model to the other:
+\begin{itemize}
+	\item ``different sign'' $\to$ ``same sign'': $(u, v, a, b) \mapsto \{u^a, v^{\hat b}\}$
+	\item ``same sign'' $\to$ ``different sign'': $\{u\alpha, v\beta\} \mapsto (u, v, \alpha, \hat{\beta})$. Orienting the unordered pair the other way gives the symmetric, so this is well-defined.
+\end{itemize}
+``Same side'' is unordered, while ``different side'' is ordered.
+
+
 \subsection*{Recursion Semantics in SQL}
 
 For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
