@@ -39,15 +39,15 @@ Two different definitions of bidirected graphs:
 		of $\set{+,-}$-signs denoted by
 		$u \intro*\edgearrow{st} v$;
 		an $st$-edge can only be followed
-		by a $tu$-edge.
-		This is the model used in BCAML
+		by a $tx$-edge.
+		This is the model used in BCALM
 		and GGCAT.
 \end{itemize}
 The signed vertex model (undirected, opposite side condition)
 corresponds to focusing on
 unitig extremities;
 the edge annotated model (directed symmetric,
-same side condition) essentially encodes the ``which strand I am reading this on'' information.
+same sign condition) essentially encodes the ``which strand I am reading this on'' information.
 
 De Bruijn Graphs naturally exist for both models.
 \cite{SchmidtAlanko2023Eulertigs} uses the following terminology:
@@ -62,7 +62,7 @@ There are easy translations from one model to the other:
 \begin{itemize}
 	\item Encoding of the edge-annotated model to the signed vertex model:
 		split each $u$ into $u+$, $u-$ and replace a $u \edgearrow{st} v$
-		arrow by an ${us, v\hat{t}}$-arrow.
+		arrow by an $\set{us, v\hat{t}}$-arrow.
 	\item Encoding of the signed vertex model to the edge-annotated model:
 		for each $u+$, $u-$ in the graph, keep a single vertex $u$,
 		and replace every a $\{us, vt\}$-edge by an
