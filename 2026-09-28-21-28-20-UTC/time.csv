@@ -1,0 +1,5 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+cic_k31_f1,duckdb,simple_bubbles,simple_bubbles,64,0,0
+cic_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,1489,53,7
+covid2k_k31_f1,duckdb,simple_bubbles,simple_bubbles,62,0,0
+covid2k_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,TIMEOUT,130,55
