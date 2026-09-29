@@ -34,14 +34,13 @@ Stages run in order, each consuming the previous one's output:
    `colors_array` from JSON to `INTEGER[]`, recreates the views (`:VIEWS`,
    run with `.read`), and `EXPORT DATABASE` writes Parquet plus
    `schema.sql`. CSV has tables only.
-4. *(disabled)* **`export_pg.sh`**: `lbug` builds the `.lbug` property graph,
-   splicing in colour columns from a `mktemp` path that `export_all.sh`
-   passes to both `export_sqlite.py` and `export_pg.sh`. The `pg_*` temporary
-   tables in `export_sqlite.py` and the stage in `export_all.sh` /
-   `sqlite_to_csv.sql` are commented out until it is ported to the current
-   schema.
-5. Cleanup moves the exports into `dbs/`. The vizitig `.db` never leaves
+4. Cleanup moves the exports into `dbs/`. The vizitig `.db` never leaves
    `~/.vizitig/data`.
+5. **`export_pg.sh`**: builds `<graph>.kuzu` and `<graph>.lbug` in `dbs/`
+   from `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher`, once per CLI
+   (neither opens the other's file). Also runs on its own for an already
+   exported graph. Both CLIs exit 0 on a failed statement, so it fails, and
+   deletes the partial database, when their output has an `Error:` line.
 
 Constraints are identical in SQLite and DuckDB: all columns `NOT NULL`; FKs
 to `nodes(node)` and `color_names(idx)` (declared in SQLite but not enforced,
@@ -52,10 +51,9 @@ signs `IN (-1, 1)` and `abundance <> 0`. SQLite's composite-key tables are
 
 ## Templates
 
-`.sql`/`.cypher` files under `export_dbs/templates/` and
-`build_graphs/templates/` are filled with `sed` into a temp file. Keep their
-placeholders: `:NAME` in SQL (`:DBNAME`, `:VIEWS`, `:SOURCE`, `:MAXDIST`,
-`:OUTNAME`), `<NAME>` in Cypher, where `:` is the label sigil. `<...>` in a
+`.sql`/`.cypher` files under `export_dbs/templates/` are filled with `sed`
+into a temp file. Keep their placeholders: `:NAME` (`:DBNAME`, `:VIEWS`), in
+SQL and Cypher alike, as in query files. `<...>` in a
 script's usage line is a CLI metavariable, not a placeholder.
 
 ## RDF (`export_rdf.py`, not in `export_all.sh`)
@@ -77,9 +75,6 @@ A `.sparql` file's `_N` suffix is the minimum format it needs. Details:
 
 ## Other scripts
 
-- `build_graphs/restrict_reachability.sh <graph> <SOURCE> <MAXDIST>` builds
-  the subgraph within `MAXDIST` of `SOURCE`, named
-  `<graph>_reach<SOURCE>d<MAXDIST>`.
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards
   s --workdir DIR`) colours s copies in parallel and merges them. It relies
   on a colour's `node_data1` key being `-(offset + 10)`, offset its insertion
@@ -101,3 +96,6 @@ Measured on `covid2k_k31_f1` (19 M `colors_by_line` rows):
 - DuckDB: inserting into a table with FKs straight from the SQLite scanner is
   ~3× slower than staging in a temp table first. A larger SQLite
   `cache_size` or `journal_mode = OFF` gained nothing.
+- Kùzu/LadybugDB's CSV reader rejects a newline inside a quoted field, even
+  with `parallel = false`, so it cannot load `annotations.csv` (see the
+  `\n` in UTR labels, `.agents/queries.md`). Loading from Parquet works.

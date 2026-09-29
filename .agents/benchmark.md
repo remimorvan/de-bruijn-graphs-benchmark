@@ -10,7 +10,7 @@ own location, never the working directory, so a run reads and writes the same
 places wherever it is launched. `dbs/` and `queries/` cannot be moved;
 `--results-dir DIR` (resolved against the cwd, created if missing) moves only
 one run's output. A leftover positional argument is rejected, not ignored.
-There is no non-interactive engine filter: all four engines run unless
+There is no non-interactive engine filter: all six engines run unless
 narrowed with `--select`.
 
 ## Engines
@@ -19,6 +19,18 @@ narrowed with `--select`.
   `duckdb -readonly dbs/<graph>.duckdb`, so a query that writes gets `ERROR`
   instead of altering the database every export derives from.
   `CREATE TEMP TABLE` still works.
+- `.cypher` runs as `kuzu -r -m csv -s -b dbs/<graph>.kuzu` and the same
+  with `lbug` on `dbs/<graph>.lbug`. The two need separate files: Kùzu 0.11.3
+  and LadybugDB 0.21.0 each reject the other's (`KUZU` storage version 39,
+  `LBUG` version 47). Both CLIs:
+  - print a failed query's `Error: …` to stdout and exit 0, so an `ok` run
+    whose stdout has a line starting `Error:` is recorded as `ERROR`, with
+    that stdout in `errors.log`;
+  - print a header line before every result, even an empty one, and have no
+    flag to turn it off: the first line is dropped before hashing, so a
+    `.cypher` file must hold exactly one statement;
+  - print nothing for a file with no statement, which is recorded as
+    `ERROR` too.
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
   worktree on `PYTHONPATH`. `networkdisk_signed` and `networkdisk_signed_ram`
   run the same script; the `GRAPH_BACKEND` env var makes
@@ -75,7 +87,9 @@ Written before the first experiment, so it survives a killed run. Sections:
 `run` (command line, flags, what `--select` chose), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
-`.duckdb` files since DuckDB derives the spill directory from the database),
+`.duckdb` files since DuckDB derives the spill directory from the database;
+Kùzu and LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
+`spill_to_disk`, read in-memory, the buffer pool size not being queryable),
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
 graph's k and the size and build time of every file an engine reads). Every
 probe falls back to `unavailable` and never aborts the run.

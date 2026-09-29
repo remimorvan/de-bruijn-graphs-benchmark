@@ -32,20 +32,21 @@ CLEAN: Changes = ([], [])
 IGNORED_PATHS = ("*.DS_Store",)
 
 
-def _run(*args: str, timeout: float = PROBE_TIMEOUT_S) -> subprocess.CompletedProcess[str] | None:
+def _run(*args: str, timeout: float = PROBE_TIMEOUT_S,
+         input: str | None = None) -> subprocess.CompletedProcess[str] | None:
     """`args`' completed process; None if it could not be run or timed out.
     Distinct from a command that ran and printed nothing, which _cmd cannot
     express."""
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(args, input=input, capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
 
 
-def _cmd(*args: str, timeout: float = PROBE_TIMEOUT_S) -> str | None:
+def _cmd(*args: str, timeout: float = PROBE_TIMEOUT_S, input: str | None = None) -> str | None:
     """`args`' stdout, stripped; None if it fails, times out or prints
     nothing."""
-    proc = _run(*args, timeout=timeout)
+    proc = _run(*args, timeout=timeout, input=input)
     if proc is None:
         return None
     return proc.stdout.strip() or None if proc.returncode == 0 else None
@@ -221,13 +222,30 @@ def engine_settings_lines(duckdb_file: Path | None) -> list[str]:
                                         else "(in-memory: no .duckdb among the graphs)"))
     else:
         lines.append(_kv("duckdb", UNAVAILABLE))
+    for engine in ("kuzu", "lbug"):
+        lines.append(_kv(engine, _cypher_settings(engine)))
+        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable)")
     return lines
+
+
+CYPHER_SETTINGS = ("threads", "timeout", "var_length_extend_max_depth", "spill_to_disk")
+
+
+def _cypher_settings(engine: str) -> str:
+    """`engine`'s `CYPHER_SETTINGS`, read in-memory, as `name=value` pairs."""
+    script = "".join(f"CALL current_setting('{name}') RETURN *;\n" for name in CYPHER_SETTINGS)
+    out = _cmd(engine, "-m", "csv", "-s", "-b", input=script)
+    lines = out.splitlines() if out else []
+    if lines[0::2] != list(CYPHER_SETTINGS) or len(lines) != 2 * len(CYPHER_SETTINGS):
+        return UNAVAILABLE
+    return "   ".join(f"{name}={value}" for name, value in zip(lines[0::2], lines[1::2]))
 
 
 def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
         _tool_version("duckdb", "--version"),
+        _tool_version("kuzu", "--version"),
         _tool_version("lbug", "--version"),
     ]
     if not python.exists():
@@ -415,7 +433,7 @@ def _vizitig_data_dir(probe: dict[str, str | None]) -> Path | None:
 
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb, plus the vizitig graph and the signed graph the
+    exported .sqlite/.duckdb/.kuzu/.lbug, plus the vizitig graph and the signed graph the
     networkdisk engines query in place. A timing means little without the
     size of what it ran against."""
     if not graphs:
@@ -428,7 +446,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
         info = (_cmd("sqlite3", "-readonly", str(sqlite_file), "SELECT k FROM graph_info;")
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
-        candidates = [(s, db_dir / f"{graph}{s}") for s in (".sqlite", ".duckdb")]
+        candidates = [(s, db_dir / f"{graph}{s}") for s in (".sqlite", ".duckdb", ".kuzu", ".lbug")]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db"),
                            (SIGNED_GRAPH_SUFFIX, data_dir / f"{graph}{SIGNED_GRAPH_SUFFIX}")]

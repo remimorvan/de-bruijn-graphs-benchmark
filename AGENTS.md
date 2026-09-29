@@ -77,3 +77,7 @@ implementation denotes, not restate the query's specification.
 ## Guardrail: comments
 
 Comment edits are not cosmetic. Before adding, rewording, or deleting a comment on your own initiative (anywhere in the repo), show the user the proposed change and wait for explicit go-ahead. This does not apply to updating a comment that a requested code change has made wrong.
+
+## Guardrail: data and vizitig graphs
+
+Never alter a file under `data/` or a vizitig graph (in `~/.vizitig/`: creating, rebuilding, annotating, moving or deleting one, including through `build_graphs/` or `vizitig create`/`annotate`) unless (1) the user asked for it directly, and (2) the user confirmed it a second time when asked. Both are required, every time.

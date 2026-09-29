@@ -28,10 +28,19 @@ semantics of each class are in `docs/queries.md`.
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
 - `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
   a query on it needs `<q>.sqlite.sql` and `<q>.duckdb.sql`.
-- `.cypher` and `.sparql` files are not run by `benchmark.py`.
+- `.sparql` files are not run by `benchmark.py`.
+- `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
+  relationship type starting
+  with a placeholder's name is substituted too (`:S` mangles `:Sequence`);
+  the match is case-sensitive. One statement per file (see
+  `.agents/benchmark.md`).
 
 ## Gotchas
 
+- Kùzu/LadybugDB: an unbound `$param` raises nothing, and a `WHERE` on it
+  matched every row (0.11.3). A recursive pattern with no upper bound
+  (`-[:E*]->`, also under `SHORTEST`) silently stops at
+  `var_length_extend_max_depth`, 30 by default.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
   only if the recursive step emits a key's row solely when it strictly
@@ -54,3 +63,7 @@ semantics of each class are in `docs/queries.md`.
   after their `transcript_id` (10,060 of 11,325 exon-labelled unitigs
   intronic, against none with GFF3 per-exon IDs). A feature of at most k
   bases (GFF/GTF length ≤ k+1) is never tagged.
+- vizitig keeps the line's `\n` in an id read from a GFF line's last
+  attribute: on `chr21_k31_f1`, every `Five_prime_UTR`/`Three_prime_UTR`
+  label (1,662 labels, 633,445 rows) is `Type(transcript:X\n)`. Every engine
+  sees the same string.

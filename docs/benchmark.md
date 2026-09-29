@@ -6,7 +6,7 @@
 ```
 
 It runs every query class in `queries/` (except `_`-prefixed directories)
-against every graph in `dbs/`, on all four [engines](engines.md).
+against every graph in `dbs/`, on all six [engines](engines.md).
 
 | flag | effect |
 |---|---|

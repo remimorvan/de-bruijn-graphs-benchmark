@@ -5,5 +5,4 @@ venv
 **/*~
 dbs/*
 .claude/settings.json
-jobs/log/
 .vscode/settings.json

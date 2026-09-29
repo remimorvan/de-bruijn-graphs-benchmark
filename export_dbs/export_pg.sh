@@ -2,12 +2,13 @@
 set -euo pipefail
 
 # ---
-# Converts a DBG stored as CSVs into a property graph.
+# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the property graphs
+# dbs/<db_name>.kuzu and dbs/<db_name>.lbug.
 # Takes as input the name of the DBG.
 # ---
 
-if [ $# -ne 2 ]; then
-	echo "Usage: $0 <db_name> <color_sequence_path>" >&2
+if [ $# -ne 1 ]; then
+	echo "Usage: $0 <db_name>" >&2
 	exit 1
 fi
 
@@ -19,19 +20,28 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-COLOR_SEQUENCE_PATH="$2"
+DBDIR="$HERE/../dbs"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
-TMP_CYPHER2=`mktemp`
-COLORSEQUENCE=`cat "$COLOR_SEQUENCE_PATH"`
+trap 'rm -f "$TMP_CYPHER"' EXIT
+
+if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
+	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
+	exit 1
+fi
 
 # Replace all occurrences of NAME with the given argument
-sed "s/<DBNAME>/${DBNAME}/g" "$TEMPLATE" > "$TMP_CYPHER"
-sed "s/<COLORSEQUENCE>/${COLORSEQUENCE}/g" "$TMP_CYPHER" > "$TMP_CYPHER2"
+sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_CYPHER"
 
-# Move to dir
-cd ~/.vizitig/data
-lbug "$1.lbug" < "$TMP_CYPHER2" 1> /dev/null
-
-# Cleaning
-rm -f "$TMP_CYPHER" "$TMP_CYPHER2"
+cd "$DBDIR"
+for ENGINE in kuzu lbug; do
+	DB="${DBNAME}.${ENGINE}"
+	rm -f "$DB" "$DB.wal"
+	OUT=`"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER"`
+	if grep -q '^Error:' <<< "$OUT"; then
+		grep '^Error:' <<< "$OUT" >&2
+		rm -f "$DB" "$DB.wal"
+		echo "$0: $ENGINE failed to build $DB" >&2
+		exit 1
+	fi
+done

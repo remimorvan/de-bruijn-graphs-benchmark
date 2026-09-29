@@ -31,8 +31,10 @@ the same query, and the benchmark checks that they agree.
 
 | file | runs on |
 |---|---|
-| `<q>.sql` | all `sql` engines |
+| `<q>.sql` | `sqlite3` and `duckdb` |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine only |
+| `<q>.cypher` | `kuzu` and `lbug` |
+| `<q>.kuzu.cypher`, `<q>.lbug.cypher` | that engine only |
 | `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
 
 Each class has one `<class>.params` file declaring the output columns and,
@@ -44,7 +46,7 @@ if the class takes parameters, one row per graph and parameter instance:
 cic_k31_f1      0               1:10:1
 ```
 
-`.sql` files use `:SOURCE`, `:MAXDIST`, … as placeholders. A `.py` file
+`.sql` and `.cypher` files use `:SOURCE`, `:MAXDIST`, … as placeholders. A `.py` file
 gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.

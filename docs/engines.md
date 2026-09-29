@@ -9,14 +9,15 @@ A graph is built once with vizitig, then exported by
 |---|---|---|
 | `sqlite3` | `.sql` queries | `dbs/<graph>.sqlite`, read-only |
 | `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
+| `kuzu` | `.cypher` queries | `dbs/<graph>.kuzu`, read-only |
+| `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `networkdisk_signed` | `.py` queries (networkx algorithms) | the graph on disk, in `~/.vizitig/data` |
 | `networkdisk_signed_ram` | the same `.py` queries | the same graph, first copied into memory |
 
 The export also writes CSV (`dbs/<graph>_csv/`) and Parquet
 (`dbs/<graph>_parquet/`) files, which no engine queries.
-Two more backends are not run by the benchmark: a Kùzu property graph
-(Cypher), disabled until ported to the schema below, and RDF (SPARQL),
-whose export `export_dbs/export_rdf.py` is out of date.
+RDF (SPARQL) is not run by the benchmark; its export
+`export_dbs/export_rdf.py` is out of date.
 
 ## Relational schema
 
@@ -43,6 +44,24 @@ Shared by SQLite and DuckDB:
   and reads the same in both engines.
 - An abundance of `-1` means the colour is present without an abundance.
 - No column is `NULL`.
+
+## Property-graph schema
+
+Shared by Kùzu and LadybugDB:
+
+| table | kind | properties | key |
+|---|---|---|---|
+| `Unitigs` | node | `node`, `sequence` | `node` |
+| `To` | `Unitigs` → `Unitigs` | `leftsign`, `rightsign` | |
+| `Annotations` | node | `annotation` | `annotation` |
+| `HasAnnotation` | `Unitigs` → `Annotations` | | |
+| `Colours` | node | `id` (from 1), `name` | `id` |
+| `HasColour` | `Unitigs` → `Colours` | `abundance` | |
+| `GraphInfo` | node | `name`, `k` (one row) | `name` |
+
+`To`, `HasAnnotation` and `HasColour` hold the rows of `edges`,
+`annotations` and `colors_by_line`, with the same values. There is no
+counterpart of `colors_array` or of the degree views.
 
 ## Signed graph
 

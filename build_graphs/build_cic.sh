@@ -2,23 +2,16 @@
 set -euo pipefail
 
 # ---
-# Builds the de Bruijn graph (DBG) of the CIC gene from the fasta files in the data folder.
+# Builds the de Bruijn graph (DBG) of the CIC gene from data/cic/cic.fa.tgz.
 # This is done using vizitig/networkdisk, and the resulting graph is stored in ~/.vizitig/data
 # as a SQLite database.
 # ---
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-cd "$HERE/../data"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
-cp -a cic/. "$WORKDIR"
+tar -xzf "$HERE/../data/cic/cic.fa.tgz" --directory "$WORKDIR"
 cd "$WORKDIR"
-
-for f in *.fa; do
-	dir="${f%.fa}"
-	mkdir -p -- "$dir"
-	mv -- "$f" "$dir/"
-done
 
 vizitig create . -k 31 -f 1 -n cic_k31_f1 --edge-annotation
 

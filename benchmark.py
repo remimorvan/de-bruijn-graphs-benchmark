@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Runs every .sql/.py query in queries/ against each graph in dbs/, on
-all four engines (sqlite3, duckdb, networkdisk_signed, networkdisk_signed_ram),
+Runs every .sql/.cypher/.py query in queries/ against each graph in dbs/, on
+all six engines (sqlite3, duckdb, kuzu, lbug, networkdisk_signed,
+networkdisk_signed_ram),
 and records timings, per-experiment row counts and output hashes, the queries
 as they were run, and cross-engine mismatches. Each run writes to its own
 ../results/<YYYY-MM-DD-HH-MM-SS-UTC> directory, named after the time the run
@@ -62,14 +63,22 @@ PY_ENGINE = "networkdisk_signed"
 PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on G.copy_to_networkx() (in RAM)
 # engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
-ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, PY_ENGINE: 3, PY_ENGINE_RAM: 4}
-ALL_ENGINES = ("sqlite3", "duckdb", PY_ENGINE, PY_ENGINE_RAM)
+ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, PY_ENGINE: 5, PY_ENGINE_RAM: 6}
+ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", PY_ENGINE, PY_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
-# query-file suffix (before .sql) restricting it to one SQL engine
-SQL_ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb"}
+CYPHER_ENGINES = ("kuzu", "lbug")
+# query-file suffix (before .sql/.cypher) restricting it to one engine, and
+# the extension of that engine's database in dbs/
+ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug"}
+ENGINE_CMD = {
+    "sqlite3": ["sqlite3", "-readonly"],
+    "duckdb": ["duckdb", "-readonly"],
+    "kuzu": ["kuzu", "-r", "-m", "csv", "-s", "-b"],
+    "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
+}
 
-# Engines allowed to run this session -- all four unless --select narrows it
-# down interactively in main(). Checked by run_sql/run_py.
+# Engines allowed to run this session -- all six unless --select narrows it
+# down interactively in main(). Checked by run_cli/run_py.
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
 # Configuration resolved once in main() from the CLI and read thereafter by
@@ -420,9 +429,9 @@ class QuerySpec:
     path: Path
     queryclass: str
     queryname: str
-    qtype: str  # 'sql' | 'py' (| 'generator', disabled)
+    qtype: str  # 'sql' | 'cypher' | 'py' (| 'generator', disabled)
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
-    sql_engines: tuple[str, ...] = SQL_ENGINES  # <q>.sqlite.sql / <q>.duckdb.sql: that engine only
+    engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: that engine only
 
 
 def classify(path: Path) -> QuerySpec:
@@ -434,12 +443,16 @@ def classify(path: Path) -> QuerySpec:
     # elif name.endswith(".py"):
     if name.endswith(".py"):
         base, qtype = path.with_name(name[: -len(".py")]), "py"
+    elif name.endswith(".cypher"):
+        base, qtype = path.with_name(name[: -len(".cypher")]), "cypher"
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
-    sql_engines: tuple[str, ...] = SQL_ENGINES
-    for engine, suffix in SQL_ENGINE_SUFFIX.items():
-        if qtype == "sql" and base.name.endswith(suffix):
-            base, sql_engines = base.with_name(base.name[: -len(suffix)]), (engine,)
+    language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES}.get(qtype, tuple(PY_ENGINES))
+    engines = language_engines
+    for engine in language_engines:
+        suffix = ENGINE_SUFFIX.get(engine)
+        if suffix is not None and base.name.endswith(suffix):
+            base, engines = base.with_name(base.name[: -len(suffix)]), (engine,)
     queryclass = path.parent.name
     return QuerySpec(
         path=path,
@@ -447,7 +460,7 @@ def classify(path: Path) -> QuerySpec:
         queryname=base.name,
         qtype=qtype,
         params=path.parent / f"{queryclass}.params",
-        sql_engines=sql_engines,
+        engines=engines,
     )
 
 
@@ -455,6 +468,7 @@ def discover_queries() -> list[QuerySpec]:
     files = (
         sorted(QUERIESDIR.glob("*/*.sql"))
         # + sorted(QUERIESDIR.glob("*/*.sql.sh"))  # .sql.sh generators, disabled
+        + sorted(QUERIESDIR.glob("*/*.cypher"))
         + sorted(QUERIESDIR.glob("*/*.py"))
     )
     return [classify(p) for p in files if not p.parent.name.startswith("_")]
@@ -563,11 +577,11 @@ def query_dir_for(queryclass: str, combo: tuple[str, ...]) -> Path:
     return dirpath
 
 
-def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: str) -> None:
+def record_query(queryclass: str, combo: tuple[str, ...], qfile: str, query_text: str) -> None:
     """Saves the query as it was actually run -- placeholders substituted --
     under query/<queryclass>/<params>/. The text depends on the parameters
     only, so every database shares one file."""
-    (query_dir_for(queryclass, combo) / qfile).write_text(sql_text)
+    (query_dir_for(queryclass, combo) / qfile).write_text(query_text)
 
 
 def record_py(queryclass: str, combo: tuple[str, ...], pyfile: Path, cmd: list[str]) -> None:
@@ -644,7 +658,7 @@ def _sha256_rows(rows: list[str]) -> str:
     return hashlib.sha256(("\n".join(rows) + ("\n" if rows else "")).encode()).hexdigest()
 
 
-def summarize(text: str, py: bool, queryclass: str) -> tuple[int, str, str]:
+def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
     """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
     returns (n_rows, sha, digest) -- sha over every column, recorded in
     result.csv; digest, equal to sha, used to check engines agree. The rows
@@ -652,7 +666,9 @@ def summarize(text: str, py: bool, queryclass: str) -> tuple[int, str, str]:
     output_types = OUTPUT_TYPES[queryclass]
     # exclude = DIGEST_EXCLUDE[queryclass]  # <digest-exclude>, disabled
     rows = [line for line in text.splitlines() if line.strip()]
-    if py:
+    if qtype == "cypher":
+        rows = rows[1:]
+    elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
     rows.sort(key=lambda r: row_sort_key(r, output_types))
     sha = _sha256_rows(rows)
@@ -661,7 +677,7 @@ def summarize(text: str, py: bool, queryclass: str) -> tuple[int, str, str]:
     return len(rows), sha, digest
 
 
-def save_result(kind: str, raw_path: Path, py: bool,
+def save_result(kind: str, raw_path: Path, qtype: str,
                 queryclass: str) -> tuple[int, str, str] | tuple[None, None, None]:
     """If the experiment succeeded, post-processes (untimed) the raw captured
     output into (n_rows, sha, digest). Either way, removes the raw file.
@@ -670,7 +686,7 @@ def save_result(kind: str, raw_path: Path, py: bool,
     try:
         if kind == "ok":
             text = raw_path.read_text() if raw_path.exists() else ""
-            return summarize(text, py, queryclass)
+            return summarize(text, qtype, queryclass)
         return None, None, None
     finally:
         raw_path.unlink(missing_ok=True)
@@ -834,35 +850,47 @@ def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: s
         log_error(dbname, engine, queryclass, label, err)
 
 
-def run_sql(dbname: str, queryclass: str, queryname: str, label: str, sql_text: str, qfile: str,
+def cypher_error(raw_path: Path) -> str | None:
+    """The query's stdout if kuzu/lbug reported an error in it, a note if it
+    printed no header line, else None."""
+    text = raw_path.read_text() if raw_path.exists() else ""
+    if any(line.startswith("Error:") for line in text.splitlines()):
+        return text
+    if not text.strip():
+        return "no output, not even a header line: the file holds no statement"
+    return None
+
+
+def run_cli(dbname: str, queryclass: str, queryname: str, label: str, query_text: str, qfile: str,
             combo: tuple[str, ...] = (),
             gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None,
             engines: tuple[str, ...] | None = None) -> None:
-    exec_sql = SQL_CSV_PREFIX + sql_text
     group_key = combo_group_key(combo)
     engines = engines or SQL_ENGINES
     if any(engine in SELECTED_ENGINES for engine in engines):
-        record_sql(queryclass, combo, qfile, sql_text)
+        record_query(queryclass, combo, qfile, query_text)
     for engine in engines:
         if engine not in SELECTED_ENGINES:
             continue
         if gave_up is not None and (queryname, engine, group_key) in gave_up:
             emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
             continue
-        if engine == "sqlite3":
-            dbfile = DBDIR / f"{dbname}.sqlite"
-            cmd = ["sqlite3", "-readonly", str(dbfile)]
-        else:
-            dbfile = DBDIR / f"{dbname}.duckdb"
-            cmd = ["duckdb", "-readonly", str(dbfile)]
+        dbfile = DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"
+        cmd = [*ENGINE_CMD[engine], str(dbfile)]
         if not dbfile.exists():
             emit(dbname, engine, queryclass, queryname, label, "ERROR")
             log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
             continue
+        qtype = "cypher" if engine in CYPHER_ENGINES else "sql"
         raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
         raw_path.parent.mkdir(parents=True, exist_ok=True)
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_sql, raw_path)
-        n_rows, sha, digest = save_result(kind, raw_path, py=False, queryclass=queryclass)
+        exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
+        if qtype == "cypher" and kind == "ok":
+            err = cypher_error(raw_path)
+            if err is not None:
+                kind, ms = "error", None
+        n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                  peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
@@ -896,7 +924,7 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
         raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
         raw_path.parent.mkdir(parents=True, exist_ok=True)
         kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
-        n_rows, sha, digest = save_result(kind, raw_path, py=True, queryclass=queryclass)
+        n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                  peak_rss, peak_disk)
         if gave_up is not None and kind in GIVE_UP_KINDS:
@@ -909,7 +937,7 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
 #                   gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
 #     """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
 #     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
-#     directly, rather than falling through to run_sql("")."""
+#     directly, rather than falling through to run_cli("")."""
 #     active_engines = [e for e in SQL_ENGINES if e in SELECTED_ENGINES]
 #     if not active_engines:
 #         return
@@ -932,13 +960,13 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
 #                       note=f"generator {genfile.name} failed (exit {proc.returncode})")
 #         return
 #     qfile = genfile.name[: -len(".sql.sh")] + ".sql"
-#     run_sql(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
+#     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
 def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
              gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
     """Runs one query spec with one parameter combo, appending to ROWS (via
-    emit, inside run_sql/run_py)."""
+    emit, inside run_cli/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     if spec.qtype == "py":
@@ -946,12 +974,12 @@ def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
     #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     else:
-        sql = spec.path.read_text()
+        text = spec.path.read_text()
         if vals:
             for ph, v in zip(PLACEHOLDERS[spec.queryclass], vals):
-                sql = sql.replace(ph, v)
-        run_sql(dbname, spec.queryclass, spec.queryname, label, sql, spec.path.name, combo,
-                gave_up, spec.sql_engines)
+                text = text.replace(ph, v)
+        run_cli(dbname, spec.queryclass, spec.queryname, label, text, spec.path.name, combo,
+                gave_up, spec.engines)
 
 
 # --- reporting ---------------------------------------------------------------

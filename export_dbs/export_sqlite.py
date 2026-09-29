@@ -10,11 +10,10 @@ import sys
 from vizitig.info import get_graph  # type: ignore[import-untyped]
 from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
-if len(sys.argv) != 3:
-    raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name> <color_sequence_path>")
+if len(sys.argv) != 2:
+    raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>")
 
 db_name = sys.argv[1]
-color_sequence_path = Path(sys.argv[2])
 path_to_vz_db: Path = VIZITIG_DIR/"data"/f"{db_name}.db"
 path_to_db: Path = VIZITIG_DIR/"data"/f"{db_name}.sqlite"
 
@@ -170,37 +169,3 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.executescript((Path(__file__).parent/"templates"/"degrees_views.sql").read_text())
     db_connector.commit()
-
-# Property-graph stage disabled: not yet ported to the current schema.
-# # Create tables that will be used by Cypher to create the property graph. These tables are temporary.
-# with sqlite3.connect(Path(path_to_db)) as db_connector:
-#     cur = db_connector.cursor()
-#     cur.execute(f"""
-#         CREATE TABLE pg_unitigs AS
-#         SELECT colors.*, sequences.value AS sequence
-#         FROM colors NATURAL JOIN sequences;
-#     """)
-#     cur.execute(f"""
-#         CREATE TABLE pg_to AS
-#         SELECT source, target, leftsign, rightsign
-#         FROM edges;
-#     """)
-#     # The Annotations node table: the labels themselves, one row each. The
-#     # node-to-annotation relation needs no staging table -- `annotations` is
-#     # already (FROM, TO)-shaped, and Cypher COPYs annotations.csv directly.
-#     cur.execute(f"""
-#         CREATE TABLE pg_annotations AS
-#         SELECT DISTINCT annotation AS name
-#         FROM annotations;
-#     """)
-#     db_connector.commit()
-#
-# # Create list of colors used to create node table by Cypher. Written with its
-# # own leading ", " (rather than the template supplying one) so a graph with
-# # no colors produces an empty file, and the DDL doesn't get a dangling ",".
-# # Written to a caller-supplied path (a per-invocation temp file, not a fixed
-# # name in vizitig's shared data dir) so two exports running at once can't
-# # clobber each other's copy.
-# with open(color_sequence_path, mode = "w") as f:
-#     color_ddl = ", ".join([f"`{n}` FLOAT" for (_, n) in colors])
-#     f.write((", " + color_ddl) if color_ddl else "")
