@@ -1,0 +1,1 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/queries/reachability_between_exons/reachability_between_exons.py chr21_k31_f1 ''"'"'Exon(transcript:ENST05315201603)'"'"'' ''"'"'Exon(transcript:ENST05315191217)'"'"''
