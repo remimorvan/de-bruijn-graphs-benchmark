@@ -1,0 +1,25 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+cic_k31_f1,sqlite3,simple_bubbles,simple_bubbles,4,,
+cic_k31_f1,duckdb,simple_bubbles,simple_bubbles,39,,
+cic_k31_f1,kuzu,simple_bubbles,simple_bubbles,75,70,0
+cic_k31_f1,lbug,simple_bubbles,simple_bubbles,94,57,0
+cic_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,326,53,0
+cic_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,362,53,0
+human_chr21_k31_f1,sqlite3,simple_bubbles,simple_bubbles,3142,12,56
+human_chr21_k31_f1,duckdb,simple_bubbles,simple_bubbles,176,113,1
+human_chr21_k31_f1,kuzu,simple_bubbles,simple_bubbles,2242,1521,50
+human_chr21_k31_f1,lbug,simple_bubbles,simple_bubbles,4358,1647,96
+human_chr21_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,TIMEOUT,4112,15189
+human_chr21_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,238239,3880,306
+cic_k31_f1,sqlite3,tips,tips,4,,
+cic_k31_f1,duckdb,tips,tips,39,,
+cic_k31_f1,kuzu,tips,tips,52,,
+cic_k31_f1,lbug,tips,tips,53,,
+cic_k31_f1,networkdisk_signed,tips,tips,266,23,0
+cic_k31_f1,networkdisk_signed_ram,tips,tips,327,53,0
+human_chr21_k31_f1,sqlite3,tips,tips,541,11,122
+human_chr21_k31_f1,duckdb,tips,tips,183,9,16
+human_chr21_k31_f1,kuzu,tips,tips,399,165,16
+human_chr21_k31_f1,lbug,tips,tips,404,196,0
+human_chr21_k31_f1,networkdisk_signed,tips,tips,4243,211,0
+human_chr21_k31_f1,networkdisk_signed_ram,tips,tips,210600,3062,449
