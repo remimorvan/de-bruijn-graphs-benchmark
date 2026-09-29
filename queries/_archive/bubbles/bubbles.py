@@ -19,8 +19,8 @@ def is_reachable(target: int) -> bool:
 
 
 # Each original edge (u, v) becomes (<=2) port-state edges in H -- removing
-# the original edge means removing exactly those, checking reachability on H
-# (directed-path/strand-consistent, see port_graph.py) rather than G.
+# the original edge means removing exactly those, checking bidirected
+# reachability on H rather than G.
 edges = list(G.edges(data=True))
 bubble_targets = []
 for target in G:

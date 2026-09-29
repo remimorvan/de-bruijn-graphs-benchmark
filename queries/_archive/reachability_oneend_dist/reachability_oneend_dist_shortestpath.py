@@ -15,9 +15,9 @@ source = int(sys.argv[2])
 # with the source, so the source is part of its output). BFS-based: dict of
 # {state: dist}, already computed as a side effect of finding reachability.
 # Runs on the signed graph (see signed_graph.py) so distances reflect
-# directed-path (strand-consistent) semantics, not plain graph reachability;
-# one search per start state of source, and collapse_min folds each node's
-# (node, sign) states back down to one row per node.
+# bidirected-path semantics, not plain graph reachability; one search per
+# start state of source, and collapse_min folds each node's (node, sign)
+# states back down to one row per node.
 dists = collapse_min(*(
     nx.single_source_shortest_path_length(H, s) for s in node_states(source)
 ))

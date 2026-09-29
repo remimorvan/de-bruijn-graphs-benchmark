@@ -1,8 +1,8 @@
 """
 Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
 derives `sequences`, `color_names`, `colors`, `colors_by_line`, `annotations`,
-`graph_info`, and the `degrees_total`/`degrees_color` views. See AGENTS.md's "Relational
-schema" section for the column list.
+`graph_info`, and the `degrees_total`/`degrees_color` views. See
+docs/engines.md for the column list.
 """
 from pathlib import Path
 import sqlite3

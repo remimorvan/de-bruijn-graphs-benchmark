@@ -32,7 +32,7 @@ _:bn       ex:colour     ex:fuchsia .
 _:bn       ex:abundance  x .
 ```
 
-De même, l'orientation de brin (`leftsign`/`rightsign`, voir `queries/queries.md` "On directed paths") de chaque arête annotée est réifiée, puisque `ex:successor` seul ne peut pas porter d'information propre à l'arête. Encodage identique aux colonnes SQL `edges.leftsign`/`rightsign` (`1` pour `+`, `-1` pour `-`), en `xsd:byte`. Les arêtes d'un graphe construit sans `--edge-annotation` n'ont pas de réification.
+De même, l'orientation de brin (`leftsign`/`rightsign`, voir `docs/engines.md`) de chaque arête annotée est réifiée, puisque `ex:successor` seul ne peut pas porter d'information propre à l'arête. Encodage identique aux colonnes SQL `edges.leftsign`/`rightsign` (`1` pour `+`, `-1` pour `-`), en `xsd:byte`. Les arêtes d'un graphe construit sans `--edge-annotation` n'ont pas de réification.
 ```
 _:be  ex:edgeSource  ex:u1 .
 _:be  ex:edgeTarget  ex:u2 .

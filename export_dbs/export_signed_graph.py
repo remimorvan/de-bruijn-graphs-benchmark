@@ -1,8 +1,7 @@
 """
 Builds <db_name>_signed.graphdb: the signed graph of <db_name>.sqlite's
-`edges` table (leftsign/rightsign), encoding directed-path (strand-consistent)
-reachability as plain graph reachability -- see signed_graph.py and
-queries/queries.md's "On directed paths".
+`edges` table (leftsign/rightsign), encoding bidirected-path reachability as
+plain graph reachability -- see signed_graph.py.
 
 Persisted as a networkdisk-backed graph (like the vizitig graph itself), so
 .py queries can query it live (disk-backed) or load it fully into RAM via

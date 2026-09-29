@@ -1,10 +1,9 @@
-"""Signed-graph logic for directed-path (strand-consistent) semantics -- see
-queries/queries.md's "On directed paths".
+"""Signed-graph logic for bidirected-path semantics.
 
 Every node u of the DBG has two states, (u, '+') and (u, '-'): the last sign
-of a directed path reaching u. An edge (u, v) with strand orientation
+of a bidirected path reaching u. An edge (u, v) with strand orientation
 (leftsign, rightsign) becomes the single edge (u, leftsign) -> (v, rightsign),
-so the directed paths from u are exactly the walks from (u, '+') and from
+so the bidirected paths from u are exactly the walks from (u, '+') and from
 (u, '-') in the signed graph, and any nx algorithm applies unmodified; results
 just need their state keys collapsed back to node ids (collapse_* below).
 
@@ -43,7 +42,7 @@ def decode_state(state: int) -> tuple[int, str]:
 
 
 def node_states(node: int) -> tuple[int, ...]:
-    """(node, '+') and (node, '-'): the start states of the directed paths from node."""
+    """(node, '+') and (node, '-'): the start states of the bidirected paths from node."""
     return tuple(encode_state(node, s) for s in SIGNS)
 
 

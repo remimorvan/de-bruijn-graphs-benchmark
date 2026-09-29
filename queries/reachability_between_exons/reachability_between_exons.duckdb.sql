@@ -1,10 +1,4 @@
 -- Parameters:	:EXONLEFT and :EXONRIGHT
--- Query: Identify if there is a bidirected path starting
--- from a unitig tagged with :EXONLEFT,
--- ending at a unitig tagged with :EXONRIGHT,
--- and such that no intermediate node in the path has an exon annotation.
--- Returns the total number of nucleobases in the shortest path if a
--- path exists ; returns no row otherwise.
 WITH RECURSIVE
 	reachable (node, sign, length) USING KEY (node, sign) AS (
 		SELECT

@@ -1,9 +1,9 @@
 -- Parametric: substitute :SOURCE from reachability_oneend_path.params.
--- All nodes reachable from :SOURCE by a directed path (unbounded; see
--- queries/queries.md's "On directed paths"), each with A shortest such path
--- (">"-separated node ids) and its length. bound.n caps the recursion the
--- same way as reachability_oneend_dist.sql (see there for why a bound is
--- needed at all on this project's symmetric graphs, and for the *2 factor).
+-- All nodes reachable from :SOURCE by a bidirected path (unbounded), each
+-- with A shortest such path (">"-separated node ids) and its length. bound.n
+-- caps the recursion the same way as reachability_oneend_dist.sql (see there
+-- for why a bound is needed at all on this project's symmetric graphs, and
+-- for the *2 factor).
 --
 -- Unlike plain distance, "path" differs per row even at the same dist, so
 -- UNION can't dedup detours -- without the instr() "already visited" guard,
@@ -11,7 +11,7 @@
 -- a symmetric graph. The guard restricts expansion to paths simple in
 -- (node, sign) space: sign is the path-so-far's last sign -- exactly
 -- the state that determines which edges can extend it next (see
--- queries/queries.md, and signed_graph.py's signed graph) -- so
+-- signed_graph.py's signed graph) -- so
 -- revisiting a node is fine as long as the sign differs (a genuinely
 -- different continuation), only revisiting the same (node, sign) pair is a
 -- true cycle.

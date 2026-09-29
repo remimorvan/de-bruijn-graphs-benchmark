@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Runs every .sql/.sql.sh/.py query in queries/ against each graph in dbs/, on
+Runs every .sql/.py query in queries/ against each graph in dbs/, on
 all four engines (sqlite3, duckdb, networkdisk_signed, networkdisk_signed_ram),
 and records timings, per-experiment row counts and output hashes, the queries
 as they were run, and cross-engine mismatches. Each run writes to its own
@@ -14,7 +14,7 @@ Usage: benchmark.py timeout_ms [--faster] [--select] [--no-commit]
                      [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
-in DEVELOPMENT.md.
+in docs/benchmark.md and .agents/benchmark.md.
 """
 
 import ast
@@ -69,7 +69,7 @@ SQL_ENGINES = ("sqlite3", "duckdb")
 SQL_ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb"}
 
 # Engines allowed to run this session -- all four unless --select narrows it
-# down interactively in main(). Checked by run_sql/run_py/run_generator.
+# down interactively in main(). Checked by run_sql/run_py.
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
 # Configuration resolved once in main() from the CLI and read thereafter by
@@ -104,7 +104,7 @@ SCRATCH_DIRNAME = ".scratch"
 PLACEHOLDERS: dict[str, list[str]] = {}
 OUTPUT_TYPES: dict[str, list[str]] = {}
 FASTER_MONOTONIC: dict[str, bool] = {}
-DIGEST_EXCLUDE: dict[str, set[int]] = {}
+# DIGEST_EXCLUDE: dict[str, set[int]] = {}  # <digest-exclude>, disabled
 
 
 def _extract_valued_flag(argv: list[str], flag: str) -> tuple[list[str], str | None]:
@@ -307,32 +307,33 @@ def read_output_types(params_path: Path) -> list[str]:
     return types
 
 
-def read_output_names(params_path: Path) -> list[str]:
-    """Column names from <output> (part before the colon) -- used only to
-    resolve <digest-exclude> references by name."""
-    tokens = read_header_tokens(params_path, "<output>") or []
-    return [tok.partition(":")[0] for tok in tokens]
-
-
-def read_digest_exclude(params_path: Path) -> set[int]:
-    """Column indices named by <digest-exclude> -- columns that may
-    legitimately differ across engines (e.g. one of several equally valid
-    shortest paths) and so are left out of the cross-engine mismatch digest.
-    Empty if the class doesn't declare it."""
-    names = read_output_names(params_path)
-    excluded = read_header_tokens(params_path, "<digest-exclude>") or []
-    indices = set()
-    for name in excluded:
-        if name not in names:
-            raise ValueError(f"{params_path}: <digest-exclude> names unknown output column '{name}'")
-        indices.add(names.index(name))
-    return indices
+# <digest-exclude>, disabled: output columns left out of the cross-engine comparison.
+# def read_output_names(params_path: Path) -> list[str]:
+#     """Column names from <output> (part before the colon) -- used only to
+#     resolve <digest-exclude> references by name."""
+#     tokens = read_header_tokens(params_path, "<output>") or []
+#     return [tok.partition(":")[0] for tok in tokens]
+#
+#
+# def read_digest_exclude(params_path: Path) -> set[int]:
+#     """Column indices named by <digest-exclude> -- columns that may
+#     legitimately differ across engines (e.g. one of several equally valid
+#     shortest paths) and so are left out of the cross-engine mismatch digest.
+#     Empty if the class doesn't declare it."""
+#     names = read_output_names(params_path)
+#     excluded = read_header_tokens(params_path, "<digest-exclude>") or []
+#     indices = set()
+#     for name in excluded:
+#         if name not in names:
+#             raise ValueError(f"{params_path}: <digest-exclude> names unknown output column '{name}'")
+#         indices.add(names.index(name))
+#     return indices
 
 
 def read_faster_monotonic(params_path: Path) -> bool:
     """Whether the class opts in to --faster's skip-ahead grouping via a
     "# <faster-monotonic>" header line, asserting its last placeholder is a
-    genuine cost knob (larger => at least as expensive). See DEVELOPMENT.md."""
+    genuine cost knob (larger => at least as expensive). See .agents/queries.md."""
     return read_header_tokens(params_path, "<faster-monotonic>") is not None
 
 
@@ -419,16 +420,19 @@ class QuerySpec:
     path: Path
     queryclass: str
     queryname: str
-    qtype: str  # 'sql' | 'generator' | 'py'
+    qtype: str  # 'sql' | 'py' (| 'generator', disabled)
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
     sql_engines: tuple[str, ...] = SQL_ENGINES  # <q>.sqlite.sql / <q>.duckdb.sql: that engine only
 
 
 def classify(path: Path) -> QuerySpec:
     name = path.name
-    if name.endswith(".sql.sh"):
-        base, qtype = path.with_name(name[: -len(".sql.sh")]), "generator"
-    elif name.endswith(".py"):
+    # .sql.sh generators, disabled: a script printing the SQL to run on both
+    # SQL engines, given the parameter values as arguments.
+    # if name.endswith(".sql.sh"):
+    #     base, qtype = path.with_name(name[: -len(".sql.sh")]), "generator"
+    # elif name.endswith(".py"):
+    if name.endswith(".py"):
         base, qtype = path.with_name(name[: -len(".py")]), "py"
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
@@ -450,7 +454,7 @@ def classify(path: Path) -> QuerySpec:
 def discover_queries() -> list[QuerySpec]:
     files = (
         sorted(QUERIESDIR.glob("*/*.sql"))
-        + sorted(QUERIESDIR.glob("*/*.sql.sh"))
+        # + sorted(QUERIESDIR.glob("*/*.sql.sh"))  # .sql.sh generators, disabled
         + sorted(QUERIESDIR.glob("*/*.py"))
     )
     return [classify(p) for p in files if not p.parent.name.startswith("_")]
@@ -560,9 +564,9 @@ def query_dir_for(queryclass: str, combo: tuple[str, ...]) -> Path:
 
 
 def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: str) -> None:
-    """Saves the query as it was actually run -- placeholders substituted, a
-    .sql.sh generator's emitted SQL -- under query/<queryclass>/<params>/. The
-    text depends on the parameters only, so every database shares one file."""
+    """Saves the query as it was actually run -- placeholders substituted --
+    under query/<queryclass>/<params>/. The text depends on the parameters
+    only, so every database shares one file."""
     (query_dir_for(queryclass, combo) / qfile).write_text(sql_text)
 
 
@@ -623,16 +627,17 @@ def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | st
     return typed + tuple(fields[len(output_types):])
 
 
-def digest_row(row: str, exclude: set[int]) -> str:
-    """`row` with any <digest-exclude>d columns dropped, for the cross-engine
-    comparison digest only -- the saved file always keeps every column."""
-    if not exclude:
-        return row
-    fields = next(csv.reader([row]))
-    kept = [f for i, f in enumerate(fields) if i not in exclude]
-    buf = io.StringIO()
-    csv.writer(buf, lineterminator="").writerow(kept)
-    return buf.getvalue()
+# <digest-exclude>, disabled.
+# def digest_row(row: str, exclude: set[int]) -> str:
+#     """`row` with any <digest-exclude>d columns dropped, for the cross-engine
+#     comparison digest only -- the saved file always keeps every column."""
+#     if not exclude:
+#         return row
+#     fields = next(csv.reader([row]))
+#     kept = [f for i, f in enumerate(fields) if i not in exclude]
+#     buf = io.StringIO()
+#     csv.writer(buf, lineterminator="").writerow(kept)
+#     return buf.getvalue()
 
 
 def _sha256_rows(rows: list[str]) -> str:
@@ -642,16 +647,17 @@ def _sha256_rows(rows: list[str]) -> str:
 def summarize(text: str, py: bool, queryclass: str) -> tuple[int, str, str]:
     """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
     returns (n_rows, sha, digest) -- sha over every column, recorded in
-    result.csv; digest over every column but the <digest-exclude>d ones, used
-    to check engines agree. The rows themselves are not kept."""
+    result.csv; digest, equal to sha, used to check engines agree. The rows
+    themselves are not kept."""
     output_types = OUTPUT_TYPES[queryclass]
-    exclude = DIGEST_EXCLUDE[queryclass]
+    # exclude = DIGEST_EXCLUDE[queryclass]  # <digest-exclude>, disabled
     rows = [line for line in text.splitlines() if line.strip()]
     if py:
         rows = [py_line_to_csv_row(line) for line in rows]
     rows.sort(key=lambda r: row_sort_key(r, output_types))
     sha = _sha256_rows(rows)
-    digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
+    # digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
+    digest = sha
     return len(rows), sha, digest
 
 
@@ -897,47 +903,48 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
             gave_up.add((queryname, engine, group_key))
 
 
-def run_generator(dbname: str, queryclass: str, queryname: str, label: str, genfile: Path,
-                  args: list[str], combo: tuple[str, ...] = (),
-                  gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
-    """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
-    generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
-    directly, rather than falling through to run_sql("")."""
-    active_engines = [e for e in SQL_ENGINES if e in SELECTED_ENGINES]
-    if not active_engines:
-        return
-    group_key = combo_group_key(combo)
-    try:
-        proc = subprocess.run(
-            ["bash", str(genfile), *args],
-            capture_output=True, text=True, timeout=TIMEOUT_S,
-        )
-    except subprocess.TimeoutExpired:
-        for engine in active_engines:
-            emit(dbname, engine, queryclass, queryname, label, "TIMEOUT")
-            if gave_up is not None:
-                gave_up.add((queryname, engine, group_key))
-        return
-    if proc.returncode != 0:
-        for engine in active_engines:
-            emit(dbname, engine, queryclass, queryname, label, "ERROR")
-            log_error(dbname, engine, queryclass, label, proc.stderr,
-                      note=f"generator {genfile.name} failed (exit {proc.returncode})")
-        return
-    qfile = genfile.name[: -len(".sql.sh")] + ".sql"
-    run_sql(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
+# .sql.sh generators, disabled.
+# def run_generator(dbname: str, queryclass: str, queryname: str, label: str, genfile: Path,
+#                   args: list[str], combo: tuple[str, ...] = (),
+#                   gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+#     """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
+#     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
+#     directly, rather than falling through to run_sql("")."""
+#     active_engines = [e for e in SQL_ENGINES if e in SELECTED_ENGINES]
+#     if not active_engines:
+#         return
+#     group_key = combo_group_key(combo)
+#     try:
+#         proc = subprocess.run(
+#             ["bash", str(genfile), *args],
+#             capture_output=True, text=True, timeout=TIMEOUT_S,
+#         )
+#     except subprocess.TimeoutExpired:
+#         for engine in active_engines:
+#             emit(dbname, engine, queryclass, queryname, label, "TIMEOUT")
+#             if gave_up is not None:
+#                 gave_up.add((queryname, engine, group_key))
+#         return
+#     if proc.returncode != 0:
+#         for engine in active_engines:
+#             emit(dbname, engine, queryclass, queryname, label, "ERROR")
+#             log_error(dbname, engine, queryclass, label, proc.stderr,
+#                       note=f"generator {genfile.name} failed (exit {proc.returncode})")
+#         return
+#     qfile = genfile.name[: -len(".sql.sh")] + ".sql"
+#     run_sql(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
 def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
              gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
     """Runs one query spec with one parameter combo, appending to ROWS (via
-    emit, inside run_sql/run_py/run_generator)."""
+    emit, inside run_sql/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     if spec.qtype == "py":
         run_py(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
-    elif spec.qtype == "generator":
-        run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    # elif spec.qtype == "generator":  # .sql.sh generators, disabled
+    #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     else:
         sql = spec.path.read_text()
         if vals:
@@ -1385,7 +1392,7 @@ def main() -> None:
         PLACEHOLDERS[queryclass] = read_placeholders(params_path)
         OUTPUT_TYPES[queryclass] = read_output_types(params_path)
         FASTER_MONOTONIC[queryclass] = read_faster_monotonic(params_path)
-        DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)
+        # DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)  # <digest-exclude>, disabled
 
     for queryclass in classes:
         if not PLACEHOLDERS[queryclass]:

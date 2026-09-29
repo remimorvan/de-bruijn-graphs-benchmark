@@ -1,14 +1,14 @@
 -- Parametric query: substitute :SOURCE from bubbles.params.
 -- Endpoints of bubbles rooted at node id :SOURCE: all nodes t != :SOURCE
--- joined to :SOURCE by two distinct directed paths (see queries/queries.md's
--- "On directed paths") sharing no state (node, sign) but their endpoints.
+-- joined to :SOURCE by two distinct bidirected paths sharing no state
+-- (node, sign) but their endpoints.
 -- Menger, vertex version in the 3-port graph, with the correction for
 -- adjacent endpoints: t qualifies iff either there is an edge :SOURCE -> t
 -- and t stays reachable when that edge is barred on the first step, or there
 -- is no such edge and t stays reachable whatever single state is deleted.
 WITH RECURSIVE
 	removable_states (node, sign) AS (
-		-- every state a directed path can occupy, i.e. every (head, rightsign) of
+		-- every state a bidirected path can occupy, i.e. every (head, rightsign) of
 		-- an edge, minus the start state :SOURCE/NULL
 		SELECT DISTINCT
 			edges.target,

@@ -1,0 +1,115 @@
+# `benchmark.py` internals
+
+Read before changing `benchmark.py` or `utils/environment.py`. The
+user-facing summary is `docs/benchmark.md`; this file holds what it leaves out.
+
+## Directories
+
+`dbs/`, `queries/` and the results worktree are resolved from `benchmark.py`'s
+own location, never the working directory, so a run reads and writes the same
+places wherever it is launched. `dbs/` and `queries/` cannot be moved;
+`--results-dir DIR` (resolved against the cwd, created if missing) moves only
+one run's output. A leftover positional argument is rejected, not ignored.
+There is no non-interactive engine filter: all four engines run unless
+narrowed with `--select`.
+
+## Engines
+
+- `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite` and
+  `duckdb -readonly dbs/<graph>.duckdb`, so a query that writes gets `ERROR`
+  instead of altering the database every export derives from.
+  `CREATE TEMP TABLE` still works.
+- `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
+  worktree on `PYTHONPATH`. `networkdisk_signed` and `networkdisk_signed_ram`
+  run the same script; the `GRAPH_BACKEND` env var makes
+  `utils/graph_backend.py` return either the disk-backed graph or its
+  `copy_to_networkx()`.
+- A held DuckDB lock (another `duckdb` session on the file) shows up as
+  `ERROR`.
+
+## `--faster`
+
+Only classes whose `.params` has the line `# <faster-monotonic>` are
+affected: it asserts that the last placeholder is a cost knob (larger is at
+least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
+`DISKFULL` all trigger the skip.
+
+## RAM and disk limits
+
+Peak RSS and disk are sampled every ~200 ms whether or not a limit is set:
+RSS via `/proc` or `ps`, disk as the free-space delta on the filesystems of
+the run directory and the system temp dir (DuckDB/SQLite spill files).
+Breaching a limit kills the query's whole process group. Not an rlimit:
+`RLIMIT_AS` false-positives on mmap-heavy engines like DuckDB. Consequences:
+
+- detection lags by up to one poll; a query faster than one poll is never
+  sampled and gets a blank peak, not `0`;
+- the disk counter is machine-wide, so an unrelated process filling the same
+  disk can trip `--max-disk-mb` or inflate the peak;
+- RSS polling sees only the process-group leader (see `TODO.md`).
+
+## Output hashing
+
+The timed subprocess writes straight to a scratch file in `<run>/.scratch/`
+(inside the run directory, so the disk polling watches it). After timing
+stops, the output is read back, normalised to one CSV row per line, sorted by
+each column's declared type (`int` columns numerically), and hashed.
+SQL is re-run with `.headers off` / `.mode csv` (not `.mode quote`, which
+would quote a VARCHAR integer differently from an `INT`); `.py` output is
+re-encoded through Python's `csv`. Sorting happens here once, so queries need
+no `ORDER BY`, which would otherwise be timed.
+
+`result.csv` has exactly the rows of `time.csv`, same order, same four
+leading columns. `sha256` covers the whole output.
+
+## `query/`
+
+`query/<class>/<params>/<file>` (no `<params>` level for a non-parametric
+class). `.sql` is stored substituted, keeping any `.sqlite`/`.duckdb` suffix.
+A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database. Skipped
+queries are recorded too.
+
+## `environment.log`
+
+Written before the first experiment, so it survives a killed run. Sections:
+`run` (command line, flags, what `--select` chose), `benchmark repo`,
+`vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
+`memory_limit`/`threads`/`temp_directory`, read through one of the run's
+`.duckdb` files since DuckDB derives the spill directory from the database),
+`machine`, `storage`, `load` (AC/battery, load average), `databases` (each
+graph's k and the size and build time of every file an engine reads). Every
+probe falls back to `unavailable` and never aborts the run.
+
+The two repo sections list uncommitted changes path by path, untracked files
+in full (`-uall`). Everything counts as dirty except `IGNORED_PATHS`
+(`*.DS_Store`). This is a denylist on purpose: a missing entry costs one
+spurious warning, whereas a missing allowlist entry would silently record an
+irreproducible run as reproducible. Add a pattern only if nothing the
+benchmark reads can match it.
+
+## End of a run
+
+- Completed: a `[completed]` section with the duration and the tally of
+  experiments that produced no output.
+- Ctrl-C or SIGTERM: an `[interrupted]` section, `time.csv`/`result.csv`
+  still written (`mismatches.log` is lost), directory suffixed
+  `_interrupted`. On a tty it asks: keep and commit (default), keep, or
+  delete; without a tty, or on a second Ctrl-C or EOF, it takes the default.
+  Under `--no-commit`/`--results-dir` the choice is keep or delete.
+- An exception escaping the loop: suffix `_crash`, left uncommitted, nothing
+  asked. A failing query is not a crash.
+- SIGKILL: neither section.
+
+## Results branch
+
+`results` is an orphan branch checked out as a worktree beside `code/`, so no
+checkout on `code` can touch recorded runs, and nothing in the repo deletes
+it (no `clean` target in the `Makefile`). If the directory is absent or
+empty, a run creates the worktree (`git worktree add --orphan` the first
+time); a non-empty directory is left alone and the commit skipped.
+
+A finished run commits only its own directory, as
+`benchmark results <timestamp> (autocommit)` (`, interrupted` when stopped),
+then runs `git push -u origin results`: never forced, never interactive
+(`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), two-minute timeout. A
+rejected push is reported and left alone. Git failures never fail the run.

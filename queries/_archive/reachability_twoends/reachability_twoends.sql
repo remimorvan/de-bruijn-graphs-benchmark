@@ -1,7 +1,7 @@
 -- Parametric query: substitute :SOURCE/:TARGET from reachability_twoends.params.
--- Tests whether :TARGET is reachable from :SOURCE by a directed path (see
--- queries/queries.md's "On directed paths"): returns :TARGET if such a path
--- exists, otherwise no rows. Same sign tracking as reachability_oneend_nodes.sql
+-- Tests whether :TARGET is reachable from :SOURCE by a bidirected path:
+-- returns :TARGET if such a path exists, otherwise no rows. Same sign
+-- tracking as reachability_oneend_nodes.sql
 -- -- see there for why UNION alone (on the full (node, sign) row) still
 -- reaches a fixpoint.
 WITH RECURSIVE

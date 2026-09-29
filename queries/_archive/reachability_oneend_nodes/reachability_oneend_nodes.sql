@@ -1,7 +1,7 @@
 -- Parametric query: substitute :SOURCE from reachability_oneend_nodes.params.
--- All nodes reachable from node id :SOURCE by a directed path (unbounded;
--- see queries/queries.md's "On directed paths") -- transitive closure under
--- the strand-consistency join, not plain graph reachability.
+-- All nodes reachable from node id :SOURCE by a bidirected path (unbounded):
+-- transitive closure under the strand-consistency join, not plain graph
+-- reachability.
 -- Unlike reachability_oneend_dist.sql, this needs no distance bound: UNION
 -- dedups a (node, sign) row against any prior identical row, so once every
 -- reachable (node, sign) state has been found once, no new rows appear and

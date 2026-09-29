@@ -1,0 +1,38 @@
+# Running the benchmark
+
+```
+./benchmark.py timeout_ms [--faster] [--select] [--no-commit]
+               [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
+```
+
+It runs every query class in `queries/` (except `_`-prefixed directories)
+against every graph in `dbs/`, on all four [engines](engines.md).
+
+| flag | effect |
+|---|---|
+| `timeout_ms` | a query running longer is killed and reported `TIMEOUT` |
+| `--select` | interactively pick the graphs, query classes and engines to run |
+| `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
+| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`) |
+| `--no-commit` | don't commit the run to the `results` branch |
+| `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
+
+## Output
+
+Each run writes a directory `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/`, then
+commits and pushes it on the `results` branch. A run that was stopped or
+crashed gets a `_interrupted` or `_crash` suffix.
+
+| file | holds |
+|---|---|
+| `time.csv` | per experiment: time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk |
+| `result.csv` | per experiment: row count and a hash of the sorted output (same rows as `time.csv`) |
+| `query/` | every query as it was run, parameters substituted |
+| `errors.log` | the error message of each `ERROR` |
+| `mismatches.log` | the queries (class and parameters) on which engines disagreed |
+| `environment.log` | versions, machine, storage, databases, and the run's command line |
+| `pip.log` | `pip freeze` of the venv |
+
+Outputs themselves are not stored: two engines agree when the hashes of
+their sorted outputs agree. The console prints, for each query class, the engines
+from fastest to slowest and whether they agree.

@@ -12,10 +12,9 @@ H = get_signed_graph(sys.argv[1])
 source = int(sys.argv[2])
 target = int(sys.argv[3])
 
-# Runs on the signed graph (see signed_graph.py) so this is directed-path
-# (strand-consistent) reachability, not plain graph reachability; target is
-# reachable iff any of its (node, sign) states is reachable from any start
-# state of source.
+# Runs on the signed graph (see signed_graph.py) so this is bidirected
+# reachability, not plain graph reachability; target is reachable iff any of
+# its (node, sign) states is reachable from any start state of source.
 reachable = source == target or any(
     nx.has_path(H, s, t) for s in node_states(source) for t in node_states(target)
 )

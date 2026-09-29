@@ -199,7 +199,7 @@ matches the observed ratio (3.9/5.5 ≈ 0.71). We measured the fill factor on th
 sequential databases but not on a merged one, so treat the mechanism as the
 best-supported explanation rather than a verified fact. The same effect is why
 `export_sqlite.py` sorts before filling `colors_by_line` (see the export
-performance gotchas in AGENTS.md's Notes).
+performance gotchas in `.agents/export.md`).
 
 **Correctness.** On a 1,000-colour run, the graphs produced with s = 2, 4 and 8
 are byte-identical in content to the sequential one: same colours, same

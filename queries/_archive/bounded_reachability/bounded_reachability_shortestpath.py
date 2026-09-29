@@ -14,7 +14,7 @@ maxdist = int(sys.argv[3])
 
 # Include the source itself, to match the SQL variant (its recursive CTE seeds
 # with the source, so the source is part of its output). cutoff counts hops
-# in the signed graph, which is exactly the directed-path edge count in
+# in the signed graph, which is exactly the bidirected-path edge count in
 # the original graph (each hop crosses exactly one original edge) -- see
 # signed_graph.py. One search per start state of source, keeping the minimum.
 dists = collapse_min(*(

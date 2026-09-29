@@ -9,8 +9,8 @@ set -euo pipefail
 # grows with MAXDIST). Enumerates *walks* (nodes may repeat), so it blows up
 # quickly with MAXDIST -- the intended contrast to the recursive-CTE version.
 # Each consecutive pair in the chain is additionally joined on strand
-# consistency (e{j-1}.rightsign = e{j}.leftsign) so the chain is a directed path per queries/queries.md's "On
-# directed paths", not just a walk over the raw edge relation.
+# consistency (e{j-1}.rightsign = e{j}.leftsign) so the chain is a bidirected
+# path, not just a walk over the raw edge relation.
 # ---
 
 SOURCE="$1"

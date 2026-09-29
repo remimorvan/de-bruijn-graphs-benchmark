@@ -1,9 +1,8 @@
 -- Parametric: substitute :SOURCE from reachability_oneend_dist.params.
--- All nodes reachable from :SOURCE by a directed path (unbounded), with
--- minimum distance (in edges) -- see queries/queries.md's "On directed
--- paths": a path's last sign is tracked alongside dist, and extending it
--- requires that sign to match the next edge's leftsign -- same state as
--- signed_graph.py's signed graph.
+-- All nodes reachable from :SOURCE by a bidirected path (unbounded), with
+-- minimum distance (in edges): a path's last sign is tracked alongside dist,
+-- and extending it requires that sign to match the next edge's leftsign --
+-- same state as signed_graph.py's signed graph.
 -- Distance can't reach a fixpoint on its own: graphs store every adjacency
 -- symmetrically, so a node in a cycle would be re-derived at ever-increasing
 -- dist forever. bound.n (number of nodes) is a safe cap for the

@@ -1,11 +1,3 @@
--- Simple bubbles correspond to a single-base mutation
--- i.e. there are paths x -> y -> z and x -> y' -> z
---       y
---     ↗   ↘
---   x       z
---     ↘   ↗
---       y'
--- where y < y' both have size (2k-1).
 SELECT
 	aboveleft.source AS source,
 	aboveright.target AS target,
@@ -24,6 +16,16 @@ WHERE
 	AND belowleft.rightsign = belowright.leftsign
 	AND aboveleft.leftsign = belowleft.leftsign
 	AND aboveright.rightsign = belowright.rightsign
-	AND LENGTH(sequencesbelow.sequence) = (SELECT 2 * k - 1 FROM graph_info)
-	AND LENGTH(sequencesabove.sequence) = (SELECT 2 * k - 1 FROM graph_info)
+	AND LENGTH(sequencesbelow.sequence) = (
+		SELECT
+			2 * k - 1
+		FROM
+			graph_info
+	)
+	AND LENGTH(sequencesabove.sequence) = (
+		SELECT
+			2 * k - 1
+		FROM
+			graph_info
+	)
 	AND aboveleft.target < belowleft.target;

@@ -1,4 +1,4 @@
-# reachability_between_exons.sql, reachability_between_exons.py
+# reachability_between_exons.*.sql, reachability_between_exons.py
 # <output>      length:int
 # <dbname>      :EXONLEFT                               :EXONRIGHT
 # Params below: no small path between the two exons
