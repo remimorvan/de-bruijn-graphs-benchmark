@@ -3,7 +3,7 @@
 This is the detailed reference for `benchmark.py` and the on-disk schemas.
 For a quick start (build a graph, export it, run the benchmark), see
 [README.md](README.md). For the export pipeline internals and repository
-layout, see [CLAUDE.md](CLAUDE.md).
+layout, see [AGENTS.md](AGENTS.md).
 
 ## `benchmark.py`
 
@@ -328,7 +328,7 @@ as range or union delimiters.
 
 The canonical `.sqlite` file (built by `export_sqlite.py`) and the `.duckdb`
 file (built from it by `sqlite_to_parquet.sql`) are both typed and
-constrained -- see CLAUDE.md's "Relational schema" section for the logical
+constrained -- see AGENTS.md's "Relational schema" section for the logical
 column list and the constraints (every column `NOT NULL`, foreign keys to
 `nodes(node)`/`color_names(idx)`, `UNIQUE`, `CHECK`s), omitted below.
 DuckDB (the Parquet files, exported from it, have the same types):

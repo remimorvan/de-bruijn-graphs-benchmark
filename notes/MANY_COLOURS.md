@@ -198,8 +198,8 @@ the merge), so with s = 8 seven eighths of the rows take the sorted path, which
 matches the observed ratio (3.9/5.5 ≈ 0.71). We measured the fill factor on the
 sequential databases but not on a merged one, so treat the mechanism as the
 best-supported explanation rather than a verified fact. The same effect is why
-`export_sqlite.py` sorts before filling `colors_by_line` (see CLAUDE.md's
-export-performance notes).
+`export_sqlite.py` sorts before filling `colors_by_line` (see the export
+performance gotchas in AGENTS.md's Notes).
 
 **Correctness.** On a 1,000-colour run, the graphs produced with s = 2, 4 and 8
 are byte-identical in content to the sequential one: same colours, same

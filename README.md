@@ -53,7 +53,7 @@ deliberately-expensive query class like `bounded_reachability`.
 
 - **DEVELOPMENT.md** -- full reference for `benchmark.py` (flags, output
   format, `.params` file syntax) and the database schemas.
-- **CLAUDE.md** -- repository layout, the export pipeline's internals, and
+- **AGENTS.md** -- repository layout, the export pipeline's internals, and
   conventions for adding new queries or backends.
 - **queries/queries.md** -- what each query class computes.
 - **howto/** -- notes (in French) on the RDF export and standing up a
