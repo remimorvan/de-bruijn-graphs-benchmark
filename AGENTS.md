@@ -15,7 +15,7 @@ Language: **UK English**.
 ### Repository Context
 The repository uses separate git worktrees per branch:
 - `main`: Repository root (holds the top-level `README.md`).
-- `code/`: Codebase for graph construction, database exports, and query benchmarking (see [code/AGENTS.md](file:///Users/rmorvan/research/de-bruijn-graphs-benchmark/code/AGENTS.md)).
+- `code/`: Codebase for graph construction, database exports, and query benchmarking (see [code/AGENTS.md](https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/AGENTS.md)).
 - `results/`: Benchmark run logs, timings, and CSV records.
 - `paper/`: The LaTeX paper source (this directory).
 
