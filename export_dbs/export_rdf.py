@@ -184,7 +184,7 @@ def export_format_3 (path_to_db: Path, output_nt_path: Path, colours_names: List
 
 
 def retrieve_colours_names (db_name: str) -> List[str]:
-    from vizitig.info import get_graph
+    from vizitig.info import get_graph  # type: ignore[import-untyped]
     graph = get_graph(db_name)
     return [c.id for c in graph.metadata.get_all_by_type("Color")]
 
@@ -194,7 +194,7 @@ def main() -> None:
         raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>. Writes .nt file in current directory.")
     db_name = sys.argv[1]
 
-    from vizitig.env_var import VIZITIG_DIR
+    from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
     path_to_db: Path = VIZITIG_DIR / "data" / f"{db_name}.sqlite"
     if not path_to_db.exists():

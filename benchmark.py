@@ -33,9 +33,14 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from types import FrameType
+from typing import TYPE_CHECKING, NoReturn, TextIO
 
 from utils.environment import (Changes, append_completion, append_interrupted,
                                write_environment_log)
+
+if TYPE_CHECKING:
+    import curses
 
 HERE = Path(__file__).resolve().parent            # code worktree root (this file's own dir)
 PYTHON = HERE / "venv" / "bin" / "python"          # venv with vizitig + networkx
@@ -74,7 +79,7 @@ SCRATCH_DIR: Path
 TIMEOUT_S: float
 MAX_RAM_BYTES: int | None = None
 MAX_DISK_BYTES: int | None = None
-ERRLOG = None  # file handle, open for the duration of main()
+ERRLOG: TextIO  # file handle, open for the duration of main()
 
 # How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
 # is still running. proc.wait(timeout=...) itself returns as soon as the
@@ -129,7 +134,8 @@ def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
     return mb * 1024 * 1024
 
 
-def parse_cli(argv):
+def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, bool, bool,
+                                        int | None, int | None]:
     faster = "--faster" in argv
     select = "--select" in argv
     no_commit = "--no-commit" in argv
@@ -156,7 +162,7 @@ def parse_cli(argv):
     # A run sent elsewhere never reaches the results branch, so it is never
     # committed and the worktree machinery is never pointed at that directory.
     scratch_results = results_dir_arg is not None
-    results_dir = Path(results_dir_arg).resolve() if scratch_results else RESULTS_DIR
+    results_dir = Path(results_dir_arg).resolve() if results_dir_arg is not None else RESULTS_DIR
     no_commit = no_commit or scratch_results
     # Named for when the run was launched; created only once everything has
     # been validated, so an aborted run leaves no empty directory behind.
@@ -171,7 +177,7 @@ def parse_cli(argv):
 
 # --- interactive selection (--select) ---------------------------------------
 
-def _curses_checkbox_menu(stdscr, title: str, items: list[str]) -> list[str]:
+def _curses_checkbox_menu(stdscr: "curses.window", title: str, items: list[str]) -> list[str]:
     """Checkbox grid menu: arrows/hjkl move, space toggles, 'a' toggles all,
     enter confirms. Starts fully selected, so enter alone means "everything"."""
     import curses
@@ -426,7 +432,7 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".py")]), "py"
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
-    sql_engines = SQL_ENGINES
+    sql_engines: tuple[str, ...] = SQL_ENGINES
     for engine, suffix in SQL_ENGINE_SUFFIX.items():
         if qtype == "sql" and base.name.endswith(suffix):
             base, sql_engines = base.with_name(base.name[: -len(suffix)]), (engine,)
@@ -461,7 +467,7 @@ def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) ->
     product, deduped (a shared file could have overlapping rows)."""
     if not placeholders:
         return [()]
-    combos = []
+    combos: list[tuple[str, ...]] = []
     for rawvals in read_matching_rows(params_path, dbname):
         if len(rawvals) != len(placeholders):
             continue
@@ -470,7 +476,7 @@ def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) ->
     return list(dict.fromkeys(combos))
 
 
-def to_int_safe(field: str):
+def to_int_safe(field: str) -> tuple[int, int | str]:
     """(0, int) if parseable, else (1, field) -- an unparseable value sorts
     after every valid int instead of raising."""
     try:
@@ -515,13 +521,15 @@ def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, 
 ROWS: list[tuple] = []
 
 
-def emit(dbname, engine, queryclass, queryname, label, value, n_rows=None, digest=None,
-         sha=None, peak_rss=None, peak_disk=None):
+def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
+         n_rows: int | None = None, digest: str | None = None, sha: str | None = None,
+         peak_rss: int | None = None, peak_disk: int | None = None) -> None:
     ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
                  peak_rss, peak_disk))
 
 
-def log_error(dbname, engine, queryclass, label, stderr_text=None, note=None):
+def log_error(dbname: str, engine: str, queryclass: str, label: str,
+              stderr_text: str | None = None, note: str | None = None) -> None:
     lines = [f"===== ERROR | {dbname} | {engine} | {queryclass} | {label} ====="]
     if note:
         lines.append(note)
@@ -551,14 +559,14 @@ def query_dir_for(queryclass: str, combo: tuple[str, ...]) -> Path:
     return dirpath
 
 
-def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: str):
+def record_sql(queryclass: str, combo: tuple[str, ...], qfile: str, sql_text: str) -> None:
     """Saves the query as it was actually run -- placeholders substituted, a
     .sql.sh generator's emitted SQL -- under query/<queryclass>/<params>/. The
     text depends on the parameters only, so every database shares one file."""
     (query_dir_for(queryclass, combo) / qfile).write_text(sql_text)
 
 
-def record_py(queryclass: str, combo: tuple[str, ...], pyfile: Path, cmd: list[str]):
+def record_py(queryclass: str, combo: tuple[str, ...], pyfile: Path, cmd: list[str]) -> None:
     """Saves a .py query as a copy of the script plus a .cmd file holding the
     command line it runs with, one per database (the script takes the
     database as an argument, so unlike SQL it isn't shared across them)."""
@@ -606,7 +614,7 @@ def py_line_to_csv_row(line: str) -> str:
     return buf.getvalue()
 
 
-def row_sort_key(row: str, output_types: list[str]):
+def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | str] | str, ...]:
     """Declared-type prefix (numeric where declared int) plus any undeclared
     trailing fields raw -- never drops a field, or rows tying on the declared
     columns would fall back to input order, which differs between engines."""
@@ -631,7 +639,7 @@ def _sha256_rows(rows: list[str]) -> str:
     return hashlib.sha256(("\n".join(rows) + ("\n" if rows else "")).encode()).hexdigest()
 
 
-def summarize(text: str, py: bool, queryclass: str):
+def summarize(text: str, py: bool, queryclass: str) -> tuple[int, str, str]:
     """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
     returns (n_rows, sha, digest) -- sha over every column, recorded in
     result.csv; digest over every column but the <digest-exclude>d ones, used
@@ -647,7 +655,8 @@ def summarize(text: str, py: bool, queryclass: str):
     return len(rows), sha, digest
 
 
-def save_result(kind: str, raw_path: Path, py: bool, queryclass: str):
+def save_result(kind: str, raw_path: Path, py: bool,
+                queryclass: str) -> tuple[int, str, str] | tuple[None, None, None]:
     """If the experiment succeeded, post-processes (untimed) the raw captured
     output into (n_rows, sha, digest). Either way, removes the raw file.
     Returns (None, None, None) when there's nothing to read
@@ -685,7 +694,7 @@ def _disk_usage_anchors(raw_out_path: Path) -> dict[int, Path]:
     """Filesystems worth watching for one experiment's disk usage: where its
     raw output goes, and the system temp dir (where sqlite/duckdb spill large
     intermediate results). Keyed and deduped by st_dev, in case they coincide."""
-    anchors = {}
+    anchors: dict[int, Path] = {}
     for p in (raw_out_path.parent, Path(tempfile.gettempdir())):
         try:
             dev = os.stat(p).st_dev
@@ -719,7 +728,9 @@ def _kill_process_group(proc: subprocess.Popen) -> None:
         proc.wait()
 
 
-def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dict | None = None):
+def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
+            env: dict[str, str] | None = None
+            ) -> tuple[str, float | None, str | None, int | None, int | None]:
     """Runs cmd with stdout/stderr redirected straight to temp files next to
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
@@ -740,7 +751,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
     free_before = {dev: shutil.disk_usage(p).free for dev, p in anchors.items()}
 
     stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
-    if stdin_path is not None:
+    if stdin_path is not None and input_text is not None:
         stdin_path.write_text(input_text)
     err_path = raw_out_path.parent / (raw_out_path.name + ".stderr")
 
@@ -751,7 +762,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
                 proc = subprocess.Popen(cmd, stdin=stdin_f, stdout=out_f, stderr=err_f,
                                          env=env, start_new_session=True)
             finally:
-                if stdin_path is not None:
+                if not isinstance(stdin_f, int):
                     stdin_f.close()
 
             kind = None
@@ -800,8 +811,10 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path, env: dic
     return "error", None, stderr_text, peak_rss, peak_disk
 
 
-def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows=None, digest=None,
-             sha=None, peak_rss=None, peak_disk=None):
+def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
+             ms: float | None, err: str | None, n_rows: int | None = None,
+             digest: str | None = None, sha: str | None = None, peak_rss: int | None = None,
+             peak_disk: int | None = None) -> None:
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, sha, peak_rss, peak_disk)
     elif kind == "oom":
@@ -815,8 +828,10 @@ def finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows
         log_error(dbname, engine, queryclass, label, err)
 
 
-def run_sql(dbname, queryclass, queryname, label, sql_text, qfile, combo=(), gave_up=None,
-            engines=None):
+def run_sql(dbname: str, queryclass: str, queryname: str, label: str, sql_text: str, qfile: str,
+            combo: tuple[str, ...] = (),
+            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None,
+            engines: tuple[str, ...] | None = None) -> None:
     exec_sql = SQL_CSV_PREFIX + sql_text
     group_key = combo_group_key(combo)
     engines = engines or SQL_ENGINES
@@ -848,7 +863,9 @@ def run_sql(dbname, queryclass, queryname, label, sql_text, qfile, combo=(), gav
             gave_up.add((queryname, engine, group_key))
 
 
-def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up=None):
+def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Path,
+           args: list[str], combo: tuple[str, ...] = (),
+           gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
     """Runs a .py query once per PY_ENGINES entry: same script and args,
     only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
@@ -880,7 +897,9 @@ def run_py(dbname, queryclass, queryname, label, pyfile, args, combo=(), gave_up
             gave_up.add((queryname, engine, group_key))
 
 
-def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(), gave_up=None):
+def run_generator(dbname: str, queryclass: str, queryname: str, label: str, genfile: Path,
+                  args: list[str], combo: tuple[str, ...] = (),
+                  gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
     """Runs the .sql.sh generator itself (not the query) under TIMEOUT_S. A
     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
     directly, rather than falling through to run_sql("")."""
@@ -909,7 +928,8 @@ def run_generator(dbname, queryclass, queryname, label, genfile, args, combo=(),
     run_sql(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
-def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...], gave_up):
+def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
+             gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
     """Runs one query spec with one parameter combo, appending to ROWS (via
     emit, inside run_sql/run_py/run_generator)."""
     vals = list(combo)
@@ -938,13 +958,13 @@ def _c(sgr: str, s: str) -> str:
     return f"\033[{sgr}m{s}\033[0m" if USE_COLOR else s
 
 
-def bold(s):      return _c("1", s)
-def dim(s):       return _c("2", s)
-def green(s):     return _c("32", s)
-def red(s):       return _c("31", s)
-def yellow(s):    return _c("33", s)
-def magenta(s):   return _c("35", s)
-def cyan_bold(s): return _c("1;36", s)
+def bold(s: str) -> str:      return _c("1", s)
+def dim(s: str) -> str:       return _c("2", s)
+def green(s: str) -> str:     return _c("32", s)
+def red(s: str) -> str:       return _c("31", s)
+def yellow(s: str) -> str:    return _c("33", s)
+def magenta(s: str) -> str:   return _c("35", s)
+def cyan_bold(s: str) -> str: return _c("1;36", s)
 
 MISMATCH_LOG_BLOCKS: list[str] = []
 
@@ -1029,7 +1049,7 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         sys.stdout.flush()
         return False
 
-    def sort_key(r):
+    def sort_key(r: tuple) -> tuple[int, float, str, str]:
         _, engine, _, queryname, _, value, *_ = r
         if value == "TIMEOUT":
             return (1, 0.0, queryname, engine)
@@ -1061,9 +1081,8 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
             status = format_ms(float(value))
             status = dim(status) if mismatch else green(status)
         line = f"\t- {desc} : {status}"
-        usage = [f"ram {format_bytes(peak_rss)}" if peak_rss is not None else None,
-                 f"disk {format_bytes(peak_disk)}" if peak_disk is not None else None]
-        usage = [u for u in usage if u is not None]
+        usage = ([f"ram {format_bytes(peak_rss)}"] if peak_rss is not None else []
+                 ) + ([f"disk {format_bytes(peak_disk)}"] if peak_disk is not None else [])
         if usage:
             line += "  " + dim(f"({', '.join(usage)})")
         if mismatch:
@@ -1114,7 +1133,7 @@ RESULTS_BRANCH = "results"
 PUSH_TIMEOUT_S = 120
 
 
-def _git_failure(proc) -> str:
+def _git_failure(proc: subprocess.CompletedProcess[str]) -> str:
     """The line of git's output that says what went wrong."""
     lines = [line.strip() for line in (proc.stderr + proc.stdout).splitlines() if line.strip()]
     for line in lines:
@@ -1123,7 +1142,7 @@ def _git_failure(proc) -> str:
     return lines[0] if lines else "git failed"
 
 
-def _git(*args, timeout: int | None = None):
+def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str] | None:
     """Runs git, never interactively. None if git could not be run at all."""
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     env.setdefault("GIT_SSH_COMMAND", "ssh -oBatchMode=yes")
@@ -1334,13 +1353,13 @@ def finish_interrupted(run_dir: Path, can_commit: bool) -> None:
 
 # --- main --------------------------------------------------------------------
 
-def _sigterm_as_interrupt(signum, frame):
+def _sigterm_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
     """Makes `kill` unwind like Ctrl-C, so a terminated run still records
     that it was killed and still clears its scratch directory."""
     raise KeyboardInterrupt
 
 
-def main():
+def main() -> None:
     global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
     (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
      no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
@@ -1434,7 +1453,7 @@ def main():
                     combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
                     if faster and FASTER_MONOTONIC[queryclass]:
                         combos = ordered_combos_for_faster(combos)
-                        gave_up = set()
+                        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = set()
                     else:
                         combos = sorted(combos)
                         gave_up = None

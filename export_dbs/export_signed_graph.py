@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils.signed_graph import SIGNED_GRAPH_NAME, node_states, signed_edge, signed_graph_filename
 
 from networkdisk.sqlite import DiGraph
-from vizitig.env_var import VIZITIG_DIR
+from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
 if len(sys.argv) != 2:
     raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>")

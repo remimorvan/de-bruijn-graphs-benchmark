@@ -32,7 +32,7 @@ CLEAN: Changes = ([], [])
 IGNORED_PATHS = ("*.DS_Store",)
 
 
-def _run(*args, timeout=PROBE_TIMEOUT_S):
+def _run(*args: str, timeout: float = PROBE_TIMEOUT_S) -> subprocess.CompletedProcess[str] | None:
     """`args`' completed process; None if it could not be run or timed out.
     Distinct from a command that ran and printed nothing, which _cmd cannot
     express."""
@@ -42,7 +42,7 @@ def _run(*args, timeout=PROBE_TIMEOUT_S):
         return None
 
 
-def _cmd(*args, timeout=PROBE_TIMEOUT_S) -> str | None:
+def _cmd(*args: str, timeout: float = PROBE_TIMEOUT_S) -> str | None:
     """`args`' stdout, stripped; None if it fails, times out or prints
     nothing."""
     proc = _run(*args, timeout=timeout)
@@ -139,7 +139,8 @@ def git_status(repo: Path) -> Changes:
     status = _run("git", "-C", str(repo), "status", "--porcelain", "-uall")
     if status is None or status.returncode != 0:
         return None
-    tracked, untracked = [], []
+    tracked: list[str] = []
+    untracked: list[str] = []
     for line in status.stdout.splitlines():
         path = line[3:]
         if is_ignored_path(path):
@@ -223,7 +224,7 @@ def engine_settings_lines(duckdb_file: Path | None) -> list[str]:
     return lines
 
 
-def engine_lines(python: Path, probe: dict) -> list[str]:
+def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
         _tool_version("duckdb", "--version"),
@@ -240,7 +241,8 @@ def engine_lines(python: Path, probe: dict) -> list[str]:
     return lines
 
 
-def vizitig_lines(python: Path, probe: dict, freeze: str | None) -> tuple[list[str], Changes]:
+def vizitig_lines(python: Path, probe: dict[str, str | None],
+                  freeze: str | None) -> tuple[list[str], Changes]:
     """vizitig ships no __version__, so a checkout is identified by its git
     state and a wheel by the version pip pinned. A wheel is immutable, hence
     CLEAN: there is no working tree that could make the run irreproducible."""
@@ -405,13 +407,13 @@ def load_lines() -> list[str]:
 
 # --- databases --------------------------------------------------------------
 
-def _vizitig_data_dir(probe: dict) -> Path | None:
+def _vizitig_data_dir(probe: dict[str, str | None]) -> Path | None:
     """~/.vizitig/data, as graph_backend.py resolves it."""
     out = probe.get("vizitig_dir")
     return Path(out) / "data" if out else None
 
 
-def database_lines(db_dir: Path, graphs: list[str], probe: dict) -> list[str]:
+def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
     exported .sqlite/.duckdb, plus the vizitig graph and the signed graph the
     networkdisk engines query in place. A timing means little without the

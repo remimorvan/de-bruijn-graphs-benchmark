@@ -13,6 +13,8 @@ graph can be stored as a plain networkdisk graph (see
 export_dbs/export_signed_graph.py), like the original DBG.
 """
 
+from collections.abc import Iterable
+
 SIGNS = ("+", "-")
 SIGN_CODE = {"+": 0, "-": 1}
 CODE_SIGN = {code: sign for sign, code in SIGN_CODE.items()}
@@ -35,24 +37,24 @@ def encode_state(node: int, sign: str) -> int:
     return node * N_SIGNS + SIGN_CODE[sign]
 
 
-def decode_state(state: int) -> tuple:
+def decode_state(state: int) -> tuple[int, str]:
     node, code = divmod(state, N_SIGNS)
     return node, CODE_SIGN[code]
 
 
-def node_states(node: int):
+def node_states(node: int) -> tuple[int, ...]:
     """(node, '+') and (node, '-'): the start states of the directed paths from node."""
     return tuple(encode_state(node, s) for s in SIGNS)
 
 
-def signed_edge(source: int, target: int, leftsign: str, rightsign: str) -> tuple:
+def signed_edge(source: int, target: int, leftsign: str, rightsign: str) -> tuple[int, int]:
     """The signed-graph edge of the DBG edge source -> target."""
     return encode_state(source, leftsign), encode_state(target, rightsign)
 
 
-def collapse_min(*values_by_state: dict) -> dict:
+def collapse_min(*values_by_state: dict[int, int]) -> dict[int, int]:
     """{state: value}, ... -> {node: min value over that node's states}."""
-    best = {}
+    best: dict[int, int] = {}
     for values in values_by_state:
         for state, value in values.items():
             node, _ = decode_state(state)
@@ -61,15 +63,15 @@ def collapse_min(*values_by_state: dict) -> dict:
     return best
 
 
-def collapse_nodes(states) -> set:
+def collapse_nodes(states: Iterable[int]) -> set[int]:
     """Iterable of states -> set of underlying node ids."""
     return {decode_state(s)[0] for s in states}
 
 
-def collapse_min_paths(*paths_by_state: dict) -> dict:
+def collapse_min_paths(*paths_by_state: dict[int, list[int]]) -> dict[int, list[int]]:
     """{state: [state, ...]}, ... -> {node: [node, ...]}, keeping the shortest
     (by hop count) of the paths reaching each node across its states."""
-    best = {}
+    best: dict[int, list[int]] = {}
     for paths in paths_by_state:
         for state, path in paths.items():
             node, _ = decode_state(state)

@@ -7,8 +7,8 @@ schema" section for the column list.
 from pathlib import Path
 import sqlite3
 import sys
-from vizitig.info import get_graph
-from vizitig.env_var import VIZITIG_DIR
+from vizitig.info import get_graph  # type: ignore[import-untyped]
+from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
 if len(sys.argv) != 3:
     raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name> <color_sequence_path>")

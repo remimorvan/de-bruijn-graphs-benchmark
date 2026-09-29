@@ -26,12 +26,14 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 VIZITIG = Path(sys.executable).parent / "vizitig"
 
 
-def vizitig_env(vizitig_dir: Path) -> dict:
+def vizitig_env(vizitig_dir: Path) -> dict[str, str]:
     return {**os.environ, "VIZITIG_DIR": str(vizitig_dir)}
 
 
@@ -78,7 +80,7 @@ def require_space(src: Path, work: Path, graph: str, shards: int) -> None:
 
 
 def colour_offsets(
-    vizitig_dir: Path, graph: str, register: list[str] = ()
+    vizitig_dir: Path, graph: str, register: Sequence[str] = ()
 ) -> dict[str, int]:
     """{colour id: offset} of `graph`, after adding the colours `register`.
     Run in a subprocess: vizitig binds VIZITIG_DIR at import time."""
@@ -94,8 +96,8 @@ def colour_offsets(
 
 
 def _offsets_main(graph: str) -> None:
-    from vizitig.info import get_graph
-    from vizitig.types import Color
+    from vizitig.info import get_graph  # type: ignore[import-untyped]
+    from vizitig.types import Color  # type: ignore[import-untyped]
 
     G = get_graph(graph)
     register = json.loads(sys.stdin.read())
@@ -110,7 +112,7 @@ def key(offset: int) -> int:
     return -(offset + 10)
 
 
-def run(args) -> dict:
+def run(args: argparse.Namespace) -> dict[str, Any]:
     src = Path(args.vizitig_dir).expanduser().resolve()
     work = Path(args.workdir).resolve()
     out_name = args.out or f"{args.graph}_colored"
@@ -124,7 +126,7 @@ def run(args) -> dict:
             sys.exit(f"{existing} already exists")
     require_space(src, work, args.graph, args.shards)
     work.mkdir(parents=True)
-    t = {}
+    t: dict[str, Any] = {}
 
     # shard i colours files[i::s], each file under its own name, via symlinks
     t0 = time.time()
@@ -234,7 +236,7 @@ def run(args) -> dict:
     return t
 
 
-def main():
+def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "_offsets":
         return _offsets_main(sys.argv[2])
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])

@@ -378,3 +378,16 @@ Its extension is deliberately not `.db`: `vizitig.info.graphs_list()`
 enumerates vizitig's own graphs in that same directory by globbing `*.db`,
 so a `.db` file there would show up as a bogus graph in `vizitig info` and
 friends -- see `signed_graph.SIGNED_GRAPH_SUFFIX`.
+
+## Type checking
+
+The Python code is typed and checked with mypy, run from `code/`:
+
+```bash
+venv/bin/pip install mypy types-networkx   # once: mypy, and networkx's type stubs
+venv/bin/mypy .
+```
+
+`mypy.ini` excludes `venv/` and every `_archive/` directory. vizitig ships no
+type information, so each vizitig import carries a
+`# type: ignore[import-untyped]`.

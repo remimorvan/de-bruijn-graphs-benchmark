@@ -17,15 +17,17 @@ this module rather than vizitig.info/networkdisk directly:
 """
 
 import os
+from typing import Any
 
+import networkx as nx
 from networkdisk.sqlite import DiGraph
-from vizitig.env_var import VIZITIG_DIR
-from vizitig.info import get_graph as _get_graph
+from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
+from vizitig.info import get_graph as _get_graph  # type: ignore[import-untyped]
 
 from utils.signed_graph import SIGNED_GRAPH_NAME, signed_graph_filename
 
 
-def get_graph(name: str):
+def get_graph(name: str) -> tuple[nx.DiGraph, Any]:
     """Returns a pair of a nx.DiGraph and a vizitig.DiGraph.
     The second one should only be used to retrieve metadata."""
     G = _get_graph(name)
@@ -35,7 +37,7 @@ def get_graph(name: str):
     return (G, Gmeta)
 
 
-def get_signed_graph(name: str):
+def get_signed_graph(name: str) -> nx.DiGraph:
     """Returns the signed graph for `name` (nodes are signed_graph-encoded
     states, decodable with signed_graph.decode_state). Directed paths from
     source start at either of signed_graph.node_states(source)."""
