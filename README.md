@@ -73,20 +73,30 @@ previous volume's template, or your local TeX installation's default
    [formatting guidelines](https://www.vldb.org/formatting-guidelines.html)
    before submitting.
 
-## Bubbles in figures
+## Figures
 
-The shapes drawn by `\bubble` (`header/tikz.tex`) are computed by
-`tools/bubbles.py`, which needs [shapely](https://shapely.readthedocs.io).
-Set up its virtual environment once, from this directory:
+Figures are standalone TikZ files in `figs/src/`, compiled to PDF in
+`figs/` and included with `\includegraphics`. The PDFs are committed, so
+compiling the paper needs nothing beyond LaTeX:
+
+```
+make        # the paper (latexmk)
+make figs   # the figures whose sources changed
+```
+
+Only `make figs` needs Python: the shapes drawn by `\bubble`
+(`header/tikz.tex`) are computed by `tools/bubbles.py`, which needs
+[shapely](https://shapely.readthedocs.io). Set up its virtual environment
+once, from this directory:
 
 ```
 python3 -m venv .venv
 .venv/bin/pip install -r tools/requirements.txt
 ```
 
-`latexmk -pdf` then runs the script whenever a bubble changes (see
-`.latexmkrc`). Without it, bubbles are drawn with sharp inner corners and
-the log says `shape missing or out of date`.
+`latexmk` then runs the script whenever a bubble changes (see
+`figs/src/.latexmkrc`). Without it, bubbles are drawn with sharp inner
+corners and the log says `shape missing or out of date`.
 
 ## Issues
 

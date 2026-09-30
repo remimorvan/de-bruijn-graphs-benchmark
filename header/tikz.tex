@@ -59,15 +59,20 @@
 % Bubbles
 % ---
 % `\bubble[options]{colour}{path}`: highlights the subgraph drawn by `path`, of half-width `inner sep`,
-% with inner corners rounded to `corner radius`; shapes are computed by `tools/bubbles.py` (see `.latexmkrc`)
+% with inner corners rounded to `corner radius`; shapes are computed by `tools/bubbles.py` (see `figs/src/.latexmkrc`)
 \usepackage{pdftexcmds}
 \makeatletter
 \tikzset{corner radius/.store in=\bubble@radius, corner radius=2pt}
 \newcount\bubble@count
 \newwrite\bubble@out
-\AtBeginDocument{%
-	\immediate\openout\bubble@out=\jobname.bubdat
-	\makeatletter\InputIfFileExists{\jobname.bubtex}{}{\typeout{No file \jobname.bubtex.}}\makeatother}
+% opens the recorded paths and reads the computed shapes, at the first `\bubble` of the document
+\newif\ifbubble@started
+\def\bubble@start{%
+	\ifbubble@started\else
+		\global\bubble@startedtrue
+		\immediate\openout\bubble@out=\jobname.bubdat
+		\makeatletter\InputIfFileExists{\jobname.bubtex}{}{\typeout{No file \jobname.bubtex.}}\makeatother
+	\fi}
 % shape #1 computed from the input of checksum #2: inside #3 and border #4
 \newcommand\bubbleshape[4]{%
 	\expandafter\gdef\csname bubble@md5@#1\endcsname{#2}%
@@ -88,6 +93,7 @@
 		\xdef\bubble@text{\bubble@path}%
 	\endgroup}
 \newcommand\bubble[3][]{%
+	\bubble@start
 	\global\advance\bubble@count by 1
 	\begin{scope}[on background layer, inner sep=3.5pt, #1]
 		\path #3 \pgfextra{\pgfgetpath\bubble@path\global\let\bubble@path\bubble@path};

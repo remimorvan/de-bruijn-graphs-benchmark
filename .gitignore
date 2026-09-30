@@ -338,3 +338,6 @@ TSWLatexianTemp*
 *.bubdat
 *.bubtex
 .venv/
+
+# compiled figures (Makefile) are committed
+!figs/*.pdf
