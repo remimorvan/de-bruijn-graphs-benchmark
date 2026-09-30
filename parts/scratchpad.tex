@@ -105,10 +105,11 @@ This paper uses the ``opposite sign'' convention.
 
 \subsection*{Do Bubbles Have Node-Disjoint Paths? Yes They Do!}
 
-It does not clearly follows from the definition of
-superbubbles (for directed graphs) and ultrabubbles
-of \cite{SenaPolitov2026Bubbles} that their extremities 
-have two internally node-disjoint path linking them.
+It does not clearly follow from the definitions
+\cite{SenaPolitov2026Bubbles} of
+superbubbles (for directed graphs) and ultrabubbles (for bidirected graphs)
+that their extremities 
+have two internally node-disjoint paths linking them.
 However, this is true:
 ``for any non-trivial superbubble $(s,t)$, there exists
 two internally node-disjoint paths from $s$ to $t$ inside the superbubble''.
@@ -120,10 +121,10 @@ plus Menger's theorem.
 \subsection*{Constrained Superbubbles}
 
 This section is about superbubbles because directed graphs are 
-simpler to understand that bidirected one, but it should eventually
+simpler to understand than bidirected ones, but it should eventually
 be adapted to ultrabubbles.
 
-The following definition comes from \cite[\S~4]{SenaPolitov2026Bubbles}.
+The following definition comes from \cite[\S~4]{SenaPolitov2026Bubbles} (with a small fix).
 \begin{definition}[Superbubbloids and Superbubbles]
 	Let $G$ be a directed graph, $X \subseteq G$ be a subgraph and $s, t \in X$.
 	Then $\tup{s, t, X}$ is a \AP""superbubbloid"" when:
@@ -134,52 +135,66 @@ The following definition comes from \cite[\S~4]{SenaPolitov2026Bubbles}.
 			and, dually, every path from $X$ to a node of $G \smallsetminus X$
 			contains $t$;
 		\item if $\tup{u, v}$ is an edge of $X$, then every path
-			from $v$ to $u$ in G contains both $t$ and $s$;
-		\item G does not contain the edge $\tup{t, s}$.
-	\end{enumerate}
-	A \AP""superbubble"" $\tup{s, t, X}$ is a "superbubbloid"
-	such that for every $i \in X \smallsetminus s \smallsetminus t$, 
-	neither $\tup{s, i}$ nor $\tup{i, t}$ are "superbubbloids".
-\end{definition}
-
-Both the pair $\tup{s, t}$ and $X$ uniquely defines the "superbubbloid" $\tup{s, t, X}$. Node names $i$ and $o$ refer to ``\textbf{i}nside (the bubble)''
-and ``\textbf{o}utside (the bubble)''.
-
-\begin{center}
-	\includegraphics{figs/superbubbles-example}
-\end{center}
-
-I propose the following definition.
-\begin{definition}[Weak superbubbloids and superbubbles wrt. unary predicates]
-	Let $G$ be a directed graph with unary predicates $E$ (``extremities'') and $I$ (``inside'') over its nodes. Assume moreover that $E$ and $I$ are disjoint.
-	Let $X \subseteq G$ be a subgraph and $s, t \in X$.
-	Then $\tup{s, t, X}$ is a \AP""weak superbubbloid wrt. predicates $E$ and $I$"" when:
-	\begin{enumerate}
-		\setcounter{enumi}{-1}
-		\item $s \in E$, $t \in E$, and all nodes of $X$ except for $s$ and $t$ satisfy $I$;
-		\item every $u \in X$ is reachable from $s$ and can reach $t$ in $G$;
-		\item every path from a node of $G \smallsetminus X$ to a
-			node of $X$ must contain a node outside of $I$,
-			and, dually, every path from $X$ to a node of $G \smallsetminus X$
-			must contain a node outside of $I$;
-		\item if $\tup{u, v}$ is an edge of $X$, then every path
-			from $v$ to $u$ in $G$, restrained from using nodes of $I$ and ${s,t}$, must contain both $t$ and $s$;
+			from $v$ to $u$ in $G$ contains both $t$ and $s$;
 		\item $G$ does not contain the edge $\tup{t, s}$.
 	\end{enumerate}
-	A \AP""weak superbubble wrt. predicates $E$ and $I$""
-	$\tup{s, t, X}$ is a "weak superbubbloid wrt. predicates $E$ and $I$"
-	such that for every $i \in X \smallsetminus s \smallsetminus t$, 
-	neither $\tup{s, i}$ nor $\tup{i, t}$ are
-	"weak superbubbloids wrt. predicates $E$ and $I$".
+	A \AP""superbubble"" $\tup{s, t, X}$ is a "superbubbloid"
+	such that for every $x \in X \smallsetminus s \smallsetminus t$,
+	neither $\tup{s, x}$ nor $\tup{x, t}$ are "superbubbloids".
 \end{definition}
 
-\begin{definition}[Strong superbubbles wrt. unary predicates]
-	A \AP""strong superbubble wrt. predicates $E$ and $I$""
-	$\tup{s, t, X}$ is a "superbubble"
-	such that $s$ and $t$ satisfy $E$, and
-	all nodes of $X$ except for $s$ and $t$ satisfy $I$.
+Both the pair $\tup{s, t}$ and $X$ uniquely define the "superbubbloid" $\tup{s, t, X}$.
+
+\begin{figure}
+	\centering
+	\includegraphics{figs/superbubbles-vanilla}
+	\caption{A directed graph and its four
+	"superbubbloids" $\tup{u, m}$ (blue), $\tup{m,v}$ (red),
+	$\tup{u, v}$ (yellow) and $\tup{s, t}$ (green).
+	Among these, the "superbubbles" are
+	$\tup{u, m}$, $\tup{m,v}$ and $\tup{s,t}$---"ie" only $\tup{u,v}$ is not a "superbubble".}
+	\label{fig:superbubbles-vanilla}
+\end{figure}
+
+I propose the following definition.
+Let $\+P$ be a class of doubly-pointed graphs---graphs together with two of
+their vertices. We will refer to this class as a \AP""property@@bubble"".
+\begin{definition}[Superbubbloids and superbubbles wrt. a property]
+	A \AP""superbubbloid wrt. $\+P$"" 
+	is any "superbubbloid" that satisfies $\+P$.  
+	A \AP""superbubble wrt. $\+P$""
+	$\tup{s, t, X}$ is a "superbubbloid wrt. $\+P$"
+	such that for every $x \in X \smallsetminus s \smallsetminus t$,
+	neither $\tup{s, x}$ nor $\tup{x, t}$ are
+	"superbubbloids wrt. $\+P$".
 \end{definition}
 
+\begin{figure}
+	\centering
+	\includegraphics{figs/superbubbles-annotated}
+	\caption{The same graph as \Cref{fig:superbubbles-vanilla}, with node annotations.
+	Nodes $u$ and $v$ are annotated with the \texttt{exon$_1$} and \texttt{exon$_2$} predicates, respectively. No other nodes hold an annotation.
+	Consider the property $\+P$ stating that
+	the two distinguished vertices of the graph have an exon annotation, and no other vertex has one:
+	the graph contains a unique "superbubbloid wrt. $\+P$", namely $\tup{u, v}$ (yellow), which is hence a "superbubble wrt. $\+P$".}
+	\label{fig:superbubbles-annotated}
+\end{figure}
+
+\begin{proposition}
+	Any "superbubble" that satisfies $\+P$
+	is necessarily a "superbubble wrt. $\+P$". The converse is false.
+\end{proposition}
+
+\begin{proof}
+	The first part is trivial, by definition.
+	For the second one, consider the graph of
+	\Cref{fig:superbubbles-annotated}.
+	Letting $\+P$ denote the property that
+	the two distinguished vertices of the graph have an exon annotation, and no other vertex has one,
+	then the unique "superbubble wrt. $\+P$"
+	of the graph is not a "superbubble" of the graph
+	(see \Cref{fig:superbubbles-vanilla}).
+\end{proof}
 
 \subsection*{SPQR trees}
 

@@ -2,7 +2,9 @@ MAIN := main-benchmark-dbg-graph-queries
 # figures: figs/src/<name>.tex, compiled to figs/<name>.pdf
 FIGS := $(patsubst figs/src/%.tex,figs/%.pdf,$(filter-out figs/src/preamble.tex,$(wildcard figs/src/*.tex)))
 
-.PHONY: paper figs clean
+.PHONY: all paper figs clean
+
+all: figs paper
 
 paper:
 	latexmk -pdf $(MAIN).tex

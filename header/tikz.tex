@@ -51,6 +51,16 @@
 		line width=.8pt,
 		shorten >=1pt,
 		shorten <=1pt
+	},
+	% boxed tag for the annotation of a vertex, as in `label={[annotation]above:...}`
+	annotation/.style={
+		font=\scriptsize\ttfamily,
+		draw=mBlack,
+		line width=.4pt,
+		fill=white,
+		rounded corners=1.5pt,
+		inner sep=1.5pt,
+		label distance=2pt
 	}
 }
 % tikzpicture drawing a directed graph with `vertex` nodes and `edge` arcs
@@ -62,7 +72,7 @@
 % with inner corners rounded to `corner radius`; shapes are computed by `tools/bubbles.py` (see `figs/src/.latexmkrc`)
 \usepackage{pdftexcmds}
 \makeatletter
-\tikzset{corner radius/.store in=\bubble@radius, corner radius=2pt}
+\tikzset{corner radius/.store in=\bubble@radius, corner radius=1.75pt}
 \newcount\bubble@count
 \newwrite\bubble@out
 % opens the recorded paths and reads the computed shapes, at the first `\bubble` of the document

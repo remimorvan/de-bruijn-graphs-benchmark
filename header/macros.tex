@@ -23,6 +23,10 @@
 \newrobustcmd{\anonymized}[1]{{\color{mPink}\bfseries anonymized}}
 
 \renewcommand{\emptyset}{\varnothing}
+
+% math in captions is bold, like their text
+\DeclareCaptionFont{boldmath}{\boldmath}
+\captionsetup{textfont+={boldmath}}
 % \newrobustcmd{\lBrack}{\llbracket}
 % \newrobustcmd{\rBrack}{\rrbracket}
 

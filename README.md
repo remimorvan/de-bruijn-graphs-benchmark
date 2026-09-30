@@ -80,11 +80,12 @@ Figures are standalone TikZ files in `figs/src/`, compiled to PDF in
 compiling the paper needs nothing beyond LaTeX:
 
 ```
-make        # the paper (latexmk)
+make        # the figures whose sources changed, then the paper
+make paper  # the paper only (latexmk)
 make figs   # the figures whose sources changed
 ```
 
-Only `make figs` needs Python: the shapes drawn by `\bubble`
+Building figures needs Python: the shapes drawn by `\bubble`
 (`header/tikz.tex`) are computed by `tools/bubbles.py`, which needs
 [shapely](https://shapely.readthedocs.io). Set up its virtual environment
 once, from this directory:
