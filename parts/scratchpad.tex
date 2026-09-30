@@ -72,7 +72,7 @@ There are easy translations from one model to the other:
 		$v \edgearrow{t \hat{s}} u$ at the same time.
 \end{itemize}
 
-\subsection*{Bubbles: Snarls, Supperbubbles and Ultrabubbles}
+\subsection*{Bubbles: Snarls, Superbubbles and Ultrabubbles}
 
 Based on \cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
 
@@ -85,7 +85,7 @@ Based on \cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bu
 	graphs, not bidirected graphs
 	\cite[{\S\!\S~3.2~\&~4}]{SenaPolitov2026Bubbles}.
 	\item Ultrabubbles are the generalization
-		of Supperbubbles to bidirected graphs.
+		of Superbubbles to bidirected graphs.
 \end{itemize}
 
 \textbf{Conclusion:} The relevant notion for us
@@ -102,6 +102,105 @@ The same article mention biedges graphs,
 a model that is equivalent to bidirected graphs,
 and close to the Vizitig representation of graphs.
 This paper uses the ``opposite sign'' convention.
+
+\subsection*{Do Bubbles Have Node-Disjoint Paths? Yes They Do!}
+
+It does not clearly follows from the definition of
+superbubbles (for directed graphs) and ultrabubbles
+of \cite{SenaPolitov2026Bubbles} that their extremities 
+have two internally node-disjoint path linking them.
+However, this is true:
+``for any non-trivial superbubble $(s,t)$, there exists
+two internally node-disjoint paths from $s$ to $t$ inside the superbubble''.
+This essentially follows from \cite[Lemma~4]{SenaPolitov2026Bubbles}
+plus Menger's theorem.
+Same for ultrabubbles, but use \cite[Lemma~4]{HarviainenSenaMoumard2026ScalableUltrabubbles}
+plus Menger's theorem.
+
+\subsection*{Constrained Superbubbles}
+
+This section is about superbubbles because directed graphs are 
+simpler to understand that bidirected one, but it should eventually
+be adapted to ultrabubbles.
+
+The following definition comes from \cite[\S~4]{SenaPolitov2026Bubbles}.
+\begin{definition}[Superbubbloids and Superbubbles]
+	Let $G$ be a directed graph, $X \subseteq G$ be a subgraph and $s, t \in X$.
+	Then $\tup{s, t, X}$ is a \AP""superbubbloid"" when:
+	\begin{enumerate}
+		\item every $u \in X$ is reachable from $s$ and can reach $t$ in $G$;
+		\item every path from a node of $G \smallsetminus X$ to a
+			node of $X$ contains $s$,
+			and, dually, every path from $X$ to a node of $G \smallsetminus X$
+			contains $t$;
+		\item if $\tup{u, v}$ is an edge of $X$, then every path
+			from $v$ to $u$ in G contains both $t$ and $s$;
+		\item G does not contain the edge $\tup{t, s}$.
+	\end{enumerate}
+	A \AP""superbubble"" $\tup{s, t, X}$ is a "superbubbloid"
+	such that for every $i \in X \smallsetminus s \smallsetminus t$, 
+	neither $\tup{s, i}$ nor $\tup{i, t}$ are "superbubbloids".
+\end{definition}
+
+Both the pair $\tup{s, t}$ and $X$ uniquely defines the "superbubbloid" $\tup{s, t, X}$. Node names $i$ and $o$ refer to ``\textbf{i}nside (the bubble)''
+and ``\textbf{o}utside (the bubble)''.
+
+\begin{center}
+	\begin{digraph}
+		\node[vertex, label=below left:$s$] (s) {};
+		\node[vertex, right=of s, label=below left:$u$] (u) {};
+		\node[vertex, right=of u, label=below left:$p$] (p) {};
+		\node[vertex, right=of p, label=below right:$m$] (m) {};
+		\node[vertex, right=of m, label=below right:$q$] (q) {};
+		\node[vertex, right=of q, label=below right:$v$] (v) {};
+		\node[vertex, right=of v, label=below right:$t$] (t) {};
+		\draw[edge] (s) -- (u);
+		\draw[edge] (u) -- (p);
+		\draw[edge] (p) -- (m);
+		\draw[edge] (m) -- (q);
+		\draw[edge] (q) -- (v);
+		\draw[edge] (v) -- (t);
+		\draw[edge] (s) to[out=60, in=120, looseness=1] (t);
+		\draw[edge] (m) to[out=60, in=120, looseness=1] (v);
+		\draw[edge] (u) to[out=-60, in=-120, looseness=1] (m);
+		\bubble[inner sep=8.5pt]{m3}{(s.center) -- (u.center) -- (p.center) -- (m.center) -- (q.center) -- (v.center) -- (t.center) (s) to[out=60, in=120] (t) (u) to[out=-60, in=-120] (m) (m) to[out=60, in=120] (v)}
+		\bubble[inner sep=6pt]{m2}{(u.center) -- (p.center) -- (m.center) -- (q.center) -- (v.center) (u) to[out=-60, in=-120] (m) (m) to[out=60, in=120] (v)}
+		\bubble{m0}{(u.center) -- (p.center) -- (m.center) (u) to[out=-60, in=-120] (m)}
+		\bubble{m1}{(m.center) -- (q.center) -- (v.center) (m) to[out=60, in=120] (v)}
+	\end{digraph}
+\end{center}
+
+I propose the following definition.
+\begin{definition}[Weak superbubbloids and superbubbles wrt. unary predicates]
+	Let $G$ be a directed graph with unary predicates $E$ (``extremities'') and $I$ (``inside'') over its nodes. Assume moreover that $E$ and $I$ are disjoint.
+	Let $X \subseteq G$ be a subgraph and $s, t \in X$.
+	Then $\tup{s, t, X}$ is a \AP""weak superbubbloid wrt. predicates $E$ and $I$"" when:
+	\begin{enumerate}
+		\setcounter{enumi}{-1}
+		\item $s \in E$, $t \in E$, and all nodes of $X$ except for $s$ and $t$ satisfy $I$;
+		\item every $u \in X$ is reachable from $s$ and can reach $t$ in $G$;
+		\item every path from a node of $G \smallsetminus X$ to a
+			node of $X$ must contain a node outside of $I$,
+			and, dually, every path from $X$ to a node of $G \smallsetminus X$
+			must contain a node outside of $I$;
+		\item if $\tup{u, v}$ is an edge of $X$, then every path
+			from $v$ to $u$ in $G$, restrained from using nodes of $I$ and ${s,t}$, must contain both $t$ and $s$;
+		\item $G$ does not contain the edge $\tup{t, s}$.
+	\end{enumerate}
+	A \AP""weak superbubble wrt. predicates $E$ and $I$""
+	$\tup{s, t, X}$ is a "weak superbubbloid wrt. predicates $E$ and $I$"
+	such that for every $i \in X \smallsetminus s \smallsetminus t$, 
+	neither $\tup{s, i}$ nor $\tup{i, t}$ are
+	"weak superbubbloids wrt. predicates $E$ and $I$".
+\end{definition}
+
+\begin{definition}[Strong superbubbles wrt. unary predicates]
+	A \AP""strong superbubble wrt. predicates $E$ and $I$""
+	$\tup{s, t, X}$ is a "superbubble"
+	such that $s$ and $t$ satisfy $E$, and
+	all nodes of $X$ except for $s$ and $t$ satisfy $I$.
+\end{definition}
+
 
 \subsection*{SPQR trees}
 
