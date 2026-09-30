@@ -8,7 +8,8 @@ when querying the same de Bruijn graph.
 
 Clone the repository and set up its worktrees and `venv` as described in the
 [root README](https://github.com/remimorvan/de-bruijn-graphs-benchmark).
-You also need `sqlite3` and `duckdb` on `PATH`.
+You also need `sqlite3`, `duckdb`, `kuzu` and `lbug` on `PATH`, and the venv
+activated (`source venv/bin/activate`).
 
 ## Run
 
@@ -19,7 +20,14 @@ Build a graph (into `~/.vizitig/data`), then export it into `dbs/`:
 ./export_dbs/export_all.sh cic_k31_f1
 ```
 
-`make graphs dbs` does this for the CIC and chromosome 21 graphs.
+Human chromosomes: the first build downloads 2.5 GB into `data/human/`.
+
+```bash
+./build_graphs/build_human_chr.sh 21     # graph human_chr21_k31_f1, ~25 min
+./export_dbs/export_all.sh human_chr21_k31_f1
+./build_graphs/build_human_chr.sh 1      # graph human_chr1_k31_f1
+./export_dbs/export_all.sh human_chr1_k31_f1
+```
 
 Run every query against every graph in `dbs/`, with a 5-second timeout:
 
@@ -27,8 +35,8 @@ Run every query against every graph in `dbs/`, with a 5-second timeout:
 ./benchmark.py 5000
 ```
 
-Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed to
-the `results` branch. Add `--no-commit` for a throwaway run.
+Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed and
+pushed to the `results` branch. Add `--no-commit` for a throwaway run.
 
 ## Where to go next
 

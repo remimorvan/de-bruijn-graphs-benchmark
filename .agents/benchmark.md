@@ -118,9 +118,9 @@ benchmark reads can match it.
 
 `results` is an orphan branch checked out as a worktree beside `code/`, so no
 checkout on `code` can touch recorded runs, and nothing in the repo deletes
-it (no `clean` target in the `Makefile`). If the directory is absent or
-empty, a run creates the worktree (`git worktree add --orphan` the first
-time); a non-empty directory is left alone and the commit skipped.
+it. If the directory is absent or empty, a run creates the worktree
+(`git worktree add --orphan` the first time); a non-empty directory is left
+alone and the commit skipped.
 
 A finished run commits only its own directory, as
 `benchmark results <timestamp> (autocommit)` (`, interrupted` when stopped),
