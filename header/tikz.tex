@@ -14,45 +14,113 @@
 	every state/.style={minimum size=2em}
 }
 
+% ---
+% Directed graphs
+% ---
+% labels are drawn with a white halo, of width `\contourlength`
+\usepackage[outline]{contour}
+\contourlength{.9pt}
+\makeatletter
+\newcommand\labelhalo[1]{\contour{white}{#1}}
+% inside a label node, makes TikZ typeset the label text through `\labelhalo`
+\newcommand\uselabelhalo{\let\pgfutil@firstofone\labelhalo}
+\makeatother
 \tikzset{
-	node distance = 1.5em,
-	line width = .75pt,
-	>={Classical TikZ Rightarrow},
-	font = \footnotesize,
-	big vertex/.style={
-		draw,
-		fill,
-		fill opacity=.4,
-		circle,
-		line width=1pt,
-		outer sep=2pt,
-		inner sep=2pt
+	digraph/.style={
+		color=mBlack,
+		node distance=9mm,
+		font=\footnotesize,
+		every label/.append style={font=\scriptsize, inner sep=1.5pt, execute at begin node=\uselabelhalo},
+		every loop/.append style={min distance=5mm, looseness=7},
+		loop right/.style={right, out=30, in=-30, loop},
+		loop above/.style={above, out=120, in=60, loop},
+		loop left/.style={left, out=210, in=150, loop},
+		loop below/.style={below, out=-60, in=-120, loop}
 	},
 	vertex/.style={
-		draw,
 		circle,
-		line width=1pt,
-		outer sep=2pt,
-		inner sep=2pt
-	},
-	tiny vertex/.style={
-		draw,
-		circle,
-		line width=.66pt,
-		outer sep=0pt,
-		inner sep=1.33pt
+		draw=mBlack,
+		line width=.8pt,
+		inner sep=0pt,
+		minimum size=3pt,
+		label distance=0pt
 	},
 	edge/.style={
-		->,
-		line width=1pt
-	},
-	implication/.style={
-		->,
-		double,
-		line width=.66pt,
-		arrows = {-Classical TikZ Rightarrow[length=0pt 3 .9]}
+		-{Latex[length=4pt, round]},
+		draw=mBlack,
+		line width=.8pt,
+		shorten >=1pt,
+		shorten <=1pt
 	}
 }
+% tikzpicture drawing a directed graph with `vertex` nodes and `edge` arcs
+\newenvironment{digraph}[1][]{\begin{tikzpicture}[digraph, #1]}{\end{tikzpicture}}
+% ---
+% Bubbles
+% ---
+% `\bubble[options]{colour}{path}`: highlights the subgraph drawn by `path`, of half-width `inner sep`,
+% with inner corners rounded to `corner radius`; shapes are computed by `tools/bubbles.py` (see `.latexmkrc`)
+\usepackage{pdftexcmds}
+\makeatletter
+\tikzset{corner radius/.store in=\bubble@radius, corner radius=2pt}
+\newcount\bubble@count
+\newwrite\bubble@out
+\AtBeginDocument{%
+	\immediate\openout\bubble@out=\jobname.bubdat
+	\makeatletter\InputIfFileExists{\jobname.bubtex}{}{\typeout{No file \jobname.bubtex.}}\makeatother}
+% shape #1 computed from the input of checksum #2: inside #3 and border #4
+\newcommand\bubbleshape[4]{%
+	\expandafter\gdef\csname bubble@md5@#1\endcsname{#2}%
+	\expandafter\gdef\csname bubble@inside@#1\endcsname{#3}%
+	\expandafter\gdef\csname bubble@border@#1\endcsname{#4}}
+\def\bubble@m#1#2{\pgfpathmoveto{\pgfqpoint{#1pt}{#2pt}}}
+\def\bubble@l#1#2{\pgfpathlineto{\pgfqpoint{#1pt}{#2pt}}}
+\def\bubble@z{\pgfpathclose}
+% the current soft path as text: `M x y`, `L x y`, `C x1 y1 x2 y2 x y`, `Z`
+\def\bubble@pathtext{%
+	\begingroup
+		\def\pgfsyssoftpath@movetotoken##1##2{M ##1 ##2 }%
+		\def\pgfsyssoftpath@linetotoken##1##2{L ##1 ##2 }%
+		\def\pgfsyssoftpath@curvetosupportatoken##1##2{C ##1 ##2 }%
+		\def\pgfsyssoftpath@curvetosupportbtoken##1##2{##1 ##2 }%
+		\def\pgfsyssoftpath@curvetotoken##1##2{##1 ##2 }%
+		\def\pgfsyssoftpath@closepathtoken##1##2{Z }%
+		\xdef\bubble@text{\bubble@path}%
+	\endgroup}
+\newcommand\bubble[3][]{%
+	\global\advance\bubble@count by 1
+	\begin{scope}[on background layer, inner sep=3.5pt, #1]
+		\path #3 \pgfextra{\pgfgetpath\bubble@path\global\let\bubble@path\bubble@path};
+		\bubble@pathtext
+		\pgfmathsetmacro\bubble@hw{\pgfkeysvalueof{/pgf/inner xsep}}%
+		\pgfmathsetmacro\bubble@r{\bubble@radius}%
+		\edef\bubble@line{\the\bubble@count\space\bubble@hw\space\bubble@r\space 0.6 \bubble@text}%
+		\immediate\write\bubble@out{\bubble@line}%
+		\edef\bubble@md5{\pdf@mdfivesum{\bubble@line}}%
+		\edef\bubble@known{\ifcsname bubble@md5@\the\bubble@count\endcsname\csname bubble@md5@\the\bubble@count\endcsname\fi}%
+		\ifnum\pdf@strcmp{\bubble@md5}{\bubble@known}=0
+			\begin{pgfscope}
+				\pgftransformreset
+				\pgfsetfillcolor{#2!18}\pgfsetfillopacity{.75}%
+				\csname bubble@inside@\the\bubble@count\endcsname
+				\pgfseteorule\pgfusepath{fill}%
+			\end{pgfscope}
+			\begin{pgfscope}
+				\pgftransformreset
+				\pgfsetblendmode{multiply}\pgfsetfillcolor{#2!60}%
+				\csname bubble@border@\the\bubble@count\endcsname
+				\pgfseteorule\pgfusepath{fill}%
+			\end{pgfscope}
+		\else
+			\typeout{Bubble \the\bubble@count: shape missing or out of date, rerun tools/bubbles.py}%
+			\draw[#2!18, draw opacity=.75, line cap=round, line join=round, line width=2*\bubble@hw pt] #3;
+			\begin{scope}[blend mode=multiply, transparency group]
+				\draw[#2!60, blend mode=normal, line cap=round, line join=round, line width=2*\bubble@hw pt+1.2pt] #3;
+				\draw[white, blend mode=normal, line cap=round, line join=round, line width=2*\bubble@hw pt] #3;
+			\end{scope}
+		\fi
+	\end{scope}}
+\makeatother
 
 % https://tex.stackexchange.com/questions/238169/tilted-arrows-that-points-at-specific-variables-of-equation
 \usetikzlibrary{fit}

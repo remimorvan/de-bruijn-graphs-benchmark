@@ -333,3 +333,8 @@ TSWLatexianTemp*
 # knowledge
 *.diagnose
 *.kaux
+
+# bubbles (header/tikz.tex, tools/bubbles.py)
+*.bubdat
+*.bubtex
+.venv/
