@@ -25,8 +25,8 @@ Human chromosomes: the first build downloads 2.5 GB into `data/human/`.
 ```bash
 ./build_graphs/build_human_chr.sh 21     # graph human_chr21_k31_f1, ~25 min
 ./export_dbs/export_all.sh human_chr21_k31_f1
-./build_graphs/build_human_chr.sh 1      # graph human_chr1_k31_f1
-./export_dbs/export_all.sh human_chr1_k31_f1
+./build_graphs/build_human_chr.sh 1      # graph human_chr01_k31_f1
+./export_dbs/export_all.sh human_chr01_k31_f1
 ```
 
 Run every query against every graph in `dbs/`, with a 5-second timeout:
