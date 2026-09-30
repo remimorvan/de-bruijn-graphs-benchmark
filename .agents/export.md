@@ -120,7 +120,8 @@ annotations; 9.3 M rows reach `node_data1`, next to 1.7 M colour rows).
 With `--select_only gene --select_only exon` (28 Mbp, 0.9 M rows), a
 second run took 9.5 min, `annotate` 2 min, of which 1.5 min is the join;
 its `create` took 3 min against 5.5 min above for the same work, so
-timings vary about 2× between runs. On chr1, `annotate` needed a 37 GB temporary index in `$TMPDIR`
+timings vary about 2× between runs. On chr1, a first `annotate` run needed a 37 GB temporary index in `$TMPDIR`
 and ran over 1¾ h before it was stopped, disk-bound in SQLite page reads
-and writes. An interrupted `annotate` leaves its temporary index in
-`$TMPDIR`.
+and writes. A later run succeeded (`human_chr01_k31_f1`, 4.2 GB); its
+timings were not recorded. An interrupted `annotate` leaves its temporary
+index in `$TMPDIR`.
