@@ -29,6 +29,15 @@ Human chromosomes: the first build downloads 2.5 GB into `data/human/`.
 ./export_dbs/export_all.sh human_chr01_k31_f1
 ```
 
+SARS-CoV-2 genomes: the reference plus the first n - 1 genomes of
+`data/covid/genomes.tsv.gz` (criteria in `data/covid/INFO.md`), about 30 kB
+each to download into `data/covid/genomes/`.
+
+```bash
+./build_graphs/build_covid_pangenome.sh 1000   # graph covid_001000g_k31_f1
+./export_dbs/export_all.sh covid_001000g_k31_f1
+```
+
 Run every query against every graph in `dbs/`, with a 5-second timeout:
 
 ```bash

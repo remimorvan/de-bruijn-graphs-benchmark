@@ -8,3 +8,6 @@ dbs/*
 .vscode/settings.json
 data/human/*
 !data/human/INFO.md
+data/covid/*
+!data/covid/INFO.md
+!data/covid/genomes.tsv.gz

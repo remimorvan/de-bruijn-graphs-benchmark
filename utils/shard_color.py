@@ -1,10 +1,14 @@
 """Colours a vizitig graph with one colour per file of a folder -- the graph
 `vizitig color GRAPH --folder FOLDER` would produce -- by colouring s copies
 of the graph in parallel, each with a share of the files, then merging them.
+With --manifest, the files and colour names come from a manifest instead,
+as with `vizitig color GRAPH --csv_file MANIFEST`.
 
 Usage (from code/, with the vizitig venv active):
-    python -m utils.shard_color GRAPH FOLDER --shards s --workdir DIR
-        [--vizitig-dir SRC] [--out NAME]
+    python -m utils.shard_color GRAPH (FOLDER | --manifest MANIFEST)
+        --shards s --workdir DIR [--vizitig-dir SRC] [--out NAME]
+
+MANIFEST has one line per colour: a file's path, a tab, the colour's name.
 
 GRAPH is read from SRC (default: $VIZITIG_DIR, else ~/.vizitig) and left
 untouched; the coloured graph is written to SRC as NAME (default:
@@ -128,15 +132,33 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     work.mkdir(parents=True)
     t: dict[str, Any] = {}
 
-    # shard i colours files[i::s], each file under its own name, via symlinks
+    # shard i colours files[i::s]: under its own name, via symlinks, or under
+    # its manifest name, via its own manifest
     t0 = time.time()
-    files = sorted(p for p in Path(args.folder).resolve().iterdir() if p.is_file())
+    if args.manifest:
+        files = [
+            (Path(path).resolve(), name)
+            for path, name in (
+                line.rstrip("\n").split("\t") for line in open(args.manifest) if line.strip()
+            )
+        ]
+    else:
+        files = [
+            (p, p.name)
+            for p in sorted(Path(args.folder).resolve().iterdir())
+            if p.is_file()
+        ]
     shards = [work / f"shard_{i}" for i in range(args.shards)]
     for i, shard in enumerate(shards):
         copy_graph(src, shard / "vizitig", args.graph)
-        (shard / "files").mkdir()
-        for f in files[i :: args.shards]:
-            (shard / "files" / f.name).symlink_to(f)
+        if args.manifest:
+            (shard / "manifest.tsv").write_text(
+                "".join(f"{f}\t{name}\t\n" for f, name in files[i :: args.shards])
+            )
+        else:
+            (shard / "files").mkdir()
+            for f, name in files[i :: args.shards]:
+                (shard / "files" / name).symlink_to(f)
     t["prepare_s"] = time.time() - t0
 
     t0 = time.time()
@@ -153,8 +175,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                         str(VIZITIG),
                         "color",
                         args.graph,
-                        "--folder",
-                        str(shard / "files"),
+                        *(
+                            ["--csv_file", str(shard / "manifest.tsv")]
+                            if args.manifest
+                            else ["--folder", str(shard / "files")]
+                        ),
                     ],
                     stdout=log,
                     stderr=subprocess.STDOUT,
@@ -181,11 +206,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     )
     shutil.copytree(shards[0] / "vizitig", merged)
     shard_offsets = [colour_offsets(s / "vizitig", args.graph) for s in shards]
-    for s, offs in zip(shards, shard_offsets):
-        if len(offs) != len(list((s / "files").iterdir())):
-            sys.exit(
-                f"{s}: {len(offs)} colours for {len(list((s / 'files').iterdir()))} files"
-            )
+    for i, (s, offs) in enumerate(zip(shards, shard_offsets)):
+        if len(offs) != len(files[i :: args.shards]):
+            sys.exit(f"{s}: {len(offs)} colours for {len(files[i :: args.shards])} files")
     others = [c for offs in shard_offsets[1:] for c in offs]
     merged_offsets = colour_offsets(merged, args.graph, register=others)
     t["register_s"] = time.time() - t0
@@ -242,13 +265,19 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("graph")
     p.add_argument(
-        "folder", help="one colour per file, named as `vizitig color --folder` names it"
+        "folder",
+        nargs="?",
+        help="one colour per file, named as `vizitig color --folder` names it",
     )
+    p.add_argument("--manifest", help="one colour per line: file path, tab, colour name")
     p.add_argument("--shards", type=int, required=True)
     p.add_argument("--workdir", required=True, help="must not exist")
     p.add_argument("--vizitig-dir", default=os.environ.get("VIZITIG_DIR", "~/.vizitig"))
     p.add_argument("--out", help="name of the coloured graph (default: GRAPH_colored)")
-    print(json.dumps(run(p.parse_args()), indent=2))
+    args = p.parse_args()
+    if (args.folder is None) == (args.manifest is None):
+        p.error("give either FOLDER or --manifest")
+    print(json.dumps(run(args), indent=2))
 
 
 if __name__ == "__main__":

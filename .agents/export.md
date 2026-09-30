@@ -83,12 +83,35 @@ aborts on a mismatch. The HPRC files sit under `working/`, not a versioned
 release. `data/cic/` is tracked as a plain file. The branch no longer uses
 LFS, but commits before this change still hold LFS pointers.
 
+`data/covid/` is gitignored except `INFO.md` and `genomes.tsv.gz`, the
+ordered list `build_graphs/make_covid_list.py` made once from a metadata
+snapshot (criteria and order in `INFO.md`); graph n takes the reference and
+the list's first n - 1 genomes, so graphs are nested. The genomes come from
+NCBI Datasets (`POST /virus/genome/download`), not E-utilities `efetch`,
+which took 8–25 s per 250 genomes on 2026-09-30 and answered 429 to six
+parallel requests. Their MD5 is pinned in the list only: NCBI's
+`sequence_hash` is undocumented, and not a CRC32 of the sequence.
+`build_covid_pangenome.sh` builds, colours (`utils/shard_color.py
+--manifest`, one shard per core) and annotates in a temporary
+`VIZITIG_DIR`, then moves the graph into `~/.vizitig`. Colour names are
+accessions, so colour numbers in the exports follow alphabetical order, not
+the list's.
+
 ## Other scripts
 
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards
   s --workdir DIR`) colours s copies in parallel and merges them. It relies
   on a colour's `node_data1` key being `-(offset + 10)`, offset its insertion
   index in the metadata graph, so shard keys collide and are remapped.
+  With `--manifest` (lines `path<TAB>name`) it colours through
+  `vizitig color --csv_file`, which keeps full colour names where
+  `--folder` cuts them at the first dot (`MW803482.1` → `MW803482`). vizitig
+  splits each manifest line on tabs without stripping the line break, so
+  each shard's manifest gets a third, empty description column: otherwise
+  the break ends up in the colour name.
+  The order of the files does not matter: the export numbers colours in
+  `get_all_by_type` order, which is alphabetical by name, and
+  `add_iterative_metadatas` sorts by name before assigning offsets.
 - `export_dbs/sqlite_export.sh` dumps SQLite tables to CSV, with a hardcoded
   Linux `SQLITEHOME`; not part of the pipeline.
 

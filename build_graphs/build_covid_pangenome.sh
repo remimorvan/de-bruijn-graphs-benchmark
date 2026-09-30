@@ -1,0 +1,141 @@
+#! /bin/bash
+set -euo pipefail
+
+# ---
+# Builds the de Bruijn graph (DBG) of n SARS-CoV-2 genomes, one colour each: the
+# Wuhan-Hu-1 reference, then the first n - 1 genomes of data/covid/genomes.tsv.gz,
+# and annotates the reference with its GFF features (all but `region`).
+# Takes as input n: 1 to 999999. Criteria for the genomes: data/covid/INFO.md.
+# Downloads into data/covid/ the files it lacks, and checks their MD5.
+# The graph, covid_<n>g_k31_f1 with <n> padded to six digits, is stored in ~/.vizitig/data as a SQLite database.
+# ---
+
+if [ $# -ne 1 ]; then
+	echo "Usage: $0 <n>   (1 to 999999)" >&2
+	exit 1
+fi
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CODE="$(cd "$HERE/.." && pwd)"
+DATA="$CODE/data/covid"
+REF="$DATA/GCF_009858895.2_ASM985889v3_genomic.fna.gz"
+GFF="$DATA/GCF_009858895.2_ASM985889v3_genomic.gff.gz"
+NCBI_URL="https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/009/858/895/GCF_009858895.2_ASM985889v3"
+DEST="${VIZITIG_DIR:-$HOME/.vizitig}"
+N="$1"
+
+if ! [[ "$N" =~ ^[1-9][0-9]{0,5}$ ]]; then
+	echo "$0: invalid number of genomes '$N' (1 to 999999)" >&2
+	exit 1
+fi
+GRAPH="covid_$(printf '%06d' "$N")g_k31_f1"
+if [ -e "$DEST/data/$GRAPH.db" ] || [ -e "$DEST/index/$GRAPH" ]; then
+	echo "$0: $GRAPH already exists in $DEST" >&2
+	exit 1
+fi
+
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+# Downloads $2/$(basename $1) to $1, unless $1 exists.
+fetch() {
+	if [ ! -e "$1" ]; then
+		echo "Downloading $(basename "$1")..."
+		curl -fL --retry 3 -o "$1.part" "$2/$(basename "$1")"
+		mv "$1.part" "$1"
+	fi
+}
+
+# Prints $1 seconds as minutes and seconds.
+duration() {
+	printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
+# MD5 of $1 published by NCBI on 2026-09-30.
+pinned_md5() {
+	case "$(basename "$1")" in
+		GCF_009858895.2_ASM985889v3_genomic.fna.gz) echo 14ff5c407f3212526c08ff5a93d68e9c ;;
+		GCF_009858895.2_ASM985889v3_genomic.gff.gz) echo 833349c5ec7d3c02a8de004bbfe9efab ;;
+	esac
+}
+
+# MD5 of $1 currently published by NCBI.
+published_md5() {
+	curl -fsS "$NCBI_URL/md5checksums.txt" | awk -v f="./$(basename "$1")" '$2 == f { print $1 }'
+}
+
+# MD5 of the local file $1.
+local_md5() {
+	if command -v md5sum > /dev/null; then
+		md5sum "$1" | cut -d' ' -f1
+	else
+		md5 -q "$1"
+	fi
+}
+
+# Appends to $CHECKS the MD5s of $1 (local, pinned, published); exits if they differ.
+verify() {
+	local got pinned published
+	echo "Checking $(basename "$1")..."
+	got="$(local_md5 "$1")"
+	pinned="$(pinned_md5 "$1")"
+	published="$(published_md5 "$1")" || published=""
+	CHECKS+="  $(basename "$1")"$'\n'"    local $got, pinned $pinned, published ${published:-unavailable}"$'\n'
+	if [ "$got" != "$pinned" ] || { [ -n "$published" ] && [ "$got" != "$published" ]; }; then
+		printf '%s' "$CHECKS" >&2
+		echo "$0: MD5 mismatch for $(basename "$1")" >&2
+		exit 1
+	fi
+}
+
+mkdir -p "$DATA"
+START=$SECONDS
+fetch "$REF" "$NCBI_URL"
+fetch "$GFF" "$NCBI_URL"
+CHECKS=""
+verify "$REF"
+verify "$GFF"
+(cd "$CODE" && python build_graphs/fetch_covid_genomes.py $((N - 1)) "$WORKDIR/genomes.tsv")
+DOWNLOAD_TIME=$((SECONDS - START))
+
+# The reference, its annotation, and every genome in co_assemble/ for GGCAT.
+mkdir -p "$WORKDIR/in/co_assemble"
+gzip -cd "$REF" > "$WORKDIR/NC_045512.2.fa"
+gzip -cd "$GFF" | awk -F'\t' '$3 != "region"' > "$WORKDIR/NC_045512.2.gff"
+printf '%s\t%s\n' "$WORKDIR/NC_045512.2.fa" NC_045512.2 > "$WORKDIR/manifest.tsv"
+cat "$WORKDIR/genomes.tsv" >> "$WORKDIR/manifest.tsv"
+while IFS=$'\t' read -r file name; do
+	ln -s "$file" "$WORKDIR/in/co_assemble/$name.fa"
+done < "$WORKDIR/manifest.tsv"
+
+# Built, coloured and annotated in $WORKDIR/vizitig, then moved to $DEST.
+export VIZITIG_DIR="$WORKDIR/vizitig"
+mkdir -p "$VIZITIG_DIR"
+START=$SECONDS
+vizitig create "$WORKDIR/in" -k 31 -f 1 -n uncoloured --edge-annotation
+BUILD_TIME=$((SECONDS - START))
+
+START=$SECONDS
+SHARDS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
+SHARDS=$((SHARDS < N ? SHARDS : N))
+(cd "$CODE" && python -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
+	--shards "$SHARDS" --workdir "$WORKDIR/shards" --out "$GRAPH")
+rm -rf "$WORKDIR/shards"
+COLOUR_TIME=$((SECONDS - START))
+
+START=$SECONDS
+vizitig annotate "$GRAPH" --genome "$WORKDIR/NC_045512.2.fa" --metadata "$WORKDIR/NC_045512.2.gff"
+ANNOTATE_TIME=$((SECONDS - START))
+
+mkdir -p "$DEST/data" "$DEST/index"
+mv "$VIZITIG_DIR/data/$GRAPH.db" "$DEST/data/"
+mv "$VIZITIG_DIR/index/$GRAPH" "$DEST/index/"
+
+echo -e "\033[0;32mSuccessfully created, coloured and annotated DBG '$GRAPH'.\033[0m"
+echo "Download and checks: $(duration $DOWNLOAD_TIME)"
+echo "Build:               $(duration $BUILD_TIME)"
+echo "Colouring:           $(duration $COLOUR_TIME) ($SHARDS shards)"
+echo "Annotation:          $(duration $ANNOTATE_TIME)"
+echo "MD5 checksums:"
+printf '%s' "$CHECKS"
+echo "  $((N - 1)) genomes of data/covid/genomes.tsv.gz: all match"
