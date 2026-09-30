@@ -1,0 +1,9 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+human_chr21_k31_f1,sqlite3,simple_bubbles,simple_bubbles,4135,12,32
+human_chr21_k31_f1,duckdb,simple_bubbles,simple_bubbles,312,178,4
+human_chr21_k31_f1,kuzu,simple_bubbles,simple_bubbles,2496,1522,32
+human_chr21_k31_f1,lbug,simple_bubbles,simple_bubbles,4177,1376,50
+human_chr21_k31_f1,sqlite3,tips,tips,448,11,0
+human_chr21_k31_f1,duckdb,tips,tips,77,88,0
+human_chr21_k31_f1,kuzu,tips,tips,293,95,0
+human_chr21_k31_f1,lbug,tips,tips,336,215,0
