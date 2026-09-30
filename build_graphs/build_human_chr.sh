@@ -4,7 +4,7 @@ set -euo pipefail
 # ---
 # Builds the de Bruijn graph (DBG) of one human chromosome from data/human/: its
 # copy in GRCh38 (no alt analysis set) and in each haplotype of HG002, one colour
-# each, then annotates the GRCh38 copy with its GFF lines.
+# each, then annotates the GRCh38 copy with its GFF gene and exon lines.
 # HG002 has chrX in its maternal haplotype only, and chrY in its paternal one only.
 # Takes as input the chromosome: 1 to 22, X or Y.
 # The graph, human_chr<id>_k31_f1, is stored in ~/.vizitig/data as a SQLite database.
@@ -64,6 +64,7 @@ fi
 cd "$WORKDIR/fasta"
 vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
 
-vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF"
+vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF" \
+	--select_only gene --select_only exon
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"

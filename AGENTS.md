@@ -80,4 +80,11 @@ Comment edits are not cosmetic. Before adding, rewording, or deleting a comment 
 
 ## Guardrail: data and vizitig graphs
 
-Never alter a file under `data/` or a vizitig graph (in `~/.vizitig/`: creating, rebuilding, annotating, moving or deleting one, including through `build_graphs/` or `vizitig create`/`annotate`) unless (1) the user asked for it directly, and (2) the user confirmed it a second time when asked. Both are required, every time.
+Never alter a file under `data/` or a vizitig graph (in `~/.vizitig/`: creating, rebuilding, annotating, or moving one other than into a temporary directory, including through `build_graphs/` or `vizitig create`/`annotate`) unless (1) the user asked for it directly, and (2) the user confirmed it a second time when asked. Both are required, every time.
+
+Deleting data outside your scratchpad (a vizitig graph, a file under `data/`, anything else), or moving it into a temporary directory:
+
+- If the user clearly asks for it, do it without a second confirmation. If anything in the request is unclear (ambiguous target, missing word, …), ask for confirmation first.
+- If you think some data should be deleted or moved into a temporary directory, always ask the user first.
+
+When in doubt, ask again.
