@@ -1,0 +1,13 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+human_chr1_k31_f1,sqlite3,simple_bubbles,simple_bubbles,22560,11,12
+human_chr1_k31_f1,duckdb,simple_bubbles,simple_bubbles,934,720,14
+human_chr1_k31_f1,kuzu,simple_bubbles,simple_bubbles,20925,4042,2059
+human_chr1_k31_f1,lbug,simple_bubbles,simple_bubbles,20987,5610,13
+human_chr1_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,TIMEOUT,372,3
+human_chr1_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,TIMEOUT,4338,20
+human_chr5_k31_f1,sqlite3,simple_bubbles,simple_bubbles,14893,12,10
+human_chr5_k31_f1,duckdb,simple_bubbles,simple_bubbles,699,527,2
+human_chr5_k31_f1,kuzu,simple_bubbles,simple_bubbles,9389,5193,9
+human_chr5_k31_f1,lbug,simple_bubbles,simple_bubbles,13432,5592,10
+human_chr5_k31_f1,networkdisk_signed,simple_bubbles,simple_bubbles,TIMEOUT,363,11
+human_chr5_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,TIMEOUT,4159,15
