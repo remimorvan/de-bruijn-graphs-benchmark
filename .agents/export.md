@@ -73,6 +73,16 @@ table). Writes `<graph>_{1,2,3}.nt` in the cwd, base IRI
 A `.sparql` file's `_N` suffix is the minimum format it needs. Details:
 `howto/ExportRdfEtRequetes.md`; serving with Qlever: `howto/Qlever.md`.
 
+## Input data
+
+`data/human/` is gitignored except `INFO.md`: `build_human_chr.sh` downloads
+the files it lacks from NCBI and HPRC (2.5 GB that every clone used to
+download through LFS). Both sources publish MD5 only, no SHA-256; the script
+checks each file against the MD5 pinned in it and the one published now, and
+aborts on a mismatch. The HPRC files sit under `working/`, not a versioned
+release. `data/cic/` is tracked as a plain file. The branch no longer uses
+LFS, but commits before this change still hold LFS pointers.
+
 ## Other scripts
 
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards

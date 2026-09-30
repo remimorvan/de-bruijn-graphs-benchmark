@@ -7,7 +7,8 @@ set -euo pipefail
 # each, then annotates the GRCh38 copy with its GFF gene and exon lines.
 # HG002 has chrX in its maternal haplotype only, and chrY in its paternal one only.
 # Takes as input the chromosome: 1 to 22, X or Y.
-# The graph, human_chr<id>_k31_f1, is stored in ~/.vizitig/data as a SQLite database.
+# Downloads into data/human/ the files it lacks, and checks their MD5.
+# The graph, human_chr<id>_k31_f1 with <id> padded to two digits, is stored in ~/.vizitig/data as a SQLite database.
 # ---
 
 if [ $# -ne 1 ]; then
@@ -21,6 +22,8 @@ REF="$DATA/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz"
 GFF="$DATA/GCA_000001405.15_GRCh38_full_analysis_set.refseq_annotation.gff.gz"
 PAT="$DATA/hg002v1.1.pat.PanSN.fa.gz"
 MAT="$DATA/hg002v1.1.mat_MT.PanSN.fa.gz"
+NCBI_URL="https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids"
+HPRC_URL="https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn"
 ID="$1"
 
 case "$ID" in
@@ -30,10 +33,92 @@ case "$ID" in
 		exit 1 ;;
 esac
 CHR="chr${ID}"
-GRAPH="human_${CHR}_k31_f1"
+case "$ID" in
+	[1-9]) GRAPH="human_chr0${ID}_k31_f1" ;;
+	*) GRAPH="human_${CHR}_k31_f1" ;;
+esac
 
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
+
+# Downloads $2/$(basename $1) to $1, unless $1 exists.
+fetch() {
+	if [ ! -e "$1" ]; then
+		echo "Downloading $(basename "$1")..."
+		curl -fL --retry 3 -o "$1.part" "$2/$(basename "$1")"
+		mv "$1.part" "$1"
+	fi
+}
+
+# Prints $1 seconds as minutes and seconds.
+duration() {
+	printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
+# MD5 of $1 published by NCBI or HPRC on 2026-09-30.
+pinned_md5() {
+	case "$(basename "$1")" in
+		GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz) echo a08035b6a6e31780e96a34008ff21bd6 ;;
+		GCA_000001405.15_GRCh38_full_analysis_set.refseq_annotation.gff.gz) echo 8040179e5dd14687fc2a81b1361a58dc ;;
+		hg002v1.1.pat.PanSN.fa.gz) echo 6c1e01bd72fa38186b0db46d20595f66 ;;
+		hg002v1.1.mat_MT.PanSN.fa.gz) echo 5cc5e57aee2c01fbed49cff254792cf6 ;;
+	esac
+}
+
+# MD5 of $1 currently published at $2.
+published_md5() {
+	local name
+	name="$(basename "$1")"
+	if [ "$2" = "$NCBI_URL" ]; then
+		curl -fsS "$2/md5checksums.txt" | awk -v f="./$name" '$2 == f { print $1 }'
+	else
+		curl -fsS "$2/$name.md5" | awk -v f="$name" '$2 == f { print $1 }'
+	fi
+}
+
+# MD5 of the local file $1.
+local_md5() {
+	if command -v md5sum > /dev/null; then
+		md5sum "$1" | cut -d' ' -f1
+	else
+		md5 -q "$1"
+	fi
+}
+
+# Appends to $CHECKS the MD5s of $1 (local, pinned, published at $2); exits if they differ.
+verify() {
+	local got pinned published
+	echo "Checking $(basename "$1")..."
+	got="$(local_md5 "$1")"
+	pinned="$(pinned_md5 "$1")"
+	published="$(published_md5 "$1" "$2")" || published=""
+	CHECKS+="  $(basename "$1")"$'\n'"    local $got, pinned $pinned, published ${published:-unavailable}"$'\n'
+	if [ "$got" != "$pinned" ] || { [ -n "$published" ] && [ "$got" != "$published" ]; }; then
+		printf '%s' "$CHECKS" >&2
+		echo "$0: MD5 mismatch for $(basename "$1")" >&2
+		exit 1
+	fi
+}
+
+# The files this chromosome needs, each followed by its source.
+NEEDED=("$REF" "$NCBI_URL" "$GFF" "$NCBI_URL")
+if [ "$ID" != X ]; then
+	NEEDED+=("$PAT" "$HPRC_URL")
+fi
+if [ "$ID" != Y ]; then
+	NEEDED+=("$MAT" "$HPRC_URL")
+fi
+
+START=$SECONDS
+for ((i = 0; i < ${#NEEDED[@]}; i += 2)); do
+	fetch "${NEEDED[i]}" "${NEEDED[i + 1]}"
+done
+DOWNLOAD_TIME=$((SECONDS - START))
+
+CHECKS=""
+for ((i = 0; i < ${#NEEDED[@]}; i += 2)); do
+	verify "${NEEDED[i]}" "${NEEDED[i + 1]}"
+done
 
 # Writes the record named $2 of the gzipped FASTA $1 to $WORKDIR/fasta/$3/$3.fa.
 extract() {
@@ -46,6 +131,7 @@ extract() {
 	fi
 }
 
+START=$SECONDS
 extract "$REF" "$CHR" GRCh38
 if [ "$ID" != X ]; then
 	extract "$PAT" "HG002#1#$CHR" HG002_pat
@@ -60,11 +146,22 @@ if [ ! -s "$CHR_GFF" ]; then
 	echo "$0: no line of $GFF is on $CHR" >&2
 	exit 1
 fi
+EXTRACT_TIME=$((SECONDS - START))
 
 cd "$WORKDIR/fasta"
+START=$SECONDS
 vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
+BUILD_TIME=$((SECONDS - START))
 
+START=$SECONDS
 vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF" \
 	--select_only gene --select_only exon
+ANNOTATE_TIME=$((SECONDS - START))
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"
+echo "Download:   $(duration $DOWNLOAD_TIME)"
+echo "Extraction: $(duration $EXTRACT_TIME)"
+echo "Build:      $(duration $BUILD_TIME)"
+echo "Annotation: $(duration $ANNOTATE_TIME)"
+echo "MD5 checksums:"
+printf '%s' "$CHECKS"

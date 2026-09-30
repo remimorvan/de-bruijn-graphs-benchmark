@@ -10,4 +10,6 @@
 - [HG002's paternal haplotype](https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.pat.PanSN.fa.gz)
 - [HG002's maternal haplotype](https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.mat_MT.PanSN.fa.gz)
 
+`build_graphs/build_human_chr.sh` downloads the files it needs and checks their MD5.
+
 **Source:** NCBI & HPRC 
