@@ -10,7 +10,7 @@ human_chr08_k31_f1,kuzu,simple_bubbles,simple_bubbles,8978,4837,8
 human_chr21_k31_f1,duckdb,simple_bubbles,simple_bubbles,233,73,0
 human_chr21_k31_f1,kuzu,simple_bubbles,simple_bubbles,2999,1597,0
 wheat_chr1A_k31_f1,duckdb,simple_bubbles,simple_bubbles,4291,2399,18
-wheat_chr1A_k31_f1,kuzu,simple_bubbles,simple_bubbles,ERROR,7328,3127
+wheat_chr1A_k31_f1,kuzu,simple_bubbles,simple_bubbles,OOM,7328,3127
 covid_001000g_k31_f1,duckdb,tips,tips,38,,
 covid_001000g_k31_f1,kuzu,tips,tips,77,72,0
 covid_004000g_k31_f1,duckdb,tips,tips,51,,
