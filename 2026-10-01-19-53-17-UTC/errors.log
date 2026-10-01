@@ -1,0 +1,3 @@
+===== ERROR | wheat_chr1A_k31_f1 | kuzu | simple_bubbles | simple_bubbles =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+

@@ -1,0 +1,25 @@
+database,engine,query class,query,time (in ms),max ram (MB),max disk (MB)
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,53,,
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,203,66,0
+covid_004000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,67,35,0
+covid_004000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,341,123,0
+human_chr01_k31_f1,duckdb,simple_bubbles,simple_bubbles,1119,756,9
+human_chr01_k31_f1,kuzu,simple_bubbles,simple_bubbles,19906,7312,12
+human_chr08_k31_f1,duckdb,simple_bubbles,simple_bubbles,819,480,6
+human_chr08_k31_f1,kuzu,simple_bubbles,simple_bubbles,8978,4837,8
+human_chr21_k31_f1,duckdb,simple_bubbles,simple_bubbles,233,73,0
+human_chr21_k31_f1,kuzu,simple_bubbles,simple_bubbles,2999,1597,0
+wheat_chr1A_k31_f1,duckdb,simple_bubbles,simple_bubbles,4291,2399,18
+wheat_chr1A_k31_f1,kuzu,simple_bubbles,simple_bubbles,ERROR,7328,3127
+covid_001000g_k31_f1,duckdb,tips,tips,38,,
+covid_001000g_k31_f1,kuzu,tips,tips,77,72,0
+covid_004000g_k31_f1,duckdb,tips,tips,51,,
+covid_004000g_k31_f1,kuzu,tips,tips,97,78,0
+human_chr01_k31_f1,duckdb,tips,tips,389,262,0
+human_chr01_k31_f1,kuzu,tips,tips,1620,611,0
+human_chr08_k31_f1,duckdb,tips,tips,169,88,0
+human_chr08_k31_f1,kuzu,tips,tips,813,384,0
+human_chr21_k31_f1,duckdb,tips,tips,89,87,0
+human_chr21_k31_f1,kuzu,tips,tips,274,116,0
+wheat_chr1A_k31_f1,duckdb,tips,tips,4504,1892,0
+wheat_chr1A_k31_f1,kuzu,tips,tips,15913,3781,2
