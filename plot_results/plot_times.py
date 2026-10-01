@@ -62,12 +62,12 @@ Key = tuple[str, str, str]
 
 @dataclass(frozen=True)
 class Sizes:
-    nodes: int
-    genomes: int
-    colourings: int
-    annotations: int
-    bases: int
-    csv_bytes: int
+    nodes: int | None
+    genomes: int | None
+    colourings: int | None
+    annotations: int | None
+    bases: int | None
+    csv_bytes: int | None
 
 
 SIZE_COLUMNS = {
@@ -81,7 +81,7 @@ class Database:
     name: str
     cluster: str
     label: str
-    order: int
+    order: int | None
     sizes: Sizes
     k: int
     f: int
@@ -124,9 +124,7 @@ def read_sizes(run: Path) -> dict[str, Sizes]:
         if missing:
             sys.exit(f"plot_times: {path} lacks the columns {', '.join(missing)} (written by an older benchmark.py)")
         for row in reader:
-            values = [row[c] for c in SIZE_COLUMNS.values()]
-            if all(values):
-                sizes[row["database"]] = Sizes(*map(int, values))
+            sizes[row["database"]] = Sizes(*(int(row[c]) if row[c] else None for c in SIZE_COLUMNS.values()))
     return sizes
 
 
@@ -172,6 +170,8 @@ def load(runs: list[Path]) -> Data:
     timeouts = []
     with_parameters, unknown_engines, not_plotted, below_1ms = set(), set(), [], 0
     for run in runs:
+        if not run.is_dir():
+            sys.exit(f"plot_times: {run} {'is not a directory' if run.exists() else 'does not exist'}")
         if not (run / "time.csv").exists():
             sys.exit(f"plot_times: {run} has no time.csv")
         timeouts.append(read_timeout_s(run))
@@ -214,15 +214,20 @@ def load(runs: list[Path]) -> Data:
         note(f"the runs have different timeouts ({', '.join(f'{t:g} s' for t in sorted(set(timeouts)))}); "
              "the time axis goes up to the largest")
 
-    databases, outside = {}, []
+    databases, outside, unknown = {}, [], []
     for name in sorted({db for db, _, _ in results}):
-        parsed = parse_database(name, sizes[name]) if name in sizes else None
+        size = sizes.get(name, Sizes(None, None, None, None, None, None))
+        parsed = parse_database(name, size)
         if parsed is None:
             outside.append(name)
-        else:
-            databases[name] = parsed
+            continue
+        databases[name] = parsed
+        if None in vars(size).values():
+            unknown.append(name)
     if outside:
-        note(f"graphs outside the clusters, or of unknown size, not plotted: {', '.join(outside)}")
+        note(f"graphs outside the clusters, not plotted: {', '.join(outside)}")
+    if unknown:
+        note(f"graphs of partly or wholly unknown size, shown with '?': {', '.join(unknown)}")
     for cluster in CLUSTERS:
         names = sorted(d.name for d in databases.values() if d.cluster == cluster)
         if len({(databases[n].k, databases[n].f) for n in names}) > 1:
@@ -272,20 +277,26 @@ def fmt_bytes(n: int) -> str:
     return f"{fmt_count(n)}B" if n >= 1e3 else f"{n} B"
 
 
+def fmt_size(fmt: Callable[[int], str], n: int | None) -> str:
+    return "?" if n is None else fmt(n)
+
+
 SIZE_ROWS: list[tuple[str, Callable[[Sizes], str], str]] = [
-    ("nodes", lambda s: fmt_count(s.nodes), MUTED),
-    ("colourings", lambda s: fmt_count(s.colourings), MUTED),
-    ("annotations", lambda s: fmt_count(s.annotations), MUTED),
-    ("sequences (total bp)", lambda s: fmt_count(s.bases), MUTED),
-    ("total CSV size", lambda s: fmt_bytes(s.csv_bytes), INK),
+    ("nodes", lambda s: fmt_size(fmt_count, s.nodes), MUTED),
+    ("colourings", lambda s: fmt_size(fmt_count, s.colourings), MUTED),
+    ("annotations", lambda s: fmt_size(fmt_count, s.annotations), MUTED),
+    ("sequences (total bp)", lambda s: fmt_size(fmt_count, s.bases), MUTED),
+    ("total CSV size", lambda s: fmt_size(fmt_bytes, s.csv_bytes), INK),
 ]
 
 
 def describe(cluster: str, dbs: list[Database]) -> str:
     if cluster == "covid":
         return "by number of genomes"
-    genomes = sorted({d.sizes.genomes for d in dbs})
-    return f"by chromosome, {genomes[0]} genomes each" if len(genomes) == 1 else "by chromosome"
+    genomes = {d.sizes.genomes for d in dbs}
+    if len(genomes) == 1 and None not in genomes:
+        return f"by chromosome, {genomes.pop()} genomes each"
+    return "by chromosome"
 
 
 @dataclass
@@ -347,7 +358,8 @@ def engine_handle(engine: str) -> Line2D:
 
 
 def by_cluster(dbs: list[Database]) -> dict[str, list[Database]]:
-    groups = {c: sorted((d for d in dbs if d.cluster == c), key=lambda d: d.order) for c in CLUSTERS}
+    groups = {c: sorted((d for d in dbs if d.cluster == c), key=lambda d: (d.order is None, d.order or 0, d.name))
+              for c in CLUSTERS}
     return {c: g for c, g in groups.items() if g}
 
 

@@ -33,7 +33,14 @@ prompt, `run-other-k` (a covid graph at k = 63) the k error, and
   class) present in several runs takes its value from the last one, but only
   after a warning listing them all and a `y` on a terminal; without a
   terminal the script stops.
-- A graph whose sizes differ between runs is an error.
+- A graph whose sizes differ between runs is an error; a blank cell of
+  `databases.csv` counts as a value, so unknown in one run and known in
+  another is a conflict too.
+- Unknown sizes (blank cells, or a graph in no `databases.csv` row) are
+  shown as `?`, cell by cell, and the graph is still plotted. In a
+  chromosome cluster, graphs of unknown node count come last, by name; a
+  cluster with an unknown genome count drops "N genomes each" from its
+  subtitle.
 - Classes with parameters (a `query` column different from the class) are
   skipped. `ERROR` and `SKIPPED` are dropped with a warning; `TIMEOUT`,
   `DISKFULL` and `OOM` are drawn in shaded bands above the measured range,
