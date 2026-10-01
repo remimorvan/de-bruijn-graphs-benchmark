@@ -1,6 +1,3 @@
-- Bubbles update def to edge-disjoint + node-disjoint
-- Change path semantics (take edge annotation into account)
-- Add chr1 + gff
 - Deploy Grid500
-- improve bubbles using biconnected components
 - Rework --max-ram-mb/--max-disk-mb enforcement, e.g. with cgroups (RSS polling sees only the process-group leader)
+- Change benchmark.py input to minutes (floats are ok), not ms.
