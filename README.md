@@ -54,10 +54,10 @@ in `~/.vizitig/data/.<graph>.log`.
 `./export_dbs/remove_dbs.sh <graph>` undoes `export_all.sh`: it removes the
 graph's exports, and keeps the vizitig graph.
 
-Run every query against every graph in `dbs/`, with a 5-second timeout:
+Run every query against every graph in `dbs/`, with a 1-minute timeout:
 
 ```bash
-./benchmark.py 5000
+./benchmark.py 1
 ```
 
 Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed and

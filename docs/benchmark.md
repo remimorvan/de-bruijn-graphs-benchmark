@@ -1,7 +1,7 @@
 # Running the benchmark
 
 ```
-./benchmark.py timeout_ms [--faster] [--select] [--no-commit]
+./benchmark.py timeout_min [--faster] [--select] [--no-commit]
                [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 ```
 
@@ -10,7 +10,7 @@ against every graph in `dbs/`, on all six [engines](engines.md).
 
 | flag | effect |
 |---|---|
-| `timeout_ms` | a query running longer is killed and reported `TIMEOUT` |
+| `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--select` | interactively pick the graphs, query classes and engines to run |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
 | `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`) |

@@ -41,7 +41,7 @@ Inside `code/`:
 ```bash
 ./build_graphs/build_cic.sh                     # graph cic_k31_f1
 ./export_dbs/export_all.sh cic_k31_f1           # into dbs/
-./benchmark.py 5000 --no-commit                 # all queries, 5 s timeout
+./benchmark.py 1 --no-commit                    # all queries, 1 min timeout
 ./plot_results/plot_times.sh ../results/<run>   # into plot_results/out/
 venv/bin/mypy .                                 # type check
 ```

@@ -11,7 +11,7 @@ results/ is the worktree beside it, so where a run is launched from doesn't
 change what it reads or writes; --results-dir sends one run's output elsewhere
 instead.
 
-Usage: benchmark.py timeout_ms [--faster] [--select] [--no-commit]
+Usage: benchmark.py timeout_min [--faster] [--select] [--no-commit]
                      [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
@@ -154,7 +154,7 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
     argv, results_dir_arg = _extract_valued_flag(argv, "--results-dir")
-    usage = (f"Usage: {argv[0]} timeout_ms [--faster] [--select] [--no-commit] "
+    usage = (f"Usage: {argv[0]} timeout_min [--faster] [--select] [--no-commit] "
              "[--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]")
     if len(argv) > 2:
         print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db and queries "
@@ -166,9 +166,9 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
         print(usage, file=sys.stderr)
         sys.exit(2)
     try:
-        timeout_ms = int(argv[1])
+        timeout_min = float(argv[1])
     except ValueError:
-        print(f"benchmark.py: timeout_ms must be an integer, got '{argv[1]}'", file=sys.stderr)
+        print(f"benchmark.py: timeout_min must be a number, got '{argv[1]}'", file=sys.stderr)
         sys.exit(2)
     # A run sent elsewhere never reaches the results branch, so it is never
     # committed and the worktree machinery is never pointed at that directory.
@@ -182,7 +182,7 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     scratch_dir = run_dir / SCRATCH_DIRNAME
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
-    return (timeout_ms / 1000, run_dir, query_dir, scratch_dir, faster,
+    return (timeout_min * 60, run_dir, query_dir, scratch_dir, faster,
             select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes)
 
 
