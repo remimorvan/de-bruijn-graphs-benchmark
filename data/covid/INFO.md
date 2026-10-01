@@ -48,6 +48,13 @@ shuffled genomes that passes the sequence criteria, months in chronological
 order, skipping the months already used up. Every prefix of the list is thus
 spread as evenly over the months as they allow.
 
+**Counts:** 2,863,533 genomes over 82 months (2019-12 to 2026-09) pass the
+metadata criteria. Of the 1,577,473 downloaded, 1,009,253 pass the sequence
+criteria and 568,220 have too many ambiguous bases; none was too short or
+missing. 2019-12 runs out after 15 rounds, so every month is in every round
+up to rank 1,230. The first 10,000 genomes hold about 1,500 per year from
+2020 to 2025; the whole list mostly 2020–2022 (857,000).
+
 **Colours:** each colour is named after its genome's accession
 (`NC_045512.2` for the reference), so the exports number colours in
 alphabetical order of accession, not in the list's order.

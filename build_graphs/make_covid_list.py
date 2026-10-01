@@ -14,6 +14,7 @@ import concurrent.futures
 import csv
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -113,7 +114,7 @@ class Fetcher:
                     archive = zipfile.ZipFile(io.BytesIO(r.read()))
                 text = archive.read("ncbi_dataset/data/genomic.fna").decode()
                 break
-            except (urllib.error.URLError, TimeoutError, ConnectionError, zipfile.BadZipFile, KeyError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, zipfile.BadZipFile, KeyError) as e:
                 print(f"download failed ({e!r}), retrying", flush=True)
                 time.sleep(min(300, 5 * 2**attempt))
         else:
