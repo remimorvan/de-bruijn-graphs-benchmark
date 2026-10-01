@@ -38,6 +38,9 @@ each to download into `data/covid/genomes/`.
 ./export_dbs/export_all.sh covid_001000g_k31_f1
 ```
 
+Both scripts record the time of each step, or the error that stopped them,
+in `~/.vizitig/data/.<graph>.log`.
+
 Run every query against every graph in `dbs/`, with a 5-second timeout:
 
 ```bash

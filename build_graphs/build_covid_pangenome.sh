@@ -8,6 +8,7 @@ set -euo pipefail
 # Takes as input n: 1 to 999999. Criteria for the genomes: data/covid/INFO.md.
 # Downloads into data/covid/ the files it lacks, and checks their MD5.
 # The graph, covid_<n>g_k31_f1 with <n> padded to six digits, is stored in ~/.vizitig/data as a SQLite database.
+# The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
 # ---
 
 if [ $# -ne 1 ]; then
@@ -34,8 +35,35 @@ if [ -e "$DEST/data/$GRAPH.db" ] || [ -e "$DEST/index/$GRAPH" ]; then
 	exit 1
 fi
 
+LOG="$DEST/data/.$GRAPH.log"
+
 WORKDIR="$(mktemp -d)"
-trap 'rm -rf "$WORKDIR"' EXIT
+STARTED="$(date '+%Y-%m-%d %H:%M:%S %Z')"
+STEP="download and checks"
+TIMES=""
+exec 2> >(tee "$WORKDIR/stderr" >&2)
+
+# Writes $LOG: the run, the time of each step done, and the error if it failed.
+finish() {
+	local status=$?
+	exec 2>&-
+	mkdir -p "$DEST/data"
+	{
+		echo "Command:             $(basename "$0") $N"
+		echo "Started:             $STARTED"
+		echo "Cores:               $(sysctl -n hw.ncpu 2> /dev/null || nproc)"
+		printf '%s' "$TIMES"
+		if [ $status -eq 0 ]; then
+			echo "Finished:            $(date '+%Y-%m-%d %H:%M:%S %Z')"
+		else
+			sleep 1
+			echo "Failed during $STEP (exit code $status):"
+			tail -n 20 "$WORKDIR/stderr"
+		fi
+	} > "$LOG"
+	rm -rf "$WORKDIR"
+}
+trap finish EXIT
 
 # Downloads $2/$(basename $1) to $1, unless $1 exists.
 fetch() {
@@ -49,6 +77,11 @@ fetch() {
 # Prints $1 seconds as minutes and seconds.
 duration() {
 	printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
+# Appends to $TIMES the time since $START, labelled $1, followed by $2 if given.
+record() {
+	TIMES+="$(printf '%-21s%s%s' "$1:" "$(duration $((SECONDS - START)))" "${2:+ $2}")"$'\n'
 }
 
 # MD5 of $1 published by NCBI on 2026-09-30.
@@ -96,7 +129,9 @@ CHECKS=""
 verify "$REF"
 verify "$GFF"
 (cd "$CODE" && python build_graphs/fetch_covid_genomes.py $((N - 1)) "$WORKDIR/genomes.tsv")
-DOWNLOAD_TIME=$((SECONDS - START))
+record "Download and checks"
+
+STEP="preparation"
 
 # The reference, its annotation, and every genome in co_assemble/ for GGCAT.
 mkdir -p "$WORKDIR/in/co_assemble"
@@ -111,28 +146,29 @@ done < "$WORKDIR/manifest.tsv"
 # Built, coloured and annotated in $WORKDIR/vizitig, then moved to $DEST.
 export VIZITIG_DIR="$WORKDIR/vizitig"
 mkdir -p "$VIZITIG_DIR"
+STEP="build"
 START=$SECONDS
 vizitig create "$WORKDIR/in" -k 31 -f 1 -n uncoloured --edge-annotation
-BUILD_TIME=$((SECONDS - START))
+record Build
 
+STEP="colouring"
 START=$SECONDS
 SHARDS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
 SHARDS=$((SHARDS < N ? SHARDS : N))
 (cd "$CODE" && python -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
 	--shards "$SHARDS" --workdir "$WORKDIR/shards" --out "$GRAPH")
 rm -rf "$WORKDIR/shards"
-COLOUR_TIME=$((SECONDS - START))
+record Colouring "($SHARDS shards)"
 
+STEP="annotation"
 START=$SECONDS
 vizitig annotate "$GRAPH" --genome "$WORKDIR/NC_045512.2.fa" --metadata "$WORKDIR/NC_045512.2.gff"
-ANNOTATE_TIME=$((SECONDS - START))
+record Annotation
 
+STEP="move into $DEST"
 mkdir -p "$DEST/data" "$DEST/index"
 mv "$VIZITIG_DIR/data/$GRAPH.db" "$DEST/data/"
 mv "$VIZITIG_DIR/index/$GRAPH" "$DEST/index/"
 
 echo -e "\033[0;32mSuccessfully created, coloured and annotated DBG '$GRAPH'.\033[0m"
-echo "Download and checks: $(duration $DOWNLOAD_TIME)"
-echo "Build:               $(duration $BUILD_TIME)"
-echo "Colouring:           $(duration $COLOUR_TIME) ($SHARDS shards)"
-echo "Annotation:          $(duration $ANNOTATE_TIME)"
+printf '%s' "$TIMES"

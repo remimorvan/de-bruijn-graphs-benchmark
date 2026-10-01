@@ -9,6 +9,7 @@ set -euo pipefail
 # Takes as input the chromosome: 1 to 22, X or Y.
 # Downloads into data/human/ the files it lacks, and checks their MD5.
 # The graph, human_chr<id>_k31_f1 with <id> padded to two digits, is stored in ~/.vizitig/data as a SQLite database.
+# The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
 # ---
 
 if [ $# -ne 1 ]; then
@@ -38,8 +39,40 @@ case "$ID" in
 	*) GRAPH="human_${CHR}_k31_f1" ;;
 esac
 
+DEST="${VIZITIG_DIR:-$HOME/.vizitig}"
+LOG="$DEST/data/.$GRAPH.log"
+if [ -e "$DEST/data/$GRAPH.db" ] || [ -e "$DEST/index/$GRAPH" ]; then
+	echo "$0: $GRAPH already exists in $DEST" >&2
+	exit 1
+fi
+
 WORKDIR="$(mktemp -d)"
-trap 'rm -rf "$WORKDIR"' EXIT
+STARTED="$(date '+%Y-%m-%d %H:%M:%S %Z')"
+STEP="download"
+TIMES=""
+exec 2> >(tee "$WORKDIR/stderr" >&2)
+
+# Writes $LOG: the run, the time of each step done, and the error if it failed.
+finish() {
+	local status=$?
+	exec 2>&-
+	mkdir -p "$DEST/data"
+	{
+		echo "Command:    $(basename "$0") $ID"
+		echo "Started:    $STARTED"
+		echo "Cores:      $(sysctl -n hw.ncpu 2> /dev/null || nproc)"
+		printf '%s' "$TIMES"
+		if [ $status -eq 0 ]; then
+			echo "Finished:   $(date '+%Y-%m-%d %H:%M:%S %Z')"
+		else
+			sleep 1
+			echo "Failed during $STEP (exit code $status):"
+			tail -n 20 "$WORKDIR/stderr"
+		fi
+	} > "$LOG"
+	rm -rf "$WORKDIR"
+}
+trap finish EXIT
 
 # Downloads $2/$(basename $1) to $1, unless $1 exists.
 fetch() {
@@ -53,6 +86,11 @@ fetch() {
 # Prints $1 seconds as minutes and seconds.
 duration() {
 	printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
+# Appends to $TIMES the time since $START, labelled $1.
+record() {
+	TIMES+="$(printf '%-12s%s' "$1:" "$(duration $((SECONDS - START)))")"$'\n'
 }
 
 # MD5 of $1 published by NCBI or HPRC on 2026-09-30.
@@ -113,8 +151,9 @@ START=$SECONDS
 for ((i = 0; i < ${#NEEDED[@]}; i += 2)); do
 	fetch "${NEEDED[i]}" "${NEEDED[i + 1]}"
 done
-DOWNLOAD_TIME=$((SECONDS - START))
+record Download
 
+STEP="MD5 check"
 CHECKS=""
 for ((i = 0; i < ${#NEEDED[@]}; i += 2)); do
 	verify "${NEEDED[i]}" "${NEEDED[i + 1]}"
@@ -131,6 +170,7 @@ extract() {
 	fi
 }
 
+STEP="extraction"
 START=$SECONDS
 extract "$REF" "$CHR" GRCh38
 if [ "$ID" != X ]; then
@@ -146,20 +186,19 @@ if [ ! -s "$CHR_GFF" ]; then
 	echo "$0: no line of $GFF is on $CHR" >&2
 	exit 1
 fi
-EXTRACT_TIME=$((SECONDS - START))
+record Extraction
 
 cd "$WORKDIR/fasta"
+STEP="build"
 START=$SECONDS
 vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
-BUILD_TIME=$((SECONDS - START))
+record Build
 
+STEP="annotation"
 START=$SECONDS
 vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF" \
 	--select_only gene --select_only exon
-ANNOTATE_TIME=$((SECONDS - START))
+record Annotation
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"
-echo "Download:   $(duration $DOWNLOAD_TIME)"
-echo "Extraction: $(duration $EXTRACT_TIME)"
-echo "Build:      $(duration $BUILD_TIME)"
-echo "Annotation: $(duration $ANNOTATE_TIME)"
+printf '%s' "$TIMES"
