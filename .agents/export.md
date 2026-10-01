@@ -112,6 +112,11 @@ the list's.
   The order of the files does not matter: the export numbers colours in
   `get_all_by_type` order, which is alphabetical by name, and
   `add_iterative_metadatas` sorts by name before assigning offsets.
+- `export_dbs/remove_dbs.sh <graph>` removes every export of a graph: its
+  databases in `dbs/`, its signed graph, and what a failed `export_all.sh`
+  left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
+  build log. Names are listed in full, not globbed on `<graph>_*`, so
+  `g_old`'s exports survive removing `g`'s.
 - `export_dbs/sqlite_export.sh` dumps SQLite tables to CSV, with a hardcoded
   Linux `SQLITEHOME`; not part of the pipeline.
 

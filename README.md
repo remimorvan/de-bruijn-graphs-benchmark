@@ -41,6 +41,9 @@ each to download into `data/covid/genomes/`.
 Both scripts record the time of each step, or the error that stopped them,
 in `~/.vizitig/data/.<graph>.log`.
 
+`./export_dbs/remove_dbs.sh <graph>` undoes `export_all.sh`: it removes the
+graph's exports, and keeps the vizitig graph.
+
 Run every query against every graph in `dbs/`, with a 5-second timeout:
 
 ```bash
