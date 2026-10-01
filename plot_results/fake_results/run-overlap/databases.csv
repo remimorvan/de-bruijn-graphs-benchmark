@@ -1,0 +1,3 @@
+database,nodes,genomes,colourings,annotations,sequences (bp),csv size (bytes)
+human_chr21_k31_f1,3000000,3,5196152,1000000,240000000,423530736
+covid_001000g_k31_f1,504765,1000,15962071,168255,40381200,342841428

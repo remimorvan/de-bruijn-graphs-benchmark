@@ -63,6 +63,19 @@ Run every query against every graph in `dbs/`, with a 5-second timeout:
 Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed and
 pushed to the `results` branch. Add `--no-commit` for a throwaway run.
 
+Plot the query times of one or more runs, one PDF per query class, into
+`plot_results/out/` (`-o DIR` to change it):
+
+```bash
+./plot_results/plot_times.sh ../results/<run>...
+```
+
+To try it on invented runs, written by `plot_results/fake_runs.py`:
+
+```bash
+./plot_results/plot_times.sh plot_results/fake_results/run-covid plot_results/fake_results/run-chromosomes
+```
+
 ## Where to go next
 
 - [docs/benchmark.md](docs/benchmark.md): flags and output files.

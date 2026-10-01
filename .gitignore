@@ -13,3 +13,4 @@ data/covid/*
 !data/covid/genomes.tsv.gz
 data/wheat/*
 !data/wheat/INFO.md
+plot_results/out/

@@ -29,6 +29,8 @@ Inside `code/`:
 - `dbs/` (gitignored): the exports; `benchmark.py` runs on every
   `dbs/*.sqlite` graph.
 - `queries/<class>/`: one directory per query class; `_archive/` is not run.
+- `plot_results/`: plots the query times of benchmark runs, with its own
+  venv (`plot_results/venv`, gitignored, managed by `plot_times.sh`).
 - `utils/`: shared Python helpers, imported as `utils.<module>`.
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `notes/`: findings of past investigations. `howto/` (French): procedures.
@@ -40,6 +42,7 @@ Inside `code/`:
 ./build_graphs/build_cic.sh                     # graph cic_k31_f1
 ./export_dbs/export_all.sh cic_k31_f1           # into dbs/
 ./benchmark.py 5000 --no-commit                 # all queries, 5 s timeout
+./plot_results/plot_times.sh ../results/<run>   # into plot_results/out/
 venv/bin/mypy .                                 # type check
 ```
 
@@ -56,6 +59,7 @@ There is no build system, linter or test suite.
 | `benchmark.py`, `utils/environment.py` | `.agents/benchmark.md` |
 | `build_graphs/`, `export_dbs/`, `utils/shard_color.py`, the schema | `.agents/export.md` |
 | `queries/`, `utils/graph_backend.py`, `utils/signed_graph.py` | `.agents/queries.md`, `docs/queries.md` |
+| `plot_results/` | `.agents/plots.md` |
 
 The user-facing docs in `docs/` must stay short: a human should be able to
 read `README.md` and `docs/` in about five minutes. Details and rationale go

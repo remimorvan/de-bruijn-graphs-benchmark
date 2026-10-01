@@ -28,10 +28,12 @@ import re
 import shlex
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
@@ -1147,6 +1149,7 @@ def print_run_dir(run_dir: Path) -> None:
                ("errors.log", "errors"),
                ("query/", "queries"),
                ("environment.log", "environment"),
+               ("databases.csv", "graph sizes"),
                ("pip.log", "packages")]
     present = [(name, note) for name, note in entries if (run_dir / name.rstrip("/")).exists()]
     if not present:
@@ -1270,6 +1273,41 @@ def write_result_csvs(run_dir: Path) -> None:
              _peak_rss, _peak_disk) in ordered_rows:
             writer.writerow([dbname, engine, queryclass, label,
                              "" if n_rows is None else n_rows, sha or ""])
+
+
+# databases.csv columns after "database", and the SQL counting each in dbs/<graph>.sqlite
+DATABASE_COUNTS = {
+    "nodes": "SELECT count(*) FROM nodes",
+    "genomes": "SELECT count(*) FROM color_names",
+    "colourings": "SELECT count(*) FROM colors_by_line",
+    "annotations": "SELECT count(*) FROM annotations",
+    "sequences (bp)": "SELECT coalesce(sum(length(sequence)), 0) FROM sequences",
+}
+
+
+def database_sizes(dbname: str) -> list[str]:
+    """The DATABASE_COUNTS of dbs/<graph>.sqlite, then the bytes of dbs/<graph>_csv/
+    but colors.csv; blank if unreadable."""
+    path = DBDIR / f"{dbname}.sqlite"
+    try:
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as con:
+            counts = [str(con.execute(sql).fetchone()[0]) for sql in DATABASE_COUNTS.values()]
+    except sqlite3.Error as exc:
+        print(yellow(f"! databases.csv: could not count the contents of {dbname}: {exc}"))
+        counts = [""] * len(DATABASE_COUNTS)
+    csv_files = [p for p in (DBDIR / f"{dbname}_csv").glob("*.csv") if p.name != "colors.csv"]
+    if not csv_files:
+        print(yellow(f"! databases.csv: no CSV export of {dbname} in {DBDIR}{os.sep}"))
+    return counts + [str(sum(p.stat().st_size for p in csv_files)) if csv_files else ""]
+
+
+def write_databases_csv(run_dir: Path, graphs: list[str]) -> None:
+    """databases.csv: the contents and CSV size of each selected graph."""
+    with open(run_dir / "databases.csv", "w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["database", *DATABASE_COUNTS, "csv size (bytes)"])
+        for dbname in graphs:
+            writer.writerow([dbname, *database_sizes(dbname)])
 
 
 def commit_run_dir(run_dir: Path, interrupted: bool = False) -> bool:
@@ -1502,6 +1540,7 @@ def main() -> None:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
         append_interrupted(env_log, started, len(ROWS), "interrupted (Ctrl-C or SIGTERM)")
         write_result_csvs(run_dir)
+        write_databases_csv(run_dir, graphs)
         print(yellow(bold(f"\n⚠ Interrupted after {len(ROWS)} experiments; "
                            "their timings are recorded.")))
         finish_interrupted(run_dir, can_commit=not scratch_results and not no_commit)
@@ -1510,6 +1549,7 @@ def main() -> None:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
         append_interrupted(env_log, started, len(ROWS), f"{type(exc).__name__}: {exc}")
         write_result_csvs(run_dir)
+        write_databases_csv(run_dir, graphs)
         # No question asked: a crash is a bug to look at, not a decision, so
         # the directory stays put, uncommitted, with what it had recorded.
         marked = mark_run_dir(run_dir, CRASHED_SUFFIX)
@@ -1520,6 +1560,7 @@ def main() -> None:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
 
     write_result_csvs(run_dir)
+    write_databases_csv(run_dir, graphs)
 
     if MISMATCH_LOG_BLOCKS:
         with open(run_dir / "mismatches.log", "w") as f:

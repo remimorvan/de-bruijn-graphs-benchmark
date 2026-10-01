@@ -101,6 +101,21 @@ spurious warning, whereas a missing allowlist entry would silently record an
 irreproducible run as reproducible. Add a pattern only if nothing the
 benchmark reads can match it.
 
+## `databases.csv`
+
+Written with `time.csv` at the end of the run (completed, interrupted or
+crashed; not after a SIGKILL), for the graphs the run selected: counting
+reads the `.sqlite` files, so doing it before the experiments would warm the
+cache for the first sqlite3 queries. The counts are `count(*)` of `nodes`,
+`color_names`, `colors_by_line` and `annotations`, and the summed length of
+`sequences.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
+for the six graphs of 2026-10-01); the CSV size is the bytes of
+`dbs/<graph>_csv/*.csv` except `colors.csv`, which holds the same colours as
+`colors_by_line.csv` in another layout. A graph whose counts fail
+gets blank fields and a warning, never an abort.
+`plot_results/` reads this file, which is how a run's figures survive the
+removal of its `dbs/`.
+
 ## End of a run
 
 - Completed: a `[completed]` section with the duration and the tally of

@@ -31,6 +31,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `errors.log` | the error message of each `ERROR` |
 | `mismatches.log` | the queries (class and parameters) on which engines disagreed |
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
+| `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 
 Outputs themselves are not stored: two engines agree when the hashes of
