@@ -51,9 +51,13 @@ def main() -> None:
                 part.rename(path[a])
 
     print(f"Checking {m} genomes...", flush=True)
-    wrong = [a for a in md5 if hashlib.md5(sequence(path[a]).encode()).hexdigest() != md5[a]]
+    got = {a: hashlib.md5(sequence(path[a]).encode()).hexdigest() for a in md5}
+    wrong = [a for a in md5 if got[a] != md5[a]]
     if wrong:
-        sys.exit(f"MD5 mismatch for {len(wrong)} genomes, e.g. {path[wrong[0]]}")
+        sys.exit(
+            f"MD5 mismatch for {len(wrong)} genomes, e.g. {path[wrong[0]]}: "
+            f"local {got[wrong[0]]}, listed {md5[wrong[0]]}"
+        )
     manifest.write_text("".join(f"{path[a]}\t{a}\n" for a in md5))
 
 
