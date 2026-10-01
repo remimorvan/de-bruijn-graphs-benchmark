@@ -105,6 +105,12 @@ USAGE_CHECK_EVERY = 4
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 # time.csv values of an experiment that produced no output, most serious first
 NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
+# kind of a failure that the engine itself reports, by its error message
+ENGINE_FAILURES = (
+    ("diskfull", re.compile(r"No space left on device|database or disk is full")),
+    ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b",
+                       re.IGNORECASE)),
+)
 
 # Where each experiment's raw output is captured, inside the run directory
 # and deleted once the run ends.
@@ -549,8 +555,8 @@ def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, 
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
-              stderr_text: str | None = None, note: str | None = None) -> None:
-    lines = [f"===== ERROR | {dbname} | {engine} | {queryclass} | {label} ====="]
+              stderr_text: str | None = None, note: str | None = None, value: str = "ERROR") -> None:
+    lines = [f"===== {value} | {dbname} | {engine} | {queryclass} | {label} ====="]
     if note:
         lines.append(note)
     if stderr_text:
@@ -841,15 +847,25 @@ def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: s
              peak_disk: int | None = None) -> None:
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, sha, peak_rss, peak_disk)
-    elif kind == "oom":
-        emit(dbname, engine, queryclass, queryname, label, "OOM", n_rows, digest, sha, peak_rss, peak_disk)
-    elif kind == "diskfull":
-        emit(dbname, engine, queryclass, queryname, label, "DISKFULL", n_rows, digest, sha, peak_rss, peak_disk)
+    elif kind in ("oom", "diskfull"):
+        value = kind.upper()
+        emit(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha, peak_rss, peak_disk)
+        if err:
+            log_error(dbname, engine, queryclass, label, err, value=value)
     elif kind == "ok":
         emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest, sha, peak_rss, peak_disk)
     else:
         emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest, sha, peak_rss, peak_disk)
         log_error(dbname, engine, queryclass, label, err)
+
+
+def engine_failure(kind: str, err: str | None) -> str:
+    """'oom' or 'diskfull' for an error the engine reports as one, else kind."""
+    if kind == "error" and err:
+        for failure, pattern in ENGINE_FAILURES:
+            if pattern.search(err):
+                return failure
+    return kind
 
 
 def cypher_error(raw_path: Path) -> str | None:
@@ -892,6 +908,7 @@ def run_cli(dbname: str, queryclass: str, queryname: str, label: str, query_text
             err = cypher_error(raw_path)
             if err is not None:
                 kind, ms = "error", None
+        kind = engine_failure(kind, err)
         n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                  peak_rss, peak_disk)
@@ -926,6 +943,7 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
         raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
         raw_path.parent.mkdir(parents=True, exist_ok=True)
         kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
+        kind = engine_failure(kind, err)
         n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                  peak_rss, peak_disk)

@@ -13,7 +13,7 @@ against every graph in `dbs/`, on all six [engines](engines.md).
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--select` | interactively pick the graphs, query classes and engines to run |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`) |
+| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`; also recorded when the engine itself runs out) |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 
@@ -28,7 +28,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `time.csv` | per experiment: time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk |
 | `result.csv` | per experiment: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
-| `errors.log` | the error message of each `ERROR` |
+| `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |
 | `mismatches.log` | the queries (class and parameters) on which engines disagreed |
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |

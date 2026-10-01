@@ -60,6 +60,19 @@ Breaching a limit kills the query's whole process group. Not an rlimit:
   disk can trip `--max-disk-mb` or inflate the peak;
 - RSS polling sees only the process-group leader (see `TODO.md`).
 
+`OOM` and `DISKFULL` are also recorded, with or without these limits, when
+the engine itself fails for lack of memory or disk: an error whose message
+matches `ENGINE_FAILURES` (Kùzu/LadybugDB's full buffer pool, DuckDB's
+`Out of Memory Error`, SQLite's `out of memory` and `database or disk is
+full`, Python's `MemoryError`, `No space left on device`). Its message
+still goes to `errors.log`, under an `OOM`/`DISKFULL` header; a kill by
+the limits logs nothing. Kùzu and LadybugDB keep their data in a buffer
+pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
+a query that needs more pages while all are pinned fails with
+`Buffer manager exception: Unable to allocate memory`. Only the Kùzu
+message has been seen in a run (2026-10-01-19-53-17-UTC); the other
+patterns come from the engines' documented messages.
+
 ## Output hashing
 
 The timed subprocess writes straight to a scratch file in `<run>/.scratch/`
