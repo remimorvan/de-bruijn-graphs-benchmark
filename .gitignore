@@ -11,3 +11,5 @@ data/human/*
 data/covid/*
 !data/covid/INFO.md
 !data/covid/genomes.tsv.gz
+data/wheat/*
+!data/wheat/INFO.md

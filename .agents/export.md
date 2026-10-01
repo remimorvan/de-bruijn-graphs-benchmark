@@ -97,6 +97,14 @@ parallel requests. Their MD5 is pinned in the list only: NCBI's
 accessions, so colour numbers in the exports follow alphabetical order, not
 the list's.
 
+`data/wheat/` is gitignored except `INFO.md`. `build_wheat_chr.sh` pins
+each assembly's FASTA MD5 in its `ASSEMBLIES` table, and the GFF's MD5 in
+`GFF_MD5`; the `assembly_report.txt` files are not pinned: they only map
+chromosome names (column 3) to accessions (RefSeq column 7 for `GCF_`,
+GenBank column 5 for `GCA_`), since record names differ across assemblies
+(`Chr1A`, `chr_1A`, `1A`, …). Extraction stops at the end of the record,
+so early chromosomes are read without decompressing the whole file.
+
 ## Other scripts
 
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards

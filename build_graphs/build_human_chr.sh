@@ -78,7 +78,10 @@ trap finish EXIT
 fetch() {
 	if [ ! -e "$1" ]; then
 		echo "Downloading $(basename "$1")..."
-		curl -fL --retry 3 -o "$1.part" "$2/$(basename "$1")"
+		aria2c -x 8 -s 8 -k 20M --file-allocation=none --allow-overwrite=true --auto-file-renaming=false \
+			--max-tries=20 --retry-wait=10 \
+			--console-log-level=warn --summary-interval=0 \
+			-d "$(dirname "$1")" -o "$(basename "$1").part" "$2/$(basename "$1")"
 		mv "$1.part" "$1"
 	fi
 }

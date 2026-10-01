@@ -8,8 +8,8 @@ when querying the same de Bruijn graph.
 
 Clone the repository and set up its worktrees and `venv` as described in the
 [root README](https://github.com/remimorvan/de-bruijn-graphs-benchmark).
-You also need `sqlite3`, `duckdb`, `kuzu` and `lbug` on `PATH`, and the venv
-activated (`source venv/bin/activate`).
+You also need `sqlite3`, `duckdb`, `kuzu`, `lbug` and `aria2c` on `PATH`,
+and the venv activated (`source venv/bin/activate`).
 
 ## Run
 
@@ -38,7 +38,17 @@ each to download into `data/covid/genomes/`.
 ./export_dbs/export_all.sh covid_001000g_k31_f1
 ```
 
-Both scripts record the time of each step, or the error that stopped them,
+Bread wheat: one chromosome (1A to 7D) of the cultivars listed in
+`build_graphs/build_wheat_chr.sh`, Chinese Spring first (details in
+`data/wheat/INFO.md`), about 4.3 GB to download per cultivar into
+`data/wheat/`.
+
+```bash
+./build_graphs/build_wheat_chr.sh 1A     # graph wheat_chr1A_k31_f1
+./export_dbs/export_all.sh wheat_chr1A_k31_f1
+```
+
+These scripts record the time of each step, or the error that stopped them,
 in `~/.vizitig/data/.<graph>.log`.
 
 `./export_dbs/remove_dbs.sh <graph>` undoes `export_all.sh`: it removes the
