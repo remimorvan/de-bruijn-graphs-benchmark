@@ -70,6 +70,8 @@ per query class, into `plot_results/out/` (`-o DIR` to change it):
 ./plot_results/plot_times.sh ../results/<run>...
 ```
 
+`--dachshund` draws `plot_results/dachshund.png` behind the plots.
+
 To try it on invented runs, written by `plot_results/fake_runs.py`:
 
 ```bash

@@ -16,7 +16,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
+import numpy as np
+from matplotlib import font_manager, patheffects
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
@@ -58,6 +59,9 @@ NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 # fewest repetitions of a query whose quartiles are drawn, as in benchmark.py
 QUARTILES_FROM = 5
+DACHSHUND = HERE / "dachshund.png"
+# the paper's label halo, `\contourlength{.9pt}`, on each side of the stroke
+HALO = [patheffects.withStroke(linewidth=1.8, foreground="white")]
 
 
 @dataclass(frozen=True)
@@ -255,7 +259,7 @@ def load(runs: list[Path]) -> Data:
     return Data({k: v for k, v in results.items() if k[0] in databases}, databases, max(timeouts))
 
 
-def setup_style() -> None:
+def setup_style(halo: bool) -> None:
     try:
         found = subprocess.run(["kpsewhich", "LinLibertine_R.otf"], capture_output=True, text=True).stdout.strip()
     except OSError:
@@ -275,6 +279,7 @@ def setup_style() -> None:
         "axes.edgecolor": AXIS, "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
         "axes.spines.top": False, "axes.spines.right": False,
         "legend.frameon": False, "pdf.fonttype": 42,
+        "path.effects": HALO if halo else [],
     })
 
 
@@ -346,7 +351,7 @@ def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
     return TimeScale(lo, hi, bands, start)
 
 
-def draw_time_axis(ax: Axes, scale: TimeScale, label: str) -> None:
+def draw_time_axis(ax: Axes, scale: TimeScale, label: str, band_alpha: float | None) -> None:
     ks = range(math.floor(math.log10(scale.lo)), math.floor(math.log10(scale.hi)) + 1)
     decades = [10.0**k for k in ks if scale.lo <= 10.0**k <= scale.hi]
     halves = [10.0 ** (k + 0.5) for k in ks if scale.lo <= 10.0 ** (k + 0.5) <= scale.hi]
@@ -358,11 +363,11 @@ def draw_time_axis(ax: Axes, scale: TimeScale, label: str) -> None:
     ax.minorticks_off()
     ax.grid(False)
     for v in decades + halves:
-        ax.axhline(v, color=GRID, lw=0.5, zorder=0)
+        ax.axhline(v, color=GRID, lw=0.5, zorder=0, path_effects=[])
     for a, b in scale.bands.values():
-        ax.axhspan(a, b, color=BAND, lw=0, zorder=0)
+        ax.axhspan(a, b, color=BAND, alpha=band_alpha, lw=0, zorder=0, path_effects=[])
     for _, b in list(scale.bands.values())[:-1]:
-        ax.axhline(b, color="white", lw=1.0, zorder=0.5)
+        ax.axhline(b, color="white", lw=1.0, zorder=0.5, path_effects=[])
 
 
 def dot(ax: Axes, engine: str, x: float, y: float) -> None:
@@ -407,14 +412,25 @@ def fit(fig: Figure, axes: list[Axes], left: float, right: float, top: float, bo
     place(fig, left - x0 + pad, right, top, bottom - y0 + pad, plot_height)
 
 
-def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s: float) -> Figure:
+def draw_background(fig: Figure, image: np.ndarray) -> None:
+    """Draws `image` behind the axes, as wide as the figure and centred vertically."""
+    height = fig.get_figwidth() * image.shape[0] / image.shape[1] / fig.get_figheight()
+    ax = fig.add_axes((0, (1 - height) / 2, 1, height), zorder=-1)
+    ax.imshow(image, aspect="auto", interpolation="none")
+    ax.set_axis_off()
+    for a in fig.axes:
+        a.patch.set_visible(False)
+
+
+def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s: float,
+           background: np.ndarray | None) -> Figure:
     scale = time_scale(list(times.values()), timeout_s)
     groups = by_cluster(dbs)
     fig, grid = plt.subplots(1, len(groups), figsize=(TEXT_WIDTH, 2.5), sharey=True, squeeze=False,
                              gridspec_kw={"width_ratios": [len(g) + 0.2 for g in groups.values()], "wspace": 0.05})
     axes = list(grid[0])
     for i, (ax, (cluster, group)) in enumerate(zip(axes, groups.items())):
-        draw_time_axis(ax, scale, "query time" if i == 0 else "")
+        draw_time_axis(ax, scale, "query time" if i == 0 else "", None if background is None else 0.7)
         for x, d in enumerate(group):
             for engine in ENGINES:
                 if (d.name, engine) in times:
@@ -444,6 +460,8 @@ def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s:
     fig.legend(handles=[engine_handle(e) for e in present], loc="upper center", ncol=len(present),
                bbox_to_anchor=(0.5, 1.0), columnspacing=1.6, handletextpad=0.3)
     fit(fig, axes, left=0.6, right=0.03, top=0.7, bottom=0.3, plot_height=PLOT_HEIGHT)
+    if background is not None:
+        draw_background(fig, background)
     return fig
 
 
@@ -455,14 +473,17 @@ def main() -> None:
     parser.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
     parser.add_argument("-o", "--out", type=Path, default=HERE / "out", metavar="OUT_DIR",
                         help="where to write the PDFs and PNGs (default: %(default)s)")
+    parser.add_argument("--dachshund", action="store_true",
+                        help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it")
     args = parser.parse_args()
     data = load(args.runs)
-    setup_style()
+    background = plt.imread(DACHSHUND) if args.dachshund else None
+    setup_style(halo=args.dachshund)
     args.out.mkdir(parents=True, exist_ok=True)
     for cls in sorted({c for _, _, c in data.results}):
         times = {(db, e): v for (db, e, c), v in data.results.items() if c == cls}
         dbs = [data.databases[name] for name in sorted({db for db, _ in times})]
-        fig = figure(times, dbs, data.timeout_s)
+        fig = figure(times, dbs, data.timeout_s, background)
         pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)

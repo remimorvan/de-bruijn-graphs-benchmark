@@ -5,7 +5,7 @@ Read before changing `plot_results/`. The user-facing summary is the
 
 ## Running
 
-`plot_times.sh RUN_DIR... [-o OUT_DIR]` creates `plot_results/venv` if it is
+`plot_times.sh RUN_DIR... [-o OUT_DIR] [--dachshund]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), one panel per
@@ -63,6 +63,19 @@ successful repetitions; `run-overlap` has no `repetition` column.
   share k and f (an error otherwise); clusters may differ, and k and f are
   not shown.
 - Runs with different timeouts: the time axis goes up to the largest.
+
+## `--dachshund`
+
+Draws `dachshund.png` (opaque, made at the figure's size: 2101×902 px at
+300 dpi) behind the axes, as wide as the figure and centred vertically,
+cropped or leaving white strips if the figure's height differs. The axes
+backgrounds become transparent; the failure bands get opacity 0.7. Everything
+else gets the paper's label halo (`\contourlength{.9pt}` in white,
+`paper/header/tikz.tex`), through the `path.effects` rcParam, except the
+grid lines and the bands (and their white separators), by user choice.
+Without the flag, the output is unchanged. With it, matplotlib draws text
+with path effects as outlines, so the PDF has no embedded fonts and its
+text is not selectable.
 
 ## Matching the paper
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 # ---
 # Runs plot_times.py in plot_results/venv, created or updated as needed.
-# Usage: plot_times.sh RUN_DIR... [-o OUT_DIR]
+# Usage: plot_times.sh RUN_DIR... [-o OUT_DIR] [--dachshund]
 # ---
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
