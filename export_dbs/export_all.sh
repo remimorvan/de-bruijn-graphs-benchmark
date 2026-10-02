@@ -67,3 +67,5 @@ SUCCESS=1
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"
 echo -e "\033[0;32mCreated ${DBNAME}.kuzu and ${DBNAME}.lbug\033[0m"
+"$HERE/export_neo4j.sh" "$DBNAME"
+echo -e "\033[0;32mCreated ${DBNAME}.neo4j/\033[0m"

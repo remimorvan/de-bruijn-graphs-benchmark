@@ -1,0 +1,57 @@
+COPY (
+	SELECT
+		node AS "node:ID(Unitigs){id-type:long}",
+		sequence
+	FROM
+		read_csv(':DBNAME_csv/sequences.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/unitigs.csv' (HEADER);
+
+COPY (
+	SELECT
+		source AS ":START_ID(Unitigs)",
+		target AS ":END_ID(Unitigs)",
+		leftsign AS "leftsign:int",
+		rightsign AS "rightsign:int"
+	FROM
+		read_csv(':DBNAME_csv/edges.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/to.csv' (HEADER);
+
+COPY (
+	SELECT DISTINCT
+		annotation AS "annotation:ID(Annotations)"
+	FROM
+		read_csv(':DBNAME_csv/annotations.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/annotations.csv' (HEADER);
+
+COPY (
+	SELECT
+		node AS ":START_ID(Unitigs)",
+		annotation AS ":END_ID(Annotations)"
+	FROM
+		read_csv(':DBNAME_csv/annotations.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/has_annotation.csv' (HEADER);
+
+COPY (
+	SELECT
+		idx AS "id:ID(Colours){id-type:long}",
+		name
+	FROM
+		read_csv(':DBNAME_csv/color_names.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/colours.csv' (HEADER);
+
+COPY (
+	SELECT
+		node AS ":START_ID(Unitigs)",
+		colorid AS ":END_ID(Colours)",
+		abundance AS "abundance:int"
+	FROM
+		read_csv(':DBNAME_csv/colors_by_line.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/has_colour.csv' (HEADER);
+
+COPY (
+	SELECT
+		name AS "name:ID(GraphInfo)",
+		k AS "k:int"
+	FROM
+		read_csv(':DBNAME_csv/graph_info.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/graph_info.csv' (HEADER);

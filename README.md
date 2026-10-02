@@ -18,6 +18,8 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
 ```
 
+`export_all.sh` needs `install/neo4j.sh` to have run.
+
 ## Run
 
 Build a graph (into `~/.vizitig/data`), then export it into `dbs/`:

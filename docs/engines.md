@@ -15,7 +15,9 @@ A graph is built once with vizitig, then exported by
 | `networkdisk_signed_ram` | the same `.py` queries | the same graph, first copied into memory |
 
 The export also writes CSV (`dbs/<graph>_csv/`) and Parquet
-(`dbs/<graph>_parquet/`) files, which no engine queries.
+(`dbs/<graph>_parquet/`) files, which no engine queries, and a Neo4j data
+directory (`dbs/<graph>.neo4j/`, same schema as Kùzu), which the benchmark
+does not run yet.
 RDF (SPARQL) is not run by the benchmark; its export
 `export_dbs/export_rdf.py` is out of date.
 

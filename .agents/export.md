@@ -41,6 +41,43 @@ Stages run in order, each consuming the previous one's output:
    (neither opens the other's file). Also runs on its own for an already
    exported graph. Both CLIs exit 0 on a failed statement, so it fails, and
    deletes the partial database, when their output has an `Error:` line.
+6. **`export_neo4j.sh`**: builds the Neo4j data directory `<graph>.neo4j/` in
+   `dbs/` from `dbs/<graph>_csv/`, with the tools of `install/neo4j.sh`.
+   Also runs on its own. In a work directory `dbs/.<graph>.neo4j.XXXXXX`
+   (removed on exit, failure included; `remove_dbs.sh` removes leftovers):
+   - DuckDB rewrites the CSVs into `neo4j-admin`'s format
+     (`templates/csv_to_neo4j.sql`): headers like `node:ID(Unitigs){id-type:long}`
+     or `:START_ID(Unitigs)`, `id` for `color_names.idx`, one `Annotations`
+     node per distinct label. The CSV dialect is given, not sniffed (a
+     sample without quotes would break on a later quoted label). Values are
+     read as text (`all_varchar`) and typed by the header, so ids, signs,
+     `k` and `abundance` are integers, as in Kùzu. The originals keep their header line, which
+     `neo4j-admin` would import as data, hence the rewrite rather than
+     separate header files.
+   - `neo4j-admin database import full` (`--multiline-fields` v2, for the
+     two annotation files only: the `\n` in UTR labels of some builds, see
+     `.agents/queries.md`; none of the graphs of 2026-10-02 has one, so this
+     was checked on a synthetic graph). Its progress goes to a log, shown on
+     failure.
+   - A server is started once, on a free local port, without auth, to add a
+     uniqueness constraint per key of the Kùzu schema (`Unitigs.node`,
+     `Annotations.annotation`, `Colours.id`, `GraphInfo.name`), then
+     stopped. `--schema` would do it during the import, but Community's
+     record format rejects it ("Record format batch import does not support
+     schema changes"). `bin/neo4j` execs a small Java launcher that runs
+     the server as a child: killing the launcher stops the server, and the
+     launcher exits only once the server has stopped (checked 2026-10-02),
+     so the data directory is moved only after a clean shutdown (~10 s).
+   - The data directory is moved into `dbs/`. It holds `databases/neo4j`,
+     `databases/system` (created by that first start) and their
+     `transactions/`; the benchmark's server points
+     `server.directories.data` at it.
+
+   On `covid_001000g_k31_f1` (2026-10-02): 26 s, 536 MB against 87 MB for
+   Kùzu, mostly relationship records (34 B each, 7 M relationships) and
+   property records (`abundance` on every `HasColour`). `tips` and
+   `simple_bubbles` return the same rows as Kùzu with the `.cypher` files
+   unchanged.
 
 Constraints are identical in SQLite and DuckDB: all columns `NOT NULL`; FKs
 to `nodes(node)` and `color_names(idx)` (declared in SQLite but not enforced,
