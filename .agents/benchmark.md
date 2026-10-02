@@ -63,6 +63,35 @@ terminal the line is printed once, with the block's number of runs.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
 
+## Cache eviction
+
+Before each engine block, untimed, `evict()` drops the engine's data from
+the OS page cache, so that every engine's first run starts cold (the
+engines' own caches are already cold: each run is a fresh process). The
+method is chosen once, in `choose_eviction()`, before the run directory
+exists, and recorded as `cache eviction` in `environment.log`:
+
+- Linux: `posix_fadvise(DONTNEED)` on every file of `engine_data_files()`
+  (`dbs/<graph>.<ext>`, or the vizitig `.db` and the signed graph for the
+  networkdisk engines, plus `-wal`/`-shm`/`.wal` siblings; directories
+  walked). No root needed. Advisory: the kernel keeps pages another process
+  has mapped, so check with `fincore` on a new machine.
+- macOS: `sudo -n purge`, which empties the whole cache. The password is
+  asked once (`sudo -v`, only with a terminal); a daemon thread then renews
+  the credentials every `SUDO_KEEPALIVE_S` seconds, concurrently with the
+  timed queries (one short `sudo -v` process a minute).
+- Otherwise, or with `--no-evict`: nothing.
+
+The two are not the same cold: `purge` also evicts the engines' binaries,
+Python and the venv's libraries, which per-file eviction leaves cached, so
+first runs measured on macOS are not comparable with Linux ones. A block
+whose engine has no data file at all counts as a failed eviction.
+
+Eviction never stops a run (user decision): when it cannot be set up, a
+warning is printed and the method is recorded as `unavailable (<reason>)`;
+when it fails for a block, the block is warned about and listed under
+`[cache eviction failed]` in `environment.log`.
+
 ## `--repeat N`
 
 Each query runs N times back to back inside its engine block (the first run
@@ -137,7 +166,8 @@ queries are recorded too.
 ## `environment.log`
 
 Written before the first experiment, so it survives a killed run. Sections:
-`run` (command line, flags, what `--select` chose), `benchmark repo`,
+`run` (command line, flags including `--repeat` and the cache eviction
+method, what `--select` chose), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
 `.duckdb` files since DuckDB derives the spill directory from the database;
@@ -146,6 +176,8 @@ Kùzu and LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
 graph's k and the size and build time of every file an engine reads). Every
 probe falls back to `unavailable` and never aborts the run.
+During the run, `[cache eviction failed]` may follow, one line per engine
+block that may have started warm; then `[completed]` or `[interrupted]`.
 
 The two repo sections list uncommitted changes path by path, untracked files
 in full (`-uall`). Everything counts as dirty except `IGNORED_PATHS`

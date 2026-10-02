@@ -522,6 +522,13 @@ def append_completion(path: Path, started: float, n_experiments: int, n_mismatch
         f.write("\n" + _section("completed", lines))
 
 
+def append_eviction_failure(path: Path, first: bool, graph: str, engine: str, reason: str) -> None:
+    """Records an engine block that may have started warm, under one
+    [cache eviction failed] section opened by the first such failure."""
+    with open(path, "a") as f:
+        f.write(("\n[cache eviction failed]\n" if first else "") + _kv(f"{graph} {engine}", reason) + "\n")
+
+
 def append_interrupted(path: Path, started: float, n_experiments: int, reason: str) -> None:
     """Closes the file on a run that died. Neither this section nor
     [completed] means it was killed outright (SIGKILL), leaving nothing able

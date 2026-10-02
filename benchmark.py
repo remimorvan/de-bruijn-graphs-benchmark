@@ -11,7 +11,7 @@ results/ is the worktree beside it, so where a run is launched from doesn't
 change what it reads or writes; --results-dir sends one run's output elsewhere
 instead.
 
-Usage: benchmark.py timeout_min [--repeat N] [--faster] [--select] [--no-commit]
+Usage: benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--select] [--no-commit]
                      [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
@@ -33,6 +33,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import closing
 from dataclasses import dataclass
@@ -40,8 +41,9 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, NamedTuple, NoReturn, TextIO
 
-from utils.environment import (Changes, append_completion, append_interrupted,
+from utils.environment import (Changes, append_completion, append_eviction_failure, append_interrupted,
                                write_environment_log)
+from utils.signed_graph import signed_graph_filename
 
 if TYPE_CHECKING:
     import curses
@@ -160,16 +162,17 @@ def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
 
 
 def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, bool, bool,
-                                        int | None, int | None, int]:
+                                        int | None, int | None, int, bool]:
     faster = "--faster" in argv
     select = "--select" in argv
     no_commit = "--no-commit" in argv
-    argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit")]
+    evict = "--no-evict" not in argv
+    argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit", "--no-evict")]
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
     argv, results_dir_arg = _extract_valued_flag(argv, "--results-dir")
     argv, repeat_arg = _extract_valued_flag(argv, "--repeat")
-    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--faster] [--select] [--no-commit] "
+    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--select] [--no-commit] "
              "[--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]")
     if len(argv) > 2:
         print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db and queries "
@@ -199,7 +202,7 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
     repeat = _parse_positive_int(repeat_arg, "--repeat") if repeat_arg is not None else 1
     return (timeout_min * 60, run_dir, query_dir, scratch_dir, faster,
-            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes, repeat)
+            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes, repeat, evict)
 
 
 # --- interactive selection (--select) ---------------------------------------
@@ -1030,6 +1033,112 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
                 combo, gave_up)
 
 
+# --- cache eviction ----------------------------------------------------------
+
+# How each engine block starts cold, chosen once in main(): "fadvise", "purge",
+# or None (off, or no method), with EVICTION_NOTE saying which for environment.log.
+EVICTION: str | None = None
+EVICTION_NOTE = ""
+ENV_LOG: Path
+EVICTION_FAILURES = 0
+# seconds between two renewals of sudo's credentials while `purge` needs them
+SUDO_KEEPALIVE_S = 60
+SIDECAR_SUFFIXES = ("-wal", "-shm", ".wal")
+
+
+def vizitig_data_dir() -> Path:
+    return Path(os.environ.get("VIZITIG_DIR", "~/.vizitig")).expanduser() / "data"
+
+
+def engine_data_files(engine: str, dbname: str) -> list[Path]:
+    """The existing files and directories `engine` reads its data from for `dbname`."""
+    if engine in PY_ENGINES:
+        mains = [vizitig_data_dir() / f"{dbname}.db", vizitig_data_dir() / signed_graph_filename(dbname)]
+    else:
+        mains = [DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"]
+    paths = [p.with_name(p.name + s) for p in mains for s in ("", *SIDECAR_SUFFIXES)]
+    return [p for p in paths if p.exists()]
+
+
+def _sudo(*args: str, timeout: float | None = None) -> subprocess.CompletedProcess[str] | None:
+    """Runs sudo non-interactively; None if it could not be run at all."""
+    try:
+        return subprocess.run(["sudo", "-n", *args], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _keep_sudo_alive() -> None:
+    while True:
+        time.sleep(SUDO_KEEPALIVE_S)
+        _sudo("-v")
+
+
+def choose_eviction(evict: bool) -> None:
+    """Sets EVICTION and EVICTION_NOTE; on macOS, asks for the sudo password
+    once and keeps the credentials alive for the rest of the run."""
+    global EVICTION, EVICTION_NOTE
+    if not evict:
+        EVICTION, EVICTION_NOTE = None, "off (--no-evict)"
+    elif sys.platform == "linux":
+        EVICTION, EVICTION_NOTE = "fadvise", "per file (posix_fadvise DONTNEED)"
+    elif sys.platform != "darwin":
+        EVICTION, EVICTION_NOTE = None, f"unavailable (no method on {sys.platform})"
+    elif shutil.which("purge") is None and not Path("/usr/sbin/purge").exists():
+        EVICTION, EVICTION_NOTE = None, "unavailable (no purge command)"
+    else:
+        cached = _sudo("-v")
+        if cached is not None and cached.returncode == 0:
+            authorized = True
+        elif not sys.stdin.isatty():
+            authorized, EVICTION_NOTE = False, "unavailable (sudo purge needs a password, and there is no terminal)"
+        else:
+            print(bold("Starting each engine cold runs `sudo purge`: sudo asks for your password once."))
+            try:
+                authorized = subprocess.run(["sudo", "-v"]).returncode == 0
+            except KeyboardInterrupt:
+                print()
+                sys.exit(130)
+            EVICTION_NOTE = "" if authorized else "unavailable (sudo -v failed)"
+        if authorized:
+            threading.Thread(target=_keep_sudo_alive, daemon=True).start()
+            EVICTION, EVICTION_NOTE = "purge", "sudo purge (whole cache)"
+    if EVICTION is None and evict:
+        print(yellow(f"! cache eviction {EVICTION_NOTE}: engines may start warm"))
+
+
+def evict(engine: str, dbname: str) -> None:
+    """Drops `engine`'s data for `dbname` from the OS page cache (or, with
+    purge, the whole cache); a failure is warned about and logged, never fatal."""
+    global EVICTION_FAILURES
+    if EVICTION is None:
+        return
+    reason = None
+    if EVICTION == "purge":
+        done = _sudo("purge", timeout=600)
+        if done is None or done.returncode != 0:
+            reason = "sudo purge failed" + (f": {(done.stderr or done.stdout).strip()}" if done else "")
+    elif sys.platform == "linux":
+        failed = [] if engine_data_files(engine, dbname) else ["no data file found"]
+        for path in engine_data_files(engine, dbname):
+            files = ([Path(d) / f for d, _, fs in os.walk(path) for f in fs] if path.is_dir() else [path])
+            for f in files:
+                try:
+                    fd = os.open(f, os.O_RDONLY)
+                    try:
+                        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                    finally:
+                        os.close(fd)
+                except OSError as exc:
+                    failed.append(f"{f}: {exc.strerror}")
+        if failed:
+            reason = "; ".join(failed)
+    if reason is not None:
+        print(yellow(f"! {engine} on {dbname} may start warm: {reason}"))
+        append_eviction_failure(ENV_LOG, EVICTION_FAILURES == 0, dbname, engine, reason)
+        EVICTION_FAILURES += 1
+
+
 # Rows of one graph, by (query class, combo): what print_section compares.
 Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
 
@@ -1039,12 +1148,13 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
     then combo order, adding the rows to `sections`."""
+    global PROGRESS
     engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
                     for queryclass in class_combos}
-    global PROGRESS
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
     if n_queries == 0:
         return
+    evict(engine, dbname)
     PROGRESS = Progress(engine, dbname, n_queries * REPEAT, time.perf_counter())
     PROGRESS.start()
     for queryclass, combos in class_combos.items():
@@ -1081,7 +1191,7 @@ class Progress:
 
     def start(self) -> None:
         if not USE_COLOR:
-            print(f"{self.engine} on {self.dbname}: {self.total} runs")
+            print(f"{self.engine} on {self.dbname}: {self.total} run{'s' if self.total != 1 else ''}")
             sys.stdout.flush()
             return
         name, count, clock = self.texts()
@@ -1637,8 +1747,9 @@ def _sigterm_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
 
 def main() -> None:
     global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT
+    global EVICTION, ENV_LOG
     (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
-     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT) = parse_cli(sys.argv)
+     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT, evict) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
@@ -1683,6 +1794,7 @@ def main() -> None:
             print(dim("  (those rows will not run)"))
             print()
 
+    choose_eviction(evict)
     n_mismatches = 0
     started = time.time()
     if not scratch_results:
@@ -1693,7 +1805,7 @@ def main() -> None:
         sys.exit(f"benchmark.py: {run_dir} already exists -- another run started in "
                  "the same second; its scratch files and CSVs would be overwritten")
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
-    env_log = run_dir / "environment.log"
+    env_log = ENV_LOG = run_dir / "environment.log"
     engines = [e for e in ALL_ENGINES if e in SELECTED_ENGINES]
     dirty = write_environment_log(
         env_log,
@@ -1702,6 +1814,7 @@ def main() -> None:
          ("cwd", str(Path.cwd())),
          ("timeout", f"{TIMEOUT_S * 1000:.0f} ms"),
          ("--repeat", str(REPEAT)),
+         ("cache eviction", EVICTION_NOTE),
          ("db dir", str(DBDIR.resolve())),
          ("queries dir", str(QUERIESDIR.resolve())),
          ("run dir", str(run_dir.resolve())),
