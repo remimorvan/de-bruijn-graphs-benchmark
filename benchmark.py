@@ -11,7 +11,7 @@ results/ is the worktree beside it, so where a run is launched from doesn't
 change what it reads or writes; --results-dir sends one run's output elsewhere
 instead.
 
-Usage: benchmark.py timeout_min [--faster] [--select] [--no-commit]
+Usage: benchmark.py timeout_min [--repeat N] [--faster] [--select] [--no-commit]
                      [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
@@ -29,6 +29,7 @@ import shlex
 import shutil
 import signal
 import sqlite3
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -37,7 +38,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING, NoReturn, TextIO
+from typing import TYPE_CHECKING, NamedTuple, NoReturn, TextIO
 
 from utils.environment import (Changes, append_completion, append_interrupted,
                                write_environment_log)
@@ -90,6 +91,7 @@ SCRATCH_DIR: Path
 TIMEOUT_S: float
 MAX_RAM_BYTES: int | None = None
 MAX_DISK_BYTES: int | None = None
+REPEAT = 1  # runs of each query, --repeat
 ERRLOG: TextIO  # file handle, open for the duration of main()
 
 # How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
@@ -102,6 +104,8 @@ RESOURCE_POLL_S = 0.05
 # RSS/disk usage are only sampled every Nth tick, to avoid spawning `ps` (see
 # _rss_bytes) tens of times a second when a query runs for a while.
 USAGE_CHECK_EVERY = 4
+# fewest runs of a query whose quartiles the console shows
+QUARTILES_FROM = 5
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 # time.csv values of an experiment that produced no output, most serious first
 NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
@@ -136,23 +140,27 @@ def _extract_valued_flag(argv: list[str], flag: str) -> tuple[list[str], str | N
     return argv[:i] + argv[i + 2:], argv[i + 1]
 
 
+def _parse_positive_int(value: str, flag: str) -> int:
+    try:
+        n = int(value)
+    except ValueError:
+        print(f"benchmark.py: {flag} must be an integer, got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    if n <= 0:
+        print(f"benchmark.py: {flag} must be positive, got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    return n
+
+
 def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
     """Parses `value` (megabytes) into bytes, or None if `value` is None."""
     if value is None:
         return None
-    try:
-        mb = int(value)
-    except ValueError:
-        print(f"benchmark.py: {flag} must be an integer (MB), got '{value}'", file=sys.stderr)
-        sys.exit(2)
-    if mb <= 0:
-        print(f"benchmark.py: {flag} must be positive, got '{value}'", file=sys.stderr)
-        sys.exit(2)
-    return mb * 1024 * 1024
+    return _parse_positive_int(value, f"{flag} (MB)") * 1024 * 1024
 
 
 def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, bool, bool,
-                                        int | None, int | None]:
+                                        int | None, int | None, int]:
     faster = "--faster" in argv
     select = "--select" in argv
     no_commit = "--no-commit" in argv
@@ -160,7 +168,8 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
     argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
     argv, results_dir_arg = _extract_valued_flag(argv, "--results-dir")
-    usage = (f"Usage: {argv[0]} timeout_min [--faster] [--select] [--no-commit] "
+    argv, repeat_arg = _extract_valued_flag(argv, "--repeat")
+    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--faster] [--select] [--no-commit] "
              "[--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]")
     if len(argv) > 2:
         print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db and queries "
@@ -188,8 +197,9 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     scratch_dir = run_dir / SCRATCH_DIRNAME
     max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
     max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
+    repeat = _parse_positive_int(repeat_arg, "--repeat") if repeat_arg is not None else 1
     return (timeout_min * 60, run_dir, query_dir, scratch_dir, faster,
-            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes)
+            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes, repeat)
 
 
 # --- interactive selection (--select) ---------------------------------------
@@ -537,21 +547,37 @@ def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, 
 
 # --- execution / timing -----------------------------------------------------
 
-# One row per (database, engine, query class, queryname, label, value, n_rows,
-# digest, sha, peak_rss, peak_disk). `queryname` is the bare query name (e.g.
+# One row per run of a query. `queryname` is the bare query name (e.g.
 # "bounded_reachability"); `label` additionally carries the parameter values
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
 # result.csv. n_rows/digest/sha are set only for successful ("ok")
 # experiments; peak_rss/peak_disk (bytes) come from execute()'s polling and
 # may be None (unsampled, see execute()) for any kind, ok included.
-ROWS: list[tuple] = []
+# `repetition` counts from 1, and is None for a query that never ran (SKIPPED).
+class Row(NamedTuple):
+    dbname: str
+    engine: str
+    queryclass: str
+    queryname: str
+    label: str
+    value: str
+    n_rows: int | None
+    digest: str | None
+    sha: str | None
+    peak_rss: int | None
+    peak_disk: int | None
+    repetition: int | None
+
+
+ROWS: list[Row] = []
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
          n_rows: int | None = None, digest: str | None = None, sha: str | None = None,
-         peak_rss: int | None = None, peak_disk: int | None = None) -> None:
-    ROWS.append((dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
-                 peak_rss, peak_disk))
+         peak_rss: int | None = None, peak_disk: int | None = None,
+         repetition: int | None = 1) -> None:
+    ROWS.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
+                    peak_rss, peak_disk, repetition))
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
@@ -846,18 +872,19 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
 def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
              ms: float | None, err: str | None, n_rows: int | None = None,
              digest: str | None = None, sha: str | None = None, peak_rss: int | None = None,
-             peak_disk: int | None = None) -> None:
+             peak_disk: int | None = None, repetition: int = 1) -> None:
+    rest = (n_rows, digest, sha, peak_rss, peak_disk, repetition)
     if kind == "timeout":
-        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", n_rows, digest, sha, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
     elif kind in ("oom", "diskfull"):
         value = kind.upper()
-        emit(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, value, *rest)
         if err:
             log_error(dbname, engine, queryclass, label, err, value=value)
     elif kind == "ok":
-        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", n_rows, digest, sha, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", *rest)
     else:
-        emit(dbname, engine, queryclass, queryname, label, "ERROR", n_rows, digest, sha, peak_rss, peak_disk)
+        emit(dbname, engine, queryclass, queryname, label, "ERROR", *rest)
         log_error(dbname, engine, queryclass, label, err)
 
 
@@ -888,7 +915,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     group_key = combo_group_key(combo)
     record_query(queryclass, combo, qfile, query_text)
     if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
         return
     dbfile = DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"
     cmd = [*ENGINE_CMD[engine], str(dbfile)]
@@ -900,15 +927,19 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
-    kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
-    if qtype == "cypher" and kind == "ok":
-        err = cypher_error(raw_path)
-        if err is not None:
-            kind, ms = "error", None
-    kind = engine_failure(kind, err)
-    n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
-    finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-             peak_rss, peak_disk)
+    for repetition in range(1, REPEAT + 1):
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
+        if qtype == "cypher" and kind == "ok":
+            err = cypher_error(raw_path)
+            if err is not None:
+                kind, ms = "error", None
+        kind = engine_failure(kind, err)
+        n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
     if gave_up is not None and kind in GIVE_UP_KINDS:
         gave_up.add((queryname, engine, group_key))
 
@@ -924,7 +955,7 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
     record_py(queryclass, combo, pyfile, cmd)
     if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
         return
     if not PYTHON.exists():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
@@ -935,11 +966,15 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine]}
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
-    kind = engine_failure(kind, err)
-    n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
-    finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-             peak_rss, peak_disk)
+    for repetition in range(1, REPEAT + 1):
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
+        kind = engine_failure(kind, err)
+        n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
     if gave_up is not None and kind in GIVE_UP_KINDS:
         gave_up.add((queryname, engine, group_key))
 
@@ -996,7 +1031,7 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
 
 
 # Rows of one graph, by (query class, combo): what print_section compares.
-Sections = dict[tuple[str, tuple[str, ...]], list[tuple]]
+Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
 
 
 def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
@@ -1007,10 +1042,10 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
                     for queryclass in class_combos}
     global PROGRESS
-    total = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
-    if total == 0:
+    n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
+    if n_queries == 0:
         return
-    PROGRESS = Progress(engine, dbname, total, time.perf_counter())
+    PROGRESS = Progress(engine, dbname, n_queries * REPEAT, time.perf_counter())
     PROGRESS.start()
     for queryclass, combos in class_combos.items():
         gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
@@ -1018,8 +1053,9 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
         for combo in combos:
             n_before = len(ROWS)
             for spec in engine_specs[queryclass]:
+                after = PROGRESS.done + REPEAT
                 run_spec(dbname, engine, spec, combo, gave_up)
-                PROGRESS.done += 1
+                PROGRESS.done = after
                 PROGRESS.draw()
             sections.setdefault((queryclass, combo), []).extend(ROWS[n_before:])
     PROGRESS = None
@@ -1028,35 +1064,70 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
 
 
 PROGRESS_BAR_WIDTH = 30
+PROGRESS_BAR_MIN_WIDTH = 5
 
 
 @dataclass
 class Progress:
     """One line per engine block: redrawn in place as a progress bar on a
-    terminal, printed once otherwise."""
+    terminal, on a second, right-aligned line when the first is too narrow;
+    printed once otherwise."""
     engine: str
     dbname: str
     total: int
     started: float
     done: int = 0
+    two_lines: bool = False
 
     def start(self) -> None:
-        if USE_COLOR:
-            self.draw()
-        else:
-            print(f"{self.engine} on {self.dbname}: {self.total} queries")
+        if not USE_COLOR:
+            print(f"{self.engine} on {self.dbname}: {self.total} runs")
             sys.stdout.flush()
+            return
+        name, count, clock = self.texts()
+        room = shutil.get_terminal_size().columns - 1 - len(f"{name}   {count}  {clock}")
+        if room < PROGRESS_BAR_MIN_WIDTH:
+            self.two_lines = True
+            print(f"{bold(self.engine)} on {self.dbname}")
+        self.draw()
+
+    def texts(self) -> tuple[str, str, str]:
+        minutes, seconds = divmod(int(time.perf_counter() - self.started), 60)
+        hours, minutes = divmod(minutes, 60)
+        return (f"{self.engine} on {self.dbname}", f"{self.done}/{self.total}",
+                f"{hours}:{minutes:02d}:{seconds:02d}")
+
+    def bar(self, width: int) -> str:
+        filled = width * self.done // self.total if self.total else width
+        return "█" * filled + "·" * (width - filled)
 
     def draw(self) -> None:
         if not USE_COLOR:
             return
-        filled = PROGRESS_BAR_WIDTH * self.done // self.total if self.total else PROGRESS_BAR_WIDTH
-        bar = "█" * filled + "·" * (PROGRESS_BAR_WIDTH - filled)
-        minutes, seconds = divmod(int(time.perf_counter() - self.started), 60)
-        hours, minutes = divmod(minutes, 60)
-        print(f"\r\033[K{bold(self.engine)} on {self.dbname}  {dim(bar)} {self.done}/{self.total}"
-              f"  {dim(f'{hours}:{minutes:02d}:{seconds:02d}')}", end="")
+        name, count, clock = self.texts()
+        columns = shutil.get_terminal_size().columns - 1
+        if self.two_lines:
+            width = min(PROGRESS_BAR_WIDTH, columns - len(f" {count}  {clock}"))
+            if width < 1:
+                line = f"{count}  {clock}"[:columns]
+            else:
+                pad = " " * (columns - width - len(f" {count}  {clock}"))
+                line = f"{pad}{dim(self.bar(width))} {count}  {dim(clock)}"
+        else:
+            width = min(PROGRESS_BAR_WIDTH, columns - len(f"{name}   {count}  {clock}"))
+            if width < PROGRESS_BAR_MIN_WIDTH:
+                line = f"{name}  {count}  {clock}"[:columns]
+            else:
+                line = f"{bold(self.engine)} on {self.dbname}  {dim(self.bar(width))} {count}  {dim(clock)}"
+        print(f"\r\033[K{line}", end="")
         sys.stdout.flush()
+
+
+def advance_progress() -> None:
+    """Counts one run of a query on the engine block's progress line."""
+    if PROGRESS is not None:
+        PROGRESS.done += 1
+        PROGRESS.draw()
 
 
 # The engine block running, redrawn by execute() while a query runs.
@@ -1148,12 +1219,54 @@ def dirty_file_lines(dirty: list[tuple[str, Changes]]) -> list[str]:
     return lines
 
 
-def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[tuple]) -> bool:
+@dataclass
+class QueryRuns:
+    """The repetitions of one query on one engine, within a section."""
+    queryname: str
+    engine: str
+    rows: list[Row]
+
+    @property
+    def failure(self) -> Row | None:
+        return next((r for r in self.rows if r.value in NO_OUTPUT_VALUES), None)
+
+    @property
+    def times(self) -> list[float]:
+        return [float(r.value) for r in self.rows if r.value not in NO_OUTPUT_VALUES]
+
+    @property
+    def varies(self) -> bool:
+        return len({r.digest for r in self.rows if r.digest is not None}) > 1
+
+    def status(self) -> str:
+        failure = self.failure
+        if failure is not None:
+            if REPEAT > 1 and failure.repetition is not None:
+                return f"{failure.value} (repetition {failure.repetition}/{REPEAT})"
+            return failure.value
+        times = self.times
+        if len(times) == 1:
+            return format_ms(times[0])
+        median = f"median {format_ms(statistics.median(times))}"
+        if len(times) < QUARTILES_FROM:
+            return median
+        q1, _, q3 = statistics.quantiles(times, n=4, method="inclusive")
+        return f"{median} (Q1 {format_ms(q1)}, Q3 {format_ms(q3)})"
+
+    def sort_key(self) -> tuple[int, float, str, str]:
+        failure = self.failure
+        if failure is not None:
+            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, "SKIPPED": 4}.get(failure.value, 5)
+            return (rank, 0.0, self.queryname, self.engine)
+        return (0, statistics.median(self.times), self.queryname, self.engine)
+
+
+def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[Row]) -> bool:
     """Prints one section (everything comparable for queryclass/dbname/combo),
     engines ranked fastest to slowest, flagged in red on cross-engine digest
     mismatch, or a note when no selected engine runs the class. Returns
     whether a mismatch was found."""
-    digests = {r[7] for r in rows if r[7] is not None}
+    digests = {r.digest for r in rows if r.digest is not None}
     mismatch = len(digests) > 1
 
     header = f"{cyan_bold(queryclass)} on {bold(dbname)}"
@@ -1167,42 +1280,34 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         sys.stdout.flush()
         return False
 
-    def sort_key(r: tuple) -> tuple[int, float, str, str]:
-        _, engine, _, queryname, _, value, *_ = r
-        if value == "TIMEOUT":
-            return (1, 0.0, queryname, engine)
-        if value == "OOM":
-            return (2, 0.0, queryname, engine)
-        if value == "DISKFULL":
-            return (3, 0.0, queryname, engine)
-        if value == "SKIPPED":
-            return (4, 0.0, queryname, engine)
-        if value == "ERROR":
-            return (5, 0.0, queryname, engine)
-        return (0, float(value), queryname, engine)
-
-    ordered = sorted(rows, key=sort_key)
-    width = max(len(f"{r[3]} with {r[1]}") for r in ordered)
-    for _, engine, _, queryname, _, value, _n_rows, _digest, _sha, peak_rss, peak_disk in ordered:
-        desc = f"{queryname} with {engine}".ljust(width)
-        if value == "TIMEOUT":
-            status = yellow("TIMEOUT")
-        elif value == "OOM":
-            status = magenta("OOM")
-        elif value == "DISKFULL":
-            status = magenta("DISKFULL")
-        elif value == "SKIPPED":
-            status = dim("SKIPPED")
-        elif value == "ERROR":
-            status = red("ERROR")
-        else:
-            status = format_ms(float(value))
+    groups: dict[tuple[str, str], list[Row]] = {}
+    for r in rows:
+        groups.setdefault((r.queryname, r.engine), []).append(r)
+    ordered = sorted((QueryRuns(q, e, rs) for (q, e), rs in groups.items()), key=QueryRuns.sort_key)
+    width = max(len(f"{g.queryname} with {g.engine}") for g in ordered)
+    for g in ordered:
+        desc = f"{g.queryname} with {g.engine}".ljust(width)
+        failure = g.failure
+        status = g.status()
+        if failure is None:
             status = dim(status) if mismatch else green(status)
+        elif failure.value == "TIMEOUT":
+            status = yellow(status)
+        elif failure.value in ("OOM", "DISKFULL"):
+            status = magenta(status)
+        elif failure.value == "SKIPPED":
+            status = dim(status)
+        else:
+            status = red(status)
         line = f"\t- {desc} : {status}"
-        usage = ([f"ram {format_bytes(peak_rss)}"] if peak_rss is not None else []
-                 ) + ([f"disk {format_bytes(peak_disk)}"] if peak_disk is not None else [])
+        peaks_rss = [r.peak_rss for r in g.rows if r.peak_rss is not None]
+        peaks_disk = [r.peak_disk for r in g.rows if r.peak_disk is not None]
+        usage = ([f"ram {format_bytes(max(peaks_rss))}"] if peaks_rss else []
+                 ) + ([f"disk {format_bytes(max(peaks_disk))}"] if peaks_disk else [])
         if usage:
             line += "  " + dim(f"({', '.join(usage)})")
+        if g.varies:
+            line += "  " + red(bold("⚠ VARIES"))
         if mismatch:
             line += "  " + red(bold("⚠ MISMATCH"))
         print(line)
@@ -1213,10 +1318,16 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
 
     if mismatch:
         params = ",".join(combo)
-        block = [f"{queryclass}[{params}] on {dbname}: outputs differ across engines"]
-        for _, engine, _, queryname, _, value, n_rows, digest, *_ in ordered:
-            if digest is not None:
-                block.append(f"  {queryname} with {engine}: {n_rows} rows, sha256={digest}")
+        block = [f"{queryclass}[{params}] on {dbname}: outputs differ across engines or repetitions"]
+        for g in ordered:
+            done = [r for r in g.rows if r.digest is not None]
+            if not done:
+                continue
+            if g.varies:
+                block += [f"  {g.queryname} with {g.engine}, repetition {r.repetition}: "
+                          f"{r.n_rows} rows, sha256={r.digest}" for r in done]
+            else:
+                block.append(f"  {g.queryname} with {g.engine}: {done[0].n_rows} rows, sha256={done[0].digest}")
         MISMATCH_LOG_BLOCKS.append("\n".join(block) + "\n")
 
     return mismatch
@@ -1334,26 +1445,37 @@ def write_result_csvs(run_dir: Path) -> None:
     """time.csv and result.csv for every experiment recorded so far. Written
     on the way out whether the run finished or was stopped, so a run that
     ends early still keeps the measurements it had already taken."""
-    ordered_rows = sorted(ROWS, key=lambda r: (r[2], r[4], r[0], ENGINE_RANK.get(r[1], 9)))
+    ordered_rows = sorted(ROWS, key=lambda r: (r.queryclass, r.label, r.dbname,
+                                               ENGINE_RANK.get(r.engine, 9), r.repetition or 0))
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "time (in ms)",
+        writer.writerow(["database", "engine", "query class", "query", "repetition", "time (in ms)",
                           "max ram (MB)", "max disk (MB)"])
-        for (dbname, engine, queryclass, _queryname, label, value, _n_rows, _digest, _sha,
-             peak_rss, peak_disk) in ordered_rows:
-            ram_mb = f"{peak_rss / (1024 * 1024):.0f}" if peak_rss is not None else ""
-            disk_mb = f"{peak_disk / (1024 * 1024):.0f}" if peak_disk is not None else ""
-            writer.writerow([dbname, engine, queryclass, label, value, ram_mb, disk_mb])
+        for r in ordered_rows:
+            ram_mb = f"{r.peak_rss / (1024 * 1024):.0f}" if r.peak_rss is not None else ""
+            disk_mb = f"{r.peak_disk / (1024 * 1024):.0f}" if r.peak_disk is not None else ""
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "", r.value,
+                             ram_mb, disk_mb])
 
     # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
     # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
     with open(run_dir / "result.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "rows", "sha256"])
-        for (dbname, engine, queryclass, _queryname, label, _value, n_rows, _digest, sha,
-             _peak_rss, _peak_disk) in ordered_rows:
-            writer.writerow([dbname, engine, queryclass, label,
-                             "" if n_rows is None else n_rows, sha or ""])
+        writer.writerow(["database", "engine", "query class", "query", "repetition", "rows", "sha256"])
+        for r in ordered_rows:
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "",
+                             "" if r.n_rows is None else r.n_rows, r.sha or ""])
+
+
+def query_outcomes() -> list[str]:
+    """Per query run so far (graph, engine, class, label): the value of its
+    failed repetition, or "" if every repetition produced output."""
+    outcomes: dict[tuple[str, str, str, str], str] = {}
+    for r in ROWS:
+        key = (r.dbname, r.engine, r.queryclass, r.label)
+        failed = r.value if r.value in NO_OUTPUT_VALUES else ""
+        outcomes[key] = outcomes.get(key, "") or failed
+    return list(outcomes.values())
 
 
 # databases.csv columns after "database", and the SQL counting each in dbs/<graph>.sqlite
@@ -1514,9 +1636,9 @@ def _sigterm_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
 
 
 def main() -> None:
-    global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES
+    global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT
     (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
-     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES) = parse_cli(sys.argv)
+     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
@@ -1579,6 +1701,7 @@ def main() -> None:
          ("command", shlex.join(sys.argv)),
          ("cwd", str(Path.cwd())),
          ("timeout", f"{TIMEOUT_S * 1000:.0f} ms"),
+         ("--repeat", str(REPEAT)),
          ("db dir", str(DBDIR.resolve())),
          ("queries dir", str(QUERIESDIR.resolve())),
          ("run dir", str(run_dir.resolve())),
@@ -1618,22 +1741,22 @@ def main() -> None:
                             n_mismatches += 1
     except KeyboardInterrupt:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
-        append_interrupted(env_log, started, len(ROWS), "interrupted (Ctrl-C or SIGTERM)")
+        append_interrupted(env_log, started, len(query_outcomes()), "interrupted (Ctrl-C or SIGTERM)")
         write_result_csvs(run_dir)
         write_databases_csv(run_dir, graphs)
-        print(yellow(bold(f"\n⚠ Interrupted after {len(ROWS)} experiments; "
+        print(yellow(bold(f"\n⚠ Interrupted after {len(query_outcomes())} experiments; "
                            "their timings are recorded.")))
         finish_interrupted(run_dir, can_commit=not scratch_results and not no_commit)
         sys.exit(130)
     except Exception as exc:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)
-        append_interrupted(env_log, started, len(ROWS), f"{type(exc).__name__}: {exc}")
+        append_interrupted(env_log, started, len(query_outcomes()), f"{type(exc).__name__}: {exc}")
         write_result_csvs(run_dir)
         write_databases_csv(run_dir, graphs)
         # No question asked: a crash is a bug to look at, not a decision, so
         # the directory stays put, uncommitted, with what it had recorded.
         marked = mark_run_dir(run_dir, CRASHED_SUFFIX)
-        print(yellow(bold(f"\n⚠ Crashed after {len(ROWS)} experiments; their timings "
+        print(yellow(bold(f"\n⚠ Crashed after {len(query_outcomes())} experiments; their timings "
                            f"are in {marked}{os.sep}")))
         raise
     finally:
@@ -1656,17 +1779,18 @@ def main() -> None:
     # Whether the engines agreed and whether they all ran are different facts:
     # a run where an engine never produced a number would otherwise read like
     # a clean pass.
-    no_output = {v: sum(1 for r in ROWS if r[5] == v) for v in NO_OUTPUT_VALUES}
+    outcomes = query_outcomes()
+    no_output = {v: outcomes.count(v) for v in NO_OUTPUT_VALUES}
     n_missing = sum(no_output.values())
     if n_missing:
         detail = ", ".join(f"{n} {v}" for v, n in no_output.items() if n)
-        print(yellow(bold(f"⚠ {len(ROWS) - n_missing} of {len(ROWS)} experiments produced "
+        print(yellow(bold(f"⚠ {len(outcomes) - n_missing} of {len(outcomes)} experiments produced "
                            f"output ({detail}).")))
     else:
-        print(green(bold(f"✓ All {len(ROWS)} experiments produced output.")))
+        print(green(bold(f"✓ All {len(outcomes)} experiments produced output.")))
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
-    append_completion(env_log, started, len(ROWS), n_mismatches, no_output)
+    append_completion(env_log, started, len(outcomes), n_mismatches, no_output)
     print_run_dir(run_dir)
     if scratch_results:
         print(dim("(not committed: --results-dir is a throwaway run)"))

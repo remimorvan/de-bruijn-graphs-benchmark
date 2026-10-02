@@ -23,12 +23,19 @@ same order; with `--faster`, give-ups are per (engine, class).
 collected per (class, combo). An interrupt mid-graph prints nothing for that
 graph; its rows still reach the CSVs. An engine with no query to run on the
 graph gets no block. Meanwhile `Progress` redraws one line per block in
-place (`\r`, on a terminal only: `USE_COLOR`): the bar advances when a query
-finishes, and the block's elapsed time is redrawn about once a second from
-`execute()`'s poll loop, inside the timed wait: a query ending during a
-redraw is noticed one short terminal write later. Without a terminal the
-line is printed once, with the block's query count. `write_result_csvs`
-sorts rows itself, so the loop order never shows in `time.csv`/`result.csv`.
+place (`\r`, on a terminal only: `USE_COLOR`): the bar counts runs (queries
+× `--repeat`; a query that stops early jumps to its last run), and the
+block's elapsed time is redrawn about once a second from `execute()`'s poll
+loop, inside the timed wait: a query ending during a redraw is noticed one
+short terminal write later. The line is kept narrower than the terminal: the
+bar shrinks, and below `PROGRESS_BAR_MIN_WIDTH` the block's name is printed
+once on a line of its own and the bar is redrawn right-aligned on the next
+(`two_lines`, decided when the block starts); text that still does not fit
+is cut. This is because `\r` only returns to the start of a wrapped line's
+last row and every redraw would leave a copy of the rows above. Without a
+terminal the line is printed once, with the block's number of runs.
+`write_result_csvs` sorts rows itself, so the loop order never shows in
+`time.csv`/`result.csv`.
 
 ## Engines
 
@@ -55,6 +62,22 @@ sorts rows itself, so the loop order never shows in `time.csv`/`result.csv`.
   `copy_to_networkx()`.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
+
+## `--repeat N`
+
+Each query runs N times back to back inside its engine block (the first run
+counts), one `Row` per run; a run that does not produce output ends that
+query's repetitions, so its rows are the successful runs then the failed
+one. `SKIPPED` has one row with `repetition` blank (`None`). The console
+groups a section's rows by (query, engine) in `QueryRuns`: a failure shows
+as `TIMEOUT (repetition 3/5)`, ranked like any failure; otherwise the median,
+plus Q1/Q3 from `QUARTILES_FROM` runs (`statistics.quantiles`, inclusive
+method), ranked by the median; RAM and disk are the maximum over the runs.
+All the section's hashes are compared together, so runs of one engine that
+disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
+`mismatches.log`. Experiment counts (console, `environment.log`) count
+queries, not runs (`query_outcomes`). `--faster` gives up when a query's
+last run failed for lack of time, memory or disk.
 
 ## `--faster`
 
@@ -101,7 +124,7 @@ would quote a VARCHAR integer differently from an `INT`); `.py` output is
 re-encoded through Python's `csv`. Sorting happens here once, so queries need
 no `ORDER BY`, which would otherwise be timed.
 
-`result.csv` has exactly the rows of `time.csv`, same order, same four
+`result.csv` has exactly the rows of `time.csv`, same order, same five
 leading columns. `sha256` covers the whole output.
 
 ## `query/`

@@ -5,6 +5,7 @@ import argparse
 import csv
 import math
 import re
+import statistics
 import subprocess
 import sys
 from collections.abc import Callable
@@ -55,8 +56,19 @@ DATA_NAME = {
 FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory"}
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
+# fewest repetitions of a query whose quartiles are drawn, as in benchmark.py
+QUARTILES_FROM = 5
 
-Result = float | str
+
+@dataclass(frozen=True)
+class Timing:
+    """The median time of a query's repetitions, and its quartiles from QUARTILES_FROM of them, in seconds."""
+    median: float
+    q1: float | None = None
+    q3: float | None = None
+
+
+Result = Timing | str
 Key = tuple[str, str, str]
 
 
@@ -180,6 +192,7 @@ def load(runs: list[Path]) -> Data:
                 sys.exit(f"plot_times: {name} has different sizes in {size_runs[name]} ({sizes[name]}) "
                          f"and in {run} ({size})")
             sizes[name], size_runs[name] = size, run
+        repetitions: dict[Key, list[str]] = {}
         with (run / "time.csv").open(newline="") as f:
             for row in csv.DictReader(f):
                 db, engine, cls, value = row["database"], row["engine"], row["query class"], row["time (in ms)"]
@@ -189,16 +202,23 @@ def load(runs: list[Path]) -> Data:
                 if engine not in ENGINES:
                     unknown_engines.add(engine)
                     continue
-                key = (db, engine, cls)
-                seen.setdefault(key, []).append(run)
-                if value in NOT_PLOTTED:
-                    not_plotted.append(f"{cls} on {db} with {engine}: {value} ({run})")
-                    results.pop(key, None)
-                elif value in FAILURES:
-                    results[key] = value
-                else:
-                    below_1ms += int(value) == 0
-                    results[key] = max(int(value), 1) / 1000
+                repetitions.setdefault((db, engine, cls), []).append(value)
+        for key, values in repetitions.items():
+            db, engine, cls = key
+            seen.setdefault(key, []).append(run)
+            failure = next((v for v in values if v in NOT_PLOTTED or v in FAILURES), None)
+            if failure in NOT_PLOTTED:
+                not_plotted.append(f"{cls} on {db} with {engine}: {failure} ({run})")
+                results.pop(key, None)
+            elif failure is not None:
+                results[key] = failure
+            else:
+                ms = [int(v) for v in values]
+                below_1ms += ms.count(0)
+                seconds = [max(t, 1) / 1000 for t in ms]
+                quartiles = (statistics.quantiles(seconds, n=4, method="inclusive")
+                             if len(seconds) >= QUARTILES_FROM else None)
+                results[key] = Timing(statistics.median(seconds), *((quartiles[0], quartiles[2]) if quartiles else ()))
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
     if duplicates:
         confirm_duplicates(duplicates)
@@ -307,14 +327,14 @@ class TimeScale:
     top: float
 
     def position(self, r: Result) -> float:
-        if isinstance(r, float):
-            return r
+        if isinstance(r, Timing):
+            return r.median
         a, b = self.bands[r]
         return math.sqrt(a * b)
 
 
 def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
-    measured = [v for v in values if isinstance(v, float)]
+    measured = [v.median if v.q1 is None else v.q1 for v in values if isinstance(v, Timing)]
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
     decades_per_inch = math.log10(hi / lo) / (PLOT_HEIGHT - BAND_GAP - len(FAILURES) * BAND_HEIGHT)
@@ -349,6 +369,13 @@ def dot(ax: Axes, engine: str, x: float, y: float) -> None:
     colour, marker, filled = ENGINE_STYLE[engine]
     ax.plot([x], [y], ls="none", marker=marker, ms=3.1, mfc=colour if filled else "white", mec=colour, mew=0.9,
             zorder=3, clip_on=False)
+
+
+def quartile_bar(ax: Axes, engine: str, x: float, timing: Timing) -> None:
+    if timing.q1 is None or timing.q3 is None:
+        return
+    ax.plot([x, x], [timing.q1, timing.q3], color=ENGINE_STYLE[engine][0], lw=0.7, solid_capstyle="butt",
+            zorder=2.5, clip_on=False)
 
 
 def engine_handle(engine: str) -> Line2D:
@@ -391,7 +418,10 @@ def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s:
         for x, d in enumerate(group):
             for engine in ENGINES:
                 if (d.name, engine) in times:
-                    dot(ax, engine, x + OFFSET[engine], scale.position(times[(d.name, engine)]))
+                    result = times[(d.name, engine)]
+                    if isinstance(result, Timing):
+                        quartile_bar(ax, engine, x + OFFSET[engine], result)
+                    dot(ax, engine, x + OFFSET[engine], scale.position(result))
         ax.set_xticks([])
         ax.set_xlim(-0.55, len(group) - 0.45)
         below = ax.get_xaxis_transform()

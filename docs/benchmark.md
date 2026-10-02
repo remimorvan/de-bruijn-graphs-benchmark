@@ -1,7 +1,7 @@
 # Running the benchmark
 
 ```
-./benchmark.py timeout_min [--faster] [--select] [--no-commit]
+./benchmark.py timeout_min [--repeat N] [--faster] [--select] [--no-commit]
                [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
 ```
 
@@ -12,6 +12,7 @@ graph, each engine runs all its queries before the next engine starts.
 | flag | effect |
 |---|---|
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
+| `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--select` | interactively pick the graphs, query classes and engines to run |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
 | `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`; also recorded when the engine itself runs out) |
@@ -26,8 +27,8 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per experiment: time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk |
-| `result.csv` | per experiment: row count and a hash of the sorted output (same rows as `time.csv`) |
+| `time.csv` | per run of a query (`repetition` from 1, blank for `SKIPPED`): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk |
+| `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |
 | `mismatches.log` | the queries (class and parameters) on which engines disagreed |
@@ -38,4 +39,5 @@ crashed gets a `_interrupted` or `_crash` suffix.
 Outputs themselves are not stored: two engines agree when the hashes of
 their sorted outputs agree. The console shows one progress bar per engine and
 graph; once all engines are done with a graph, it prints, for each query class, the
-engines from fastest to slowest and whether they agree.
+engines from fastest to slowest and whether they agree. With `--repeat N`, it shows
+the median time, and Q1 and Q3 from N = 5 on.

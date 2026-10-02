@@ -38,6 +38,11 @@ RUNS = {
     "run-other-k": ["covid_001000g_k63_f1"],
     "run-size-conflict": ["human_chr21_k31_f1"],
 }
+# repetitions per experiment; 1 elsewhere, and no repetition column at all in OLD_FORMAT
+REPEATS = {"run-covid": 5, "run-chromosomes": 3}
+# log-normal spread of one experiment's repetitions
+REPETITION_SPREAD = 0.6
+OLD_FORMAT = {"run-overlap"}
 
 
 def write_run(run: Path, graphs: list[str], seed: int) -> None:
@@ -54,9 +59,15 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
             csv_bytes = nodes * 20 + colourings * 18 + annotations * 30 + bases
             w.writerow([g, nodes + (1 if run.name == "run-size-conflict" else 0), genomes, colourings, annotations,
                         bases, csv_bytes])
+    repeats, old = REPEATS.get(run.name, 1), run.name in OLD_FORMAT
+
+    def row(g: str, e: str, cls: str, query: str, repetition: int, value: str) -> list[str | int]:
+        return [g, e, cls, query, *([] if old else [repetition]), value, "", ""]
+
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["database", "engine", "query class", "query", "time (in ms)", "max ram (MB)", "max disk (MB)"])
+        w.writerow(["database", "engine", "query class", "query", *([] if old else ["repetition"]), "time (in ms)",
+                    "max ram (MB)", "max disk (MB)"])
         for g in graphs:
             nodes, genomes = GRAPHS[g]
             for e in ENGINES:
@@ -67,12 +78,22 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                     "tips": overhead + load + per_colour * nodes * genomes**0.5,
                 }
                 for cls, t in seconds.items():
-                    ms = t * 1000 * math.exp(rng.gauss(0, 0.1))
-                    value = SPECIAL.get((g, e, cls), "TIMEOUT" if ms > TIMEOUT_MS else str(round(ms)))
-                    w.writerow([g, e, cls, cls, value, "", ""])
+                    special = SPECIAL.get((g, e, cls), "")
+                    typical = t * 1000 * math.exp(rng.gauss(0, 0.1))
+                    for repetition in range(1, repeats + 1):
+                        ms = typical * (math.exp(rng.gauss(0, REPETITION_SPREAD)) if repeats > 1 else 1)
+                        if special == "0" or (special and repetition == min(3, repeats)):
+                            value = special
+                        elif special:
+                            value = str(round(min(ms, TIMEOUT_MS - 1)))
+                        else:
+                            value = "TIMEOUT" if ms > TIMEOUT_MS else str(round(ms))
+                        w.writerow(row(g, e, cls, cls, repetition, value))
+                        if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
+                            break
             if g == "human_chr21_k31_f1":
-                w.writerow([g, "sqlite3", "reachability_between_exons",
-                            "reachability_between_exons['Exon(a)','Exon(b)']", "1234", "", ""])
+                w.writerow(row(g, "sqlite3", "reachability_between_exons",
+                               "reachability_between_exons['Exon(a)','Exon(b)']", 1, "1234"))
 
 
 def main() -> None:

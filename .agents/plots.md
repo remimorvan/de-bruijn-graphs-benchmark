@@ -28,7 +28,10 @@ case:
 failure bands, an `ERROR`, a `0 ms`, a class with parameters, `cic`);
 `wheat` is at k = 63, the others at 31; `run-overlap` triggers the duplicate
 prompt, `run-other-k` (a covid graph at k = 63) the k error, and
-`run-size-conflict` the size error.
+`run-size-conflict` the size error. `run-covid` has 5 repetitions per
+experiment (quartile bars, with a wide spread, `REPETITION_SPREAD`, so the
+bars show), `run-chromosomes` 3 (medians only), with each failure after two
+successful repetitions; `run-overlap` has no `repetition` column.
 
 - Runs are merged in command-line order. An experiment (graph, engine, query
   class) present in several runs takes its value from the last one, but only
@@ -42,6 +45,11 @@ prompt, `run-other-k` (a covid graph at k = 63) the k error, and
   chromosome cluster, graphs of unknown node count come last, by name; a
   cluster with an unknown genome count drops "N genomes each" from its
   subtitle.
+- A run's rows of one experiment are its repetitions: the experiment takes
+  the failure of one of them if any, else the median time, and Q1–Q3 when
+  there are at least 5 (`QUARTILES_FROM`, as in `benchmark.py`), drawn as a
+  bar in the engine's colour behind the dot. Runs without a `repetition`
+  column (before `--repeat`) have one row per experiment and load the same.
 - Classes with parameters (a `query` column different from the class) are
   skipped. `ERROR` and `SKIPPED` are dropped with a warning; `TIMEOUT`,
   `DISKFULL` and `OOM` are drawn in shaded bands above the measured range,
