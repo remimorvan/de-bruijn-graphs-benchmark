@@ -73,6 +73,14 @@ Stages run in order, each consuming the previous one's output:
      `transactions/`; the benchmark's server points
      `server.directories.data` at it.
 
+   `utils/neo4j.sh <graph>` serves an export by hand: a read-only server
+   (ports 7687 and 7474, so one at a time: it refuses to start if either is
+   in use, since its readiness check would otherwise get its answer from the
+   other server; heap and page cache 4 GB) with
+   its configuration, logs and run files in `/tmp/neo4j.<graph>.XXXXXX`, then
+   `cypher-shell`, then stops the server (also on Ctrl-C: bash runs the EXIT
+   trap, and the server, a background job, ignores the SIGINT itself).
+
    On `covid_001000g_k31_f1` (2026-10-02): 26 s, 536 MB against 87 MB for
    Kùzu, mostly relationship records (34 B each, 7 M relationships) and
    property records (`abundance` on every `HasColour`). `tips` and

@@ -63,6 +63,14 @@ in `~/.vizitig/data/.<graph>.log`.
 `./export_dbs/remove_dbs.sh <graph>` undoes `export_all.sh`: it removes the
 graph's exports, and keeps the vizitig graph.
 
+To query a graph's Neo4j export by hand (read-only; Neo4j Browser at
+<http://localhost:7474> meanwhile; extra arguments go to `cypher-shell`):
+
+```bash
+./utils/neo4j.sh cic_k31_f1
+./utils/neo4j.sh cic_k31_f1 -f queries/tips/tips.cypher
+```
+
 Run every query against every graph in `dbs/`, with a 1-minute timeout:
 
 ```bash
