@@ -1,0 +1,129 @@
+[run]
+started       2026-10-02T17:02:14Z
+command       ./benchmark.py 1 --select
+cwd           /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+timeout       60000 ms
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+queries dir   /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/queries
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-02-17-02-00-UTC
+--faster      off
+--select      on (sets below are what it chose)
+--no-commit   off
+--results-dir off
+--max-ram-mb  unlimited
+--max-disk-mb unlimited
+graphs        cic_k31_f1, covid_001000g_k31_f1, human_chr21_k31_f1
+classes       simple_bubbles, tips
+engines       sqlite3, duckdb, kuzu, lbug
+
+[benchmark repo]
+path          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+branch        code
+commit        367e38e3d82bd4a31e0c204e7ac2a9acd60d42b6 2026-10-02T14:52:38+03:00 write a 300 dpi PNG next to each plotted PDF
+tree          DIRTY (4 tracked modified)
+  modified    .agents/benchmark.md
+  modified    benchmark.py
+  modified    docs/benchmark.md
+  modified    queries/reachability_between_exons/reachability_between_exons.params
+
+[engines]
+sqlite3       3.51.0 2025-06-12 13:14:41 f0ca7bba1c5e232e5d279fad6338121ab55af0c8c68c84cdfb18ba5114dcaapl (64-bit)   (/usr/bin/sqlite3)
+duckdb        v1.5.5 (Variegata) d8cdaa33fd   (/opt/homebrew/bin/duckdb)
+kuzu          Kuzu 0.11.3   (/opt/homebrew/bin/kuzu)
+lbug          Lbug 0.21.0   (/opt/homebrew/bin/lbug)
+python        3.12.2   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       73 compile options:
+              ATOMIC_INTRINSICS=1 BUG_COMPATIBLE_20160819 CCCRYPT256 CODEC=see-cccrypt
+              COMPILER=clang-21.0.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=2000 DEFAULT_CKPTFULLFSYNC
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=32768 DEFAULT_LOOKASIDE=1200,102
+              DEFAULT_MEMSTATUS=0 DEFAULT_MMAP_SIZE=0 DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20
+              DEFAULT_RECURSIVE_TRIGGERS DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2
+              DEFAULT_WAL_AUTOCHECKPOINT=1000 DEFAULT_WAL_SYNCHRONOUS=1 DEFAULT_WORKER_THREADS=0
+              DIRECT_OVERFLOW_READ DQS=3 ENABLE_API_ARMOR ENABLE_BYTECODE_VTAB ENABLE_COLUMN_METADATA
+              ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3
+              ENABLE_FTS3_PARENTHESIS ENABLE_FTS3_TOKENIZER ENABLE_FTS4 ENABLE_FTS5 ENABLE_LOCKING_STYLE=1
+              ENABLE_MATH_FUNCTIONS ENABLE_NORMALIZE ENABLE_PREUPDATE_HOOK ENABLE_RTREE ENABLE_SESSION
+              ENABLE_SETLK_TIMEOUT ENABLE_SNAPSHOT ENABLE_SQLLOG ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION ENABLE_UPDATE_DELETE_LIMIT HAS_CODEC_RESTRICTED HAVE_ISNAN
+              MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10 MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500
+              MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000 MAX_FUNCTION_ARG=127 MAX_LENGTH=2147483645
+              MAX_LIKE_PATTERN_LENGTH=50000 MAX_MMAP_SIZE=1073741824 MAX_PAGE_COUNT=1073741823
+              MAX_PAGE_SIZE=65536 MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000
+              MAX_VARIABLE_NUMBER=500000 MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_UNFAIR
+              OMIT_AUTORESET OMIT_LOAD_EXTENSION STMTJRNL_SPILL=131072 SYSTEM_MALLOC TEMP_STORE=1
+              THREADSAFE=2 USE_URI
+duckdb        memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/cic_k31_f1.duckdb.tmp
+              (as read from cic_k31_f1.duckdb)
+kuzu          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+lbug          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+
+[vizitig]
+pip           -e git+https://gitlab.inria.fr/vizisoft/vizitig.git@7af5a631f6465d792b34540c40420caf0124ad9e#egg=vizitig
+path          /Users/rmorvan/research/vizitig
+branch        50-gff-parsing-newline
+commit        7af5a631f6465d792b34540c40420caf0124ad9e 2026-10-01T15:08:21+03:00 Merge branch '50-gff-parsing-newline' of https://gitlab.inria.fr/vizisoft/vizitig into 50-gff-parsing-newline
+tree          clean
+
+[machine]
+hostname      hypathie.local
+uname -a      Darwin hypathie.local 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:12 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8103 arm64
+os            macOS 26.6.2 (25G83)
+arch          arm64
+cpu           Apple M1
+cores         8 logical, 8 physical
+ram           16.0 GB
+
+[storage]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       18.0 GB free of 460.4 GB
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-02-17-02-00-UTC
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       18.0 GB free of 460.4 GB
+
+[load]
+power         Now drawing from 'Battery Power' / -InternalBattery-0 (id=25493603) 81%; discharging; 6:20 remaining present: true
+load avg      1.53 1.66 1.56 (1/5/15 min)
+
+[databases]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+vizitig dir   /Users/rmorvan/.vizitig/data
+cic_k31_f1   k=31
+  .sqlite     80.0 KB   built 2026-09-29T21:33:53Z
+  .duckdb     5.5 MB   built 2026-09-29T21:33:53Z
+  .kuzu       4.2 MB   built 2026-09-29T22:22:34Z
+  .lbug       556.0 KB   built 2026-09-29T21:33:54Z
+  .db         172.0 KB   built 2026-09-29T21:30:52Z
+  _signed.graphdb  68.0 KB   built 2026-09-29T21:33:53Z
+covid_001000g_k31_f1   k=31
+  .sqlite     246.3 MB   built 2026-10-01T12:34:44Z
+  .duckdb     244.8 MB   built 2026-10-01T12:35:10Z
+  .kuzu       87.3 MB   built 2026-10-01T12:35:14Z
+  .lbug       68.2 MB   built 2026-10-01T12:35:20Z
+  .db         336.2 MB   built 2026-10-01T08:31:31Z
+  _signed.graphdb  2.0 MB   built 2026-10-01T12:34:45Z
+human_chr21_k31_f1   k=31
+  .sqlite     292.2 MB   built 2026-09-30T10:40:00Z
+  .duckdb     481.5 MB   built 2026-09-30T10:40:39Z
+  .kuzu       200.7 MB   built 2026-09-30T10:40:42Z
+  .lbug       159.4 MB   built 2026-09-30T10:40:45Z
+  .db         640.1 MB   built 2026-09-30T09:13:13Z
+  _signed.graphdb  140.7 MB   built 2026-09-30T10:40:23Z
+
+[packages]
+venv          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python
+pip freeze    102 packages, in pip.log
+
+[completed]
+finished      2026-10-02T17:02:32Z
+duration      18s
+experiments   24 (24 produced output)
+mismatches    0
