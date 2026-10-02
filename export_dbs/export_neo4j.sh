@@ -61,7 +61,7 @@ export NEO4J_CONF="$WORK/conf"
 C="$WORK/csv"
 if ! "$NEO4J/neo4j-admin" database import full neo4j \
 	--max-off-heap-memory="$IMPORT_MEMORY" --report-file="$WORK/import.report" \
-	--multiline-fields-format=v2 --multiline-fields="$C/annotations.csv,$C/has_annotation.csv" \
+	--multiline-fields=true \
 	--nodes=Unitigs="$C/unitigs.csv" --nodes=Annotations="$C/annotations.csv" \
 	--nodes=Colours="$C/colours.csv" --nodes=GraphInfo="$C/graph_info.csv" \
 	--relationships=To="$C/to.csv" --relationships=HasAnnotation="$C/has_annotation.csv" \

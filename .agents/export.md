@@ -54,11 +54,14 @@ Stages run in order, each consuming the previous one's output:
      `k` and `abundance` are integers, as in Kùzu. The originals keep their header line, which
      `neo4j-admin` would import as data, hence the rewrite rather than
      separate header files.
-   - `neo4j-admin database import full` (`--multiline-fields` v2, for the
-     two annotation files only: the `\n` in UTR labels of some builds, see
-     `.agents/queries.md`; none of the graphs of 2026-10-02 has one, so this
-     was checked on a synthetic graph). Its progress goes to a log, shown on
-     failure.
+   - `neo4j-admin database import full` with `--multiline-fields=true` (the
+     v1 form: fields may hold newlines in every file; the `\n` in UTR labels
+     of some builds, see `.agents/queries.md`, checked on a synthetic graph).
+     Not the v2 form listing the two annotation files: on
+     `human_chr21_k31_f1` (876 k annotation rows) it spent 14 min on one
+     core before the import even started, then failed with only "Error
+     importing csv file"; v1 imports it in 16 s (2026-10-03). Its progress
+     goes to a log, shown on failure.
    - A server is started once (`utils/neo4j_server.py`), on a free local
      port, without auth, writable, to add a
      uniqueness constraint per key of the Kùzu schema (`Unitigs.node`,
