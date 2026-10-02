@@ -1306,9 +1306,9 @@ PROGRESS_BAR_MIN_WIDTH = 5
 
 @dataclass
 class Progress:
-    """One line per engine block: redrawn in place as a progress bar on a
-    terminal, on a second, right-aligned line when the first is too narrow;
-    printed once otherwise."""
+    """One line per engine block: redrawn in place as a progress bar,
+    right-aligned, on a terminal (on a second line when the first is too
+    narrow); printed once otherwise."""
     engine: str
     dbname: str
     total: int
@@ -1331,7 +1331,7 @@ class Progress:
     def texts(self) -> tuple[str, str, str]:
         minutes, seconds = divmod(int(time.perf_counter() - self.started), 60)
         hours, minutes = divmod(minutes, 60)
-        return (f"{self.engine} on {self.dbname}", f"{self.done}/{self.total}",
+        return (f"{self.engine} on {self.dbname}", f"{self.done:>{len(str(self.total))}}/{self.total}",
                 f"{hours}:{minutes:02d}:{seconds:02d}")
 
     def bar(self, width: int) -> str:
@@ -1355,7 +1355,8 @@ class Progress:
             if width < PROGRESS_BAR_MIN_WIDTH:
                 line = f"{name}  {count}  {clock}"[:columns]
             else:
-                line = f"{bold(self.engine)} on {self.dbname}  {dim(self.bar(width))} {count}  {dim(clock)}"
+                pad = " " * (columns - len(f"{name}  ") - width - len(f" {count}  {clock}"))
+                line = f"{bold(self.engine)} on {self.dbname}  {pad}{dim(self.bar(width))} {count}  {dim(clock)}"
         print(f"\r\033[K{line}", end="")
         sys.stdout.flush()
 

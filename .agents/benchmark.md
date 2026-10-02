@@ -23,19 +23,20 @@ same order; with `--faster`, give-ups are per (engine, class).
 collected per (class, combo). An interrupt mid-graph prints nothing for that
 graph; its rows still reach the CSVs. An engine with no query to run on the
 graph gets no block. Meanwhile `Progress` redraws one line per block in
-place (`\r`, on a terminal only: `USE_COLOR`): the bar counts runs (queries
-× `--repeat`; a query that stops early jumps to its last run), and the
-block's elapsed time is redrawn about once a second from `execute()`'s poll
-loop, inside the timed wait: a query ending during a redraw is noticed one
-short terminal write later. The line is kept narrower than the terminal: the
-bar shrinks, and below `PROGRESS_BAR_MIN_WIDTH` the block's name is printed
-once on a line of its own and the bar is redrawn right-aligned on the next
-(`two_lines`, decided when the block starts); text that still does not fit
-is cut. This is because `\r` only returns to the start of a wrapped line's
-last row and every redraw would leave a copy of the rows above. Without a
-terminal the line is printed once, with the block's number of runs.
-`write_result_csvs` sorts rows itself, so the loop order never shows in
-`time.csv`/`result.csv`.
+place (`\r`, on a terminal only: `USE_COLOR`), the name on the left and the
+bar, count (padded to the total's width) and clock right-aligned: the bar
+counts runs (queries × `--repeat`; a query that stops early jumps to its
+last run), and the block's elapsed time is redrawn about once a second from
+`execute()`'s poll loop, inside the timed wait: a query ending during a
+redraw is noticed one short terminal write later. The line is kept narrower
+than the terminal: the bar shrinks, and below `PROGRESS_BAR_MIN_WIDTH` the
+block's name is printed once on a line of its own and the bar is redrawn
+right-aligned on the next (`two_lines`, decided when the block starts); text
+that still does not fit is cut. This is because `\r` only returns to the
+start of a wrapped line's last row and every redraw would leave a copy of
+the rows above. Without a terminal the line is printed once, with the
+block's number of runs. `write_result_csvs` sorts rows itself, so the loop
+order never shows in `time.csv`/`result.csv`.
 
 ## Engines
 
