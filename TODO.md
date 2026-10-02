@@ -6,3 +6,4 @@
 - Move the tools installed with Homebrew (sqlite3, duckdb, kuzu, lbug, aria2c) into install/, like install/neo4j.sh.
 - Give the other engines memory budgets, like Neo4j's (4 GB heap, 4 GB page cache).
 - Measure Neo4j's RAM and disk usage (its server's, not the client's).
+- Measure query compilation time in every engine, not only Neo4j's (25–140 ms per run there, with the plan cache cleared: .agents/benchmark.md).

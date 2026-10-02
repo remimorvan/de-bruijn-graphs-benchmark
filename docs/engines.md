@@ -11,7 +11,7 @@ A graph is built once with vizitig, then exported by
 | `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
 | `kuzu` | `.cypher` queries | `dbs/<graph>.kuzu`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
-| `neo4j` | `.cypher` queries, through a server started for the graph (untimed) | `dbs/<graph>.neo4j/`, read-only |
+| `neo4j` | `.cypher` queries, through a server started for each query class (untimed) | `dbs/<graph>.neo4j/`, read-only |
 | `networkdisk_signed` | `.py` queries (networkx algorithms) | the graph on disk, in `~/.vizitig/data` |
 | `networkdisk_signed_ram` | the same `.py` queries | the same graph, first copied into memory |
 

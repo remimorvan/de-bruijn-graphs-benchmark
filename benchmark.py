@@ -1171,7 +1171,7 @@ def evict(engine: str, dbname: str) -> None:
         if failed:
             reason = "; ".join(failed)
     if reason is not None:
-        print(yellow(f"! {engine} on {dbname} may start warm: {reason}"))
+        warn(f"! {engine} on {dbname} may start warm: {reason}")
         append_eviction_failure(ENV_LOG, EVICTION_FAILURES == 0, dbname, engine, reason)
         EVICTION_FAILURES += 1
 
@@ -1181,7 +1181,7 @@ def evict(engine: str, dbname: str) -> None:
 def neo4j_failed(dbname: str, what: str, detail: str) -> str:
     """Logs, once, a failure of the Neo4j server on `dbname`, and returns the
     note each query it leaves without a server gets."""
-    print(yellow(f"! the Neo4j server on {dbname} {what} (see errors.log)"))
+    warn(f"! the Neo4j server on {dbname} {what} (see errors.log)")
     ERRLOG.write(f"===== NEO4J SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
     ERRLOG.flush()
     return f"no Neo4j server: it {what} (see the NEO4J SERVER entry above)"
@@ -1218,6 +1218,22 @@ def neo4j_server(dbname: str) -> Iterator[None]:
         server.close()
 
 
+def neo4j_restart(dbname: str) -> None:
+    """Restarts the block's server, untimed, if it runs; one that does not
+    restart leaves NEO4J_SERVER None."""
+    global NEO4J_SERVER, NEO4J_FAILURE
+    server = NEO4J_SERVER
+    if server is None:
+        return
+    if not server.alive():
+        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+    try:
+        server.restart()
+    except Neo4jError as exc:
+        NEO4J_SERVER = None
+        NEO4J_FAILURE = neo4j_failed(dbname, "did not restart", str(exc))
+
+
 def neo4j_prepare(dbname: str) -> str | None:
     """Gets the block's server ready for a timed run, untimed: running
     (restarted if it died), no transaction left, query caches cleared. None
@@ -1250,7 +1266,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
                      sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
-    then combo order, adding the rows to `sections`."""
+    then combo order, adding the rows to `sections`. Each class starts cold:
+    on a restarted Neo4j server, then with the engine's data evicted."""
     global PROGRESS
     engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
                     for queryclass in class_combos}
@@ -1258,10 +1275,16 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     if n_queries == 0:
         return
     with neo4j_server(dbname) if engine == NEO4J_ENGINE else nullcontext():
-        evict(engine, dbname)
         PROGRESS = Progress(engine, dbname, n_queries * REPEAT, time.perf_counter())
         PROGRESS.start()
+        fresh = True
         for queryclass, combos in class_combos.items():
+            if not combos or not engine_specs[queryclass]:
+                continue
+            if engine == NEO4J_ENGINE and not fresh:
+                neo4j_restart(dbname)
+            fresh = False
+            evict(engine, dbname)
             gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
                 set() if faster and FASTER_MONOTONIC[queryclass] else None)
             for combo in combos:
@@ -1335,6 +1358,17 @@ class Progress:
                 line = f"{bold(self.engine)} on {self.dbname}  {dim(self.bar(width))} {count}  {dim(clock)}"
         print(f"\r\033[K{line}", end="")
         sys.stdout.flush()
+
+
+def warn(message: str) -> None:
+    """Prints `message` in yellow on a line of its own, then redraws the
+    progress line it interrupted, if any."""
+    interrupting = PROGRESS is not None and USE_COLOR
+    print(("\n" if interrupting else "") + yellow(message))
+    if interrupting and PROGRESS is not None:
+        if PROGRESS.two_lines:
+            print(f"{bold(PROGRESS.engine)} on {PROGRESS.dbname}")
+        PROGRESS.draw()
 
 
 def advance_progress() -> None:
@@ -1935,7 +1969,8 @@ def main() -> None:
         neo4j_settings=(f"heap={NEO4J_HEAP}   pagecache={NEO4J_PAGECACHE}   "
                         f"dbms.memory.transaction.total.max={NEO4J_TRANSACTIONS_MAX}   "
                         f"db.transaction.timeout={TIMEOUT_S + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
-                        "(one server per graph, untimed; query caches cleared before each run)"))
+                        "(one server per graph, restarted before each query class, untimed;"
+                        " query caches cleared before each run)"))
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
         for line in dirty_file_lines(dirty):

@@ -77,7 +77,8 @@ terminal the line is printed once, with the block's number of runs.
   The client's startup (Python, driver, connection) is timed, like a CLI's:
   about 0.22 s for `RETURN 1` (2026-10-02).
 - `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
-  graph's whole neo4j block (`neo4j_server()` in `benchmark.py`), untimed:
+  graph's neo4j block (`neo4j_server()` in `benchmark.py`), untimed, and is
+  restarted before each query class but the first (`neo4j_restart()`):
   started on a free local port, read-only, without auth, heap and page cache
   `NEO4J_HEAP`/`NEO4J_PAGECACHE`, `dbms.memory.transaction.total.max` =
   `NEO4J_TRANSACTIONS_MAX` (memory Neo4j tracks for all running
@@ -89,7 +90,7 @@ terminal the line is printed once, with the block's number of runs.
   Before each run, untimed (`neo4j_prepare()`): restart the server if it
   died (its log tail in `errors.log`), terminate leftover user transactions
   (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
-  `CALL db.clearQueryCaches()`. Eviction runs after the server is up (its
+  `CALL db.clearQueryCaches()`. Eviction runs after the server is (re)started (its
   start reads part of the store); Neo4j's own page cache then still holds
   what the start read. No RSS/disk sampling and no `--max-ram-mb` /
   `--max-disk-mb` for its runs (`execute(sample=False)`): the client's would
@@ -102,11 +103,33 @@ terminal the line is printed once, with the block's number of runs.
   kills the process group; a second Ctrl-C meanwhile kills it at once.
   SIGKILL of `benchmark.py` leaves the server running (its own session).
 
+## What a Neo4j time is made of
+
+Measured 2026-10-02 on `cic_k31_f1` and `covid_001000g_k31_f1`, steady state:
+
+- the client's start, ~215 ms per run, ~190 ms of it `import neo4j` (the
+  driver always loads its async machinery, `asyncio` included); the Kùzu
+  CLI answers `RETURN 1` in ~50 ms. Kept (user decision): the client's
+  start is timed, like a CLI's;
+- compiling the plan, paid on every run since the plan cache is cleared:
+  ~25 ms for `tips`, ~120–140 ms for `simple_bubbles` (from `EXPLAIN` after
+  `db.clearQueryCaches()`, and server times with and without the cache);
+- executing: ~2–3 ms on cic, ~20 ms (`tips`) and ~220 ms (`simple_bubbles`)
+  on covid1000.
+
+Warm-up: on a fresh server, a query's first run is 2–4× slower than its
+later ones (550–2150 ms against 270–650 ms), fading over 3–5 runs, as much
+on cic (25 nodes) as on covid1000: the JVM, not the data. The first query
+class on a server paid the most (`simple_bubbles` on cic: 1110 ms first,
+697 ms second), hence the restart before each class (user decision), with
+eviction per class for every engine so that the classes start alike.
+
 ## Cache eviction
 
-Before each engine block, untimed, `evict()` drops the engine's data from
-the OS page cache, so that every engine's first run starts cold (the
-engines' own caches are already cold: each run is a fresh process). The
+Before each query class of an engine block (`run_engine_block`), untimed,
+`evict()` drops the engine's data from the OS page cache, so that every
+class's first run starts cold (the engines' own caches are already cold:
+each run is a fresh process; Neo4j's server is restarted first). The
 method is chosen once, in `choose_eviction()`, before the run directory
 exists, and recorded as `cache eviction` in `environment.log`:
 
