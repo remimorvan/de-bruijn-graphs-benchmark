@@ -62,6 +62,18 @@ terminal the line is printed once, with the block's number of runs.
   `copy_to_networkx()`.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
+- Neo4j's client (not run yet: the engine is still to be added) is
+  `tools/neo4j-venv/bin/python utils/neo4j_query.py <bolt URI> [--timeout s]`,
+  the query on stdin (one statement; a trailing `;` is dropped). It prints a
+  header line then CSV rows formatted as Kùzu's csv mode does (quoting only
+  when needed, `NULL` and `''` both `""`, floats `%f`, `True`/`False`, lists
+  `[a,b]` with their elements unquoted and the whole field quoted if needed;
+  byte-identical on probes of each type, 2026-10-02), so the first
+  line is dropped like Kùzu's. Unlike the Kùzu/LadybugDB CLIs, a failure
+  exits 1 with `Error: <Neo4j code>: <message>` on stderr; the header may
+  already be on stdout. `--timeout` is the server-side transaction timeout:
+  the server terminates the transaction
+  (`Neo.ClientError.Transaction.TransactionTimedOutClientConfiguration`).
 
 ## Cache eviction
 
