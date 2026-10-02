@@ -42,7 +42,7 @@ ln -s /path/to/vizitig/venv code/venv
 
 ## Extra notes
 
-- [code/notes/MANY_COLOURS.md](https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/notes/MANY_COLOURS.md):
+- [code/docs/notes/MANY_COLOURS.md](https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/docs/notes/MANY_COLOURS.md):
   cost of colouring thousands of samples in vizitig, and workarounds.
 - [code/howto/ExportRdfEtRequetes.md](https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/howto/ExportRdfEtRequetes.md):
   RDF export formats and SPARQL query conventions (French).
