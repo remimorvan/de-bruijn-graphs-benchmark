@@ -85,8 +85,9 @@ text is not selectable.
   so they keep it, and `fit()` grows the margins to whatever the labels
   need.
 - Engine colours are the paper's `mBlue`, `mPink`, `mOrange`
-  (`paper/header/palette.tex`), one per family; within a family, the first
-  engine is filled, the second hollow.
+  (`paper/header/palette.tex`), one per query language (SQL, Cypher, Python;
+  user decision); within a family, the first engine is filled, the second
+  hollow, and Neo4j, the third Cypher engine, a filled diamond.
 - Libertine is loaded from TeX Live's `LinLibertine_*.otf` (found with
   `kpsewhich`) and embedded directly (`pdf.fonttype` 42, never Type 3).
   `pdffonts` warns "Mismatch between font type and embedded font file" on

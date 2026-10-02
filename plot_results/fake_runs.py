@@ -7,12 +7,13 @@ import random
 from pathlib import Path
 
 TIMEOUT_MS = 600_000
-ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "networkdisk_signed", "networkdisk_signed_ram"]
+ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb": (0.04, 4.0e-7, 1.5e-7),
     "kuzu": (0.08, 9.0e-7, 4.0e-7),
     "lbug": (0.09, 1.1e-6, 4.5e-7),
+    "neo4j": (0.35, 1.5e-6, 8.0e-7),
     "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
     "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
 }

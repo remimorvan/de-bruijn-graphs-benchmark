@@ -31,19 +31,19 @@ INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
 BLUE, PINK, ORANGE = "#2196F3", "#E91E63", "#F59200"
 
-ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "networkdisk_signed", "networkdisk_signed_ram"]
+ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram"]
 ENGINE_NAMES = {
-    "sqlite3": "SQLite", "duckdb": "DuckDB", "kuzu": "Kùzu", "lbug": "LadybugDB",
+    "sqlite3": "SQLite", "duckdb": "DuckDB", "kuzu": "Kùzu", "lbug": "LadybugDB", "neo4j": "Neo4j",
     "networkdisk_signed": "NetworkDisk", "networkdisk_signed_ram": "NetworkDisk (RAM)",
 }
 # engine -> (colour, marker, filled): one paper colour per family
 ENGINE_STYLE = {
     "sqlite3": (BLUE, "o", True), "duckdb": (BLUE, "o", False),
-    "kuzu": (PINK, "^", True), "lbug": (PINK, "^", False),
+    "kuzu": (PINK, "^", True), "lbug": (PINK, "^", False), "neo4j": (PINK, "D", True),
     "networkdisk_signed": (ORANGE, "s", True), "networkdisk_signed_ram": (ORANGE, "s", False),
 }
 # engine -> offset within its database's slot, wider between families
-OFFSET = dict(zip(ENGINES, [-0.26, -0.17, -0.045, 0.045, 0.17, 0.26]))
+OFFSET = dict(zip(ENGINES, [-0.30, -0.22, -0.09, 0.0, 0.09, 0.22, 0.30]))
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
