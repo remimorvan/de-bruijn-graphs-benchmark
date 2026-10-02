@@ -41,17 +41,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Prints $1 seconds as minutes and seconds.
+duration() {
+	printf '%dm %02ds' $(($1 / 60)) $(($1 % 60))
+}
+
+# Reports that $1 was created, with the time since the previous report.
+STEP_START=$SECONDS
+created() {
+	echo -e "\033[0;32mCreated $1\033[0m in $(duration $((SECONDS - STEP_START)))"
+	STEP_START=$SECONDS
+}
+
 # Create dbs
 python3 "$HERE/export_sqlite.py" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}.sqlite\033[0m"
+created "${DBNAME}.sqlite"
 # Builds the signed graph, which stays in
 # ~/.vizitig/data (like $DBNAME.db) rather than being moved into dbs/.
 python3 "$HERE/export_signed_graph.py" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}_signed.graphdb\033[0m"
+created "${DBNAME}_signed.graphdb"
 "$HERE/export_csv.sh" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}_csv/\033[0m"
+created "${DBNAME}_csv/"
 "$HERE/export_parquet.sh" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}.duckdb and ${DBNAME}_parquet/\033[0m"
+created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 
 # Drop every database this graph already has in dbs/, then move the new ones
 # in. The globs stop at '.' or '_' so a graph name that is a prefix of another
@@ -66,6 +78,7 @@ SUCCESS=1
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}.kuzu and ${DBNAME}.lbug\033[0m"
+created "${DBNAME}.kuzu and ${DBNAME}.lbug"
 "$HERE/export_neo4j.sh" "$DBNAME"
-echo -e "\033[0;32mCreated ${DBNAME}.neo4j/\033[0m"
+created "${DBNAME}.neo4j/"
+echo "Exported ${DBNAME} in $(duration $SECONDS)"
