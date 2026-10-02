@@ -76,6 +76,25 @@ about five minutes. Details and rationale go in `.agents/`. Notes worth
 keeping about the project (invariants, gotchas, approaches ruled out) go in
 the relevant `.agents/` file.
 
+## Larger changes: what the spec and review must check
+
+For a change to how the benchmark runs, measures or records (see the global
+spec → plan → implement → review rule), the spec states, and the review
+checks:
+
+- **What is timed:** which span each engine's time covers (process, client
+  and server startup; eviction; cache clearing), and that comparable engines
+  are timed alike.
+- **Cold and warm:** each engine block still starts cold, and nothing untimed
+  warms one engine and not another.
+- **Agreement:** each repetition's output is still hashed and compared across
+  engines; no change to an engine's output (header, order, format) makes equal
+  results hash differently or different results hash alike.
+- **Failures:** timeouts, OOMs and errors are still recorded as such in
+  `time.csv`, and a timeout still stops the work, server-side included.
+- **Even limits:** memory and time limits apply alike across engines, or the
+  difference is stated.
+
 ## Guardrail: query semantics
 
 Never change the core algorithm/logic of a query implementation (e.g. swapping `nx.descendants` for `nx.has_path`, changing which graph/columns a query reads, altering how results are computed) without asking the user to confirm first, even if the change looks like a pure efficiency win with no behavioral difference. Cosmetic edits (formatting, variable renames) don't need this; comments are not cosmetic, see below. Flag the proposed change and what you believe it preserves/changes, then wait for explicit go-ahead before editing.
