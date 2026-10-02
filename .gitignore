@@ -14,3 +14,4 @@ data/covid/*
 data/wheat/*
 !data/wheat/INFO.md
 plot_results/out/
+tools/

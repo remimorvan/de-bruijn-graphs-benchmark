@@ -31,6 +31,8 @@ Inside `code/`:
 - `queries/<class>/`: one directory per query class; `_archive/` is not run.
 - `plot_results/`: plots the query times of benchmark runs, with its own
   venv (`plot_results/venv`, gitignored, managed by `plot_times.sh`).
+- `install/`: one script per dependency, installing it into `tools/`
+  (gitignored) at a pinned version.
 - `utils/`: shared Python helpers, imported as `utils.<module>`.
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
@@ -60,6 +62,7 @@ There is no build system, linter or test suite.
 | `build_graphs/`, `export_dbs/`, `utils/shard_color.py`, the schema | `.agents/export.md` |
 | `queries/`, `utils/graph_backend.py`, `utils/signed_graph.py` | `.agents/queries.md`, `docs/queries.md` |
 | `plot_results/` | `.agents/plots.md` |
+| `install/` | `.agents/install.md` |
 
 The user-facing docs in `docs/` must stay short: a human should be able to
 read `README.md` and the files at the root of `docs/` (not `docs/notes/`) in

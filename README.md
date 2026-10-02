@@ -11,6 +11,13 @@ Clone the repository and set up its worktrees and `venv` as described in the
 You also need `sqlite3`, `duckdb`, `kuzu`, `lbug` and `aria2c` on `PATH`,
 and the venv activated (`source venv/bin/activate`).
 
+The other dependencies install into `tools/` (gitignored) with the scripts of
+`install/`, at pinned versions:
+
+```bash
+./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
+```
+
 ## Run
 
 Build a graph (into `~/.vizitig/data`), then export it into `dbs/`:
