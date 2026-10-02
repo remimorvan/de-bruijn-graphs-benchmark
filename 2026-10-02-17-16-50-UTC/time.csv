@@ -1,0 +1,26 @@
+database,engine,query class,query,repetition,time (in ms),max ram (MB),max disk (MB)
+covid_001000g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,38,,
+covid_001000g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,2,39,,
+covid_001000g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,3,39,,
+covid_001000g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,4,38,,
+covid_001000g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,5,39,,
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,51,,
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,2,53,,
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,3,53,,
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,4,53,,
+covid_001000g_k31_f1,duckdb,simple_bubbles,simple_bubbles,5,53,,
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,1,201,66,0
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,2,182,68,0
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,3,174,68,0
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,4,173,68,0
+covid_001000g_k31_f1,kuzu,simple_bubbles,simple_bubbles,5,183,68,0
+covid_001000g_k31_f1,lbug,simple_bubbles,simple_bubbles,1,226,55,0
+covid_001000g_k31_f1,lbug,simple_bubbles,simple_bubbles,2,200,57,0
+covid_001000g_k31_f1,lbug,simple_bubbles,simple_bubbles,3,201,57,0
+covid_001000g_k31_f1,lbug,simple_bubbles,simple_bubbles,4,202,57,0
+covid_001000g_k31_f1,lbug,simple_bubbles,simple_bubbles,5,203,57,0
+covid_001000g_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,1,54681,1107,21
+covid_001000g_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,2,54282,1039,77
+covid_001000g_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,3,53503,1120,21
+covid_001000g_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,4,53005,1120,3
+covid_001000g_k31_f1,networkdisk_signed_ram,simple_bubbles,simple_bubbles,5,52305,1119,0
