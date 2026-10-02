@@ -351,6 +351,10 @@ def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
     return TimeScale(lo, hi, bands, start)
 
 
+def band_label(failure: str, timeout_s: float) -> str:
+    return f"{FAILURES[failure]} ({sig2(timeout_s / 60)} min)" if failure == "TIMEOUT" else FAILURES[failure]
+
+
 def draw_time_axis(ax: Axes, scale: TimeScale, label: str, band_alpha: float | None) -> None:
     ks = range(math.floor(math.log10(scale.lo)), math.floor(math.log10(scale.hi)) + 1)
     decades = [10.0**k for k in ks if scale.lo <= 10.0**k <= scale.hi]
@@ -358,7 +362,7 @@ def draw_time_axis(ax: Axes, scale: TimeScale, label: str, band_alpha: float | N
     ax.set_yscale("log")
     ax.set_ylim(scale.lo, scale.top)
     ax.set_yticks(decades + [math.sqrt(a * b) for a, b in scale.bands.values()],
-                  [fmt_time(v) for v in decades] + [FAILURES[f] for f in scale.bands])
+                  [fmt_time(v) for v in decades] + [band_label(f, scale.hi) for f in scale.bands])
     ax.set_ylabel(label)
     ax.minorticks_off()
     ax.grid(False)

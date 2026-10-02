@@ -62,7 +62,8 @@ successful repetitions; `run-overlap` has no `repetition` column.
   graphs, such as `cic_k31_f1`, are skipped. All graphs of a cluster must
   share k and f (an error otherwise); clusters may differ, and k and f are
   not shown.
-- Runs with different timeouts: the time axis goes up to the largest.
+- Runs with different timeouts: the time axis goes up to the largest. The
+  timeout band's label gives it in minutes, e.g. `timeout (10 min)`.
 
 ## `--dachshund`
 
