@@ -8,9 +8,10 @@ Read before changing `plot_results/`. The user-facing summary is the
 `plot_times.sh RUN_DIR... [-o OUT_DIR]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
-not used. Output: `<class>.pdf`, one panel per cluster, as wide as the
-paper's `\textwidth`; default `plot_results/out/` (gitignored). A one-row-
-per-database layout at `\columnwidth` was tried and dropped by the user.
+not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), one panel per
+cluster, as wide as the paper's `\textwidth`; default `plot_results/out/`
+(gitignored). A one-row-per-database layout at `\columnwidth` was tried and
+dropped by the user.
 
 ## Inputs
 

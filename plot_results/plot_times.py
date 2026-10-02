@@ -420,11 +420,11 @@ def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s:
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="plot_times.sh",
-        description="Plots the query times of benchmark runs: one PDF per query class, <class>.pdf, "
-                    "as wide as the paper's text.")
+        description="Plots the query times of benchmark runs: one PDF and one PNG per query class, "
+                    "<class>.pdf and <class>.png, as wide as the paper's text.")
     parser.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
     parser.add_argument("-o", "--out", type=Path, default=HERE / "out", metavar="OUT_DIR",
-                        help="where to write the PDFs (default: %(default)s)")
+                        help="where to write the PDFs and PNGs (default: %(default)s)")
     args = parser.parse_args()
     data = load(args.runs)
     setup_style()
@@ -433,10 +433,12 @@ def main() -> None:
         times = {(db, e): v for (db, e, c), v in data.results.items() if c == cls}
         dbs = [data.databases[name] for name in sorted({db for db, _ in times})]
         fig = figure(times, dbs, data.timeout_s)
-        path = args.out / f"{cls}.pdf"
-        fig.savefig(path, metadata={"CreationDate": None})
+        pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
+        fig.savefig(pdf, metadata={"CreationDate": None})
+        fig.savefig(png, dpi=300)
         plt.close(fig)
-        print(path)
+        print(pdf)
+        print(png)
 
 
 if __name__ == "__main__":
