@@ -13,6 +13,23 @@ one run's output. A leftover positional argument is rejected, not ignored.
 There is no non-interactive engine filter: all six engines run unless
 narrowed with `--select`.
 
+## Loop order
+
+graph → engine (`ALL_ENGINES` order, fixed) → class → combo → query file
+(`run_engine_block`). No other engine runs inside an engine's block. Each
+graph's combos are computed once, so every engine runs the same ones in the
+same order; with `--faster`, give-ups are per (engine, class).
+`print_section` runs only after the graph's last engine block, from the rows
+collected per (class, combo). An interrupt mid-graph prints nothing for that
+graph; its rows still reach the CSVs. An engine with no query to run on the
+graph gets no block. Meanwhile `Progress` redraws one line per block in
+place (`\r`, on a terminal only: `USE_COLOR`): the bar advances when a query
+finishes, and the block's elapsed time is redrawn about once a second from
+`execute()`'s poll loop, inside the timed wait: a query ending during a
+redraw is noticed one short terminal write later. Without a terminal the
+line is printed once, with the block's query count. `write_result_csvs`
+sorts rows itself, so the loop order never shows in `time.csv`/`result.csv`.
+
 ## Engines
 
 - `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite` and

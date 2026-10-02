@@ -80,7 +80,7 @@ ENGINE_CMD = {
 }
 
 # Engines allowed to run this session -- all six unless --select narrows it
-# down interactively in main(). Checked by run_cli/run_py.
+# down interactively in main().
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
 # Configuration resolved once in main() from the CLI and read thereafter by
@@ -819,6 +819,8 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                             kind = "oom"
                         elif MAX_DISK_BYTES is not None and peak_disk > MAX_DISK_BYTES:
                             kind = "diskfull"
+                    if PROGRESS is not None and tick % PROGRESS_EVERY == 0:
+                        PROGRESS.draw()
                     tick += 1
                     if kind is not None:
                         _kill_process_group(proc)
@@ -879,76 +881,67 @@ def cypher_error(raw_path: Path) -> str | None:
     return None
 
 
-def run_cli(dbname: str, queryclass: str, queryname: str, label: str, query_text: str, qfile: str,
-            combo: tuple[str, ...] = (),
-            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None,
-            engines: tuple[str, ...] | None = None) -> None:
+def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+            query_text: str, qfile: str, combo: tuple[str, ...] = (),
+            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+    """Runs a .sql/.cypher query on one engine's CLI."""
     group_key = combo_group_key(combo)
-    engines = engines or SQL_ENGINES
-    if any(engine in SELECTED_ENGINES for engine in engines):
-        record_query(queryclass, combo, qfile, query_text)
-    for engine in engines:
-        if engine not in SELECTED_ENGINES:
-            continue
-        if gave_up is not None and (queryname, engine, group_key) in gave_up:
-            emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
-            continue
-        dbfile = DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"
-        cmd = [*ENGINE_CMD[engine], str(dbfile)]
-        if not dbfile.exists():
-            emit(dbname, engine, queryclass, queryname, label, "ERROR")
-            log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
-            continue
-        qtype = "cypher" if engine in CYPHER_ENGINES else "sql"
-        raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
-        raw_path.parent.mkdir(parents=True, exist_ok=True)
-        exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
-        if qtype == "cypher" and kind == "ok":
-            err = cypher_error(raw_path)
-            if err is not None:
-                kind, ms = "error", None
-        kind = engine_failure(kind, err)
-        n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk)
-        if gave_up is not None and kind in GIVE_UP_KINDS:
-            gave_up.add((queryname, engine, group_key))
+    record_query(queryclass, combo, qfile, query_text)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+        return
+    dbfile = DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"
+    cmd = [*ENGINE_CMD[engine], str(dbfile)]
+    if not dbfile.exists():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
+        return
+    qtype = "cypher" if engine in CYPHER_ENGINES else "sql"
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
+    if qtype == "cypher" and kind == "ok":
+        err = cypher_error(raw_path)
+        if err is not None:
+            kind, ms = "error", None
+    kind = engine_failure(kind, err)
+    n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
+    finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+             peak_rss, peak_disk)
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
 
 
-def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Path,
+def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str, pyfile: Path,
            args: list[str], combo: tuple[str, ...] = (),
            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
-    """Runs a .py query once per PY_ENGINES entry: same script and args,
-    only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
+    """Runs a .py query on one PY_ENGINES entry: the engines share the script
+    and args, only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
     # Only the environment differs between the two engines, so one command
     # line covers both.
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
-    if any(engine in SELECTED_ENGINES for engine in PY_ENGINES):
-        record_py(queryclass, combo, pyfile, cmd)
-    for engine, backend in PY_ENGINES.items():
-        if engine not in SELECTED_ENGINES:
-            continue
-        if gave_up is not None and (queryname, engine, group_key) in gave_up:
-            emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
-            continue
-        if not PYTHON.exists():
-            emit(dbname, engine, queryclass, queryname, label, "ERROR")
-            log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
-            continue
-        existing_pp = os.environ.get("PYTHONPATH", "")
-        pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
-        env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": backend}
-        raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
-        raw_path.parent.mkdir(parents=True, exist_ok=True)
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
-        kind = engine_failure(kind, err)
-        n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk)
-        if gave_up is not None and kind in GIVE_UP_KINDS:
-            gave_up.add((queryname, engine, group_key))
+    record_py(queryclass, combo, pyfile, cmd)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED")
+        return
+    if not PYTHON.exists():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
+        return
+    existing_pp = os.environ.get("PYTHONPATH", "")
+    pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
+    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine]}
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
+    kind = engine_failure(kind, err)
+    n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
+    finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+             peak_rss, peak_disk)
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
 
 
 # .sql.sh generators, disabled.
@@ -983,14 +976,14 @@ def run_py(dbname: str, queryclass: str, queryname: str, label: str, pyfile: Pat
 #     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
-def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
+def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
              gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
-    """Runs one query spec with one parameter combo, appending to ROWS (via
-    emit, inside run_cli/run_py)."""
+    """Runs one query spec with one parameter combo on one of its engines,
+    appending to ROWS (via emit, inside run_cli/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     if spec.qtype == "py":
-        run_py(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+        run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
     #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     else:
@@ -998,8 +991,78 @@ def run_spec(dbname: str, spec: QuerySpec, combo: tuple[str, ...],
         if vals:
             for ph, v in zip(PLACEHOLDERS[spec.queryclass], vals):
                 text = text.replace(ph, v)
-        run_cli(dbname, spec.queryclass, spec.queryname, label, text, spec.path.name, combo,
-                gave_up, spec.engines)
+        run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
+                combo, gave_up)
+
+
+# Rows of one graph, by (query class, combo): what print_section compares.
+Sections = dict[tuple[str, tuple[str, ...]], list[tuple]]
+
+
+def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
+                     class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
+                     sections: Sections) -> None:
+    """Runs every query of every class on one engine and one graph, in class
+    then combo order, adding the rows to `sections`."""
+    engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
+                    for queryclass in class_combos}
+    global PROGRESS
+    total = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
+    if total == 0:
+        return
+    PROGRESS = Progress(engine, dbname, total, time.perf_counter())
+    PROGRESS.start()
+    for queryclass, combos in class_combos.items():
+        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
+            set() if faster and FASTER_MONOTONIC[queryclass] else None)
+        for combo in combos:
+            n_before = len(ROWS)
+            for spec in engine_specs[queryclass]:
+                run_spec(dbname, engine, spec, combo, gave_up)
+                PROGRESS.done += 1
+                PROGRESS.draw()
+            sections.setdefault((queryclass, combo), []).extend(ROWS[n_before:])
+    PROGRESS = None
+    if USE_COLOR:
+        print()
+
+
+PROGRESS_BAR_WIDTH = 30
+
+
+@dataclass
+class Progress:
+    """One line per engine block: redrawn in place as a progress bar on a
+    terminal, printed once otherwise."""
+    engine: str
+    dbname: str
+    total: int
+    started: float
+    done: int = 0
+
+    def start(self) -> None:
+        if USE_COLOR:
+            self.draw()
+        else:
+            print(f"{self.engine} on {self.dbname}: {self.total} queries")
+            sys.stdout.flush()
+
+    def draw(self) -> None:
+        if not USE_COLOR:
+            return
+        filled = PROGRESS_BAR_WIDTH * self.done // self.total if self.total else PROGRESS_BAR_WIDTH
+        bar = "█" * filled + "·" * (PROGRESS_BAR_WIDTH - filled)
+        minutes, seconds = divmod(int(time.perf_counter() - self.started), 60)
+        hours, minutes = divmod(minutes, 60)
+        print(f"\r\033[K{bold(self.engine)} on {self.dbname}  {dim(bar)} {self.done}/{self.total}"
+              f"  {dim(f'{hours}:{minutes:02d}:{seconds:02d}')}", end="")
+        sys.stdout.flush()
+
+
+# The engine block running, redrawn by execute() while a query runs.
+PROGRESS: Progress | None = None
+# execute() poll ticks between two redraws of PROGRESS: about a second.
+PROGRESS_EVERY = 20
 
 
 # --- reporting ---------------------------------------------------------------
@@ -1539,20 +1602,19 @@ def main() -> None:
         with open(run_dir / "errors.log", "w") as errlog:
             ERRLOG = errlog
             for dbname in graphs:
+                class_combos: dict[str, list[tuple[str, ...]]] = {}
                 for queryclass in classes:
-                    class_specs = [s for s in specs if s.queryclass == queryclass]
                     combos = combos_for_class(class_params[queryclass], PLACEHOLDERS[queryclass], dbname)
-                    if faster and FASTER_MONOTONIC[queryclass]:
-                        combos = ordered_combos_for_faster(combos)
-                        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = set()
-                    else:
-                        combos = sorted(combos)
-                        gave_up = None
+                    class_combos[queryclass] = (ordered_combos_for_faster(combos)
+                                                if faster and FASTER_MONOTONIC[queryclass]
+                                                else sorted(combos))
+                sections: Sections = {}
+                for engine in engines:
+                    run_engine_block(dbname, engine, specs, class_combos, faster, sections)
+                print()
+                for queryclass, combos in class_combos.items():
                     for combo in combos:
-                        n_before = len(ROWS)
-                        for spec in class_specs:
-                            run_spec(dbname, spec, combo, gave_up)
-                        if print_section(dbname, queryclass, combo, ROWS[n_before:]):
+                        if print_section(dbname, queryclass, combo, sections.get((queryclass, combo), [])):
                             n_mismatches += 1
     except KeyboardInterrupt:
         shutil.rmtree(SCRATCH_DIR, ignore_errors=True)

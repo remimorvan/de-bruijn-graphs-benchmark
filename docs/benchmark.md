@@ -6,7 +6,8 @@
 ```
 
 It runs every query class in `queries/` (except `_`-prefixed directories)
-against every graph in `dbs/`, on all six [engines](engines.md).
+against every graph in `dbs/`, on all six [engines](engines.md). Graph by
+graph, each engine runs all its queries before the next engine starts.
 
 | flag | effect |
 |---|---|
@@ -35,5 +36,6 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `pip.log` | `pip freeze` of the venv |
 
 Outputs themselves are not stored: two engines agree when the hashes of
-their sorted outputs agree. The console prints, for each query class, the engines
-from fastest to slowest and whether they agree.
+their sorted outputs agree. The console shows one progress bar per engine and
+graph; once all engines are done with a graph, it prints, for each query class, the
+engines from fastest to slowest and whether they agree.
