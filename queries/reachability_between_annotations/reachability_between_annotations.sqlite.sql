@@ -1,4 +1,4 @@
--- Parameters:	:EXONLEFT and :EXONRIGHT
+-- Parameters:	:LEFT, :RIGHT and :BLOCK
 WITH RECURSIVE
 	reachable (node, sign, length, iter) AS (
 		SELECT
@@ -17,7 +17,7 @@ WITH RECURSIVE
 					-1
 			) AS signs
 		WHERE
-			annotations.annotation = :EXONLEFT
+			annotations.annotation = :LEFT
 		UNION
 		SELECT
 			edges.target,
@@ -41,7 +41,7 @@ WITH RECURSIVE
 				FROM
 					nodes
 			)
-			-- Paths that have not yet reached :EXONRIGHT
+			-- Paths that have not yet reached :RIGHT
 			AND NOT EXISTS (
 				SELECT
 					1
@@ -49,10 +49,10 @@ WITH RECURSIVE
 					annotations
 				WHERE
 					annotations.node = reachable.node
-					AND annotations.annotation = :EXONRIGHT
+					AND annotations.annotation = :RIGHT
 			)
 			AND (
-				-- Paths that have reached :EXONRIGHT
+				-- Paths that have reached :RIGHT
 				EXISTS (
 					SELECT
 						1
@@ -60,9 +60,9 @@ WITH RECURSIVE
 						annotations
 					WHERE
 						annotations.node = edges.target
-						AND annotations.annotation = :EXONRIGHT
+						AND annotations.annotation = :RIGHT
 				)
-				-- Paths that have reached an non-exonic unitig
+				-- Paths that have reached a non-blocked unitig
 				OR NOT EXISTS (
 					SELECT
 						1
@@ -70,7 +70,7 @@ WITH RECURSIVE
 						annotations
 					WHERE
 						annotations.node = edges.target
-						AND SUBSTRING(annotations.annotation, 1, 4) = 'Exon'
+						AND SUBSTRING(annotations.annotation, 1, LENGTH(:BLOCK)) = :BLOCK
 				)
 			)
 	)
@@ -80,6 +80,6 @@ FROM
 	reachable
 	JOIN annotations ON annotations.node = reachable.node
 WHERE
-	annotations.annotation = :EXONRIGHT
+	annotations.annotation = :RIGHT
 HAVING
 	COUNT(*) > 0;

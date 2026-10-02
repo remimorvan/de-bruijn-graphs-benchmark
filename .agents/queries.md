@@ -32,6 +32,8 @@ semantics of each class are in `docs/queries.md`.
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
+- `<q>.kuzu.cypher` is both `kuzu`'s and `lbug`'s file (`QUERY_SUFFIX`);
+  a `<q>.lbug.cypher` is not run, with a warning.
 - `.sparql` files are not run by `benchmark.py`.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
@@ -50,7 +52,7 @@ semantics of each class are in `docs/queries.md`.
   only if the recursive step emits a key's row solely when it strictly
   improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
   favour of `UNION ALL`. SQLite has neither, so its queries bound an
-  iteration counter (see `reachability_between_exons`).
+  iteration counter (see `reachability_between_annotations`).
 - Under `GRAPH_BACKEND=ram`, `get_graph()`'s `copy_to_networkx()` carries
   every node's data (colours, annotations, `sequence`, `occurence`) and
   dominates any query using it: on `chr21_k31_f1`, 474 s for 605 k nodes,

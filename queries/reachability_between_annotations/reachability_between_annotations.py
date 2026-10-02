@@ -9,14 +9,16 @@ from vizitig.types import Metadata  # type: ignore[import-untyped]
 from utils.graph_backend import get_graph, get_signed_graph
 from utils.signed_graph import decode_state, node_states
 
-if len(sys.argv) != 4:
-    print(f"Usage: python {sys.argv[0]} vizitig_graph_name exon_left exon_right")
+if len(sys.argv) != 5:
+    print(
+        f"Usage: python {sys.argv[0]} vizitig_graph_name left right block"
+    )
     sys.exit(1)
 
 H = get_signed_graph(sys.argv[1])
 (G, Gmeta) = get_graph(sys.argv[1])
 k = Gmeta.metadata.k
-exon_left, exon_right = (arg.strip("'") for arg in sys.argv[2:4])
+left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
 @cache
@@ -32,8 +34,8 @@ def unitig(node: int) -> tuple[set[str], int]:
 
 
 def is_right(node: int) -> bool:
-    """Returns whether the node is annotated with exon_right."""
-    return exon_right in unitig(node)[0]
+    """Returns whether the node is annotated with `right`."""
+    return right in unitig(node)[0]
 
 
 def weight(u: int, v: int, _) -> int | None:
@@ -42,7 +44,7 @@ def weight(u: int, v: int, _) -> int | None:
     u, v = decode_state(u)[0], decode_state(v)[0]
     if is_right(u):
         return None
-    if not is_right(v) and any(label.startswith("Exon") for label in unitig(v)[0]):
+    if not is_right(v) and any(label.startswith(block) for label in unitig(v)[0]):
         return None
     return unitig(u)[1] - k + 1
 
@@ -60,7 +62,7 @@ def tagged(label: str) -> list[int]:
         return []
 
 
-seeds = [s for node in tagged(exon_left) for s in node_states(node)]
+seeds = [s for node in tagged(left) for s in node_states(node)]
 dists = nx.multi_source_dijkstra_path_length(H, seeds, weight=weight) if seeds else {}
 # Length of a path ending in node: its distance from the seeds, plus the unitig node itself.
 lengths = [

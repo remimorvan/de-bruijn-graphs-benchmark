@@ -1,3 +1,4 @@
+- Put AnnotationsName in a separate table : use an id In the table, also record the type of the annotation (id, type, name, fullname 'type(name)').
 - Deploy Grid500
   - keep the graphs (dbs/ and the vizitig data dir) on the node's local disk, not the NFS home
   - check with `fincore` that the per-engine cache eviction (posix_fadvise) really empties the page cache
@@ -8,3 +9,6 @@
 - Measure Neo4j's RAM and disk usage (its server's, not the client's).
 - Measure query compilation time in every engine, not only Neo4j's (25–140 ms per run there, with the plan cache cleared: .agents/benchmark.md).
 - Look at SQL PGQ
+- Add openCypher engines
+  - Apache AGE: Cypher on top of PostgreSQL, so it could be compared with the SQL engines on the same storage model.
+  - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.

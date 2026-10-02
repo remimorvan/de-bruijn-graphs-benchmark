@@ -74,10 +74,11 @@ ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5,
 ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = ("kuzu", "lbug", NEO4J_ENGINE)
-# query-file suffix (before .sql/.cypher) restricting it to one engine, and
-# the extension of that engine's database in dbs/
+# the extension of each engine's database in dbs/
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug",
                  NEO4J_ENGINE: ".neo4j"}
+# query-file suffix (before .sql/.cypher) restricting it to the engines it names
+QUERY_SUFFIX = {**ENGINE_SUFFIX, "lbug": ".kuzu"}
 # The Neo4j server of each graph's neo4j block: its heap, page cache, and cap
 # on the memory Neo4j tracks for all running transactions (mostly heap).
 NEO4J_HEAP = "4g"
@@ -463,7 +464,7 @@ class QuerySpec:
     queryname: str
     qtype: str  # 'sql' | 'cypher' | 'py' (| 'generator', disabled)
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
-    engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: that engine only
+    engines: tuple[str, ...]  # <q>.<QUERY_SUFFIX>.sql / .cypher: those engines only
     specific: bool  # whether the file names its engine, overriding <q>.sql / <q>.cypher there
 
 
@@ -483,9 +484,11 @@ def classify(path: Path) -> QuerySpec:
     language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES}.get(qtype, tuple(PY_ENGINES))
     engines, specific = language_engines, False
     for engine in language_engines:
-        suffix = ENGINE_SUFFIX.get(engine)
+        suffix = QUERY_SUFFIX.get(engine)
         if suffix is not None and base.name.endswith(suffix):
-            base, engines, specific = base.with_name(base.name[: -len(suffix)]), (engine,), True
+            base, specific = base.with_name(base.name[: -len(suffix)]), True
+            engines = tuple(e for e in language_engines if QUERY_SUFFIX.get(e) == suffix)
+            break
     queryclass = path.parent.name
     return QuerySpec(
         path=path,
@@ -506,9 +509,17 @@ def discover_queries() -> list[QuerySpec]:
         + sorted(QUERIESDIR.glob("*/*.py"))
     )
     specs = [classify(p) for p in files if not p.parent.name.startswith("_")]
-    overridden = {(s.queryclass, s.queryname, s.qtype, s.engines[0]) for s in specs if s.specific}
+    overridden = {(s.queryclass, s.queryname, s.qtype, e) for s in specs if s.specific for e in s.engines}
     kept = []
     for spec in specs:
+        retired = None if spec.specific else next(
+            (e for e in spec.engines
+             if ENGINE_SUFFIX.get(e) != QUERY_SUFFIX.get(e) and spec.queryname.endswith(ENGINE_SUFFIX[e])), None)
+        if retired is not None:
+            name = spec.queryname[: -len(ENGINE_SUFFIX[retired])]
+            print(yellow(f"! {spec.path.relative_to(HERE)} never runs: "
+                         f"{retired}'s file is {name}{QUERY_SUFFIX[retired]}.{spec.qtype}"))
+            continue
         if not spec.specific:
             spec.engines = tuple(e for e in spec.engines
                                  if (spec.queryclass, spec.queryname, spec.qtype, e) not in overridden)

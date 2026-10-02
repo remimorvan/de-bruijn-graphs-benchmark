@@ -93,8 +93,8 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                         if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
                             break
             if g == "human_chr21_k31_f1":
-                w.writerow(row(g, "sqlite3", "reachability_between_exons",
-                               "reachability_between_exons['Exon(a)','Exon(b)']", 1, "1234"))
+                w.writerow(row(g, "sqlite3", "reachability_between_annotations",
+                               "reachability_between_annotations['Exon(a)','Exon(b)','Exon']", 1, "1234"))
 
 
 def main() -> None:

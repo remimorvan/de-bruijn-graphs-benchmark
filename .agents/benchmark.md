@@ -45,9 +45,9 @@ order never shows in `time.csv`/`result.csv`.
   instead of altering the database every export derives from.
   `CREATE TEMP TABLE` still works.
 - `.cypher` runs as `kuzu -r -m csv -s -b dbs/<graph>.kuzu` and the same
-  with `lbug` on `dbs/<graph>.lbug`. The two need separate files: Kùzu 0.11.3
-  and LadybugDB 0.21.0 each reject the other's (`KUZU` storage version 39,
-  `LBUG` version 47). Both CLIs:
+  with `lbug` on `dbs/<graph>.lbug`. The two need separate databases: Kùzu
+  0.11.3 and LadybugDB 0.21.0 each reject the other's (`KUZU` storage
+  version 39, `LBUG` version 47); they run the same query files. Both CLIs:
   - print a failed query's `Error: …` to stdout and exit 0, so an `ok` run
     whose stdout has a line starting `Error:` is recorded as `ERROR`, with
     that stdout in `errors.log`;
@@ -226,7 +226,8 @@ leading columns. `sha256` covers the whole output.
 ## `query/`
 
 `query/<class>/<params>/<file>` (no `<params>` level for a non-parametric
-class). `.sql` is stored substituted, keeping any `.sqlite`/`.duckdb` suffix.
+class). `.sql` and `.cypher` are stored substituted, keeping any engine
+suffix; `<q>.kuzu.cypher` is the file both `kuzu` and `lbug` ran.
 A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database. Skipped
 queries are recorded too.
 
