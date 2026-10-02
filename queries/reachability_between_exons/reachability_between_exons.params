@@ -2,14 +2,14 @@
 # <output>      length:int
 # <dbname>      :EXONLEFT                               :EXONRIGHT
 # Params below: no small path between the two exons
-chr21_k31_f1    'Exon(transcript:ENST05315201658)'      'Exon(transcript:ENST05315017394)'
-chr21_k31_f1    'Exon(transcript:ENST05330390767)'      'Exon(transcript:ENST05330374388)'
-chr21_k31_f1    'Exon(transcript:ENST05315201417)'      'Exon(transcript:ENST05315017444)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315201658)'      'Exon(transcript:ENST05315017394)'
+human_chr21_k31_f1    'Exon(transcript:ENST05330390767)'      'Exon(transcript:ENST05330374388)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315201417)'      'Exon(transcript:ENST05315017444)'
 # Params below: a small path between the two exons, but none without an exon in between
-chr21_k31_f1    'Exon(transcript:ENST05315201609)'      'Exon(transcript:ENST05315019379)'
-chr21_k31_f1    'Exon(transcript:ENST05315201603)'      'Exon(transcript:ENST05315191217)'
-chr21_k31_f1    'Exon(transcript:ENST05315191242)'      'Exon(transcript:ENST05315017773)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315201609)'      'Exon(transcript:ENST05315019379)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315201603)'      'Exon(transcript:ENST05315191217)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315191242)'      'Exon(transcript:ENST05315017773)'
 # Params below: a small path between the two exons without an exon in between
-chr21_k31_f1    'Exon(transcript:ENST05315017390)'      'Exon(transcript:ENST05315017914)'
-chr21_k31_f1    'Exon(transcript:ENST05315221364)'      'Exon(transcript:ENST05330211578)'
-chr21_k31_f1    'Exon(transcript:ENST05330390684)'      'Exon(transcript:ENST05330315788)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315017390)'      'Exon(transcript:ENST05315017914)'
+human_chr21_k31_f1    'Exon(transcript:ENST05315221364)'      'Exon(transcript:ENST05330211578)'
+human_chr21_k31_f1    'Exon(transcript:ENST05330390684)'      'Exon(transcript:ENST05330315788)'
