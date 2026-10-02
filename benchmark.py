@@ -503,6 +503,8 @@ def discover_queries() -> list[QuerySpec]:
                                  if (spec.queryclass, spec.queryname, spec.qtype, e) not in overridden)
         if spec.engines:
             kept.append(spec)
+        else:
+            print(yellow(f"! {spec.path.relative_to(HERE)} never runs: each of its engines has its own file"))
     return kept
 
 

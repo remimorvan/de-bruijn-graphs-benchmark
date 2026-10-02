@@ -31,7 +31,7 @@ semantics of each class are in `docs/queries.md`.
 - A file naming its engine (`<q>.sqlite.sql`, `<q>.kuzu.cypher`, …) takes
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
-  nothing says so.
+  a warning names it when the run starts.
 - `.sparql` files are not run by `benchmark.py`.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
