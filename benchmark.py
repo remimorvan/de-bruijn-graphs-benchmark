@@ -453,6 +453,7 @@ class QuerySpec:
     qtype: str  # 'sql' | 'cypher' | 'py' (| 'generator', disabled)
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
     engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: that engine only
+    specific: bool  # whether the file names its engine, overriding <q>.sql / <q>.cypher there
 
 
 def classify(path: Path) -> QuerySpec:
@@ -469,11 +470,11 @@ def classify(path: Path) -> QuerySpec:
     else:
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
     language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES}.get(qtype, tuple(PY_ENGINES))
-    engines = language_engines
+    engines, specific = language_engines, False
     for engine in language_engines:
         suffix = ENGINE_SUFFIX.get(engine)
         if suffix is not None and base.name.endswith(suffix):
-            base, engines = base.with_name(base.name[: -len(suffix)]), (engine,)
+            base, engines, specific = base.with_name(base.name[: -len(suffix)]), (engine,), True
     queryclass = path.parent.name
     return QuerySpec(
         path=path,
@@ -482,6 +483,7 @@ def classify(path: Path) -> QuerySpec:
         qtype=qtype,
         params=path.parent / f"{queryclass}.params",
         engines=engines,
+        specific=specific,
     )
 
 
@@ -492,7 +494,16 @@ def discover_queries() -> list[QuerySpec]:
         + sorted(QUERIESDIR.glob("*/*.cypher"))
         + sorted(QUERIESDIR.glob("*/*.py"))
     )
-    return [classify(p) for p in files if not p.parent.name.startswith("_")]
+    specs = [classify(p) for p in files if not p.parent.name.startswith("_")]
+    overridden = {(s.queryclass, s.queryname, s.qtype, s.engines[0]) for s in specs if s.specific}
+    kept = []
+    for spec in specs:
+        if not spec.specific:
+            spec.engines = tuple(e for e in spec.engines
+                                 if (spec.queryclass, spec.queryname, spec.qtype, e) not in overridden)
+        if spec.engines:
+            kept.append(spec)
+    return kept
 
 
 def discover_graphs() -> list[str]:

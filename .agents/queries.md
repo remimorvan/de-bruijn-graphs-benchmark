@@ -28,6 +28,10 @@ semantics of each class are in `docs/queries.md`.
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
 - `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
   a query on it needs `<q>.sqlite.sql` and `<q>.duckdb.sql`.
+- A file naming its engine (`<q>.sqlite.sql`, `<q>.kuzu.cypher`, …) takes
+  that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
+  (`discover_queries`); a generic file left with no engine is not run, and
+  nothing says so.
 - `.sparql` files are not run by `benchmark.py`.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting

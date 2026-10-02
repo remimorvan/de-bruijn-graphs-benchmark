@@ -31,10 +31,10 @@ the same query, and the benchmark checks that they agree.
 
 | file | runs on |
 |---|---|
-| `<q>.sql` | `sqlite3` and `duckdb` |
-| `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine only |
-| `<q>.cypher` | `kuzu` and `lbug` |
-| `<q>.kuzu.cypher`, `<q>.lbug.cypher` | that engine only |
+| `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
+| `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
+| `<q>.cypher` | `kuzu` and `lbug`, except an engine with its own file below |
+| `<q>.kuzu.cypher`, `<q>.lbug.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
 
 Each class has one `<class>.params` file declaring the output columns and,
