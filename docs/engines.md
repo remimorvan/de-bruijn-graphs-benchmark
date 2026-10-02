@@ -11,13 +11,12 @@ A graph is built once with vizitig, then exported by
 | `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
 | `kuzu` | `.cypher` queries | `dbs/<graph>.kuzu`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
+| `neo4j` | `.cypher` queries, through a server started for the graph (untimed) | `dbs/<graph>.neo4j/`, read-only |
 | `networkdisk_signed` | `.py` queries (networkx algorithms) | the graph on disk, in `~/.vizitig/data` |
 | `networkdisk_signed_ram` | the same `.py` queries | the same graph, first copied into memory |
 
 The export also writes CSV (`dbs/<graph>_csv/`) and Parquet
-(`dbs/<graph>_parquet/`) files, which no engine queries, and a Neo4j data
-directory (`dbs/<graph>.neo4j/`, same schema as Kùzu), which the benchmark
-does not run yet.
+(`dbs/<graph>_parquet/`) files, which no engine queries.
 RDF (SPARQL) is not run by the benchmark; its export
 `export_dbs/export_rdf.py` is out of date.
 
@@ -49,7 +48,7 @@ Shared by SQLite and DuckDB:
 
 ## Property-graph schema
 
-Shared by Kùzu and LadybugDB:
+Shared by Kùzu, LadybugDB and Neo4j:
 
 | table | kind | properties | key |
 |---|---|---|---|

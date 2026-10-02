@@ -59,7 +59,8 @@ Stages run in order, each consuming the previous one's output:
      `.agents/queries.md`; none of the graphs of 2026-10-02 has one, so this
      was checked on a synthetic graph). Its progress goes to a log, shown on
      failure.
-   - A server is started once, on a free local port, without auth, to add a
+   - A server is started once (`utils/neo4j_server.py`), on a free local
+     port, without auth, writable, to add a
      uniqueness constraint per key of the Kùzu schema (`Unitigs.node`,
      `Annotations.annotation`, `Colours.id`, `GraphInfo.name`), then
      stopped. `--schema` would do it during the import, but Community's
@@ -73,13 +74,16 @@ Stages run in order, each consuming the previous one's output:
      `transactions/`; the benchmark's server points
      `server.directories.data` at it.
 
-   `utils/neo4j.sh <graph>` serves an export by hand: a read-only server
+   `utils/neo4j_shell.sh <graph>` serves an export by hand, through
+   `utils/neo4j_server.py`'s command-line form: a read-only server
    (ports 7687 and 7474, so one at a time: it refuses to start if either is
    in use, since its readiness check would otherwise get its answer from the
    other server; heap and page cache 4 GB) with
    its configuration, logs and run files in `/tmp/neo4j.<graph>.XXXXXX`, then
-   `cypher-shell`, then stops the server (also on Ctrl-C: bash runs the EXIT
-   trap, and the server, a background job, ignores the SIGINT itself).
+   `cypher-shell`, then stops the server. The server runs in its own session,
+   so a Ctrl-C reaches only `cypher-shell` (which cancels the running query)
+   and `neo4j_server.py`, which ignores it while its command runs; the
+   server is stopped when the command ends, however it ends.
 
    On `covid_001000g_k31_f1` (2026-10-02): 26 s, 536 MB against 87 MB for
    Kùzu, mostly relationship records (34 B each, 7 M relationships) and

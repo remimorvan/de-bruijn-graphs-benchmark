@@ -6,7 +6,7 @@
 ```
 
 It runs every query class in `queries/` (except `_`-prefixed directories)
-against every graph in `dbs/`, on all six [engines](engines.md). Graph by
+against every graph in `dbs/`, on all seven [engines](engines.md). Graph by
 graph, each engine runs all its queries before the next engine starts, and
 starts cold: its data files are first dropped from the operating system's
 cache (on macOS with `sudo purge`, which asks for your password once per run).
@@ -18,7 +18,7 @@ cache (on macOS with `sudo purge`, which asks for your password once per run).
 | `--no-evict` | don't empty the cache before each engine, so engines may start warm |
 | `--select` | interactively pick the graphs, query classes and engines to run |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`; also recorded when the engine itself runs out) |
+| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`; also recorded when the engine itself runs out); not applied to `neo4j` |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 
@@ -30,7 +30,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for `SKIPPED`): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk |
+| `time.csv` | per run of a query (`repetition` from 1, blank for `SKIPPED`): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk (blank for `neo4j`) |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |

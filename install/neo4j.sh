@@ -43,7 +43,7 @@ fi
 
 mkdir -p "$TOOLS"
 TMP=""
-trap 'rm -rf "$TMP"' EXIT
+trap '[ -z "$TMP" ] || rm -rf "${TMP:?}"' EXIT
 
 sha256() {
 	if command -v sha256sum > /dev/null; then
@@ -74,8 +74,8 @@ install_tarball() {
 	fi
 	mkdir "$TMP/unpacked"
 	tar -xzf "$TMP/archive.tar.gz" -C "$TMP/unpacked"
-	mv "$TMP/unpacked/$3" "$dest"
-	rm -rf "$TMP"
+	mv "${TMP:?}/unpacked/${3:?}" "${dest:?}"
+	rm -rf "${TMP:?}"
 	echo "Installed $dest"
 }
 
@@ -85,11 +85,11 @@ install_tarball "https://dist.neo4j.org/neo4j-community-$NEO4J_VERSION-unix.tar.
 	"$NEO4J_SHA256" "neo4j-community-$NEO4J_VERSION"
 
 if [ -d "$TOOLS/$JDK_RELEASE/Contents/Home" ]; then
-	ln -sfn "$JDK_RELEASE/Contents/Home" "$TOOLS/java"
+	ln -sfn "$JDK_RELEASE/Contents/Home" "${TOOLS:?}/java"
 else
-	ln -sfn "$JDK_RELEASE" "$TOOLS/java"
+	ln -sfn "$JDK_RELEASE" "${TOOLS:?}/java"
 fi
-ln -sfn "neo4j-community-$NEO4J_VERSION" "$TOOLS/neo4j"
+ln -sfn "neo4j-community-$NEO4J_VERSION" "${TOOLS:?}/neo4j"
 
 if [ ! -x "$VENV/bin/python" ]; then
 	if ! "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2> /dev/null; then
@@ -102,7 +102,7 @@ fi
 if ! cmp -s "$REQUIREMENTS" "$VENV/requirements.txt"; then
 	echo "Installing $REQUIREMENTS into $VENV..."
 	"$VENV/bin/pip" install -q --require-hashes -r "$REQUIREMENTS"
-	cp "$REQUIREMENTS" "$VENV/requirements.txt"
+	cp "$REQUIREMENTS" "${VENV:?}/requirements.txt"
 fi
 
 echo

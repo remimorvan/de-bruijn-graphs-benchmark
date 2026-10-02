@@ -34,9 +34,10 @@ Inside `code/`:
 - `install/`: one script per dependency, installing it into `tools/`
   (gitignored) at a pinned version.
 - `utils/`: shared Python helpers, imported as `utils.<module>`;
-  `neo4j.sh`, a server and `cypher-shell` on a graph's Neo4j export; and
-  `neo4j_query.py`, the benchmark's Neo4j client (run with
-  `tools/neo4j-venv`'s Python).
+  `neo4j_server.py`, a Neo4j server on a data directory (used by
+  `benchmark.py`, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
+  server and `cypher-shell` on a graph's Neo4j export; and `neo4j_query.py`,
+  the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python).
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.

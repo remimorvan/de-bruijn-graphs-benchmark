@@ -33,8 +33,8 @@ the same query, and the benchmark checks that they agree.
 |---|---|
 | `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
-| `<q>.cypher` | `kuzu` and `lbug`, except an engine with its own file below |
-| `<q>.kuzu.cypher`, `<q>.lbug.cypher` | that engine, instead of `<q>.cypher` |
+| `<q>.cypher` | `kuzu`, `lbug` and `neo4j`, except an engine with its own file below |
+| `<q>.kuzu.cypher`, `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
 
 Each class has one `<class>.params` file declaring the output columns and,

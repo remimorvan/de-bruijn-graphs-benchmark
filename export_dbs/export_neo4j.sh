@@ -12,8 +12,6 @@ set -euo pipefail
 IMPORT_MEMORY="${NEO4J_IMPORT_MEMORY:-4G}"
 SERVER_HEAP="2g"
 SERVER_PAGECACHE="2g"
-# seconds the server gets to start
-SERVER_WAIT=300
 # seconds the constraints' indexes get to fill
 INDEX_WAIT=7200
 
@@ -35,8 +33,9 @@ TOOLS="$(cd "$HERE/.." && pwd)/tools"
 TEMPLATE="$HERE/templates/csv_to_neo4j.sql"
 export JAVA_HOME="$TOOLS/java"
 NEO4J="$TOOLS/neo4j/bin"
+PYTHON="$TOOLS/neo4j-venv/bin/python"
 
-if [ ! -x "$NEO4J/neo4j-admin" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+if [ ! -x "$NEO4J/neo4j-admin" ] || [ ! -x "$JAVA_HOME/bin/java" ] || [ ! -x "$PYTHON" ]; then
 	echo "$0: Neo4j is not installed in $TOOLS; run install/neo4j.sh" >&2
 	exit 1
 fi
@@ -47,33 +46,15 @@ fi
 
 # Work directory in dbs/, removed on exit.
 WORK="$(mktemp -d "$DBDIR/.${DBNAME}.neo4j.XXXXXX")"
-SERVER_PID=""
-cleanup() {
-	if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2> /dev/null; then
-		kill "$SERVER_PID"
-		wait "$SERVER_PID" 2> /dev/null || true
-	fi
-	rm -rf "$WORK"
-}
-trap cleanup EXIT
+trap 'rm -rf "${WORK:?}"' EXIT
 
 mkdir "$WORK/csv" "$WORK/conf"
-sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/csv|g" "$TEMPLATE" > "$WORK/csv_to_neo4j.sql"
+sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/csv|g" "$TEMPLATE" > "${WORK:?}/csv_to_neo4j.sql"
 (cd "$DBDIR" && duckdb < "$WORK/csv_to_neo4j.sql")
 
-PORT="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
-cat > "$WORK/conf/neo4j.conf" <<EOF
+cat > "${WORK:?}/conf/neo4j.conf" <<EOF
 server.directories.data=$WORK/data
 server.directories.logs=$WORK/logs
-server.directories.run=$WORK/run
-server.default_listen_address=127.0.0.1
-server.bolt.listen_address=:$PORT
-server.http.enabled=false
-server.https.enabled=false
-dbms.security.auth_enabled=false
-server.memory.heap.initial_size=$SERVER_HEAP
-server.memory.heap.max_size=$SERVER_HEAP
-server.memory.pagecache.size=$SERVER_PAGECACHE
 EOF
 export NEO4J_CONF="$WORK/conf"
 
@@ -84,39 +65,24 @@ if ! "$NEO4J/neo4j-admin" database import full neo4j \
 	--nodes=Unitigs="$C/unitigs.csv" --nodes=Annotations="$C/annotations.csv" \
 	--nodes=Colours="$C/colours.csv" --nodes=GraphInfo="$C/graph_info.csv" \
 	--relationships=To="$C/to.csv" --relationships=HasAnnotation="$C/has_annotation.csv" \
-	--relationships=HasColour="$C/has_colour.csv" > "$WORK/import.log" 2>&1; then
+	--relationships=HasColour="$C/has_colour.csv" > "${WORK:?}/import.log" 2>&1; then
 	tail -30 "$WORK/import.log" >&2
 	cat "$WORK/import.report" >&2 2> /dev/null || true
 	echo "$0: neo4j-admin failed to import ${DBNAME}" >&2
 	exit 1
 fi
-rm -rf "$C"
+rm -rf "${C:?}"
 
-cypher() {
-	"$NEO4J/cypher-shell" -a "bolt://127.0.0.1:$PORT" --format plain "$@"
-}
-
-"$NEO4J/neo4j" console > "$WORK/console.log" 2>&1 &
-SERVER_PID=$!
-STARTED=$SECONDS
-until cypher "RETURN 1" > /dev/null 2>&1; do
-	if ! kill -0 "$SERVER_PID" 2> /dev/null || [ $((SECONDS - STARTED)) -ge "$SERVER_WAIT" ]; then
-		tail -20 "$WORK/console.log" >&2
-		echo "$0: the Neo4j server did not start" >&2
-		exit 1
-	fi
-	sleep 1
-done
-cypher <<EOF
+cat > "${WORK:?}/constraints.cypher" <<EOF
 CREATE CONSTRAINT unitigs_node FOR (u:Unitigs) REQUIRE u.node IS UNIQUE;
 CREATE CONSTRAINT annotations_annotation FOR (a:Annotations) REQUIRE a.annotation IS UNIQUE;
 CREATE CONSTRAINT colours_id FOR (c:Colours) REQUIRE c.id IS UNIQUE;
 CREATE CONSTRAINT graphinfo_name FOR (g:GraphInfo) REQUIRE g.name IS UNIQUE;
 CALL db.awaitIndexes($INDEX_WAIT);
 EOF
-kill "$SERVER_PID"
-wait "$SERVER_PID" 2> /dev/null || true
-SERVER_PID=""
+"$PYTHON" "$HERE/../utils/neo4j_server.py" "$WORK/data" --writable \
+	--heap "$SERVER_HEAP" --pagecache "$SERVER_PAGECACHE" --work-parent "$WORK" \
+	-- "$NEO4J/cypher-shell" -a "{uri}" --format plain -f "$WORK/constraints.cypher" > /dev/null
 
-rm -rf "$DBDIR/$DBNAME.neo4j"
-mv "$WORK/data" "$DBDIR/$DBNAME.neo4j"
+rm -rf "${DBDIR:?}/${DBNAME:?}.neo4j"
+mv "${WORK:?}/data" "${DBDIR:?}/${DBNAME:?}.neo4j"

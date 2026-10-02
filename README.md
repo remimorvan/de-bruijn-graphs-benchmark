@@ -1,6 +1,6 @@
 # de Bruijn graphs benchmark
 
-Measures how database engines (SQLite, DuckDB, Kùzu, LadybugDB,
+Measures how database engines (SQLite, DuckDB, Kùzu, LadybugDB, Neo4j,
 networkx/networkdisk) perform
 when querying the same de Bruijn graph.
 
@@ -67,8 +67,8 @@ To query a graph's Neo4j export by hand (read-only; Neo4j Browser at
 <http://localhost:7474> meanwhile; extra arguments go to `cypher-shell`):
 
 ```bash
-./utils/neo4j.sh cic_k31_f1
-./utils/neo4j.sh cic_k31_f1 -f queries/tips/tips.cypher
+./utils/neo4j_shell.sh cic_k31_f1
+./utils/neo4j_shell.sh cic_k31_f1 -f queries/tips/tips.cypher
 ```
 
 Run every query against every graph in `dbs/`, with a 1-minute timeout:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Runs every .sql/.cypher/.py query in queries/ against each graph in dbs/, on
-all six engines (sqlite3, duckdb, kuzu, lbug, networkdisk_signed,
+all seven engines (sqlite3, duckdb, kuzu, lbug, neo4j, networkdisk_signed,
 networkdisk_signed_ram),
 and records timings, per-experiment row counts and output hashes, the queries
 as they were run, and cross-engine mismatches. Each run writes to its own
@@ -35,14 +35,15 @@ import sys
 import tempfile
 import threading
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING, NamedTuple, NoReturn, TextIO
+from typing import TYPE_CHECKING, Iterator, NamedTuple, NoReturn, TextIO
 
 from utils.environment import (Changes, append_completion, append_eviction_failure, append_interrupted,
                                write_environment_log)
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
 from utils.signed_graph import signed_graph_filename
 
 if TYPE_CHECKING:
@@ -68,13 +69,22 @@ PY_ENGINE = "networkdisk_signed"
 PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on G.copy_to_networkx() (in RAM)
 # engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
-ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, PY_ENGINE: 5, PY_ENGINE_RAM: 6}
-ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", PY_ENGINE, PY_ENGINE_RAM)
+NEO4J_ENGINE = "neo4j"
+ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7}
+ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
-CYPHER_ENGINES = ("kuzu", "lbug")
+CYPHER_ENGINES = ("kuzu", "lbug", NEO4J_ENGINE)
 # query-file suffix (before .sql/.cypher) restricting it to one engine, and
 # the extension of that engine's database in dbs/
-ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug"}
+ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug",
+                 NEO4J_ENGINE: ".neo4j"}
+# The Neo4j server of each graph's neo4j block: its heap, page cache, and cap
+# on the memory Neo4j tracks for all running transactions (mostly heap).
+NEO4J_HEAP = "4g"
+NEO4J_PAGECACHE = "4g"
+NEO4J_TRANSACTIONS_MAX = "3584m"
+# seconds past the timeout after which the server ends a transaction itself
+NEO4J_TIMEOUT_MARGIN_S = 60
 ENGINE_CMD = {
     "sqlite3": ["sqlite3", "-readonly"],
     "duckdb": ["duckdb", "-readonly"],
@@ -82,7 +92,7 @@ ENGINE_CMD = {
     "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
 }
 
-# Engines allowed to run this session -- all six unless --select narrows it
+# Engines allowed to run this session -- all seven unless --select narrows it
 # down interactively in main().
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
@@ -114,8 +124,9 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
 # kind of a failure that the engine itself reports, by its error message
 ENGINE_FAILURES = (
     ("diskfull", re.compile(r"No space left on device|database or disk is full")),
-    ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b",
-                       re.IGNORECASE)),
+    ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
+                       r"|MemoryPoolOutOfMemoryError|OutOfMemoryError", re.IGNORECASE)),
+    ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut")),
 )
 
 # Where each experiment's raw output is captured, inside the run directory
@@ -801,7 +812,7 @@ def _kill_process_group(proc: subprocess.Popen) -> None:
 
 
 def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
-            env: dict[str, str] | None = None
+            env: dict[str, str] | None = None, sample: bool = True
             ) -> tuple[str, float | None, str | None, int | None, int | None]:
     """Runs cmd with stdout/stderr redirected straight to temp files next to
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
@@ -851,7 +862,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                     elapsed = time.perf_counter() - start
                     if elapsed > TIMEOUT_S:
                         kind = "timeout"
-                    elif tick % USAGE_CHECK_EVERY == 0:
+                    elif sample and tick % USAGE_CHECK_EVERY == 0:
                         rss = _rss_bytes(proc.pid)
                         if rss is not None:
                             peak_rss = rss if peak_rss is None else max(peak_rss, rss)
@@ -934,7 +945,6 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
         emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
         return
     dbfile = DBDIR / f"{dbname}{ENGINE_SUFFIX[engine]}"
-    cmd = [*ENGINE_CMD[engine], str(dbfile)]
     if not dbfile.exists():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
         log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
@@ -944,7 +954,21 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
     for repetition in range(1, REPEAT + 1):
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path)
+        if engine == NEO4J_ENGINE:
+            note = neo4j_prepare(dbname)
+            if note is not None:
+                kind = "error"
+                emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
+                log_error(dbname, engine, queryclass, label, note=note)
+                advance_progress()
+                break
+            assert NEO4J_SERVER is not None
+            cmd = [str(CLIENT_PYTHON), str(CLIENT), NEO4J_SERVER.uri,
+                   "--timeout", f"{TIMEOUT_S + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
+        else:
+            cmd = [*ENGINE_CMD[engine], str(dbfile)]
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path,
+                                                     sample=engine != NEO4J_ENGINE)
         if qtype == "cypher" and kind == "ok":
             err = cypher_error(raw_path)
             if err is not None:
@@ -1152,6 +1176,72 @@ def evict(engine: str, dbname: str) -> None:
         EVICTION_FAILURES += 1
 
 
+# --- Neo4j's server -------------------------------------------------------------
+
+def neo4j_failed(dbname: str, what: str, detail: str) -> str:
+    """Logs, once, a failure of the Neo4j server on `dbname`, and returns the
+    note each query it leaves without a server gets."""
+    print(yellow(f"! the Neo4j server on {dbname} {what} (see errors.log)"))
+    ERRLOG.write(f"===== NEO4J SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
+    ERRLOG.flush()
+    return f"no Neo4j server: it {what} (see the NEO4J SERVER entry above)"
+
+
+# The server of the running neo4j block, None outside it or if it did not
+# start (NEO4J_FAILURE then says why).
+NEO4J_SERVER: Neo4jServer | None = None
+NEO4J_FAILURE = ""
+
+
+@contextmanager
+def neo4j_server(dbname: str) -> Iterator[None]:
+    """Runs a server on dbs/<dbname>.neo4j for the duration of the block, if
+    that export exists; a server that does not start leaves NEO4J_SERVER None."""
+    global NEO4J_SERVER, NEO4J_FAILURE
+    NEO4J_FAILURE = ""
+    data_dir = DBDIR / f"{dbname}{ENGINE_SUFFIX[NEO4J_ENGINE]}"
+    if not data_dir.is_dir():
+        yield
+        return
+    server = Neo4jServer(data_dir, heap=NEO4J_HEAP, pagecache=NEO4J_PAGECACHE,
+                         transactions_max=NEO4J_TRANSACTIONS_MAX,
+                         transaction_timeout_s=TIMEOUT_S + NEO4J_TIMEOUT_MARGIN_S, work_parent=SCRATCH_DIR)
+    try:
+        try:
+            server.start()
+            NEO4J_SERVER = server
+        except Neo4jError as exc:
+            NEO4J_FAILURE = neo4j_failed(dbname, "did not start", str(exc))
+        yield
+    finally:
+        NEO4J_SERVER = None
+        server.close()
+
+
+def neo4j_prepare(dbname: str) -> str | None:
+    """Gets the block's server ready for a timed run, untimed: running
+    (restarted if it died), no transaction left, query caches cleared. None
+    if ready, else why not."""
+    global NEO4J_SERVER, NEO4J_FAILURE
+    server = NEO4J_SERVER
+    if server is None:
+        return NEO4J_FAILURE or "no Neo4j server"
+    if not server.alive():
+        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+        try:
+            server.restart()
+        except Neo4jError as exc:
+            NEO4J_SERVER = None
+            NEO4J_FAILURE = neo4j_failed(dbname, "did not restart", str(exc))
+            return NEO4J_FAILURE
+    if not server.end_transactions():
+        return "transactions of earlier runs were still running on the Neo4j server"
+    cleared = server.query("CALL db.clearQueryCaches()")
+    if cleared.returncode != 0:
+        return f"could not clear the Neo4j query caches: {cleared.stderr.strip()}"
+    return None
+
+
 # Rows of one graph, by (query class, combo): what print_section compares.
 Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
 
@@ -1167,21 +1257,22 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
     if n_queries == 0:
         return
-    evict(engine, dbname)
-    PROGRESS = Progress(engine, dbname, n_queries * REPEAT, time.perf_counter())
-    PROGRESS.start()
-    for queryclass, combos in class_combos.items():
-        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
-            set() if faster and FASTER_MONOTONIC[queryclass] else None)
-        for combo in combos:
-            n_before = len(ROWS)
-            for spec in engine_specs[queryclass]:
-                after = PROGRESS.done + REPEAT
-                run_spec(dbname, engine, spec, combo, gave_up)
-                PROGRESS.done = after
-                PROGRESS.draw()
-            sections.setdefault((queryclass, combo), []).extend(ROWS[n_before:])
-    PROGRESS = None
+    with neo4j_server(dbname) if engine == NEO4J_ENGINE else nullcontext():
+        evict(engine, dbname)
+        PROGRESS = Progress(engine, dbname, n_queries * REPEAT, time.perf_counter())
+        PROGRESS.start()
+        for queryclass, combos in class_combos.items():
+            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
+                set() if faster and FASTER_MONOTONIC[queryclass] else None)
+            for combo in combos:
+                n_before = len(ROWS)
+                for spec in engine_specs[queryclass]:
+                    after = PROGRESS.done + REPEAT
+                    run_spec(dbname, engine, spec, combo, gave_up)
+                    PROGRESS.done = after
+                    PROGRESS.draw()
+                sections.setdefault((queryclass, combo), []).extend(ROWS[n_before:])
+        PROGRESS = None
     if USE_COLOR:
         print()
 
@@ -1840,7 +1931,11 @@ def main() -> None:
          ("graphs", ", ".join(graphs) or "(none)"),
          ("classes", ", ".join(classes) or "(none)"),
          ("engines", ", ".join(engines) or "(none)")],
-        python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log")
+        python=PYTHON, repo=HERE, db_dir=DBDIR, graphs=graphs, pip_path=run_dir / "pip.log",
+        neo4j_settings=(f"heap={NEO4J_HEAP}   pagecache={NEO4J_PAGECACHE}   "
+                        f"dbms.memory.transaction.total.max={NEO4J_TRANSACTIONS_MAX}   "
+                        f"db.transaction.timeout={TIMEOUT_S + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
+                        "(one server per graph, untimed; query caches cleared before each run)"))
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
         for line in dirty_file_lines(dirty):

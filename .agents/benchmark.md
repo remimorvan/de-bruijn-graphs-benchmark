@@ -10,7 +10,7 @@ own location, never the working directory, so a run reads and writes the same
 places wherever it is launched. `dbs/` and `queries/` cannot be moved;
 `--results-dir DIR` (resolved against the cwd, created if missing) moves only
 one run's output. A leftover positional argument is rejected, not ignored.
-There is no non-interactive engine filter: all six engines run unless
+There is no non-interactive engine filter: all seven engines run unless
 narrowed with `--select`.
 
 ## Loop order
@@ -62,7 +62,7 @@ terminal the line is printed once, with the block's number of runs.
   `copy_to_networkx()`.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
-- Neo4j's client (not run yet: the engine is still to be added) is
+- `neo4j` runs each query with its client,
   `tools/neo4j-venv/bin/python utils/neo4j_query.py <bolt URI> [--timeout s]`,
   the query on stdin (one statement; a trailing `;` is dropped). It prints a
   header line then CSV rows formatted as Kùzu's csv mode does (quoting only
@@ -74,6 +74,33 @@ terminal the line is printed once, with the block's number of runs.
   already be on stdout. `--timeout` is the server-side transaction timeout:
   the server terminates the transaction
   (`Neo.ClientError.Transaction.TransactionTimedOutClientConfiguration`).
+  The client's startup (Python, driver, connection) is timed, like a CLI's:
+  about 0.22 s for `RETURN 1` (2026-10-02).
+- `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
+  graph's whole neo4j block (`neo4j_server()` in `benchmark.py`), untimed:
+  started on a free local port, read-only, without auth, heap and page cache
+  `NEO4J_HEAP`/`NEO4J_PAGECACHE`, `dbms.memory.transaction.total.max` =
+  `NEO4J_TRANSACTIONS_MAX` (memory Neo4j tracks for all running
+  transactions, mostly heap: a ceiling within the heap, not an extra pool),
+  `db.transaction.timeout` = timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
+  only: the benchmark kills the client at the timeout, and the server ends a
+  transaction within a second of its client's connection dropping (checked
+  2026-10-02). Its configuration, logs and run files are in `.scratch/`.
+  Before each run, untimed (`neo4j_prepare()`): restart the server if it
+  died (its log tail in `errors.log`), terminate leftover user transactions
+  (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
+  `CALL db.clearQueryCaches()`. Eviction runs after the server is up (its
+  start reads part of the store); Neo4j's own page cache then still holds
+  what the start read. No RSS/disk sampling and no `--max-ram-mb` /
+  `--max-disk-mb` for its runs (`execute(sample=False)`): the client's would
+  mean nothing. A server that does not start (missing `tools/`, a database
+  locked by another server, e.g. a `utils/neo4j_shell.sh` session on the same
+  graph) is logged once in `errors.log` (`NEO4J SERVER`), and the block's
+  queries are `ERROR`; a missing `dbs/<graph>.neo4j/` starts no server.
+  Neo4j's memory and transaction-timeout errors map to `OOM` and `TIMEOUT`
+  (`ENGINE_FAILURES`). Stopping waits for the clean shutdown (~10 s), then
+  kills the process group; a second Ctrl-C meanwhile kills it at once.
+  SIGKILL of `benchmark.py` leaves the server running (its own session).
 
 ## Cache eviction
 
@@ -145,14 +172,18 @@ Breaching a limit kills the query's whole process group. Not an rlimit:
 the engine itself fails for lack of memory or disk: an error whose message
 matches `ENGINE_FAILURES` (Kùzu/LadybugDB's full buffer pool, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
-full`, Python's `MemoryError`, `No space left on device`). Its message
+full`, Python's `MemoryError`, `No space left on device`, Neo4j's
+`MemoryPoolOutOfMemoryError`/`OutOfMemoryError`), and `TIMEOUT` for Neo4j's
+`Neo.ClientError.Transaction.TransactionTimedOut…`. Its message
 still goes to `errors.log`, under an `OOM`/`DISKFULL` header; a kill by
 the limits logs nothing. Kùzu and LadybugDB keep their data in a buffer
 pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
 a query that needs more pages while all are pinned fails with
 `Buffer manager exception: Unable to allocate memory`. Only the Kùzu
-message has been seen in a run (2026-10-01-19-53-17-UTC); the other
-patterns come from the engines' documented messages.
+message has been seen in a run (2026-10-01-19-53-17-UTC); Neo4j's were
+checked on a server with a 10 MB transaction cap and a 1 s transaction
+timeout (2026-10-02); the other patterns come from the engines' documented
+messages.
 
 ## Output hashing
 
