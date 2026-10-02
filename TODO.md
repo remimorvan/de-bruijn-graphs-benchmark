@@ -1,3 +1,8 @@
 - Deploy Grid500
+  - keep the graphs (dbs/ and the vizitig data dir) on the node's local disk, not the NFS home
+  - check with `fincore` that the per-engine cache eviction (posix_fadvise) really empties the page cache
 - Rework --max-ram-mb/--max-disk-mb enforcement, e.g. with cgroups (RSS polling sees only the process-group leader)
-- Change benchmark.py input to minutes (floats are ok), not ms.
+- Build each engine's export just before its block and delete it after, to save disk (Neo4j's are ~6× Kùzu's). Exports depend on each other: vizitig graph → .sqlite and _signed.graphdb; .sqlite → _csv/, .duckdb, _parquet/; _csv/ → .kuzu, .lbug, .neo4j.
+- Move the tools installed with Homebrew (sqlite3, duckdb, kuzu, lbug, aria2c) into install/, like install/neo4j.sh.
+- Give the other engines memory budgets, like Neo4j's (4 GB heap, 4 GB page cache).
+- Measure Neo4j's RAM and disk usage (its server's, not the client's).

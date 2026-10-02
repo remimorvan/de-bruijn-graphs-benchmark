@@ -39,6 +39,8 @@ Inside `code/`:
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.
 
+Planned work, not yet done: `TODO.md`.
+
 ## Commands
 
 ```bash
