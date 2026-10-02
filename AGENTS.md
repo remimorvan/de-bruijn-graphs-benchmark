@@ -33,7 +33,7 @@ Inside `code/`:
   venv (`plot_results/venv`, gitignored, managed by `plot_times.sh`).
 - `utils/`: shared Python helpers, imported as `utils.<module>`.
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
-- `notes/`: findings of past investigations. `howto/` (French): procedures.
+- `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.
 
 ## Commands
@@ -62,9 +62,10 @@ There is no build system, linter or test suite.
 | `plot_results/` | `.agents/plots.md` |
 
 The user-facing docs in `docs/` must stay short: a human should be able to
-read `README.md` and `docs/` in about five minutes. Details and rationale go
-in `.agents/`. Notes worth keeping about the project (invariants, gotchas,
-approaches ruled out) go in the relevant `.agents/` file.
+read `README.md` and the files at the root of `docs/` (not `docs/notes/`) in
+about five minutes. Details and rationale go in `.agents/`. Notes worth
+keeping about the project (invariants, gotchas, approaches ruled out) go in
+the relevant `.agents/` file.
 
 ## Guardrail: query semantics
 

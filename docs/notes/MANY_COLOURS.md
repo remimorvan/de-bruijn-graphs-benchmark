@@ -22,7 +22,7 @@ from each sample's own `ggcat` output keeps real abundances (almost always `1`),
 whereas `vizitig color --folder` on raw genomes records bare presence (`-1`),
 because `-abundances` only reads abundances from BCALM/ggcat headers.
 
-Our workaround, [`utils/shard_color.py`](../utils/shard_color.py), colours *s*
+Our workaround, [`utils/shard_color.py`](../../utils/shard_color.py), colours *s*
 copies of the uncoloured graph in parallel and merges them by renumbering colour
 keys and bulk-copying rows. It produces exactly the same graph (verified) and
 cut the 5,000-genome colouring from 111 min to **42 min (s = 4)** and
@@ -63,7 +63,7 @@ one row.
 - **Route B — one `co_assemble/` folder**, `vizitig create <dir>` followed by
   `vizitig color <graph> --folder <samples>`: one `ggcat` run over all samples,
   then one colouring pass per sample (`color_graph`).
-- **Route C — route B's graph, coloured by [`utils/shard_color.py`](../utils/shard_color.py)**
+- **Route C — route B's graph, coloured by [`utils/shard_color.py`](../../utils/shard_color.py)**
   with *s* shards in parallel, then merged.
 
 Cumulative wall-clock minutes on the 5k sample:
@@ -157,7 +157,7 @@ and the free disk of the machine used here.
 
 ## 5. The workaround: sharded colouring
 
-[`utils/shard_color.py`](../utils/shard_color.py) produces the graph that
+[`utils/shard_color.py`](../../utils/shard_color.py) produces the graph that
 `vizitig color GRAPH --folder FOLDER` would produce:
 
 ```
