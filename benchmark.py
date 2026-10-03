@@ -11,8 +11,8 @@ results/ is the worktree beside it, so where a run is launched from doesn't
 change what it reads or writes; --results-dir sends one run's output elsewhere
 instead.
 
-Usage: benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--select] [--no-commit]
-                     [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
+Usage: benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+                     [--results-dir DIR]
 
 Full reference (flag semantics, run directory layout, .params file format) is
 in docs/benchmark.md and .agents/benchmark.md.
@@ -93,8 +93,7 @@ ENGINE_CMD = {
     "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
 }
 
-# Engines allowed to run this session -- all seven unless --select narrows it
-# down interactively in main().
+# Engines allowed to run this session -- narrowed interactively in main().
 SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 
 # Configuration resolved once in main() from the CLI and read thereafter by
@@ -102,8 +101,6 @@ SELECTED_ENGINES: set[str] = set(ALL_ENGINES)
 QUERY_DIR: Path
 SCRATCH_DIR: Path
 TIMEOUT_S: float
-MAX_RAM_BYTES: int | None = None
-MAX_DISK_BYTES: int | None = None
 REPEAT = 1  # runs of each query, --repeat
 ERRLOG: TextIO  # file handle, open for the duration of main()
 
@@ -166,26 +163,15 @@ def _parse_positive_int(value: str, flag: str) -> int:
     return n
 
 
-def _parse_positive_int_mb(value: str | None, flag: str) -> int | None:
-    """Parses `value` (megabytes) into bytes, or None if `value` is None."""
-    if value is None:
-        return None
-    return _parse_positive_int(value, f"{flag} (MB)") * 1024 * 1024
-
-
-def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, bool, bool,
-                                        int | None, int | None, int, bool]:
+def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, bool, int, bool]:
     faster = "--faster" in argv
-    select = "--select" in argv
     no_commit = "--no-commit" in argv
     evict = "--no-evict" not in argv
-    argv = [a for a in argv if a not in ("--faster", "--select", "--no-commit", "--no-evict")]
-    argv, max_ram_mb = _extract_valued_flag(argv, "--max-ram-mb")
-    argv, max_disk_mb = _extract_valued_flag(argv, "--max-disk-mb")
+    argv = [a for a in argv if a not in ("--faster", "--no-commit", "--no-evict")]
     argv, results_dir_arg = _extract_valued_flag(argv, "--results-dir")
     argv, repeat_arg = _extract_valued_flag(argv, "--repeat")
-    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--select] [--no-commit] "
-             "[--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]")
+    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit] "
+             "[--results-dir DIR]")
     if len(argv) > 2:
         print(f"benchmark.py: unexpected argument '{argv[2]}' -- the db and queries "
               f"directories are fixed at {HERE}; use --results-dir to send the "
@@ -210,14 +196,12 @@ def parse_cli(argv: list[str]) -> tuple[float, Path, Path, Path, bool, bool, boo
     run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
     query_dir = run_dir / "query"
     scratch_dir = run_dir / SCRATCH_DIRNAME
-    max_ram_bytes = _parse_positive_int_mb(max_ram_mb, "--max-ram-mb")
-    max_disk_bytes = _parse_positive_int_mb(max_disk_mb, "--max-disk-mb")
     repeat = _parse_positive_int(repeat_arg, "--repeat") if repeat_arg is not None else 1
     return (timeout_min * 60, run_dir, query_dir, scratch_dir, faster,
-            select, no_commit, scratch_results, max_ram_bytes, max_disk_bytes, repeat, evict)
+            no_commit, scratch_results, repeat, evict)
 
 
-# --- interactive selection (--select) ---------------------------------------
+# --- interactive selection --------------------------------------------------
 
 def _curses_checkbox_menu(stdscr: "curses.window", title: str, items: list[str]) -> list[str]:
     """Checkbox grid menu: arrows/hjkl move, space toggles, 'a' toggles all,
@@ -828,17 +812,14 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
     """Runs cmd with stdout/stderr redirected straight to temp files next to
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
-    can be killed early on TIMEOUT/OOM/DISKFULL rather than only on wall
-    time. Peak RSS and disk consumption are sampled throughout (regardless
-    of whether MAX_RAM_BYTES/MAX_DISK_BYTES are set) for reporting; those
-    globals (None means unchecked) additionally trigger an early kill when
-    exceeded. Enforced via RSS/free-space polling rather than a hard
-    rlimit: RLIMIT_AS would count virtual address space, which mmap-heavy
-    engines like DuckDB reserve far in excess of what they actually use,
-    causing false positives unrelated to real memory pressure. A query that
-    finishes faster than one poll interval (RESOURCE_POLL_S) is never
-    sampled, so its peak RSS/disk come back as None rather than a
-    misleading 0.
+    can be killed early on TIMEOUT rather than only on wall time. Peak RSS
+    and disk consumption are sampled throughout for reporting. Enforced via
+    RSS/free-space polling rather than a hard rlimit: RLIMIT_AS would count
+    virtual address space, which mmap-heavy engines like DuckDB reserve far
+    in excess of what they actually use, causing false positives unrelated
+    to real memory pressure. A query that finishes faster than one poll
+    interval (RESOURCE_POLL_S) is never sampled, so its peak RSS/disk come
+    back as None rather than a misleading 0.
     Returns (kind, ms, stderr, peak_rss_bytes, peak_disk_bytes) where kind
     is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
     anchors = _disk_usage_anchors(raw_out_path)
@@ -879,10 +860,6 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                             peak_rss = rss if peak_rss is None else max(peak_rss, rss)
                         consumed = _disk_consumed(anchors, free_before)
                         peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
-                        if MAX_RAM_BYTES is not None and peak_rss is not None and peak_rss > MAX_RAM_BYTES:
-                            kind = "oom"
-                        elif MAX_DISK_BYTES is not None and peak_disk > MAX_DISK_BYTES:
-                            kind = "diskfull"
                     if PROGRESS is not None and tick % PROGRESS_EVERY == 0:
                         PROGRESS.draw()
                     tick += 1
@@ -1896,21 +1873,19 @@ def _sigterm_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
 
 
 def main() -> None:
-    global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT
+    global QUERY_DIR, SCRATCH_DIR, TIMEOUT_S, ERRLOG, SELECTED_ENGINES, REPEAT
     global EVICTION, ENV_LOG
-    (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster, select,
-     no_commit, scratch_results, MAX_RAM_BYTES, MAX_DISK_BYTES, REPEAT, evict) = parse_cli(sys.argv)
+    (TIMEOUT_S, run_dir, QUERY_DIR, SCRATCH_DIR, faster,
+     no_commit, scratch_results, REPEAT, evict) = parse_cli(sys.argv)
 
     specs = discover_queries()
     classes = sorted({s.queryclass for s in specs})
     all_graphs = discover_graphs()
-    graphs = all_graphs
 
-    if select:
-        graphs = interactive_select("Select databases (graphs) to run", all_graphs)
-        classes = interactive_select("Select query classes to run", classes)
-        SELECTED_ENGINES = set(interactive_select("Select engines to run", list(ALL_ENGINES)))
-        specs = [s for s in specs if s.queryclass in classes]
+    graphs = interactive_select("Select databases (graphs) to run", all_graphs)
+    classes = interactive_select("Select query classes to run", classes)
+    SELECTED_ENGINES = set(interactive_select("Select engines to run", list(ALL_ENGINES)))
+    specs = [s for s in specs if s.queryclass in classes]
 
     # Fail fast: read every class's shared params file once, up front, before
     # touching any graph -- a missing/malformed <output> declaration aborts
@@ -1969,11 +1944,8 @@ def main() -> None:
          ("queries dir", str(QUERIESDIR.resolve())),
          ("run dir", str(run_dir.resolve())),
          ("--faster", "on" if faster else "off"),
-         ("--select", "on (sets below are what it chose)" if select else "off"),
          ("--no-commit", "on" if no_commit else "off"),
          ("--results-dir", str(run_dir.parent) if scratch_results else "off"),
-         ("--max-ram-mb", f"{MAX_RAM_BYTES // (1024 * 1024)}" if MAX_RAM_BYTES else "unlimited"),
-         ("--max-disk-mb", f"{MAX_DISK_BYTES // (1024 * 1024)}" if MAX_DISK_BYTES else "unlimited"),
          ("graphs", ", ".join(graphs) or "(none)"),
          ("classes", ", ".join(classes) or "(none)"),
          ("engines", ", ".join(engines) or "(none)")],

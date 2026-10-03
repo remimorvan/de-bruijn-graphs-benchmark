@@ -1,12 +1,13 @@
 # Running the benchmark
 
 ```
-./benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--select] [--no-commit]
-               [--max-ram-mb N] [--max-disk-mb N] [--results-dir DIR]
+./benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+               [--results-dir DIR]
 ```
 
-It runs every query class in `queries/` (except `_`-prefixed directories)
-against every graph in `dbs/`, on all seven [engines](engines.md). Graph by
+It interactively asks to pick the graphs, query classes and engines to run, then
+runs every selected query class in `queries/` (except `_`-prefixed directories)
+against every selected graph in `dbs/`, on the selected [engines](engines.md). Graph by
 graph, each engine runs all its queries before the next engine starts, and
 each query class starts cold: the engine's data files are first dropped from
 the operating system's cache (on macOS with `sudo purge`, which asks for your
@@ -17,9 +18,7 @@ password once per run), and Neo4j's server is restarted.
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--no-evict` | don't empty the cache before each query class, so queries may start warm |
-| `--select` | interactively pick the graphs, query classes and engines to run |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--max-ram-mb N`, `--max-disk-mb N` | kill a query exceeding that RAM or disk usage (`OOM`, `DISKFULL`; also recorded when the engine itself runs out); not applied to `neo4j` |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 

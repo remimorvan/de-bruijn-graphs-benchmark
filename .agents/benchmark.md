@@ -11,7 +11,7 @@ places wherever it is launched. `dbs/` and `queries/` cannot be moved;
 `--results-dir DIR` (resolved against the cwd, created if missing) moves only
 one run's output. A leftover positional argument is rejected, not ignored.
 There is no non-interactive engine filter: all seven engines run unless
-narrowed with `--select`.
+narrowed interactively on launch.
 
 ## Loop order
 
@@ -93,9 +93,8 @@ order never shows in `time.csv`/`result.csv`.
   (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
   `CALL db.clearQueryCaches()`. Eviction runs after the server is (re)started (its
   start reads part of the store); Neo4j's own page cache then still holds
-  what the start read. No RSS/disk sampling and no `--max-ram-mb` /
-  `--max-disk-mb` for its runs (`execute(sample=False)`): the client's would
-  mean nothing. A server that does not start (missing `tools/`, a database
+  what the start read. No RSS/disk sampling for its runs (`execute(sample=False)`):
+  the client's would mean nothing. A server that does not start (missing `tools/`, a database
   locked by another server, e.g. a `utils/neo4j_shell.sh` session on the same
   graph) is logged once in `errors.log` (`NEO4J SERVER`), and the block's
   queries are `ERROR`; a missing `dbs/<graph>.neo4j/` starts no server.
@@ -180,19 +179,19 @@ least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
 
 ## RAM and disk limits
 
-Peak RSS and disk are sampled every ~200 ms whether or not a limit is set:
-RSS via `/proc` or `ps`, disk as the free-space delta on the filesystems of
-the run directory and the system temp dir (DuckDB/SQLite spill files).
-Breaching a limit kills the query's whole process group. Not an rlimit:
-`RLIMIT_AS` false-positives on mmap-heavy engines like DuckDB. Consequences:
+RAM and disk are unbounded: queries run without memory or disk caps imposed
+by the benchmark. Peak RSS and disk are sampled throughout every ~200 ms for
+reporting: RSS via `/proc` or `ps`, disk as the free-space delta on the filesystems
+of the run directory and the system temp dir (DuckDB/SQLite spill files).
+Consequences:
 
 - detection lags by up to one poll; a query faster than one poll is never
   sampled and gets a blank peak, not `0`;
 - the disk counter is machine-wide, so an unrelated process filling the same
-  disk can trip `--max-disk-mb` or inflate the peak;
+  disk can inflate the peak;
 - RSS polling sees only the process-group leader (see `TODO.md`).
 
-`OOM` and `DISKFULL` are also recorded, with or without these limits, when
+`OOM` and `DISKFULL` are recorded when
 the engine itself fails for lack of memory or disk: an error whose message
 matches `ENGINE_FAILURES` (Kùzu/LadybugDB's full buffer pool, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
@@ -235,7 +234,7 @@ queries are recorded too.
 
 Written before the first experiment, so it survives a killed run. Sections:
 `run` (command line, flags including `--repeat` and the cache eviction
-method, what `--select` chose), `benchmark repo`,
+method, the selected graphs, classes and engines), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
 `.duckdb` files since DuckDB derives the spill directory from the database;
