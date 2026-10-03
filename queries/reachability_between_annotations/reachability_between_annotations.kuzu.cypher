@@ -18,7 +18,7 @@ WITH
   list_transform(rels(path), e ->[e.leftsign, e.rightsign]) AS edgesigns
 WHERE
   ALL(
-    i IN range(1, size(edgesigns) - 2)
+    i IN range(1, size(edgesigns) - 1)
     WHERE edgesigns[i][2] = edgesigns[i + 1][1]
   )
 RETURN
