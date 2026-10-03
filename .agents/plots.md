@@ -16,6 +16,14 @@ as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
 
+By default, each graph gets a single column: a vertical bar spans from min to max
+across parameters for each engine (errors/timeouts participate as values at the top of
+the bar), and overlapping points are merged into a single marker with a small multiplicity
+number written above-right in the engine's colour (Linux Biolinum 4.8 pt).
+
+The alternative column-per-parameter layout is available with `plot_times.sh --all`: each parameter instance gets its own column of the graph with quartile
+bars on individual queries. Both use the default output `plot_results/out/`.
+
 ## Inputs
 
 Per run: `time.csv`, `databases.csv` (graph sizes, shown under each

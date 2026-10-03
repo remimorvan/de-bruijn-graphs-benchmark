@@ -346,8 +346,14 @@ def setup_style(halo: bool) -> None:
             "plot_times: kpsewhich cannot find LinLibertine_R.otf (TeX Live's libertine package)"
         )
     fonts = Path(found).parent
-    for name in ("LinLibertine_R.otf", "LinLibertine_RI.otf", "LinLibertine_RB.otf"):
-        font_manager.fontManager.addfont(str(fonts / name))
+    for name in (
+        "LinLibertine_R.otf",
+        "LinLibertine_RI.otf",
+        "LinLibertine_RB.otf",
+        "LinBiolinum_R.otf",
+    ):
+        if (fonts / name).exists():
+            font_manager.fontManager.addfont(str(fonts / name))
     sc_path = Path(tempfile.gettempdir()) / "LinLibertine_SC.otf"
     if not sc_path.exists():
         font = TTFont(fonts / "LinLibertine_R.otf")
@@ -694,16 +700,55 @@ def partition_databases(
     return best[1] if best else [ordered_dbs]
 
 
+def merge_overlapping_positions(
+    ys: list[float], scale: TimeScale, overlap_pt: float = 2.4
+) -> list[tuple[float, int]]:
+    if not ys:
+        return []
+    if len(ys) == 1:
+        return [(ys[0], 1)]
+
+    decades = math.log10(scale.top / scale.lo)
+    decades_per_pt = decades / (PLOT_HEIGHT * 72)
+
+    pts = [math.log10(y / scale.lo) / decades_per_pt for y in ys]
+    sorted_pts = sorted(pts)
+
+    clusters: list[list[float]] = []
+    for pt in sorted_pts:
+        if not clusters:
+            clusters.append([pt])
+        elif pt - clusters[-1][-1] < overlap_pt:
+            clusters[-1].append(pt)
+        else:
+            clusters.append([pt])
+
+    results = []
+    for c in clusters:
+        mean_pt = statistics.mean(c)
+        y = scale.lo * (10 ** (mean_pt * decades_per_pt))
+        results.append((y, len(c)))
+    return results
+
+
 def figure(
     cls: str,
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
     background: np.ndarray | None,
+    all_columns: bool = False,
 ) -> Figure:
     scale = time_scale(list(times.values()), timeout_s)
-    queries = {d.name: sorted({q for db, q, _ in times if db == d.name}) for d in dbs}
-    with_parameters = any(q != cls for qs in queries.values() for q in qs)
+    all_queries = {
+        d.name: sorted({q for db, q, _ in times if db == d.name}) for d in dbs
+    }
+    if all_columns:
+        queries = all_queries
+        with_parameters = any(q != cls for qs in queries.values() for q in qs)
+    else:
+        queries = {d.name: [cls] for d in dbs}
+        with_parameters = False
     graph_gap = GRAPH_GAP if with_parameters else 0.0
 
     rows_dbs = partition_databases(dbs, queries)
@@ -789,25 +834,74 @@ def figure(
             for vl in param_lines[cluster]:
                 ax.axvline(vl, color=GRID, lw=0.5, zorder=0.5, path_effects=[])
             for vl in graph_lines[cluster]:
-                ax.axvline(
-                    vl,
-                    ymin=-GRAPH_LINE_EXTEND / PLOT_HEIGHT,
-                    ymax=1.0 + GRAPH_LINE_EXTEND / PLOT_HEIGHT,
-                    color=GRID,
-                    lw=0.5,
-                    zorder=0.5,
-                    clip_on=False,
-                    path_effects=[],
-                )
+                if all_columns:
+                    ax.axvline(
+                        vl,
+                        ymin=-GRAPH_LINE_EXTEND / PLOT_HEIGHT,
+                        ymax=1.0 + GRAPH_LINE_EXTEND / PLOT_HEIGHT,
+                        color=GRID,
+                        lw=0.5,
+                        zorder=0.5,
+                        clip_on=False,
+                        path_effects=[],
+                    )
+                else:
+                    ax.axvline(vl, color=GRID, lw=0.5, zorder=0.5, path_effects=[])
 
             below = ax.get_xaxis_transform()
-            for x, d, q in columns[cluster]:
-                for engine in ENGINES:
-                    if (d.name, q, engine) in times:
-                        result = times[(d.name, q, engine)]
-                        if isinstance(result, Timing):
-                            quartile_bar(ax, engine, x + OFFSET[engine], result)
-                        dot(ax, engine, x + OFFSET[engine], scale.position(result))
+            if all_columns:
+                for x, d, q in columns[cluster]:
+                    for engine in ENGINES:
+                        if (d.name, q, engine) in times:
+                            result = times[(d.name, q, engine)]
+                            if isinstance(result, Timing):
+                                quartile_bar(ax, engine, x + OFFSET[engine], result)
+                            dot(ax, engine, x + OFFSET[engine], scale.position(result))
+            else:
+                for x, d, _ in columns[cluster]:
+                    for engine in ENGINES:
+                        res_list = [
+                            times[(d.name, q, engine)]
+                            for q in all_queries[d.name]
+                            if (d.name, q, engine) in times
+                        ]
+                        if not res_list:
+                            continue
+                        ex = x + OFFSET[engine]
+                        colour, _, _ = ENGINE_STYLE[engine]
+                        orig_ys = [scale.position(r) for r in res_list]
+                        merged = merge_overlapping_positions(orig_ys, scale)
+                        merged_ys = [y for y, _ in merged]
+                        if min(merged_ys) < max(merged_ys):
+                            ax.plot(
+                                [ex, ex],
+                                [min(merged_ys), max(merged_ys)],
+                                color=colour,
+                                lw=0.8,
+                                solid_capstyle="round",
+                                zorder=2.0,
+                                clip_on=False,
+                            )
+                        for y, count in merged:
+                            dot(ax, engine, ex, y)
+                            if count > 1:
+                                ax.annotate(
+                                    str(count),
+                                    xy=(ex, y),
+                                    xytext=(1.2, 0.8),
+                                    textcoords="offset points",
+                                    color=colour,
+                                    fontfamily=["Linux Biolinum O", "sans-serif"],
+                                    fontsize=4.8,
+                                    ha="left",
+                                    va="bottom",
+                                    zorder=4,
+                                    path_effects=[
+                                        patheffects.withStroke(
+                                            linewidth=0.8, foreground="white"
+                                        )
+                                    ],
+                                )
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
@@ -917,6 +1011,11 @@ def main() -> None:
         help="where to write the PDFs and PNGs (default: %(default)s)",
     )
     parser.add_argument(
+        "--all",
+        action="store_true",
+        help="draw each query parameter in its own column (default: compact single column per graph with merged points)",
+    )
+    parser.add_argument(
         "--dachshund",
         action="store_true",
         help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it",
@@ -929,7 +1028,7 @@ def main() -> None:
     for cls in sorted({key[2] for key in data.results}):
         times = {(db, q, e): v for (db, e, c, q), v in data.results.items() if c == cls}
         dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
-        fig = figure(cls, times, dbs, data.timeout_s, background)
+        fig = figure(cls, times, dbs, data.timeout_s, background, all_columns=args.all)
         pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
