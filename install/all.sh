@@ -1,0 +1,89 @@
+#! /bin/bash
+set -euo pipefail
+
+# ---
+# Master installer for the de Bruijn graphs benchmark prerequisites.
+# Installs all database engines, tools, runtimes, and Python dependencies
+# into tools/ and venv/, working identically on macOS and Linux (Grid'5000).
+# ---
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CODE_DIR="$(cd "$HERE/.." && pwd)"
+TOOLS="$CODE_DIR/tools"
+BIN_DIR="$TOOLS/bin"
+
+mkdir -p "$TOOLS" "$BIN_DIR"
+export PATH="$BIN_DIR:$PATH"
+
+# 1. Ensure basic POSIX utilities are available
+ensure_base_tools() {
+	local missing=()
+	for tool in curl unzip tar gzip; do
+		if ! command -v "$tool" > /dev/null 2>&1; then
+			missing+=("$tool")
+		fi
+	done
+	if [ ${#missing[@]} -gt 0 ]; then
+		if command -v sudo-g5k > /dev/null 2>&1; then
+			echo "Installing missing base tools (${missing[*]}) using sudo-g5k..."
+			sudo-g5k apt update && sudo-g5k apt install -y "${missing[@]}"
+		elif command -v sudo > /dev/null 2>&1; then
+			echo "Installing missing base tools (${missing[*]}) using sudo..."
+			sudo apt update && sudo apt install -y "${missing[@]}"
+		else
+			echo "$0: missing required base tools: ${missing[*]}" >&2
+			exit 1
+		fi
+	fi
+}
+
+echo "=== 1/7 aria2c ==="
+ensure_base_tools
+"$HERE/aria2.sh"
+
+echo
+echo "=== 2/7 SQLite ==="
+"$HERE/sqlite.sh"
+
+echo
+echo "=== 3/7 DuckDB ==="
+"$HERE/duckdb.sh"
+
+echo
+echo "=== 4/7 Kùzu ==="
+"$HERE/kuzu.sh"
+
+echo
+echo "=== 5/7 LadybugDB ==="
+"$HERE/lbug.sh"
+
+echo
+echo "=== 6/7 Neo4j Community, Java & Driver ==="
+"$HERE/neo4j.sh"
+
+echo
+echo "=== 7/7 Python Virtual Environment ==="
+"$HERE/venv.sh"
+
+echo
+echo "=========================================================="
+echo "All prerequisites installed successfully!"
+echo "Tools directory: $TOOLS"
+echo "Bin directory:   $BIN_DIR"
+echo "=========================================================="
+echo "Versions:"
+echo "  aria2c:    $("$BIN_DIR/aria2c" --version | head -1)"
+echo "  sqlite3:   $("$BIN_DIR/sqlite3" --version | cut -d' ' -f1,2)"
+echo "  duckdb:    $("$BIN_DIR/duckdb" --version 2>&1 | tail -1)"
+echo "  kuzu:      $("$BIN_DIR/kuzu" --version 2>&1 | head -1)"
+echo "  lbug:      $("$BIN_DIR/lbug" --version 2>&1 | head -1)"
+echo "  java:      $(JAVA_HOME="$TOOLS/java" "$TOOLS/java/bin/java" -version 2>&1 | head -1)"
+echo "  neo4j:     $(JAVA_HOME="$TOOLS/java" "$TOOLS/neo4j/bin/neo4j" version)"
+echo "  python:    $("$CODE_DIR/venv/bin/python" --version)"
+echo "  vizitig:   $("$CODE_DIR/venv/bin/python" -c "import importlib.metadata; print(importlib.metadata.version('vizitig'))")"
+echo "=========================================================="
+echo "To use the tools in your shell, run:"
+echo "  source venv/bin/activate"
+echo "or:"
+echo "  export PATH=\"$BIN_DIR:\$PATH\""
+echo "=========================================================="

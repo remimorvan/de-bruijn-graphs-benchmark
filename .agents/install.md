@@ -28,3 +28,27 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   once complete, so an interrupted install is not mistaken for an installed
   one; the temporary directory is removed on exit, failure included.
 - macOS bash is 3.2: no associative arrays, hence the `case` on the platform.
+
+## `tools/bin`
+
+All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
+`duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`). Setting
+`export PATH="tools/bin:$PATH"` or activating `venv` puts them on `PATH`.
+
+## Other scripts
+
+- `aria2.sh`: static `aria2c` on Linux (musl static binary from
+  `abcfy2/aria2-static-build` 1.37.0); on macOS, symlinks existing `aria2c`
+  or installs via Homebrew.
+- `sqlite.sh`: official SQLite CLI 3.53.4 (`sqlite-tools-*`) from `sqlite.org`.
+- `duckdb.sh`: official DuckDB CLI v1.5.5 from `duckdb/duckdb`.
+- `kuzu.sh`: official Kùzu CLI 0.11.3 from `kuzudb/kuzu`.
+- `lbug.sh`: official LadybugDB CLI 0.21.0 from `LadybugDB/ladybug`.
+- `venv.sh`: sets up the main benchmark virtual environment at `code/venv`
+  (Python ≥ 3.11), installing `vizitig>=1.2`, `vizibridge>=0.6.2`,
+  `networkdisk>=1.1.9`, `networkx>=2.8`, `mypy>=1.14`, and `types-networkx`.
+  If base Python tools are missing on Grid'5000, attempts `sudo-g5k apt install`.
+- `all.sh`: runs all installer scripts in dependency order, ensures base tools
+  (`curl`, `unzip`, `tar`, `gzip`) are present (installing via `sudo-g5k` on
+  Grid'5000 if missing), and prints a summary of all installed tool versions.
+

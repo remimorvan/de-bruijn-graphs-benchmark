@@ -36,6 +36,10 @@ PYTHON="${PYTHON:-python3}"
 REQUIREMENTS="$HERE/neo4j-requirements.txt"
 VENV="$TOOLS/neo4j-venv"
 
+if [ -d "$TOOLS/bin" ]; then
+	export PATH="$TOOLS/bin:$PATH"
+fi
+
 if ! command -v aria2c > /dev/null; then
 	echo "$0: aria2c is needed for the downloads" >&2
 	exit 1
@@ -90,6 +94,9 @@ else
 	ln -sfn "$JDK_RELEASE" "${TOOLS:?}/java"
 fi
 ln -sfn "neo4j-community-$NEO4J_VERSION" "${TOOLS:?}/neo4j"
+mkdir -p "$TOOLS/bin"
+ln -sfn "$TOOLS/neo4j/bin/neo4j" "$TOOLS/bin/neo4j"
+ln -sfn "$TOOLS/neo4j/bin/cypher-shell" "$TOOLS/bin/cypher-shell"
 
 if [ ! -x "$VENV/bin/python" ]; then
 	if ! "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2> /dev/null; then
