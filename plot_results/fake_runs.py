@@ -31,6 +31,15 @@ SPECIAL = {
     ("wheat_chr3B_k63_f1", "networkdisk_signed_ram", "tips"): "OOM",
     ("human_chr08_k31_f1", "lbug", "tips"): "ERROR",
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
+    ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",
+}
+# query class -> its parameter instances -> factor on the class's time
+INSTANCES = {
+    "reachability_between_annotations": {
+        "reachability_between_annotations['Exon(a)','Exon(b)','Exon']": 1.0,
+        "reachability_between_annotations['Exon(a)','Exon(c)','Exon']": 1.02,
+        "reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0,
+    },
 }
 RUNS = {
     "run-covid": [g for g in GRAPHS if g.startswith("covid") and g.endswith("k31_f1")] + ["cic_k31_f1"],
@@ -77,24 +86,25 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                 seconds = {
                     "simple_bubbles": overhead + load + per_node * nodes * (1 + 0.15 * math.log10(genomes)),
                     "tips": overhead + load + per_colour * nodes * genomes**0.5,
+                    "reachability_between_annotations": overhead + load + 3 * per_node * nodes,
                 }
                 for cls, t in seconds.items():
-                    special = SPECIAL.get((g, e, cls), "")
                     typical = t * 1000 * math.exp(rng.gauss(0, 0.1))
-                    for repetition in range(1, repeats + 1):
-                        ms = typical * (math.exp(rng.gauss(0, REPETITION_SPREAD)) if repeats > 1 else 1)
-                        if special == "0" or (special and repetition == min(3, repeats)):
-                            value = special
-                        elif special:
-                            value = str(round(min(ms, TIMEOUT_MS - 1)))
-                        else:
-                            value = "TIMEOUT" if ms > TIMEOUT_MS else str(round(ms))
-                        w.writerow(row(g, e, cls, cls, repetition, value))
-                        if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
-                            break
-            if g == "human_chr21_k31_f1":
-                w.writerow(row(g, "sqlite3", "reachability_between_annotations",
-                               "reachability_between_annotations['Exon(a)','Exon(b)','Exon']", 1, "1234"))
+                    draws = [math.exp(rng.gauss(0, REPETITION_SPREAD)) if repeats > 1 else 1
+                             for _ in range(repeats)]
+                    for query, factor in INSTANCES.get(cls, {cls: 1.0}).items():
+                        special = SPECIAL.get((g, e, query), "")
+                        for repetition, draw in enumerate(draws, 1):
+                            ms = typical * factor * draw
+                            if special == "0" or (special and repetition == min(3, repeats)):
+                                value = special
+                            elif special:
+                                value = str(round(min(ms, TIMEOUT_MS - 1)))
+                            else:
+                                value = "TIMEOUT" if ms > TIMEOUT_MS else str(round(ms))
+                            w.writerow(row(g, e, cls, query, repetition, value))
+                            if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
+                                break
 
 
 def main() -> None:

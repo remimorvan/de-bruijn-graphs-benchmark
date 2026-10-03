@@ -3,7 +3,9 @@
 
 import argparse
 import csv
+import hashlib
 import math
+import os
 import re
 import statistics
 import subprocess
@@ -79,10 +81,9 @@ FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
-GRAPH_GAP = 0.0
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
-MAX_COLUMNS = 9
-MIN_COLUMNS = 6
+MAX_COLUMNS = 6
+MIN_COLUMNS = 4
 ROW_GAP = 1.4
 # fewest repetitions of a query whose quartiles are drawn, as in benchmark.py
 QUARTILES_FROM = 5
@@ -140,6 +141,7 @@ class Data:
     results: dict[Key, Result]
     databases: dict[str, Database]
     timeout_s: float
+    instances: dict[tuple[str, str], set[str]]
 
 
 def note(message: str) -> None:
@@ -228,6 +230,7 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
 
 def load(runs: list[Path]) -> Data:
     results: dict[Key, Result] = {}
+    instances: dict[tuple[str, str], set[str]] = {}
     seen: dict[Key, list[Path]] = {}
     sizes: dict[str, Sizes] = {}
     size_runs: dict[str, Path] = {}
@@ -263,8 +266,9 @@ def load(runs: list[Path]) -> Data:
                     continue
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
         for key, values in repetitions.items():
-            db, engine, _, query = key
+            db, engine, cls, query = key
             seen.setdefault(key, []).append(run)
+            instances.setdefault((db, cls), set()).add(query)
             failure = next(
                 (v for v in values if v in NOT_PLOTTED or v in FAILURES), None
             )
@@ -331,6 +335,7 @@ def load(runs: list[Path]) -> Data:
         {k: v for k, v in results.items() if k[0] in databases},
         databases,
         max(timeouts),
+        instances,
     )
 
 
@@ -346,17 +351,26 @@ def setup_style(halo: bool) -> None:
             "plot_times: kpsewhich cannot find LinLibertine_R.otf (TeX Live's libertine package)"
         )
     fonts = Path(found).parent
-    for name in (
+    names = [
         "LinLibertine_R.otf",
         "LinLibertine_RI.otf",
         "LinLibertine_RB.otf",
         "LinBiolinum_R.otf",
-    ):
-        if (fonts / name).exists():
-            font_manager.fontManager.addfont(str(fonts / name))
-    sc_path = Path(tempfile.gettempdir()) / "LinLibertine_SC.otf"
+    ]
+    missing = [name for name in names if not (fonts / name).exists()]
+    if missing:
+        sys.exit(
+            f"plot_times: {', '.join(missing)} not found in {fonts} (TeX Live's libertine package)"
+        )
+    for name in names:
+        font_manager.fontManager.addfont(str(fonts / name))
+    regular = fonts / "LinLibertine_R.otf"
+    digest = hashlib.sha256(regular.read_bytes()).hexdigest()[:12]
+    sc_path = (
+        Path(tempfile.gettempdir()) / f"LinLibertine_SC-{os.getuid()}-{digest}.otf"
+    )
     if not sc_path.exists():
-        font = TTFont(fonts / "LinLibertine_R.otf")
+        font = TTFont(regular)
         cmap = font.getBestCmap()
         for c in "abcdefghijklmnopqrstuvwxyz":
             cmap[ord(c)] = f"{c}.sc"
@@ -366,7 +380,15 @@ def setup_style(halo: bool) -> None:
                 r.string = (
                     s.encode("utf-16-be") if r.isUnicode() else s.encode("latin1")
                 )
-        font.save(str(sc_path))
+        with tempfile.NamedTemporaryFile(
+            dir=sc_path.parent, prefix=sc_path.stem, suffix=".tmp", delete=False
+        ) as tmp:
+            try:
+                font.save(tmp)
+            except BaseException:
+                os.unlink(tmp.name)
+                raise
+        os.replace(tmp.name, sc_path)
     font_manager.fontManager.addfont(str(sc_path))
     plt.rcParams.update(
         {
@@ -449,6 +471,7 @@ class TimeScale:
     hi: float
     bands: dict[str, tuple[float, float]]
     top: float
+    decades_per_inch: float
 
     def position(self, r: Result) -> float:
         if isinstance(r, Timing):
@@ -457,9 +480,13 @@ class TimeScale:
         return math.sqrt(a * b)
 
 
-def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
+def time_scale(
+    values: list[Result], timeout_s: float, quartiles: bool
+) -> TimeScale:
     measured = [
-        v.median if v.q1 is None else v.q1 for v in values if isinstance(v, Timing)
+        v.median if v.q1 is None or not quartiles else v.q1
+        for v in values
+        if isinstance(v, Timing)
     ]
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
@@ -471,7 +498,7 @@ def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
     for f in FAILURES:
         bands[f] = (start, start * band_factor)
         start *= band_factor
-    return TimeScale(lo, hi, bands, start)
+    return TimeScale(lo, hi, bands, start, decades_per_inch)
 
 
 def band_label(failure: str, timeout_s: float) -> str:
@@ -629,11 +656,11 @@ def parameters(cls: str, query: str) -> str:
 
 
 def partition_databases(
-    dbs: list[Database], queries: dict[str, list[str]]
+    dbs: list[Database], widths: dict[str, int]
 ) -> list[list[Database]]:
     groups = by_cluster(dbs)
     ordered_dbs = [d for group in groups.values() for d in group]
-    total_cols = sum(len(queries[d.name]) for d in ordered_dbs)
+    total_cols = sum(widths[d.name] for d in ordered_dbs)
     if total_cols <= MAX_COLUMNS:
         return [ordered_dbs]
 
@@ -652,7 +679,7 @@ def partition_databases(
                         splits += 1
                     clusters_seen[d.cluster] = r_i
             imbalance = sum(
-                (sum(len(queries[d.name]) for d in r) - MAX_COLUMNS) ** 2
+                (sum(widths[d.name] for d in r) - MAX_COLUMNS) ** 2
                 for r in current_rows
             )
             score = (num_rows, splits, imbalance)
@@ -661,17 +688,17 @@ def partition_databases(
             return
 
         d = ordered_dbs[idx]
-        cols = len(queries[d.name])
+        cols = widths[d.name]
 
         if current_rows:
             curr = current_rows[-1]
-            curr_cols = sum(len(queries[x.name]) for x in curr)
+            curr_cols = sum(widths[x.name] for x in curr)
             if curr_cols + cols <= MAX_COLUMNS:
                 search(idx + 1, current_rows[:-1] + [curr + [d]])
 
         if (
             not current_rows
-            or sum(len(queries[x.name]) for x in current_rows[-1]) >= MIN_COLUMNS
+            or sum(widths[x.name] for x in current_rows[-1]) >= MIN_COLUMNS
         ):
             if cols <= MAX_COLUMNS:
                 search(idx + 1, current_rows + [[d]])
@@ -687,10 +714,10 @@ def partition_databases(
                     best = (score, current_rows)
                 return
             d = ordered_dbs[idx]
-            cols = len(queries[d.name])
+            cols = widths[d.name]
             if current_rows:
                 curr = current_rows[-1]
-                if sum(len(queries[x.name]) for x in curr) + cols <= MAX_COLUMNS:
+                if sum(widths[x.name] for x in curr) + cols <= MAX_COLUMNS:
                     search_fallback(idx + 1, current_rows[:-1] + [curr + [d]])
             if cols <= MAX_COLUMNS:
                 search_fallback(idx + 1, current_rows + [[d]])
@@ -701,15 +728,14 @@ def partition_databases(
 
 
 def merge_overlapping_positions(
-    ys: list[float], scale: TimeScale, overlap_pt: float = 2.4
+    ys: list[float], scale: TimeScale, overlap_pt: float = 4.0
 ) -> list[tuple[float, int]]:
     if not ys:
         return []
     if len(ys) == 1:
         return [(ys[0], 1)]
 
-    decades = math.log10(scale.top / scale.lo)
-    decades_per_pt = decades / (PLOT_HEIGHT * 72)
+    decades_per_pt = scale.decades_per_inch / 72
 
     pts = [math.log10(y / scale.lo) / decades_per_pt for y in ys]
     sorted_pts = sorted(pts)
@@ -718,7 +744,7 @@ def merge_overlapping_positions(
     for pt in sorted_pts:
         if not clusters:
             clusters.append([pt])
-        elif pt - clusters[-1][-1] < overlap_pt:
+        elif pt - clusters[-1][0] < overlap_pt:
             clusters[-1].append(pt)
         else:
             clusters.append([pt])
@@ -731,6 +757,26 @@ def merge_overlapping_positions(
     return results
 
 
+def note_partial_columns(
+    cls: str,
+    times: dict[tuple[str, str, str], Result],
+    instances: dict[tuple[str, str], set[str]],
+) -> None:
+    counts: dict[tuple[str, str], int] = {}
+    for db, _, engine in times:
+        counts[(db, engine)] = counts.get((db, engine), 0) + 1
+    partial = [
+        f"{db} with {engine}: {n} of {len(instances[(db, cls)])}"
+        for (db, engine), n in sorted(counts.items())
+        if n < len(instances[(db, cls)])
+    ]
+    if partial:
+        note(
+            f"{cls}: {len(partial)} column(s) merge fewer parameter instances than their graph has:\n"
+            f"{listing(partial)}"
+        )
+
+
 def figure(
     cls: str,
     times: dict[tuple[str, str, str], Result],
@@ -739,19 +785,16 @@ def figure(
     background: np.ndarray | None,
     all_columns: bool = False,
 ) -> Figure:
-    scale = time_scale(list(times.values()), timeout_s)
+    scale = time_scale(list(times.values()), timeout_s, all_columns)
     all_queries = {
         d.name: sorted({q for db, q, _ in times if db == d.name}) for d in dbs
     }
-    if all_columns:
-        queries = all_queries
-        with_parameters = any(q != cls for qs in queries.values() for q in qs)
-    else:
-        queries = {d.name: [cls] for d in dbs}
-        with_parameters = False
-    graph_gap = GRAPH_GAP if with_parameters else 0.0
+    queries = {
+        name: [[q] for q in qs] if all_columns else [qs]
+        for name, qs in all_queries.items()
+    }
 
-    rows_dbs = partition_databases(dbs, queries)
+    rows_dbs = partition_databases(dbs, {name: len(qs) for name, qs in queries.items()})
     num_rows = len(rows_dbs)
 
     fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
@@ -773,7 +816,7 @@ def figure(
         cur_span = 0.0
         for cluster, group in r_groups.items():
             for d in group:
-                cur_span += len(queries[d.name]) + graph_gap
+                cur_span += len(queries[d.name])
         row_spans.append(cur_span)
     max_row_span = max(row_spans)
 
@@ -782,7 +825,7 @@ def figure(
     all_axes = []
     for row_idx, r_dbs in enumerate(rows_dbs):
         groups = by_cluster(r_dbs)
-        columns: dict[str, list[tuple[float, Database, str]]] = {}
+        columns: dict[str, list[tuple[float, Database, list[str]]]] = {}
         centres: dict[str, list[tuple[float, Database]]] = {}
         graph_lines: dict[str, list[float]] = {}
         param_lines: dict[str, list[float]] = {}
@@ -795,7 +838,7 @@ def figure(
                 centres[cluster].append(((xs[0] + xs[-1]) / 2, d))
                 for j in range(len(xs) - 1):
                     param_lines[cluster].append((xs[j] + xs[j + 1]) / 2)
-                x = xs[-1] + 1 + graph_gap
+                x = xs[-1] + 1
                 if d_idx < len(group) - 1:
                     graph_lines[cluster].append((xs[-1] + x) / 2)
         spans = {c: cols[-1][0] + 1 for c, cols in columns.items()}
@@ -833,75 +876,69 @@ def figure(
 
             for vl in param_lines[cluster]:
                 ax.axvline(vl, color=GRID, lw=0.5, zorder=0.5, path_effects=[])
+            extend = GRAPH_LINE_EXTEND / PLOT_HEIGHT if all_columns else 0.0
             for vl in graph_lines[cluster]:
-                if all_columns:
-                    ax.axvline(
-                        vl,
-                        ymin=-GRAPH_LINE_EXTEND / PLOT_HEIGHT,
-                        ymax=1.0 + GRAPH_LINE_EXTEND / PLOT_HEIGHT,
-                        color=GRID,
-                        lw=0.5,
-                        zorder=0.5,
-                        clip_on=False,
-                        path_effects=[],
-                    )
-                else:
-                    ax.axvline(vl, color=GRID, lw=0.5, zorder=0.5, path_effects=[])
+                ax.axvline(
+                    vl,
+                    ymin=-extend,
+                    ymax=1.0 + extend,
+                    color=GRID,
+                    lw=0.5,
+                    zorder=0.5,
+                    clip_on=not all_columns,
+                    path_effects=[],
+                )
 
             below = ax.get_xaxis_transform()
-            if all_columns:
-                for x, d, q in columns[cluster]:
-                    for engine in ENGINES:
-                        if (d.name, q, engine) in times:
-                            result = times[(d.name, q, engine)]
-                            if isinstance(result, Timing):
-                                quartile_bar(ax, engine, x + OFFSET[engine], result)
-                            dot(ax, engine, x + OFFSET[engine], scale.position(result))
-            else:
-                for x, d, _ in columns[cluster]:
-                    for engine in ENGINES:
-                        res_list = [
-                            times[(d.name, q, engine)]
-                            for q in all_queries[d.name]
-                            if (d.name, q, engine) in times
-                        ]
-                        if not res_list:
-                            continue
-                        ex = x + OFFSET[engine]
-                        colour, _, _ = ENGINE_STYLE[engine]
-                        orig_ys = [scale.position(r) for r in res_list]
-                        merged = merge_overlapping_positions(orig_ys, scale)
-                        merged_ys = [y for y, _ in merged]
-                        if min(merged_ys) < max(merged_ys):
-                            ax.plot(
-                                [ex, ex],
-                                [min(merged_ys), max(merged_ys)],
+            for x, d, qs in columns[cluster]:
+                for engine in ENGINES:
+                    res_list = [
+                        times[(d.name, q, engine)]
+                        for q in qs
+                        if (d.name, q, engine) in times
+                    ]
+                    if not res_list:
+                        continue
+                    ex = x + OFFSET[engine]
+                    colour, _, _ = ENGINE_STYLE[engine]
+                    if all_columns:
+                        for r in res_list:
+                            if isinstance(r, Timing):
+                                quartile_bar(ax, engine, ex, r)
+                    merged = merge_overlapping_positions(
+                        [scale.position(r) for r in res_list], scale
+                    )
+                    merged_ys = [y for y, _ in merged]
+                    if min(merged_ys) < max(merged_ys):
+                        ax.plot(
+                            [ex, ex],
+                            [min(merged_ys), max(merged_ys)],
+                            color=colour,
+                            lw=0.8,
+                            solid_capstyle="round",
+                            zorder=2.0,
+                            clip_on=False,
+                        )
+                    for y, count in merged:
+                        dot(ax, engine, ex, y)
+                        if count > 1:
+                            ax.annotate(
+                                str(count),
+                                xy=(ex, y),
+                                xytext=(1.2, 0.8),
+                                textcoords="offset points",
                                 color=colour,
-                                lw=0.8,
-                                solid_capstyle="round",
-                                zorder=2.0,
-                                clip_on=False,
+                                fontfamily=["Linux Biolinum O", "sans-serif"],
+                                fontsize=4.8,
+                                ha="left",
+                                va="bottom",
+                                zorder=4,
+                                path_effects=[
+                                    patheffects.withStroke(
+                                        linewidth=0.8, foreground="white"
+                                    )
+                                ],
                             )
-                        for y, count in merged:
-                            dot(ax, engine, ex, y)
-                            if count > 1:
-                                ax.annotate(
-                                    str(count),
-                                    xy=(ex, y),
-                                    xytext=(1.2, 0.8),
-                                    textcoords="offset points",
-                                    color=colour,
-                                    fontfamily=["Linux Biolinum O", "sans-serif"],
-                                    fontsize=4.8,
-                                    ha="left",
-                                    va="bottom",
-                                    zorder=4,
-                                    path_effects=[
-                                        patheffects.withStroke(
-                                            linewidth=0.8, foreground="white"
-                                        )
-                                    ],
-                                )
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
@@ -1028,6 +1065,8 @@ def main() -> None:
     for cls in sorted({key[2] for key in data.results}):
         times = {(db, q, e): v for (db, e, c, q), v in data.results.items() if c == cls}
         dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
+        if not args.all:
+            note_partial_columns(cls, times, data.instances)
         fig = figure(cls, times, dbs, data.timeout_s, background, all_columns=args.all)
         pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
