@@ -15,3 +15,7 @@
 - For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations.
 - Add query class in plots. 
 - Plot parametric queries.
+- plot_times.py:62-63
+"# engine -> offset within its database's slot, wider between families"
+	To Claude: I've tried same offset, it looks good.
+	My change increased the space between columns. If needed we can decrease it.

@@ -9,7 +9,10 @@ Read before changing `plot_results/`. The user-facing summary is the
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), one panel per
-cluster, as wide as the paper's `\textwidth`; default `plot_results/out/`
+cluster, under the class name as a title in Linux Libertine Small Caps
+(10.5 pt, title-cased, left-aligned with the first panel, `TITLE_HEIGHT = 0.27`)
+and the engine legend (left-aligned with the title and panel),
+as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
 
@@ -50,8 +53,19 @@ successful repetitions; `run-overlap` has no `repetition` column.
   there are at least 5 (`QUARTILES_FROM`, as in `benchmark.py`), drawn as a
   bar in the engine's colour behind the dot. Runs without a `repetition`
   column (before `--repeat`) have one row per experiment and load the same.
-- Classes with parameters (a `query` column different from the class) are
-  skipped. `ERROR` and `SKIPPED` are dropped with a warning; `TIMEOUT`,
+- An experiment is a (graph, engine, query): a class with parameters has one
+  per parameter instance (the `query` column), each in its own column of the
+  graph (user choice; overlaying them in one column was tried and dropped).
+  All parameter columns have uniform width. Thin vertical grid lines separate columns
+  in-between parameters and in-between graphs within each cluster; the lines
+  separating different graphs extend slightly below the x-axis and above the plot
+  (`GRAPH_LINE_EXTEND`).
+- When the total number of columns across clusters exceeds 9 (`MAX_COLUMNS`),
+  the plot is split into multiple rows of subplots (`ROW_GAP` apart).
+  Rows are created without splitting graph blocks or clusters whenever possible;
+  a new row is created only after reaching at least 6 columns (`MIN_COLUMNS`),
+  with later rows taking the remainder. Each row aligns on the left and maintains
+  consistent column widths across rows. `ERROR` and `SKIPPED` are dropped with a warning; `TIMEOUT`,
   `DISKFULL` and `OOM` are drawn in shaded bands above the measured range,
   in that order; the three bands are always drawn, even when empty, and the
   measured range always goes up to the timeout. Band heights are fixed in

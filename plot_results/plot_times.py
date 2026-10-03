@@ -8,6 +8,7 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,10 +18,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from fontTools.ttLib import TTFont
 from matplotlib import font_manager, patheffects
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
+from matplotlib.transforms import offset_copy
 
 HERE = Path(__file__).resolve().parent
 
@@ -31,19 +35,36 @@ INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
 BLUE, PINK, ORANGE = "#2196F3", "#E91E63", "#F59200"
 
-ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram"]
+ENGINES = [
+    "sqlite3",
+    "duckdb",
+    "kuzu",
+    "lbug",
+    "neo4j",
+    "networkdisk_signed",
+    "networkdisk_signed_ram",
+]
 ENGINE_NAMES = {
-    "sqlite3": "SQLite", "duckdb": "DuckDB", "kuzu": "Kùzu", "lbug": "LadybugDB", "neo4j": "Neo4j",
-    "networkdisk_signed": "NetworkDisk", "networkdisk_signed_ram": "NetworkDisk (RAM)",
+    "sqlite3": "SQLite",
+    "duckdb": "DuckDB",
+    "kuzu": "Kùzu",
+    "lbug": "LadybugDB",
+    "neo4j": "Neo4j",
+    "networkdisk_signed": "NetworkDisk",
+    "networkdisk_signed_ram": "NetworkDisk (RAM)",
 }
 # engine -> (colour, marker, filled): one paper colour per family
 ENGINE_STYLE = {
-    "sqlite3": (BLUE, "o", True), "duckdb": (BLUE, "o", False),
-    "kuzu": (PINK, "^", True), "lbug": (PINK, "^", False), "neo4j": (PINK, "D", True),
-    "networkdisk_signed": (ORANGE, "s", True), "networkdisk_signed_ram": (ORANGE, "s", False),
+    "sqlite3": (BLUE, "o", True),
+    "duckdb": (BLUE, "o", False),
+    "kuzu": (PINK, "^", True),
+    "lbug": (PINK, "^", False),
+    "neo4j": (PINK, "D", True),
+    "networkdisk_signed": (ORANGE, "s", True),
+    "networkdisk_signed_ram": (ORANGE, "s", False),
 }
-# engine -> offset within its database's slot, wider between families
-OFFSET = dict(zip(ENGINES, [-0.30, -0.22, -0.09, 0.0, 0.09, 0.22, 0.30]))
+# engine -> offset within its database's slot
+OFFSET = dict(zip(ENGINES, [-0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24]))
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
@@ -57,6 +78,12 @@ DATA_NAME = {
 FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory"}
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
+TITLE_HEIGHT = 0.27
+GRAPH_GAP = 0.0
+GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
+MAX_COLUMNS = 9
+MIN_COLUMNS = 6
+ROW_GAP = 1.4
 # fewest repetitions of a query whose quartiles are drawn, as in benchmark.py
 QUARTILES_FROM = 5
 DACHSHUND = HERE / "dachshund.png"
@@ -67,13 +94,14 @@ HALO = [patheffects.withStroke(linewidth=1.8, foreground="white")]
 @dataclass(frozen=True)
 class Timing:
     """The median time of a query's repetitions, and its quartiles from QUARTILES_FROM of them, in seconds."""
+
     median: float
     q1: float | None = None
     q3: float | None = None
 
 
 Result = Timing | str
-Key = tuple[str, str, str]
+Key = tuple[str, str, str, str]
 
 
 @dataclass(frozen=True)
@@ -87,8 +115,12 @@ class Sizes:
 
 
 SIZE_COLUMNS = {
-    "nodes": "nodes", "genomes": "genomes", "colourings": "colourings", "annotations": "annotations",
-    "bases": "sequences (bp)", "csv_bytes": "csv size (bytes)",
+    "nodes": "nodes",
+    "genomes": "genomes",
+    "colourings": "colourings",
+    "annotations": "annotations",
+    "bases": "sequences (bp)",
+    "csv_bytes": "csv size (bytes)",
 }
 
 
@@ -123,7 +155,11 @@ def listing(items: list[str], limit: int = 12) -> str:
 
 def read_timeout_s(run: Path) -> float:
     log = run / "environment.log"
-    match = re.search(r"^timeout\s+(\d+) ms$", log.read_text(), re.MULTILINE) if log.exists() else None
+    match = (
+        re.search(r"^timeout\s+(\d+) ms$", log.read_text(), re.MULTILINE)
+        if log.exists()
+        else None
+    )
     if match is None:
         sys.exit(f"plot_times: no timeout found in {log}")
     return int(match[1]) / 1000
@@ -132,15 +168,23 @@ def read_timeout_s(run: Path) -> float:
 def read_sizes(run: Path) -> dict[str, Sizes]:
     path = run / "databases.csv"
     if not path.exists():
-        sys.exit(f"plot_times: {run} has no databases.csv (the run predates it), so its graphs' sizes are unknown")
+        sys.exit(
+            f"plot_times: {run} has no databases.csv (the run predates it), so its graphs' sizes are unknown"
+        )
     sizes = {}
     with path.open(newline="") as f:
         reader = csv.DictReader(f)
-        missing = [c for c in SIZE_COLUMNS.values() if c not in (reader.fieldnames or [])]
+        missing = [
+            c for c in SIZE_COLUMNS.values() if c not in (reader.fieldnames or [])
+        ]
         if missing:
-            sys.exit(f"plot_times: {path} lacks the columns {', '.join(missing)} (written by an older benchmark.py)")
+            sys.exit(
+                f"plot_times: {path} lacks the columns {', '.join(missing)} (written by an older benchmark.py)"
+            )
         for row in reader:
-            sizes[row["database"]] = Sizes(*(int(row[c]) if row[c] else None for c in SIZE_COLUMNS.values()))
+            sizes[row["database"]] = Sizes(
+                *(int(row[c]) if row[c] else None for c in SIZE_COLUMNS.values())
+            )
     return sizes
 
 
@@ -162,11 +206,15 @@ def parse_database(name: str, sizes: Sizes) -> Database | None:
 
 
 def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
-    lines = [f"{c} on {db} with {e}: {', '.join(str(r) for r in runs)}"
-             for (db, e, c), runs in sorted(duplicates.items())]
-    note(f"WARNING: {len(lines)} experiment(s) appear in more than one run:\n{listing(lines)}\n"
-         "Each takes its value (a time or a status) from the last of its runs on the command line; "
-         "the values from the other runs are ignored.")
+    lines = [
+        f"{q} on {db} with {e}: {', '.join(str(r) for r in runs)}"
+        for (db, e, _, q), runs in sorted(duplicates.items())
+    ]
+    note(
+        f"WARNING: {len(lines)} experiment(s) appear in more than one run:\n{listing(lines)}\n"
+        "Each takes its value (a time or a status) from the last of its runs on the command line; "
+        "the values from the other runs are ignored."
+    )
     if not sys.stdin.isatty():
         sys.exit("plot_times: stopping, as there is no terminal to confirm on")
     try:
@@ -184,35 +232,44 @@ def load(runs: list[Path]) -> Data:
     sizes: dict[str, Sizes] = {}
     size_runs: dict[str, Path] = {}
     timeouts = []
-    with_parameters, unknown_engines, not_plotted, below_1ms = set(), set(), [], 0
+    unknown_engines, not_plotted, below_1ms = set(), [], 0
     for run in runs:
         if not run.is_dir():
-            sys.exit(f"plot_times: {run} {'is not a directory' if run.exists() else 'does not exist'}")
+            sys.exit(
+                f"plot_times: {run} {'is not a directory' if run.exists() else 'does not exist'}"
+            )
         if not (run / "time.csv").exists():
             sys.exit(f"plot_times: {run} has no time.csv")
         timeouts.append(read_timeout_s(run))
         for name, size in read_sizes(run).items():
             if name in sizes and sizes[name] != size:
-                sys.exit(f"plot_times: {name} has different sizes in {size_runs[name]} ({sizes[name]}) "
-                         f"and in {run} ({size})")
+                sys.exit(
+                    f"plot_times: {name} has different sizes in {size_runs[name]} ({sizes[name]}) "
+                    f"and in {run} ({size})"
+                )
             sizes[name], size_runs[name] = size, run
         repetitions: dict[Key, list[str]] = {}
         with (run / "time.csv").open(newline="") as f:
             for row in csv.DictReader(f):
-                db, engine, cls, value = row["database"], row["engine"], row["query class"], row["time (in ms)"]
-                if row["query"] != cls:
-                    with_parameters.add(cls)
-                    continue
+                db, engine, cls, query, value = (
+                    row["database"],
+                    row["engine"],
+                    row["query class"],
+                    row["query"],
+                    row["time (in ms)"],
+                )
                 if engine not in ENGINES:
                     unknown_engines.add(engine)
                     continue
-                repetitions.setdefault((db, engine, cls), []).append(value)
+                repetitions.setdefault((db, engine, cls, query), []).append(value)
         for key, values in repetitions.items():
-            db, engine, cls = key
+            db, engine, _, query = key
             seen.setdefault(key, []).append(run)
-            failure = next((v for v in values if v in NOT_PLOTTED or v in FAILURES), None)
+            failure = next(
+                (v for v in values if v in NOT_PLOTTED or v in FAILURES), None
+            )
             if failure in NOT_PLOTTED:
-                not_plotted.append(f"{cls} on {db} with {engine}: {failure} ({run})")
+                not_plotted.append(f"{query} on {db} with {engine}: {failure} ({run})")
                 results.pop(key, None)
             elif failure is not None:
                 results[key] = failure
@@ -220,26 +277,36 @@ def load(runs: list[Path]) -> Data:
                 ms = [int(v) for v in values]
                 below_1ms += ms.count(0)
                 seconds = [max(t, 1) / 1000 for t in ms]
-                quartiles = (statistics.quantiles(seconds, n=4, method="inclusive")
-                             if len(seconds) >= QUARTILES_FROM else None)
-                results[key] = Timing(statistics.median(seconds), *((quartiles[0], quartiles[2]) if quartiles else ()))
+                quartiles = (
+                    statistics.quantiles(seconds, n=4, method="inclusive")
+                    if len(seconds) >= QUARTILES_FROM
+                    else None
+                )
+                results[key] = Timing(
+                    statistics.median(seconds),
+                    *((quartiles[0], quartiles[2]) if quartiles else ()),
+                )
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
     if duplicates:
         confirm_duplicates(duplicates)
-    if with_parameters:
-        note(f"classes with parameters are not plotted: {', '.join(sorted(with_parameters))}")
     if unknown_engines:
         note(f"unknown engines, not plotted: {', '.join(sorted(unknown_engines))}")
     if not_plotted:
-        note(f"{len(not_plotted)} experiment(s) without a time are not plotted:\n{listing(not_plotted)}")
+        note(
+            f"{len(not_plotted)} experiment(s) without a time are not plotted:\n{listing(not_plotted)}"
+        )
     if below_1ms:
-        note(f"{below_1ms} time(s) of 0 ms are plotted at 1 ms, the resolution of time.csv")
+        note(
+            f"{below_1ms} time(s) of 0 ms are plotted at 1 ms, the resolution of time.csv"
+        )
     if len(set(timeouts)) > 1:
-        note(f"the runs have different timeouts ({', '.join(f'{t:g} s' for t in sorted(set(timeouts)))}); "
-             "the time axis goes up to the largest")
+        note(
+            f"the runs have different timeouts ({', '.join(f'{t:g} s' for t in sorted(set(timeouts)))}); "
+            "the time axis goes up to the largest"
+        )
 
     databases, outside, unknown = {}, [], []
-    for name in sorted({db for db, _, _ in results}):
+    for name in sorted({key[0] for key in results}):
         size = sizes.get(name, Sizes(None, None, None, None, None, None))
         parsed = parse_database(name, size)
         if parsed is None:
@@ -251,36 +318,78 @@ def load(runs: list[Path]) -> Data:
     if outside:
         note(f"graphs outside the clusters, not plotted: {', '.join(outside)}")
     if unknown:
-        note(f"graphs of partly or wholly unknown size, shown with '?': {', '.join(unknown)}")
+        note(
+            f"graphs of partly or wholly unknown size, shown with '?': {', '.join(unknown)}"
+        )
     for cluster in CLUSTERS:
         names = sorted(d.name for d in databases.values() if d.cluster == cluster)
         if len({(databases[n].k, databases[n].f) for n in names}) > 1:
-            sys.exit(f"plot_times: the {cluster} graphs mix values of k or f: {', '.join(names)}")
-    return Data({k: v for k, v in results.items() if k[0] in databases}, databases, max(timeouts))
+            sys.exit(
+                f"plot_times: the {cluster} graphs mix values of k or f: {', '.join(names)}"
+            )
+    return Data(
+        {k: v for k, v in results.items() if k[0] in databases},
+        databases,
+        max(timeouts),
+    )
 
 
 def setup_style(halo: bool) -> None:
     try:
-        found = subprocess.run(["kpsewhich", "LinLibertine_R.otf"], capture_output=True, text=True).stdout.strip()
+        found = subprocess.run(
+            ["kpsewhich", "LinLibertine_R.otf"], capture_output=True, text=True
+        ).stdout.strip()
     except OSError:
         found = ""
     if not found:
-        sys.exit("plot_times: kpsewhich cannot find LinLibertine_R.otf (TeX Live's libertine package)")
+        sys.exit(
+            "plot_times: kpsewhich cannot find LinLibertine_R.otf (TeX Live's libertine package)"
+        )
     fonts = Path(found).parent
     for name in ("LinLibertine_R.otf", "LinLibertine_RI.otf", "LinLibertine_RB.otf"):
         font_manager.fontManager.addfont(str(fonts / name))
-    plt.rcParams.update({
-        "font.family": "Linux Libertine O",
-        "mathtext.fontset": "custom", "mathtext.rm": "Linux Libertine O",
-        "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8, "legend.fontsize": 7,
-        "xtick.labelsize": 7, "ytick.labelsize": 7,
-        "text.color": INK, "axes.labelcolor": INK2, "xtick.color": MUTED, "ytick.color": MUTED,
-        "xtick.labelcolor": INK2, "ytick.labelcolor": INK2,
-        "axes.edgecolor": AXIS, "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-        "axes.spines.top": False, "axes.spines.right": False,
-        "legend.frameon": False, "pdf.fonttype": 42,
-        "path.effects": HALO if halo else [],
-    })
+    sc_path = Path(tempfile.gettempdir()) / "LinLibertine_SC.otf"
+    if not sc_path.exists():
+        font = TTFont(fonts / "LinLibertine_R.otf")
+        cmap = font.getBestCmap()
+        for c in "abcdefghijklmnopqrstuvwxyz":
+            cmap[ord(c)] = f"{c}.sc"
+        for r in font["name"].names:
+            if r.nameID in (1, 4, 6):
+                s = r.toUnicode() + " SC"
+                r.string = (
+                    s.encode("utf-16-be") if r.isUnicode() else s.encode("latin1")
+                )
+        font.save(str(sc_path))
+    font_manager.fontManager.addfont(str(sc_path))
+    plt.rcParams.update(
+        {
+            "font.family": "Linux Libertine O",
+            "mathtext.fontset": "custom",
+            "mathtext.rm": "Linux Libertine O",
+            "font.size": 8,
+            "axes.labelsize": 8,
+            "axes.titlesize": 8,
+            "legend.fontsize": 7,
+            "xtick.labelsize": 7,
+            "ytick.labelsize": 7,
+            "text.color": INK,
+            "axes.labelcolor": INK2,
+            "xtick.color": MUTED,
+            "ytick.color": MUTED,
+            "xtick.labelcolor": INK2,
+            "ytick.labelcolor": INK2,
+            "axes.edgecolor": AXIS,
+            "axes.linewidth": 0.6,
+            "xtick.major.width": 0.6,
+            "ytick.major.width": 0.6,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "legend.frameon": False,
+            "pdf.fonttype": 42,
+            "path.effects": HALO if halo else [],
+        }
+    )
 
 
 def sig2(x: float) -> str:
@@ -315,6 +424,10 @@ SIZE_ROWS: list[tuple[str, Callable[[Sizes], str], str]] = [
 ]
 
 
+def class_title(cls: str) -> str:
+    return " ".join(w.capitalize() for w in cls.split("_"))
+
+
 def describe(cluster: str, dbs: list[Database]) -> str:
     if cluster == "covid":
         return "by number of genomes"
@@ -339,10 +452,14 @@ class TimeScale:
 
 
 def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
-    measured = [v.median if v.q1 is None else v.q1 for v in values if isinstance(v, Timing)]
+    measured = [
+        v.median if v.q1 is None else v.q1 for v in values if isinstance(v, Timing)
+    ]
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
-    decades_per_inch = math.log10(hi / lo) / (PLOT_HEIGHT - BAND_GAP - len(FAILURES) * BAND_HEIGHT)
+    decades_per_inch = math.log10(hi / lo) / (
+        PLOT_HEIGHT - BAND_GAP - len(FAILURES) * BAND_HEIGHT
+    )
     band_factor = 10 ** (decades_per_inch * BAND_HEIGHT)
     bands, start = {}, hi * 10 ** (decades_per_inch * BAND_GAP)
     for f in FAILURES:
@@ -352,17 +469,27 @@ def time_scale(values: list[Result], timeout_s: float) -> TimeScale:
 
 
 def band_label(failure: str, timeout_s: float) -> str:
-    return f"{FAILURES[failure]} ({sig2(timeout_s / 60)} min)" if failure == "TIMEOUT" else FAILURES[failure]
+    return (
+        f"{FAILURES[failure]} ({sig2(timeout_s / 60)} min)"
+        if failure == "TIMEOUT"
+        else FAILURES[failure]
+    )
 
 
-def draw_time_axis(ax: Axes, scale: TimeScale, label: str, band_alpha: float | None) -> None:
+def draw_time_axis(
+    ax: Axes, scale: TimeScale, label: str, band_alpha: float | None
+) -> None:
     ks = range(math.floor(math.log10(scale.lo)), math.floor(math.log10(scale.hi)) + 1)
     decades = [10.0**k for k in ks if scale.lo <= 10.0**k <= scale.hi]
-    halves = [10.0 ** (k + 0.5) for k in ks if scale.lo <= 10.0 ** (k + 0.5) <= scale.hi]
+    halves = [
+        10.0 ** (k + 0.5) for k in ks if scale.lo <= 10.0 ** (k + 0.5) <= scale.hi
+    ]
     ax.set_yscale("log")
     ax.set_ylim(scale.lo, scale.top)
-    ax.set_yticks(decades + [math.sqrt(a * b) for a, b in scale.bands.values()],
-                  [fmt_time(v) for v in decades] + [band_label(f, scale.hi) for f in scale.bands])
+    ax.set_yticks(
+        decades + [math.sqrt(a * b) for a, b in scale.bands.values()],
+        [fmt_time(v) for v in decades] + [band_label(f, scale.hi) for f in scale.bands],
+    )
     ax.set_ylabel(label)
     ax.minorticks_off()
     ax.grid(False)
@@ -376,44 +503,109 @@ def draw_time_axis(ax: Axes, scale: TimeScale, label: str, band_alpha: float | N
 
 def dot(ax: Axes, engine: str, x: float, y: float) -> None:
     colour, marker, filled = ENGINE_STYLE[engine]
-    ax.plot([x], [y], ls="none", marker=marker, ms=3.1, mfc=colour if filled else "white", mec=colour, mew=0.9,
-            zorder=3, clip_on=False)
+    ax.plot(
+        [x],
+        [y],
+        ls="none",
+        marker=marker,
+        ms=3.1,
+        mfc=colour if filled else "white",
+        mec=colour,
+        mew=0.9,
+        zorder=3,
+        clip_on=False,
+    )
 
 
 def quartile_bar(ax: Axes, engine: str, x: float, timing: Timing) -> None:
     if timing.q1 is None or timing.q3 is None:
         return
-    ax.plot([x, x], [timing.q1, timing.q3], color=ENGINE_STYLE[engine][0], lw=0.7, solid_capstyle="butt",
-            zorder=2.5, clip_on=False)
+    ax.plot(
+        [x, x],
+        [timing.q1, timing.q3],
+        color=ENGINE_STYLE[engine][0],
+        lw=0.7,
+        solid_capstyle="butt",
+        zorder=2.5,
+        clip_on=False,
+    )
 
 
 def engine_handle(engine: str) -> Line2D:
     colour, marker, filled = ENGINE_STYLE[engine]
-    return Line2D([], [], ls="none", marker=marker, ms=3.6, mfc=colour if filled else "white", mec=colour, mew=0.9,
-                  label=ENGINE_NAMES[engine])
+    return Line2D(
+        [],
+        [],
+        ls="none",
+        marker=marker,
+        ms=3.6,
+        mfc=colour if filled else "white",
+        mec=colour,
+        mew=0.9,
+        label=ENGINE_NAMES[engine],
+    )
 
 
 def by_cluster(dbs: list[Database]) -> dict[str, list[Database]]:
-    groups = {c: sorted((d for d in dbs if d.cluster == c), key=lambda d: (d.order is None, d.order or 0, d.name))
-              for c in CLUSTERS}
+    groups = {
+        c: sorted(
+            (d for d in dbs if d.cluster == c),
+            key=lambda d: (d.order is None, d.order or 0, d.name),
+        )
+        for c in CLUSTERS
+    }
     return {c: g for c, g in groups.items() if g}
 
 
-def place(fig: Figure, left: float, right: float, top: float, bottom: float, plot_height: float) -> None:
-    height, width = top + plot_height + bottom, fig.get_figwidth()
+def place(
+    fig: Figure,
+    gs: GridSpec,
+    left: float,
+    right: float,
+    top: float,
+    bottom: float,
+    plot_height: float,
+    num_rows: int,
+) -> None:
+    height = top + num_rows * plot_height + (num_rows - 1) * ROW_GAP + bottom
+    width = fig.get_figwidth()
     fig.set_figheight(height)
-    fig.subplots_adjust(left=left / width, right=1 - right / width, top=1 - top / height, bottom=bottom / height)
+    gs.update(
+        left=left / width,
+        right=1 - right / width,
+        top=1 - top / height,
+        bottom=bottom / height,
+    )
 
 
-def fit(fig: Figure, axes: list[Axes], left: float, right: float, top: float, bottom: float,
-        plot_height: float, pad: float = 0.03) -> None:
+def fit(
+    fig: Figure,
+    gs: GridSpec,
+    axes: list[Axes],
+    left: float,
+    right: float,
+    top: float,
+    bottom: float,
+    plot_height: float,
+    num_rows: int,
+    pad: float = 0.03,
+) -> None:
     """Places the axes, growing the left and bottom margins to fit their labels."""
-    place(fig, left, right, top, bottom, plot_height)
+    place(fig, gs, left, right, top, bottom, plot_height, num_rows)
     fig.canvas.draw()
     boxes = [ax.get_tightbbox() for ax in axes]
     x0 = min(b.x0 for b in boxes if b is not None) / fig.dpi
     y0 = min(b.y0 for b in boxes if b is not None) / fig.dpi
-    place(fig, left - x0 + pad, right, top, bottom - y0 + pad, plot_height)
+    place(
+        fig,
+        gs,
+        left - x0 + pad,
+        right,
+        top,
+        bottom - y0 + pad,
+        plot_height,
+        num_rows,
+    )
 
 
 def draw_background(fig: Figure, image: np.ndarray) -> None:
@@ -426,44 +618,284 @@ def draw_background(fig: Figure, image: np.ndarray) -> None:
         a.patch.set_visible(False)
 
 
-def figure(times: dict[tuple[str, str], Result], dbs: list[Database], timeout_s: float,
-           background: np.ndarray | None) -> Figure:
-    scale = time_scale(list(times.values()), timeout_s)
+def parameters(cls: str, query: str) -> str:
+    return query.removeprefix(cls)
+
+
+def partition_databases(
+    dbs: list[Database], queries: dict[str, list[str]]
+) -> list[list[Database]]:
     groups = by_cluster(dbs)
-    fig, grid = plt.subplots(1, len(groups), figsize=(TEXT_WIDTH, 2.5), sharey=True, squeeze=False,
-                             gridspec_kw={"width_ratios": [len(g) + 0.2 for g in groups.values()], "wspace": 0.05})
-    axes = list(grid[0])
-    for i, (ax, (cluster, group)) in enumerate(zip(axes, groups.items())):
-        draw_time_axis(ax, scale, "query time" if i == 0 else "", None if background is None else 0.7)
-        for x, d in enumerate(group):
-            for engine in ENGINES:
-                if (d.name, engine) in times:
-                    result = times[(d.name, engine)]
-                    if isinstance(result, Timing):
-                        quartile_bar(ax, engine, x + OFFSET[engine], result)
-                    dot(ax, engine, x + OFFSET[engine], scale.position(result))
-        ax.set_xticks([])
-        ax.set_xlim(-0.55, len(group) - 0.45)
-        below = ax.get_xaxis_transform()
-        for x, d in enumerate(group):
-            ax.annotate(d.label, (x, 1), xycoords=below, xytext=(0, 3), textcoords="offset points",
-                        ha="center", va="bottom", fontsize=7, color=INK2)
-            for j, (_, value, colour) in enumerate(SIZE_ROWS):
-                ax.annotate(value(d.sizes), (x, 0), xycoords=below, xytext=(0, -10 - 8 * j),
-                            textcoords="offset points", ha="center", va="top", fontsize=6, color=colour)
-        if i == 0:
-            for j, (header, _, colour) in enumerate(SIZE_ROWS):
-                ax.annotate(header, (0, 0), xycoords="axes fraction", xytext=(-4, -10 - 8 * j),
-                            textcoords="offset points", ha="right", va="top", fontsize=6, color=colour)
+    ordered_dbs = [d for group in groups.values() for d in group]
+    total_cols = sum(len(queries[d.name]) for d in ordered_dbs)
+    if total_cols <= MAX_COLUMNS:
+        return [ordered_dbs]
+
+    n = len(ordered_dbs)
+    best = None
+
+    def search(idx: int, current_rows: list[list[Database]]) -> None:
+        nonlocal best
+        if idx == n:
+            num_rows = len(current_rows)
+            clusters_seen: dict[str, int] = {}
+            splits = 0
+            for r_i, row in enumerate(current_rows):
+                for d in row:
+                    if d.cluster in clusters_seen and clusters_seen[d.cluster] != r_i:
+                        splits += 1
+                    clusters_seen[d.cluster] = r_i
+            imbalance = sum(
+                (sum(len(queries[d.name]) for d in r) - MAX_COLUMNS) ** 2
+                for r in current_rows
+            )
+            score = (num_rows, splits, imbalance)
+            if best is None or score < best[0]:
+                best = (score, current_rows)
+            return
+
+        d = ordered_dbs[idx]
+        cols = len(queries[d.name])
+
+        if current_rows:
+            curr = current_rows[-1]
+            curr_cols = sum(len(queries[x.name]) for x in curr)
+            if curr_cols + cols <= MAX_COLUMNS:
+                search(idx + 1, current_rows[:-1] + [curr + [d]])
+
+        if (
+            not current_rows
+            or sum(len(queries[x.name]) for x in current_rows[-1]) >= MIN_COLUMNS
+        ):
+            if cols <= MAX_COLUMNS:
+                search(idx + 1, current_rows + [[d]])
+
+    search(0, [])
+    if best is None:
+
+        def search_fallback(idx: int, current_rows: list[list[Database]]) -> None:
+            nonlocal best
+            if idx == n:
+                score = (len(current_rows), 0, 0)
+                if best is None or score < best[0]:
+                    best = (score, current_rows)
+                return
+            d = ordered_dbs[idx]
+            cols = len(queries[d.name])
+            if current_rows:
+                curr = current_rows[-1]
+                if sum(len(queries[x.name]) for x in curr) + cols <= MAX_COLUMNS:
+                    search_fallback(idx + 1, current_rows[:-1] + [curr + [d]])
+            if cols <= MAX_COLUMNS:
+                search_fallback(idx + 1, current_rows + [[d]])
+
+        search_fallback(0, [])
+
+    return best[1] if best else [ordered_dbs]
+
+
+def figure(
+    cls: str,
+    times: dict[tuple[str, str, str], Result],
+    dbs: list[Database],
+    timeout_s: float,
+    background: np.ndarray | None,
+) -> Figure:
+    scale = time_scale(list(times.values()), timeout_s)
+    queries = {d.name: sorted({q for db, q, _ in times if db == d.name}) for d in dbs}
+    with_parameters = any(q != cls for qs in queries.values() for q in qs)
+    graph_gap = GRAPH_GAP if with_parameters else 0.0
+
+    rows_dbs = partition_databases(dbs, queries)
+    num_rows = len(rows_dbs)
+
+    fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
+    top_m = 0.66 + TITLE_HEIGHT
+    bot_m = 0.3
+    total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * ROW_GAP + bot_m
+    fig.set_figheight(total_h)
+
+    gs = fig.add_gridspec(
+        nrows=num_rows,
+        ncols=1,
+        height_ratios=[PLOT_HEIGHT] * num_rows,
+        hspace=ROW_GAP / PLOT_HEIGHT if num_rows > 1 else 0.0,
+    )
+
+    row_spans = []
+    for r_dbs in rows_dbs:
+        r_groups = by_cluster(r_dbs)
+        cur_span = 0.0
+        for cluster, group in r_groups.items():
+            for d in group:
+                cur_span += len(queries[d.name]) + graph_gap
+        row_spans.append(cur_span)
+    max_row_span = max(row_spans)
+
+    rows = [(header, colour) for header, _, colour in SIZE_ROWS]
+
+    all_axes = []
+    for row_idx, r_dbs in enumerate(rows_dbs):
+        groups = by_cluster(r_dbs)
+        columns: dict[str, list[tuple[float, Database, str]]] = {}
+        centres: dict[str, list[tuple[float, Database]]] = {}
+        graph_lines: dict[str, list[float]] = {}
+        param_lines: dict[str, list[float]] = {}
+        for cluster, group in groups.items():
+            x, columns[cluster], centres[cluster] = 0.0, [], []
+            graph_lines[cluster], param_lines[cluster] = [], []
+            for d_idx, d in enumerate(group):
+                xs = [x + i for i in range(len(queries[d.name]))]
+                columns[cluster] += [(xi, d, q) for xi, q in zip(xs, queries[d.name])]
+                centres[cluster].append(((xs[0] + xs[-1]) / 2, d))
+                for j in range(len(xs) - 1):
+                    param_lines[cluster].append((xs[j] + xs[j + 1]) / 2)
+                x = xs[-1] + 1 + graph_gap
+                if d_idx < len(group) - 1:
+                    graph_lines[cluster].append((xs[-1] + x) / 2)
+        spans = {c: cols[-1][0] + 1 for c, cols in columns.items()}
+
+        if row_spans[row_idx] < max_row_span:
+            ratio = row_spans[row_idx] / max_row_span
+            r_gs = gs[row_idx].subgridspec(1, 2, width_ratios=[ratio, 1 - ratio], wspace=0.0)
+            sub_gs = r_gs[0, 0].subgridspec(
+                1,
+                len(groups),
+                width_ratios=[spans[c] for c in groups],
+                wspace=0.05,
+            )
         else:
-            ax.tick_params(axis="y", length=0)
-        ax.set_title(CLUSTER_NAMES[cluster], loc="left", color=INK, pad=24)
-        ax.annotate(describe(cluster, group), (0, 1), xycoords="axes fraction", xytext=(0, 15),
-                    textcoords="offset points", fontsize=6.5, color=MUTED, va="bottom")
-    present = [e for e in ENGINES if any(k[1] == e for k in times)]
-    fig.legend(handles=[engine_handle(e) for e in present], loc="upper center", ncol=len(present),
-               bbox_to_anchor=(0.5, 1.0), columnspacing=1.6, handletextpad=0.3)
-    fit(fig, axes, left=0.6, right=0.03, top=0.7, bottom=0.3, plot_height=PLOT_HEIGHT)
+            sub_gs = gs[row_idx].subgridspec(
+                1,
+                len(groups),
+                width_ratios=[spans[c] for c in groups],
+                wspace=0.05,
+            )
+
+        for i, (cluster, group) in enumerate(groups.items()):
+            share = all_axes[0] if all_axes else None
+            ax = fig.add_subplot(sub_gs[0, i], sharey=share)
+            all_axes.append(ax)
+
+            draw_time_axis(
+                ax,
+                scale,
+                "query time" if i == 0 else "",
+                None if background is None else 0.7,
+            )
+            if i > 0:
+                ax.tick_params(axis="y", labelleft=False, length=0)
+
+            for vl in param_lines[cluster]:
+                ax.axvline(vl, color=GRID, lw=0.5, zorder=0.5, path_effects=[])
+            for vl in graph_lines[cluster]:
+                ax.axvline(
+                    vl,
+                    ymin=-GRAPH_LINE_EXTEND / PLOT_HEIGHT,
+                    ymax=1.0 + GRAPH_LINE_EXTEND / PLOT_HEIGHT,
+                    color=GRID,
+                    lw=0.5,
+                    zorder=0.5,
+                    clip_on=False,
+                    path_effects=[],
+                )
+
+            below = ax.get_xaxis_transform()
+            for x, d, q in columns[cluster]:
+                for engine in ENGINES:
+                    if (d.name, q, engine) in times:
+                        result = times[(d.name, q, engine)]
+                        if isinstance(result, Timing):
+                            quartile_bar(ax, engine, x + OFFSET[engine], result)
+                        dot(ax, engine, x + OFFSET[engine], scale.position(result))
+            ax.set_xticks([])
+            ax.set_xlim(-0.5, spans[cluster] - 0.5)
+            for x, d in centres[cluster]:
+                ax.annotate(
+                    d.label,
+                    (x, 1),
+                    xycoords=below,
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=7,
+                    color=INK2,
+                )
+                for j, (_, value, colour) in enumerate(SIZE_ROWS):
+                    ax.annotate(
+                        value(d.sizes),
+                        (x, 0),
+                        xycoords=below,
+                        xytext=(0, -10 - 8 * j),
+                        textcoords="offset points",
+                        ha="center",
+                        va="top",
+                        fontsize=6,
+                        color=colour,
+                    )
+            if i == 0:
+                for j, (header, colour) in enumerate(rows):
+                    ax.annotate(
+                        header,
+                        (0, 0),
+                        xycoords="axes fraction",
+                        xytext=(-4, -10 - 8 * j),
+                        textcoords="offset points",
+                        ha="right",
+                        va="top",
+                        fontsize=6,
+                        color=colour,
+                    )
+            ax.set_title(CLUSTER_NAMES[cluster], loc="left", color=INK, pad=24)
+            ax.annotate(
+                describe(cluster, group),
+                (0, 1),
+                xycoords="axes fraction",
+                xytext=(0, 15),
+                textcoords="offset points",
+                fontsize=6.5,
+                color=MUTED,
+                va="bottom",
+            )
+
+    fit(
+        fig,
+        gs,
+        all_axes,
+        left=0.6,
+        right=0.03,
+        top=top_m,
+        bottom=bot_m,
+        plot_height=PLOT_HEIGHT,
+        num_rows=num_rows,
+    )
+    x0 = all_axes[0].get_position().x0
+    fig.text(
+        x0,
+        1.0,
+        class_title(cls),
+        ha="left",
+        va="top",
+        fontsize=10.5,
+        fontfamily="Linux Libertine O SC",
+        color=INK,
+    )
+    present = [e for e in ENGINES if any(k[2] == e for k in times)]
+    fig.legend(
+        handles=[engine_handle(e) for e in present],
+        loc="upper left",
+        ncol=len(present),
+        bbox_to_anchor=(x0, 1.0),
+        bbox_transform=offset_copy(
+            fig.transFigure, fig=fig, y=-TITLE_HEIGHT, units="inches"
+        ),
+        borderaxespad=0.0,
+        borderpad=0.0,
+        columnspacing=1.6,
+        handlelength=0.5,
+        handletextpad=1,
+    )
     if background is not None:
         draw_background(fig, background)
     return fig
@@ -473,21 +905,31 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="plot_times.sh",
         description="Plots the query times of benchmark runs: one PDF and one PNG per query class, "
-                    "<class>.pdf and <class>.png, as wide as the paper's text.")
+        "<class>.pdf and <class>.png, as wide as the paper's text.",
+    )
     parser.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
-    parser.add_argument("-o", "--out", type=Path, default=HERE / "out", metavar="OUT_DIR",
-                        help="where to write the PDFs and PNGs (default: %(default)s)")
-    parser.add_argument("--dachshund", action="store_true",
-                        help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it")
+    parser.add_argument(
+        "-o",
+        "--out",
+        type=Path,
+        default=HERE / "out",
+        metavar="OUT_DIR",
+        help="where to write the PDFs and PNGs (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--dachshund",
+        action="store_true",
+        help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it",
+    )
     args = parser.parse_args()
     data = load(args.runs)
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     args.out.mkdir(parents=True, exist_ok=True)
-    for cls in sorted({c for _, _, c in data.results}):
-        times = {(db, e): v for (db, e, c), v in data.results.items() if c == cls}
-        dbs = [data.databases[name] for name in sorted({db for db, _ in times})]
-        fig = figure(times, dbs, data.timeout_s, background)
+    for cls in sorted({key[2] for key in data.results}):
+        times = {(db, q, e): v for (db, e, c, q), v in data.results.items() if c == cls}
+        dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
+        fig = figure(cls, times, dbs, data.timeout_s, background)
         pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
