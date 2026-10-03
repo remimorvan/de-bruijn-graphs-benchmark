@@ -12,3 +12,6 @@
 - Add openCypher engines
   - Apache AGE: Cypher on top of PostgreSQL, so it could be compared with the SQL engines on the same storage model.
   - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.
+- For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations.
+- Add query class in plots. 
+- Plot parametric queries.
