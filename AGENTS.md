@@ -17,5 +17,6 @@ own guidance; read it before working there.
 ## Guardrail: commits
 
 Never commit unless explicitly asked: the user reviews changes first. This
-covers `code/benchmark.py` runs too: always pass `--no-commit` (or
-`--results-dir`), since a run otherwise commits and pushes its results.
+covers `code/benchmark_test.py` and `code/benchmark_full.py` runs too:
+always pass `--no-commit` (or `--results-dir`), since a run otherwise
+commits and pushes its results.
