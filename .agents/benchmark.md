@@ -88,8 +88,8 @@ order never shows in `time.csv`/`result.csv`.
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
   worktree on `PYTHONPATH`. `networkdisk_signed` and `networkdisk_signed_ram`
   run the same script; the `GRAPH_BACKEND` env var makes
-  `utils/graph_backend.py` return either the disk-backed graph or its
-  `copy_to_networkx()`.
+  `utils/graph_backend.py` return either the disk-backed graph or an
+  in-memory `nx.DiGraph` copy.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
 - `neo4j` runs each query with its client,

@@ -13,3 +13,4 @@
   - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.
 - For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations. (WIP)
 - human_chr21 parameters aren't in the graph. Fix this shit.
+- Once a benchmark query uses `get_signed_data_graph()`: add `<name>_signed_data.graphdb` to the networkdisk engines' evicted files and to `environment.log`'s database lines, and build it in `export_all.sh`.

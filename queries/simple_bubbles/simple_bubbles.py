@@ -10,8 +10,8 @@ if len(sys.argv) != 2:
     sys.exit(1)
 
 H = get_signed_graph(sys.argv[1])
-(G, Gmeta) = get_graph(sys.argv[1])
-k = Gmeta.metadata.k
+(G, info) = get_graph(sys.argv[1])
+k = info.k
 
 # pairs of paths x -> y -> z, x -> y' -> z through unitigs of length 2k-1
 middles = defaultdict(list)

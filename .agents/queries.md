@@ -24,6 +24,14 @@ semantics of each class are in `docs/queries.md`.
   `get_signed_graph()` for bidirected-path semantics, `get_graph()` for the
   plain DBG. Results over the signed graph are collapsed back to node ids
   with `utils/signed_graph.py`'s `collapse_*`.
+- `get_graph()` returns `(G, info)`, `info` a `GraphInfo` (`k`, metadata
+  names and types, `tagged()`), read with plain `sqlite3` rather than
+  `vizitig.info.get_graph`. Node data keys are `"sequence"`, `"occurence"`
+  and, for a metadata, its int id (vizitig's offset), named by
+  `info.metadata_names`. `drop=` (kinds in `DATA_KINDS`) leaves data out of
+  the `ram` copy and changes nothing on disk. `get_signed_data_graph()` is the signed graph whose states carry
+  their node's data, built by `export_dbs/export_signed_data_graph.py` (not
+  part of `export_all.sh`).
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
 - `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
@@ -53,11 +61,17 @@ semantics of each class are in `docs/queries.md`.
   improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
   favour of `UNION ALL`. SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
-- Under `GRAPH_BACKEND=ram`, `get_graph()`'s `copy_to_networkx()` carries
-  every node's data (colours, annotations, `sequence`, `occurence`) and
-  dominates any query using it: on `chr21_k31_f1`, 474 s for 605 k nodes,
-  against 33 s for the signed graph and ~2 s for the rest of
-  `simple_bubbles.py`.
+- vizitig's own decoding of node data keys runs one SQL query per distinct
+  metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
+  `copy_to_networkx()` on a vizitig graph took 474 s on `chr21_k31_f1`.
+  `get_graph()` reads `node_data1` with plain `sqlite3` and maps raw keys by
+  arithmetic instead (`decode_key`), and registers that mapping as the
+  networkdisk decoder of vizitig's key type on disk.
+- networkdisk builds its SQL in Python on every per-node call: on
+  `chr21_k31_f1`, `dict(G.nodes[n])` takes 13.6 ms (one query per key) and
+  `H.successors(x)` 2.8 ms, against 0.016 ms and 0.0065 ms for one plain
+  `sqlite3` query. Bulk calls (`G.degree()`, `G.nodes(data=…)`, iterating
+  edges) are one query each.
 - `Exon(transcript:X)` does not denote one exon. GFF exon lines have no
   `ID=`, so vizitig names them after their `Parent=` transcript, then merges
   all features sharing a `(type, id)` into one metadata spanning

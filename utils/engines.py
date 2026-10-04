@@ -10,7 +10,7 @@
 # don't need it and just use graph_backend.get_graph() (the plain DBG)
 # instead, under the same disk/RAM toggle.
 PY_ENGINE = "networkdisk_signed"
-PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on G.copy_to_networkx() (in RAM)
+PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on in-memory copies
 # engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
 NEO4J_ENGINE = "neo4j"

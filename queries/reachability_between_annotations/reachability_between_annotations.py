@@ -1,10 +1,8 @@
-import re
 import sys
 from functools import cache
+from typing import Any
 
 import networkx as nx
-from vizitig.errors import MetaNotFound  # type: ignore[import-untyped]
-from vizitig.types import Metadata  # type: ignore[import-untyped]
 
 from utils.graph_backend import get_graph, get_signed_graph
 from utils.signed_graph import decode_state, node_states
@@ -16,19 +14,19 @@ if len(sys.argv) != 5:
     sys.exit(1)
 
 H = get_signed_graph(sys.argv[1])
-(G, Gmeta) = get_graph(sys.argv[1])
-k = Gmeta.metadata.k
+(G, info) = get_graph(sys.argv[1])
+k = info.k
 left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
 @cache
 def unitig(node: int) -> tuple[set[str], int]:
     """Return the annotations of the inputnode, as "Type(id)" strings, and its sequence length."""
-    data = G.nodes[node]
+    data: dict[Any, Any] = G.nodes[node]
     labels: set[str] = {
-        f"{m.type}({m.id})"
+        info.metadata_names[m]
         for m in data
-        if isinstance(m, Metadata) and m.type != "Color"
+        if isinstance(m, int) and info.metadata_types[m] != "Color"
     }
     return labels, len(data["sequence"])
 
@@ -51,15 +49,8 @@ def weight(u: int, v: int, _) -> int | None:
 
 def tagged(label: str) -> list[int]:
     """The nodes annotated with label; none if no such annotation exists."""
-    match = re.fullmatch(r"(\w+)\((.*)\)", label)
-    try:
-        return (
-            list(Gmeta.find_all_nodes(Gmeta.metadata.get_metadata(*match.groups())))
-            if match
-            else []
-        )
-    except MetaNotFound:
-        return []
+    metadata_id = info.metadata_ids.get(label)
+    return [] if metadata_id is None else info.tagged(metadata_id)
 
 
 seeds = [s for node in tagged(left) for s in node_states(node)]

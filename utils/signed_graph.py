@@ -27,9 +27,16 @@ SIGNED_GRAPH_NAME = "signed_graph"
 # in `vizitig info` and friends.
 SIGNED_GRAPH_SUFFIX = "_signed.graphdb"
 
+SIGNED_DATA_GRAPH_NAME = "signed_data_graph"
+SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
+
 
 def signed_graph_filename(name: str) -> str:
     return f"{name}{SIGNED_GRAPH_SUFFIX}"
+
+
+def signed_data_graph_filename(name: str) -> str:
+    return f"{name}{SIGNED_DATA_GRAPH_SUFFIX}"
 
 
 def encode_state(node: int, sign: str) -> int:
