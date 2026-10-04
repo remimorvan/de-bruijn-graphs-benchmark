@@ -1,0 +1,1 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/queries/reachability_between_annotations/reachability_between_annotations.py human_chr21_k31_f1 ''"'"'Exon(exon-NM_006585.4-2)'"'"'' ''"'"'Exon(exon-NM_006585.4-3)'"'"'' ''"'"'Exon'"'"''

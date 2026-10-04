@@ -1,0 +1,3 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/queries/simple_bubbles/simple_bubbles.py cic_k31_f1
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/queries/simple_bubbles/simple_bubbles.py covid_000250g_k31_f1
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-annotations/queries/simple_bubbles/simple_bubbles.py human_chr21_k31_f1
