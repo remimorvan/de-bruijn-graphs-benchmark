@@ -28,7 +28,7 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-DBDIR="$(cd "$HERE/.." && pwd)/dbs"
+DBDIR="${DBG_DBS_DIR:-$(cd "$HERE/.." && pwd)/dbs}"
 TOOLS="$(cd "$HERE/.." && pwd)/tools"
 TEMPLATE="$HERE/templates/csv_to_neo4j.sql"
 export JAVA_HOME="$TOOLS/java"

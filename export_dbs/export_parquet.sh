@@ -29,6 +29,6 @@ TMP_SQL="$(mktemp)"
 VIEWS="$(cd "$HERE/templates" && pwd)/degrees_views.sql"
 sed -e "s/:DBNAME/${DBNAME}/g" -e "s|:VIEWS|${VIEWS}|g" "$TEMPLATE" > "$TMP_SQL"
 
-cd ~/.vizitig/data
+cd "${VIZITIG_DIR:-$HOME/.vizitig}/data"
 duckdb < "$TMP_SQL"
-rm -f "$TMP_SQL"
+rm -f "${TMP_SQL:?}"

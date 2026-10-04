@@ -1,17 +1,43 @@
-# `benchmark.py` internals
+# Benchmark internals
 
-Read before changing `benchmark.py` or `utils/environment.py`. The
-user-facing summary is `docs/benchmark.md`; this file holds what it leaves out.
+Read before changing `benchmark_test.py`, `benchmark_full.py`,
+`benchmark_g5k.oar` or the modules below. The user-facing summary is
+`docs/benchmark.md`; this file holds what it leaves out.
+
+## Modules
+
+| module | holds |
+|---|---|
+| `benchmark_test.py` | test mode: CLI, interactive selection or `--config` |
+| `benchmark_full.py` | full mode: CLI, start-up checks, local root, warm-up |
+| `utils/run.py` | the run shared by both: checks, `environment.log`, the graph loop with its `GraphHooks`, how it ends |
+| `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`) and `STATE`, the run's mutable state |
+| `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
+| `utils/query_specs.py` | `.params` parsing, query discovery, combos |
+| `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's server, `run_engine_block` |
+| `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
+| `utils/results_git.py` | results worktree, commit, push, interrupted runs |
+| `utils/console.py` | colours, formatting, progress line, menus |
+| `utils/config.py` | the TOML config file |
+| `utils/full_pipeline.py` | full mode's checks, warm-up, `LocalRoot`, export stages, `FullHooks` |
+| `utils/environment.py` | `environment.log` and `pip.log` |
+
+Every module reads the run's settings and accumulated state from
+`run_state.STATE` (`STATE.timeout_s`, `STATE.rows`, …), set by `run.run()`;
+never copy one of its fields into a module-level name.
 
 ## Directories
 
-`dbs/`, `queries/` and the results worktree are resolved from `benchmark.py`'s
-own location, never the working directory, so a run reads and writes the same
-places wherever it is launched. `dbs/` and `queries/` cannot be moved;
-`--results-dir DIR` (resolved against the cwd, created if missing) moves only
-one run's output. A leftover positional argument is rejected, not ignored.
-There is no non-interactive engine filter: all seven engines run unless
-narrowed interactively on launch.
+`queries/` and the results worktree are resolved from the code worktree
+(`run_state.CODE_DIR`), never the working directory, so a run reads and
+writes the same places wherever it is launched. The exports are read from
+`$DBG_DBS_DIR` (default `dbs/`, read once into `STATE.db_dir`) and the
+vizitig graphs from `$VIZITIG_DIR` (default `~/.vizitig`); full mode sets
+both. `--results-dir DIR` (resolved against the cwd, created if missing)
+moves only one run's output. A leftover positional argument is rejected,
+not ignored. With `--config`, the measuring flags (`timeout_min`,
+`--repeat`, `--faster`, `--no-evict`) are rejected too: a run is described
+by its file alone.
 
 ## Loop order
 
@@ -21,7 +47,10 @@ graph's combos are computed once, so every engine runs the same ones in the
 same order; with `--faster`, give-ups are per (engine, class).
 `print_section` runs only after the graph's last engine block, from the rows
 collected per (class, combo). An interrupt mid-graph prints nothing for that
-graph; its rows still reach the CSVs. An engine with no query to run on the
+graph; its rows still reach the CSVs. Around each graph, `run.run()` calls
+the `GraphHooks` (nothing in test mode; full mode's `FullHooks`):
+`before_graph` (may skip the graph), then `after_graph` in a `finally`, then
+rewrites `time.csv`/`result.csv`/`databases.csv` (and `build.csv`). An engine with no query to run on the
 graph gets no block. Meanwhile `Progress` redraws one line per block in
 place (`\r`, on a terminal only: `USE_COLOR`), the name on the left and the
 bar, count (padded to the total's width) and clock right-aligned: the bar
@@ -78,7 +107,7 @@ order never shows in `time.csv`/`result.csv`.
   The client's startup (Python, driver, connection) is timed, like a CLI's:
   about 0.22 s for `RETURN 1` (2026-10-02).
 - `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
-  graph's neo4j block (`neo4j_server()` in `benchmark.py`), untimed, and is
+  graph's neo4j block (`neo4j_server()` in `utils/execution.py`), untimed, and is
   restarted before each query class but the first (`neo4j_restart()`):
   started on a free local port, read-only, without auth, heap and page cache
   `NEO4J_HEAP`/`NEO4J_PAGECACHE`, `dbms.memory.transaction.total.max` =
@@ -87,7 +116,7 @@ order never shows in `time.csv`/`result.csv`.
   `db.transaction.timeout` = timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
   only: the benchmark kills the client at the timeout, and the server ends a
   transaction within a second of its client's connection dropping (checked
-  2026-10-02). Its configuration, logs and run files are in `.scratch/`.
+  2026-10-02). Its configuration, logs and run files are in the scratch directory.
   Before each run, untimed (`neo4j_prepare()`): restart the server if it
   died (its log tail in `errors.log`), terminate leftover user transactions
   (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
@@ -101,7 +130,7 @@ order never shows in `time.csv`/`result.csv`.
   Neo4j's memory and transaction-timeout errors map to `OOM` and `TIMEOUT`
   (`ENGINE_FAILURES`). Stopping waits for the clean shutdown (~10 s), then
   kills the process group; a second Ctrl-C meanwhile kills it at once.
-  SIGKILL of `benchmark.py` leaves the server running (its own session).
+  SIGKILL of the benchmark leaves the server running (its own session); every run starts by warning about such servers (`orphaned_servers()`: a launcher run from `tools/` whose parent is not a Python process), with the command that stops them.
 
 ## What a Neo4j time is made of
 
@@ -210,8 +239,10 @@ messages.
 
 ## Output hashing
 
-The timed subprocess writes straight to a scratch file in `<run>/.scratch/`
-(inside the run directory, so the disk polling watches it). After timing
+The timed subprocess writes straight to a scratch file in the scratch
+directory (`STATE.scratch_dir`: `<run>/.scratch/` in test mode, so the disk
+polling watches the run's filesystem; `<local root>/scratch/` in full mode,
+since the run directory is then on NFS). After timing
 stops, the output is read back, normalised to one CSV row per line, sorted by
 each column's declared type (`int` columns numerically), and hashed.
 SQL is re-run with `.headers off` / `.mode csv` (not `.mode quote`, which
@@ -245,6 +276,12 @@ graph's k and the size and build time of every file an engine reads). Every
 probe falls back to `unavailable` and never aborts the run.
 During the run, `[cache eviction failed]` may follow, one line per engine
 block that may have started warm; then `[completed]` or `[interrupted]`.
+In full mode the run section also gives the mode, local root, export stages
+and whether the whole node was checked; `databases` is empty at the start,
+and each graph appends `[databases: <graph>]` once exported, the first
+`.duckdb` a `[duckdb settings]` section (the start's `engine settings` had
+no `.duckdb` to read them through). A `[cache eviction failed]` section is
+reopened after such a section.
 
 The two repo sections list uncommitted changes path by path, untracked files
 in full (`-uall`). Everything counts as dirty except `IGNORED_PATHS`
@@ -255,10 +292,15 @@ benchmark reads can match it.
 
 ## `databases.csv`
 
-Written with `time.csv` at the end of the run (completed, interrupted or
-crashed; not after a SIGKILL), for the graphs the run selected: counting
-reads the `.sqlite` files, so doing it before the experiments would warm the
-cache for the first sqlite3 queries. The counts are `count(*)` of `nodes`,
+Each graph's row is counted once its engine blocks are over, or were
+interrupted; in full mode, right after its export instead (its files are
+then still in the page cache, and eviction before each query class makes
+the queries start cold anyway), and always before full mode deletes it: counting reads the `.sqlite`
+file, so counting a graph before its blocks would warm the cache for its
+first sqlite3 queries (with `--no-evict`, or no eviction method). The file
+is rewritten after each graph; when the run ends (completed, interrupted
+or crashed; not after a SIGKILL), the selected graphs not counted yet whose
+`.sqlite` exists are counted too. The counts are `count(*)` of `nodes`,
 `color_names`, `colors_by_line` and `annotations`, and the summed length of
 `sequences.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
 for the six graphs of 2026-10-01); the CSV size is the bytes of
@@ -272,7 +314,7 @@ removal of its `dbs/`.
 
 - Completed: a `[completed]` section with the duration and the tally of
   experiments that produced no output.
-- Ctrl-C or SIGTERM: an `[interrupted]` section, `time.csv`/`result.csv`
+- Ctrl-C, SIGTERM, SIGHUP (a closed terminal: the console then goes to `/dev/null`, the default answer is taken, and a second SIGHUP, which a closing terminal sends, is ignored; not handled when inherited as ignored, as under `nohup`) or SIGUSR2 (OAR's checkpoint signal): an `[interrupted]` section, `time.csv`/`result.csv`
   still written (`mismatches.log` is lost), directory suffixed
   `_interrupted`. On a tty it asks: keep and commit (default), keep, or
   delete; without a tty, or on a second Ctrl-C or EOF, it takes the default.
@@ -280,6 +322,69 @@ removal of its `dbs/`.
 - An exception escaping the loop: suffix `_crash`, left uncommitted, nothing
   asked. A failing query is not a crash.
 - SIGKILL: neither section.
+
+## Full mode
+
+A full run's directory is named `<timestamp>-oar<OAR_JOB_ID>` inside an OAR
+job, so that jobs started in the same second do not collide.
+
+`benchmark_full.py` checks everything it can before creating anything: the
+config, the classes, that each graph has a build script (`build_command`,
+from its name) or a `.db` to copy, the whole node (`whole_node_problem`: in
+an OAR job, one host in `OAR_NODEFILE`, CPU affinity covering every CPU;
+hyperthreads make `OAR_NODEFILE`'s line count differ from `os.cpu_count()`,
+so it is not compared), and the local root (absent or empty; on a
+local disk filesystem per `/proc/mounts`, `LOCAL_FILESYSTEMS`, Linux only:
+an allowlist, since on tmpfs, a network filesystem or ZFS (its own cache)
+eviction silently drops nothing, and cold runs would be warm). Then `LocalRoot.create()`
+makes `vizitig/data`, `dbs`, `tmp` and `scratch` under it and exports
+`VIZITIG_DIR`, `DBG_DBS_DIR`, `TMPDIR` and `VIZITIG_TMP_DIR` (`annotate`'s
+temporary index reached 37 GB on chr1) to every child. vizitig passes
+`VIZITIG_TMP_DIR` to `tempfile` as a file-name `prefix`, hence its trailing
+`/`: without it, its files land beside `tmp/`, which no step empties; `STATE.db_dir` is set
+after, since `RunState` read `$DBG_DBS_DIR` at import.
+
+`warm_up()` runs each selected engine's binaries once (`SELECT 1`, `RETURN
+1`, `import neo4j`, `java -version`, the venv importing networkdisk and
+vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
+would otherwise have warmed some engines' binaries (duckdb, kuzu, lbug,
+Neo4j) and not others (sqlite3's CLI, the client).
+
+`FullHooks.before_graph` copies the `.db` (only: `get_graph` never opens
+`index/`) or runs the build script, then the `STAGES` the selected engines
+need, in `export_all.sh`'s order: `sqlite` and `csv` always
+(`databases.csv` and the plots need the CSV size), `signed graph`, `duckdb`
+(`export_parquet.sh`, which also writes the unused `_parquet/`), `move into
+dbs`, `kuzu`/`lbug` (`export_pg.sh <g> <engine>`), `neo4j`. The order is
+written twice, there and in `export_all.sh`. A failed stage's outputs are
+removed and the stages that need it are `SKIPPED`; the engines still run
+and record `ERROR` for a missing database. Then `sync`, a step of its own:
+freshly written pages are dirty, `posix_fadvise(DONTNEED)`
+does not drop dirty pages, and writeback would overlap the first queries.
+`after_graph` empties the local root (`LocalRoot.remove` refuses any path
+outside it); `benchmark_full.py` removes it in a `finally`, however the run ends.
+
+Each step's command runs in its own session, its output in
+`build_logs/<graph>/<step>.log`; a stopped step's group gets SIGTERM, then
+SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
+`Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
+session, outside the group, and only `neo4j_server.py` (in the group) can
+stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status: `OOM`/`DISKFULL` when the log matches
+`ENGINE_FAILURES`, `KILLED` for a SIGKILL without message (likely the OOM
+killer), else `ERROR`, with the log's tail in `errors.log` (`BUILD`
+header). `utils/neo4j_server.py`'s command line stops its server on SIGTERM,
+so an export stopped mid-way does not leave one running.
+
+`benchmark_full.py` turns SIGTERM, SIGHUP and SIGUSR2 into `KeyboardInterrupt`
+from its first line (`run.handle_stop_signals()`), so the local root is removed even when stopped during the
+start-up checks or the warm-up. `benchmark_g5k.oar` runs it with `exec`, so OAR's
+checkpoint signal (SIGUSR2, `--checkpoint 600`: 10 minutes before the
+walltime, per the Grid'5000 docs) reaches Python, which treats it as Ctrl-C.
+Without a terminal, an interrupted run is kept and committed.
+
+Not yet checked on Grid'5000: the OAR script, the checkpoint signal, the
+whole-node check, the `/proc/mounts` check, and eviction right after a fresh
+export (`fincore`).
 
 ## Results branch
 

@@ -14,6 +14,7 @@ server's Bolt URI, stops the server, and exits with the command's status:
 
 import argparse
 import os
+import re
 import shutil
 import signal
 import socket
@@ -50,6 +51,31 @@ def free_port() -> int:
 def port_in_use(port: int) -> bool:
     with socket.socket() as s:
         return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def orphaned_servers() -> list[tuple[int, str]]:
+    """The servers run from tools/ whose launcher outlived the Python process
+    that started it, as (launcher's process group, work directory or "")."""
+    try:
+        listing = subprocess.run(["ps", "-Ao", "pid=,ppid=,command="], capture_output=True, text=True,
+                                 timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    processes = {}
+    for line in listing.splitlines():
+        fields = line.split(None, 2)
+        if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
+            processes[int(fields[0])] = (int(fields[1]), fields[2])
+    orphans = []
+    for pid, (ppid, command) in processes.items():
+        if not re.search(r"-Dapp\.name=neo4j(\s|$)", command) or str(TOOLS / "neo4j") not in command:
+            continue
+        if "python" in processes.get(ppid, (0, ""))[1]:
+            continue
+        server = next((c for p, c in processes.values() if p == pid), "")
+        work = re.search(r"([^:\s]+)/conf/\*", server)
+        orphans.append((pid, work[1] if work else ""))
+    return orphans
 
 
 class Neo4jServer:
@@ -226,6 +252,8 @@ def main() -> None:
                          http_port=args.http_port, heap=args.heap, pagecache=args.pagecache,
                          work_parent=args.work_parent)
     print(f"Starting a server on {server.data_dir}...", file=sys.stderr)
+    for signum in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, lambda signum, frame: sys.exit(128 + signum))
     try:
         with server:
             browser = (f" Neo4j Browser: http://localhost:{args.http_port} (no authentication)"

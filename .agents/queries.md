@@ -34,7 +34,7 @@ semantics of each class are in `docs/queries.md`.
   a warning names it when the run starts.
 - `<q>.kuzu.cypher` is both `kuzu`'s and `lbug`'s file (`QUERY_SUFFIX`);
   a `<q>.lbug.cypher` is not run, with a warning.
-- `.sparql` files are not run by `benchmark.py`.
+- `.sparql` files are not run by the benchmark.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);

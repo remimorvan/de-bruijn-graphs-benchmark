@@ -71,14 +71,22 @@ To query a graph's Neo4j export by hand (read-only; Neo4j Browser at
 ./utils/neo4j_shell.sh cic_k31_f1 -f queries/tips/tips.cypher
 ```
 
-Run every query against every graph in `dbs/`, with a 1-minute timeout:
+Run the queries against the graphs in `dbs/`, picked interactively, with a
+1-minute timeout:
 
 ```bash
-./benchmark.py 1
+./benchmark_test.py 1
 ```
 
 Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed and
 pushed to the `results` branch. Add `--no-commit` for a throwaway run.
+
+The final measurements run on a whole Grid'5000 node, which builds and
+exports each graph of a config file on its local disk, then deletes it:
+
+```bash
+oarsub -S "./benchmark_g5k.oar configs/example_full.toml"
+```
 
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)
 per query class, into `plot_results/out/` (`-o DIR` to change it):
@@ -99,7 +107,7 @@ To try it on invented runs, written by `plot_results/fake_runs.py`:
 
 ## Where to go next
 
-- [docs/benchmark.md](docs/benchmark.md): flags and output files.
+- [docs/benchmark.md](docs/benchmark.md): the two modes, flags, config file and output files.
 - [docs/engines.md](docs/engines.md): the engines and the database schemas.
 - [docs/queries.md](docs/queries.md): what each query computes, and which
   query files run on which engine.

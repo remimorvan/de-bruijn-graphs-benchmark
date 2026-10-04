@@ -20,8 +20,8 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-DBDIR="$(cd "$HERE/.." && pwd)/dbs"
-DATA="$HOME/.vizitig/data"
+DBDIR="${DBG_DBS_DIR:-$(cd "$HERE/.." && pwd)/dbs}"
+DATA="${VIZITIG_DIR:-$HOME/.vizitig}/data"
 
 # Each export, with the journal or WAL files of the single-file ones.
 shopt -s nullglob
@@ -37,7 +37,7 @@ FOUND=0
 for target in "${TARGETS[@]}"; do
 	if [ -e "$target" ]; then
 		echo "Removing $target"
-		rm -rf "$target"
+		rm -rf "${target:?}"
 		FOUND=1
 	fi
 done

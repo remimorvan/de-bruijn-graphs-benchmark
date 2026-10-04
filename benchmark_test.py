@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+The test benchmark, for a laptop: runs the selected .sql/.cypher/.py queries
+of queries/ against graphs already exported into dbs/ ($DBG_DBS_DIR), on the
+selected engines among sqlite3, duckdb, kuzu, lbug, neo4j, networkdisk_signed
+and networkdisk_signed_ram, and records timings, per-experiment row counts and
+output hashes, the queries as they were run, and cross-engine mismatches.
+Graphs, classes and engines are picked interactively, or read from a config
+file. Each run writes to its own ../results/<YYYY-MM-DD-HH-MM-SS-UTC>
+directory, named after the time the run started; --results-dir sends one
+run's output elsewhere instead.
+
+Usage: benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+                          [--results-dir DIR]
+       benchmark_test.py --config FILE [--no-commit] [--results-dir DIR]
+
+Full reference (flag semantics, config format, run directory layout, .params
+file format) is in docs/benchmark.md and .agents/benchmark.md.
+"""
+
+import sys
+from pathlib import Path
+
+from utils.config import ConfigError, load_config
+from utils.console import interactive_select
+from utils.engines import ALL_ENGINES
+from utils.query_specs import discover_queries
+from utils.run import Selection, extract_valued_flag, parse_results_flags, run
+from utils.run_state import CODE_DIR as HERE, STATE
+
+# Where each experiment's raw output is captured, inside the run directory
+# and deleted once the run ends.
+SCRATCH_DIRNAME = ".scratch"
+
+
+def _parse_positive_int(value: str, flag: str) -> int:
+    try:
+        n = int(value)
+    except ValueError:
+        print(f"benchmark_test.py: {flag} must be an integer, got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    if n <= 0:
+        print(f"benchmark_test.py: {flag} must be positive, got '{value}'", file=sys.stderr)
+        sys.exit(2)
+    return n
+
+
+def discover_graphs() -> list[str]:
+    return sorted(p.name[: -len(".sqlite")] for p in STATE.db_dir.glob("*.sqlite"))
+
+
+def main() -> None:
+    argv, run_dir, no_commit, scratch_results = parse_results_flags(sys.argv)
+    argv, config_arg = extract_valued_flag(argv, "--config")
+    measuring_flags = [a for a in argv if a in ("--faster", "--no-evict", "--repeat")]
+    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit] "
+             f"[--results-dir DIR]\n       {argv[0]} --config FILE [--no-commit] [--results-dir DIR]")
+    specs = discover_queries()
+    all_classes = sorted({s.queryclass for s in specs})
+    all_graphs = discover_graphs()
+
+    if config_arg is not None:
+        if len(argv) > 1 or measuring_flags:
+            print(f"benchmark_test.py: with --config, what is measured comes from the file only; "
+                  f"unexpected argument '{(measuring_flags or argv[1:])[0]}'", file=sys.stderr)
+            print(usage, file=sys.stderr)
+            sys.exit(2)
+        config_path = Path(config_arg)
+        try:
+            config = load_config(config_path)
+        except ConfigError as exc:
+            sys.exit(f"benchmark_test.py: {exc}")
+        missing = [g for g in config.graphs if g not in all_graphs]
+        unknown = [c for c in config.classes or [] if c not in all_classes]
+        if missing:
+            sys.exit(f"benchmark_test.py: graphs not in {STATE.db_dir}: {', '.join(missing)}")
+        if unknown:
+            sys.exit(f"benchmark_test.py: unknown query classes: {', '.join(unknown)}")
+        graphs, classes, engines = config.graphs, config.classes or all_classes, config.engines
+        timeout_s, repeat, faster, evict = config.timeout_min * 60, config.repeat, config.faster, config.evict
+        config_file: Path | None = config_path
+    else:
+        faster = "--faster" in argv
+        evict = "--no-evict" not in argv
+        argv = [a for a in argv if a not in ("--faster", "--no-evict")]
+        argv, repeat_arg = extract_valued_flag(argv, "--repeat")
+        if len(argv) > 2:
+            print(f"benchmark_test.py: unexpected argument '{argv[2]}' -- the db and queries "
+                  f"directories are fixed at {HERE}; use --results-dir to send the "
+                  "results elsewhere", file=sys.stderr)
+            print(usage, file=sys.stderr)
+            sys.exit(2)
+        if len(argv) < 2:
+            print(usage, file=sys.stderr)
+            sys.exit(2)
+        try:
+            timeout_s = float(argv[1]) * 60
+        except ValueError:
+            print(f"benchmark_test.py: timeout_min must be a number, got '{argv[1]}'", file=sys.stderr)
+            sys.exit(2)
+        repeat = _parse_positive_int(repeat_arg, "--repeat") if repeat_arg is not None else 1
+        graphs = interactive_select("Select databases (graphs) to run", all_graphs)
+        classes = interactive_select("Select query classes to run", all_classes)
+        engines = interactive_select("Select engines to run", list(ALL_ENGINES))
+        config_file = None
+
+    run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeout_s=timeout_s,
+                  repeat=repeat, faster=faster, evict=evict, run_dir=run_dir,
+                  scratch_dir=run_dir / SCRATCH_DIRNAME, no_commit=no_commit,
+                  scratch_results=scratch_results, known_graphs=all_graphs, config=config_file))
+
+
+if __name__ == "__main__":
+    main()

@@ -26,8 +26,13 @@ Inside `code/`:
 - `build_graphs/`: builds vizitig graphs into `~/.vizitig/data`. Graph names
   are `<data>_k<kmer>_f<filter>`.
 - `export_dbs/`: exports a vizitig graph into `dbs/`.
-- `dbs/` (gitignored): the exports; `benchmark.py` runs on every
-  `dbs/*.sqlite` graph.
+- `dbs/` (gitignored): the exports; `benchmark_test.py` runs on the
+  `dbs/*.sqlite` graphs.
+- `benchmark_test.py` (laptop, interactive or `--config`) and
+  `benchmark_full.py` (a whole Grid'5000 node, launched by
+  `benchmark_g5k.oar`: builds, exports and deletes each graph on the local
+  disk); their shared code is in `utils/` (map in `.agents/benchmark.md`).
+- `configs/`: config files (TOML) for both.
 - `queries/<class>/`: one directory per query class; `_archive/` is not run.
 - `plot_results/`: plots the query times of benchmark runs, with its own
   venv (`plot_results/venv`, gitignored, managed by `plot_times.sh`).
@@ -35,7 +40,7 @@ Inside `code/`:
   (gitignored) at a pinned version.
 - `utils/`: shared Python helpers, imported as `utils.<module>`;
   `neo4j_server.py`, a Neo4j server on a data directory (used by
-  `benchmark.py`, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
+  the benchmark, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
   server and `cypher-shell` on a graph's Neo4j export; and `neo4j_query.py`,
   the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python).
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
@@ -49,7 +54,8 @@ Planned work, not yet done: `TODO.md`.
 ```bash
 ./build_graphs/build_cic.sh                     # graph cic_k31_f1
 ./export_dbs/export_all.sh cic_k31_f1           # into dbs/
-./benchmark.py 1 --no-commit                    # all queries, 1 min timeout
+./benchmark_test.py 1 --no-commit               # picked queries, 1 min timeout
+./benchmark_full.py configs/x.toml --not-whole-node --no-commit   # full mode, off a cluster
 ./plot_results/plot_times.sh ../results/<run>   # into plot_results/out/
 venv/bin/mypy .                                 # type check
 ```
@@ -64,7 +70,7 @@ There is no build system, linter or test suite.
 
 | you are changing | read first |
 |---|---|
-| `benchmark.py`, `utils/environment.py` | `.agents/benchmark.md` |
+| `benchmark_*.py`, `benchmark_g5k.oar`, the `utils/` modules listed in `.agents/benchmark.md` | `.agents/benchmark.md` |
 | `build_graphs/`, `export_dbs/`, `utils/shard_color.py`, the schema | `.agents/export.md` |
 | `queries/`, `utils/graph_backend.py`, `utils/signed_graph.py` | `.agents/queries.md`, `docs/queries.md` |
 | `plot_results/` | `.agents/plots.md` |

@@ -1,17 +1,29 @@
 # Running the benchmark
 
+Two commands run the same queries the same way:
+
+- `benchmark_test.py`, for testing on a laptop, on graphs already exported
+  into `dbs/`;
+- `benchmark_full.py`, for the final measurements on a whole Grid'5000 node,
+  launched by `benchmark_g5k.oar`: it builds what it queries, graph by graph,
+  on the node's local disk.
+
+## Test mode
+
 ```
-./benchmark.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
-               [--results-dir DIR]
+./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+                    [--results-dir DIR]
+./benchmark_test.py --config FILE [--no-commit] [--results-dir DIR]
 ```
 
-It interactively asks to pick the graphs, query classes and engines to run, then
-runs every selected query class in `queries/` (except `_`-prefixed directories)
-against every selected graph in `dbs/`, on the selected [engines](engines.md). Graph by
-graph, each engine runs all its queries before the next engine starts, and
-each query class starts cold: the engine's data files are first dropped from
-the operating system's cache (on macOS with `sudo purge`, which asks for your
-password once per run), and Neo4j's server is restarted.
+It asks to pick the graphs, query classes and engines to run (or reads them from
+a [config file](#config-file)), then runs every selected query class in
+`queries/` (except `_`-prefixed directories) against every selected graph in
+`dbs/`, on the selected [engines](engines.md). Graph by graph, each engine runs
+all its queries before the next engine starts, and each query class starts
+cold: the engine's data files are first dropped from the operating system's
+cache (on macOS with `sudo purge`, which asks for your password once per run),
+and Neo4j's server is restarted.
 
 | flag | effect |
 |---|---|
@@ -19,12 +31,67 @@ password once per run), and Neo4j's server is restarted.
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--no-evict` | don't empty the cache before each query class, so queries may start warm |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
+| `--config FILE` | read the graphs, classes, engines and the four settings above from `FILE` |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 
+## Full mode
+
+On a Grid'5000 frontend, once: `./install/all.sh`, and for `source = "export"`
+the vizitig graphs in `~/.vizitig/data/`. Then:
+
+```
+oarsub -S "./benchmark_g5k.oar configs/<config>.toml"
+```
+
+`benchmark_g5k.oar` reserves one whole node (12 h by default: override with
+`oarsub -l host=1,walltime=…`) and runs
+`benchmark_full.py CONFIG [--no-commit] [--results-dir DIR] [--not-whole-node]`.
+For each graph of the config, on the local disk (`local_root`), it:
+
+1. copies the vizitig graph from `~/.vizitig/data/` (`source = "export"`), or
+   builds it with `build_graphs/` (`source = "build"`, inputs read from
+   `data/`, downloaded beforehand);
+2. exports what the selected engines read (always the SQLite and CSV exports,
+   which `databases.csv` reads);
+3. runs every engine, as in test mode;
+4. deletes it all.
+
+Each of these steps is timed in `build.csv`. A failed export skips only the
+exports built from it; the engines that lose their database get `ERROR`
+rows. A failed copy or build skips the graph.
+
+It refuses to start outside an OAR job holding one whole node (unless
+`--not-whole-node`), or on a local root that is not on a local disk (tmpfs and
+network filesystems are refused). OAR stops
+it 10 minutes before the walltime, as Ctrl-C would: the results so far are
+kept and committed.
+
+## Config file
+
+TOML, e.g. `configs/example_full.toml`:
+
+```toml
+graphs = ["covid_001000g_k31_f1"]
+classes = ["tips"]            # optional: all classes
+engines = ["sqlite3", "neo4j"]  # optional: all engines
+timeout_min = 10
+repeat = 5                    # optional: 1
+faster = false                # optional: false
+evict = true                  # optional: true
+
+[full]                        # benchmark_full.py only
+source = "export"             # or "build"
+vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
+local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
+```
+
+The file is copied into the run directory as `config.toml`.
+
 ## Output
 
-Each run writes a directory `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/`, then
+Each run writes a directory `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` (full mode in
+an OAR job: `…-UTC-oar<job id>/`), then
 commits and pushes it on the `results` branch. A run that was stopped or
 crashed gets a `_interrupted` or `_crash` suffix.
 
@@ -38,9 +105,13 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
+| `config.toml` | the config file, if any |
+| `build.csv` | full mode: per graph and step (copy or build, each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `build_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
-Outputs themselves are not stored: two engines agree when the hashes of
-their sorted outputs agree. The console shows one progress bar per engine and
-graph; once all engines are done with a graph, it prints, for each query class, the
-engines from fastest to slowest and whether they agree. With `--repeat N`, it shows
-the median time, and Q1 and Q3 from N = 5 on.
+`time.csv`, `result.csv`, `databases.csv` and `build.csv` are rewritten after
+each graph. Outputs themselves are not stored: two engines agree when the
+hashes of their sorted outputs agree. The console shows one progress bar per
+engine and graph; once all engines are done with a graph, it prints, for
+each query class, the engines from fastest to slowest and whether they agree.
+With `--repeat N`, it shows the median time, and Q1 and Q3 from N = 5 on.

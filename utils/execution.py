@@ -1,0 +1,662 @@
+"""Running the queries: each run of a query on an engine, timed and hashed,
+the cache eviction that starts each query class cold, Neo4j's server, and
+an engine's whole block on a graph."""
+
+import ast
+import csv
+import hashlib
+import io
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+from typing import Iterator
+
+from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
+from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGINE, NEO4J_HEAP,
+                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES)
+from utils.environment import append_eviction_failure
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
+from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
+from utils.recording import Row, emit, log_error, record_py, record_query
+from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
+from utils.signed_graph import signed_graph_filename
+
+
+# How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
+# is still running. proc.wait(timeout=...) itself returns as soon as the
+# process exits (its internal delay starts small and only grows up to this),
+# so this doesn't add latency to the common case of a query finishing well
+# under STATE.timeout_s -- it only bounds how stale a TIMEOUT/OOM/DISKFULL
+# detection can be.
+RESOURCE_POLL_S = 0.05
+# RSS/disk usage are only sampled every Nth tick, to avoid spawning `ps` (see
+# _rss_bytes) tens of times a second when a query runs for a while.
+USAGE_CHECK_EVERY = 4
+
+GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
+
+# kind of a failure that the engine itself reports, by its error message
+ENGINE_FAILURES = (
+    ("diskfull", re.compile(r"No space left on device|database or disk is full")),
+    ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
+                       r"|MemoryPoolOutOfMemoryError|OutOfMemoryError", re.IGNORECASE)),
+    ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut")),
+)
+
+# Disables the header row and switches to real CSV output, identical between
+# sqlite3 and duckdb. Known gap: NULL renders as empty in sqlite3, "NULL" in
+# duckdb; to_int_safe() below tolerates that without aborting the run.
+SQL_CSV_PREFIX = ".headers off\n.mode csv\n"
+
+
+def scratch_path(queryclass: str, combo: tuple[str, ...], queryname: str, dbname: str, engine: str) -> Path:
+    """Where one experiment's raw output is captured, under STATE.scratch_dir; read
+    back for its row count and hash, then deleted."""
+    dirpath = STATE.scratch_dir / queryclass
+    if combo:
+        dirpath = dirpath / combo_dirname(combo)
+    return dirpath / f"{queryname}__{dbname}__{engine}.raw"
+
+
+def py_line_to_csv_row(line: str) -> str:
+    """A .py query prints either a bare scalar or a parenthesized tuple per
+    line; re-encode through csv.writer to match the SQL side's real CSV."""
+    line = line.strip()
+    try:
+        value = ast.literal_eval(line) if line.startswith("(") else line
+    except (ValueError, SyntaxError):
+        value = line
+    row = value if isinstance(value, tuple) else (value,)
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="").writerow(row)
+    return buf.getvalue()
+
+
+def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | str] | str, ...]:
+    """Declared-type prefix (numeric where declared int) plus any undeclared
+    trailing fields raw -- never drops a field, or rows tying on the declared
+    columns would fall back to input order, which differs between engines."""
+    fields = next(csv.reader([row]))
+    typed = tuple(to_int_safe(f) if t == "int" else (0, f) for f, t in zip(fields, output_types))
+    return typed + tuple(fields[len(output_types):])
+
+
+# <digest-exclude>, disabled.
+# def digest_row(row: str, exclude: set[int]) -> str:
+#     """`row` with any <digest-exclude>d columns dropped, for the cross-engine
+#     comparison digest only -- the saved file always keeps every column."""
+#     if not exclude:
+#         return row
+#     fields = next(csv.reader([row]))
+#     kept = [f for i, f in enumerate(fields) if i not in exclude]
+#     buf = io.StringIO()
+#     csv.writer(buf, lineterminator="").writerow(kept)
+#     return buf.getvalue()
+
+
+def _sha256_rows(rows: list[str]) -> str:
+    return hashlib.sha256(("\n".join(rows) + ("\n" if rows else "")).encode()).hexdigest()
+
+
+def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
+    """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
+    returns (n_rows, sha, digest) -- sha over every column, recorded in
+    result.csv; digest, equal to sha, used to check engines agree. The rows
+    themselves are not kept."""
+    output_types = STATE.output_types[queryclass]
+    # exclude = DIGEST_EXCLUDE[queryclass]  # <digest-exclude>, disabled
+    rows = [line for line in text.splitlines() if line.strip()]
+    if qtype == "cypher":
+        rows = rows[1:]
+    elif qtype == "py":
+        rows = [py_line_to_csv_row(line) for line in rows]
+    rows.sort(key=lambda r: row_sort_key(r, output_types))
+    sha = _sha256_rows(rows)
+    # digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
+    digest = sha
+    return len(rows), sha, digest
+
+
+def save_result(kind: str, raw_path: Path, qtype: str,
+                queryclass: str) -> tuple[int, str, str] | tuple[None, None, None]:
+    """If the experiment succeeded, post-processes (untimed) the raw captured
+    output into (n_rows, sha, digest). Either way, removes the raw file.
+    Returns (None, None, None) when there's nothing to read
+    (TIMEOUT/ERROR/SKIPPED)."""
+    try:
+        if kind == "ok":
+            text = raw_path.read_text() if raw_path.exists() else ""
+            return summarize(text, qtype, queryclass)
+        return None, None, None
+    finally:
+        raw_path.unlink(missing_ok=True)
+
+
+def _rss_bytes(pid: int) -> int | None:
+    """Current resident set size of `pid`, in bytes; None if unreadable (e.g.
+    the process just exited). Tries /proc first (Linux, no subprocess spawn),
+    falls back to `ps` (also works on macOS)."""
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return None
+    try:
+        out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True)
+        return int(out.stdout.strip()) * 1024
+    except (subprocess.SubprocessError, ValueError, OSError):
+        return None
+
+
+def _disk_usage_anchors(raw_out_path: Path) -> dict[int, Path]:
+    """Filesystems worth watching for one experiment's disk usage: where its
+    raw output goes, and the system temp dir (where sqlite/duckdb spill large
+    intermediate results). Keyed and deduped by st_dev, in case they coincide."""
+    anchors: dict[int, Path] = {}
+    for p in (raw_out_path.parent, Path(tempfile.gettempdir())):
+        try:
+            dev = os.stat(p).st_dev
+        except OSError:
+            continue
+        anchors.setdefault(dev, p)
+    return anchors
+
+
+def _disk_consumed(anchors: dict[int, Path], free_before: dict[int, int]) -> int:
+    """Bytes of free space lost across every monitored filesystem since the
+    experiment started (see _disk_usage_anchors); never negative, so a
+    concurrent process freeing space elsewhere can't show as a decrease.
+    0 if there's nothing to monitor."""
+    if not anchors:
+        return 0
+    return max(max(free_before[dev] - shutil.disk_usage(p).free for dev, p in anchors.items()), 0)
+
+
+def _kill_process_group(proc: subprocess.Popen) -> None:
+    """Terminates the whole process group (in case the query spawned
+    children), escalating to SIGKILL if it ignores SIGTERM."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=2)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+
+
+def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
+            env: dict[str, str] | None = None, sample: bool = True
+            ) -> tuple[str, float | None, str | None, int | None, int | None]:
+    """Runs cmd with stdout/stderr redirected straight to temp files next to
+    raw_out_path (OS-level, like shell `>`, so capturing output adds no
+    overhead to the timed call), polling it instead of blocking so a query
+    can be killed early on TIMEOUT rather than only on wall time. Peak RSS
+    and disk consumption are sampled throughout for reporting. Enforced via
+    RSS/free-space polling rather than a hard rlimit: RLIMIT_AS would count
+    virtual address space, which mmap-heavy engines like DuckDB reserve far
+    in excess of what they actually use, causing false positives unrelated
+    to real memory pressure. A query that finishes faster than one poll
+    interval (RESOURCE_POLL_S) is never sampled, so its peak RSS/disk come
+    back as None rather than a misleading 0.
+    Returns (kind, ms, stderr, peak_rss_bytes, peak_disk_bytes) where kind
+    is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
+    anchors = _disk_usage_anchors(raw_out_path)
+    free_before = {dev: shutil.disk_usage(p).free for dev, p in anchors.items()}
+
+    stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
+    if stdin_path is not None and input_text is not None:
+        stdin_path.write_text(input_text)
+    err_path = raw_out_path.parent / (raw_out_path.name + ".stderr")
+
+    try:
+        with open(raw_out_path, "wb") as out_f, open(err_path, "wb") as err_f:
+            stdin_f = open(stdin_path, "rb") if stdin_path is not None else subprocess.DEVNULL
+            try:
+                proc = subprocess.Popen(cmd, stdin=stdin_f, stdout=out_f, stderr=err_f,
+                                         env=env, start_new_session=True)
+            finally:
+                if not isinstance(stdin_f, int):
+                    stdin_f.close()
+
+            kind = None
+            peak_rss, peak_disk = None, None
+            start = time.perf_counter()
+            tick = 0
+            try:
+                while True:
+                    try:
+                        proc.wait(timeout=RESOURCE_POLL_S)
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+                    elapsed = time.perf_counter() - start
+                    if elapsed > STATE.timeout_s:
+                        kind = "timeout"
+                    elif sample and tick % USAGE_CHECK_EVERY == 0:
+                        rss = _rss_bytes(proc.pid)
+                        if rss is not None:
+                            peak_rss = rss if peak_rss is None else max(peak_rss, rss)
+                        consumed = _disk_consumed(anchors, free_before)
+                        peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
+                    if STATE.progress is not None and tick % PROGRESS_EVERY == 0:
+                        STATE.progress.draw()
+                    tick += 1
+                    if kind is not None:
+                        _kill_process_group(proc)
+                        break
+            except BaseException:
+                _kill_process_group(proc)
+                raise
+            elapsed_ms = (time.perf_counter() - start) * 1000
+    finally:
+        if stdin_path is not None:
+            stdin_path.unlink(missing_ok=True)
+
+    if kind is not None:
+        err_path.unlink(missing_ok=True)
+        return kind, None, None, peak_rss, peak_disk
+    stderr_text = err_path.read_text() if err_path.exists() else ""
+    err_path.unlink(missing_ok=True)
+    if proc.returncode == 0:
+        return "ok", elapsed_ms, None, peak_rss, peak_disk
+    return "error", None, stderr_text, peak_rss, peak_disk
+
+
+def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
+             ms: float | None, err: str | None, n_rows: int | None = None,
+             digest: str | None = None, sha: str | None = None, peak_rss: int | None = None,
+             peak_disk: int | None = None, repetition: int = 1) -> None:
+    rest = (n_rows, digest, sha, peak_rss, peak_disk, repetition)
+    if kind == "timeout":
+        emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
+    elif kind in ("oom", "diskfull"):
+        value = kind.upper()
+        emit(dbname, engine, queryclass, queryname, label, value, *rest)
+        if err:
+            log_error(dbname, engine, queryclass, label, err, value=value)
+    elif kind == "ok":
+        emit(dbname, engine, queryclass, queryname, label, f"{ms:.0f}", *rest)
+    else:
+        emit(dbname, engine, queryclass, queryname, label, "ERROR", *rest)
+        log_error(dbname, engine, queryclass, label, err)
+
+
+def engine_failure(kind: str, err: str | None) -> str:
+    """'oom' or 'diskfull' for an error the engine reports as one, else kind."""
+    if kind == "error" and err:
+        for failure, pattern in ENGINE_FAILURES:
+            if pattern.search(err):
+                return failure
+    return kind
+
+
+def cypher_error(raw_path: Path) -> str | None:
+    """The query's stdout if kuzu/lbug reported an error in it, a note if it
+    printed no header line, else None."""
+    text = raw_path.read_text() if raw_path.exists() else ""
+    if any(line.startswith("Error:") for line in text.splitlines()):
+        return text
+    if not text.strip():
+        return "no output, not even a header line: the file holds no statement"
+    return None
+
+
+def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+            query_text: str, qfile: str, combo: tuple[str, ...] = (),
+            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+    """Runs a .sql/.cypher query on one engine's CLI."""
+    group_key = combo_group_key(combo)
+    record_query(queryclass, combo, qfile, query_text)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
+        return
+    dbfile = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
+    if not dbfile.exists():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"db file not found: {dbfile}")
+        return
+    qtype = "cypher" if engine in CYPHER_ENGINES else "sql"
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    for repetition in range(1, STATE.repeat + 1):
+        if engine == NEO4J_ENGINE:
+            note = neo4j_prepare(dbname)
+            if note is not None:
+                kind = "error"
+                emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
+                log_error(dbname, engine, queryclass, label, note=note)
+                advance_progress()
+                break
+            assert STATE.neo4j_server is not None
+            cmd = [str(CLIENT_PYTHON), str(CLIENT), STATE.neo4j_server.uri,
+                   "--timeout", f"{STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
+        else:
+            cmd = [*ENGINE_CMD[engine], str(dbfile)]
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path,
+                                                     sample=engine != NEO4J_ENGINE)
+        if qtype == "cypher" and kind == "ok":
+            err = cypher_error(raw_path)
+            if err is not None:
+                kind, ms = "error", None
+        kind = engine_failure(kind, err)
+        n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
+
+
+def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str, pyfile: Path,
+           args: list[str], combo: tuple[str, ...] = (),
+           gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+    """Runs a .py query on one PY_ENGINES entry: the engines share the script
+    and args, only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
+    group_key = combo_group_key(combo)
+    # Only the environment differs between the two engines, so one command
+    # line covers both.
+    cmd = [str(PYTHON), str(pyfile), dbname, *args]
+    record_py(queryclass, combo, pyfile, cmd)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
+        return
+    if not PYTHON.exists():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
+        return
+    existing_pp = os.environ.get("PYTHONPATH", "")
+    pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
+    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine]}
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    for repetition in range(1, STATE.repeat + 1):
+        kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
+        kind = engine_failure(kind, err)
+        n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
+
+
+# .sql.sh generators, disabled.
+# def run_generator(dbname: str, queryclass: str, queryname: str, label: str, genfile: Path,
+#                   args: list[str], combo: tuple[str, ...] = (),
+#                   gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+#     """Runs the .sql.sh generator itself (not the query) under STATE.timeout_s. A
+#     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
+#     directly, rather than falling through to run_cli("")."""
+#     active_engines = [e for e in SQL_ENGINES if e in STATE.selected_engines]
+#     if not active_engines:
+#         return
+#     group_key = combo_group_key(combo)
+#     try:
+#         proc = subprocess.run(
+#             ["bash", str(genfile), *args],
+#             capture_output=True, text=True, timeout=STATE.timeout_s,
+#         )
+#     except subprocess.TimeoutExpired:
+#         for engine in active_engines:
+#             emit(dbname, engine, queryclass, queryname, label, "TIMEOUT")
+#             if gave_up is not None:
+#                 gave_up.add((queryname, engine, group_key))
+#         return
+#     if proc.returncode != 0:
+#         for engine in active_engines:
+#             emit(dbname, engine, queryclass, queryname, label, "ERROR")
+#             log_error(dbname, engine, queryclass, label, proc.stderr,
+#                       note=f"generator {genfile.name} failed (exit {proc.returncode})")
+#         return
+#     qfile = genfile.name[: -len(".sql.sh")] + ".sql"
+#     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
+
+
+def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
+             gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
+    """Runs one query spec with one parameter combo on one of its engines,
+    appending to STATE.rows (via emit, inside run_cli/run_py)."""
+    vals = list(combo)
+    label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
+    if spec.qtype == "py":
+        run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    # elif spec.qtype == "generator":  # .sql.sh generators, disabled
+    #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    else:
+        text = spec.path.read_text()
+        if vals:
+            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                text = text.replace(ph, v)
+        run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
+                combo, gave_up)
+
+
+# --- cache eviction ----------------------------------------------------------
+
+
+# seconds between two renewals of sudo's credentials while `purge` needs them
+SUDO_KEEPALIVE_S = 60
+SIDECAR_SUFFIXES = ("-wal", "-shm", ".wal")
+
+
+def vizitig_data_dir() -> Path:
+    return Path(os.environ.get("VIZITIG_DIR", "~/.vizitig")).expanduser() / "data"
+
+
+def engine_data_files(engine: str, dbname: str) -> list[Path]:
+    """The existing files and directories `engine` reads its data from for `dbname`."""
+    if engine in PY_ENGINES:
+        mains = [vizitig_data_dir() / f"{dbname}.db", vizitig_data_dir() / signed_graph_filename(dbname)]
+    else:
+        mains = [STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"]
+    paths = [p.with_name(p.name + s) for p in mains for s in ("", *SIDECAR_SUFFIXES)]
+    return [p for p in paths if p.exists()]
+
+
+def _sudo(*args: str, timeout: float | None = None) -> subprocess.CompletedProcess[str] | None:
+    """Runs sudo non-interactively; None if it could not be run at all."""
+    try:
+        return subprocess.run(["sudo", "-n", *args], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _keep_sudo_alive() -> None:
+    while True:
+        time.sleep(SUDO_KEEPALIVE_S)
+        _sudo("-v")
+
+
+def choose_eviction(evict: bool) -> None:
+    """Sets STATE.eviction and STATE.eviction_note; on macOS, asks for the sudo password
+    once and keeps the credentials alive for the rest of the run."""
+    if not evict:
+        STATE.eviction, STATE.eviction_note = None, "off (--no-evict)"
+    elif sys.platform == "linux":
+        STATE.eviction, STATE.eviction_note = "fadvise", "per file (posix_fadvise DONTNEED)"
+    elif sys.platform != "darwin":
+        STATE.eviction, STATE.eviction_note = None, f"unavailable (no method on {sys.platform})"
+    elif shutil.which("purge") is None and not Path("/usr/sbin/purge").exists():
+        STATE.eviction, STATE.eviction_note = None, "unavailable (no purge command)"
+    else:
+        cached = _sudo("-v")
+        if cached is not None and cached.returncode == 0:
+            authorized = True
+        elif not sys.stdin.isatty():
+            authorized, STATE.eviction_note = False, "unavailable (sudo purge needs a password, and there is no terminal)"
+        else:
+            print(bold("Starting each engine cold runs `sudo purge`: sudo asks for your password once."))
+            try:
+                authorized = subprocess.run(["sudo", "-v"]).returncode == 0
+            except KeyboardInterrupt:
+                print()
+                sys.exit(130)
+            STATE.eviction_note = "" if authorized else "unavailable (sudo -v failed)"
+        if authorized:
+            threading.Thread(target=_keep_sudo_alive, daemon=True).start()
+            STATE.eviction, STATE.eviction_note = "purge", "sudo purge (whole cache)"
+    if STATE.eviction is None and evict:
+        print(yellow(f"! cache eviction {STATE.eviction_note}: engines may start warm"))
+
+
+def evict(engine: str, dbname: str) -> None:
+    """Drops `engine`'s data for `dbname` from the OS page cache (or, with
+    purge, the whole cache); a failure is warned about and logged, never fatal."""
+    if STATE.eviction is None:
+        return
+    reason = None
+    if STATE.eviction == "purge":
+        done = _sudo("purge", timeout=600)
+        if done is None or done.returncode != 0:
+            reason = "sudo purge failed" + (f": {(done.stderr or done.stdout).strip()}" if done else "")
+    elif sys.platform == "linux":
+        failed = [] if engine_data_files(engine, dbname) else ["no data file found"]
+        for path in engine_data_files(engine, dbname):
+            files = ([Path(d) / f for d, _, fs in os.walk(path) for f in fs] if path.is_dir() else [path])
+            for f in files:
+                try:
+                    fd = os.open(f, os.O_RDONLY)
+                    try:
+                        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                    finally:
+                        os.close(fd)
+                except OSError as exc:
+                    failed.append(f"{f}: {exc.strerror}")
+        if failed:
+            reason = "; ".join(failed)
+    if reason is not None:
+        warn(f"! {engine} on {dbname} may start warm: {reason}")
+        append_eviction_failure(STATE.env_log, dbname, engine, reason)
+
+
+# --- Neo4j's server -------------------------------------------------------------
+
+def neo4j_failed(dbname: str, what: str, detail: str) -> str:
+    """Logs, once, a failure of the Neo4j server on `dbname`, and returns the
+    note each query it leaves without a server gets."""
+    warn(f"! the Neo4j server on {dbname} {what} (see errors.log)")
+    STATE.errlog.write(f"===== NEO4J SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
+    STATE.errlog.flush()
+    return f"no Neo4j server: it {what} (see the NEO4J SERVER entry above)"
+
+
+@contextmanager
+def neo4j_server(dbname: str) -> Iterator[None]:
+    """Runs a server on dbs/<dbname>.neo4j for the duration of the block, if
+    that export exists; a server that does not start leaves STATE.neo4j_server None."""
+    STATE.neo4j_failure = ""
+    data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[NEO4J_ENGINE]}"
+    if not data_dir.is_dir():
+        yield
+        return
+    server = Neo4jServer(data_dir, heap=NEO4J_HEAP, pagecache=NEO4J_PAGECACHE,
+                         transactions_max=NEO4J_TRANSACTIONS_MAX,
+                         transaction_timeout_s=STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S, work_parent=STATE.scratch_dir)
+    try:
+        try:
+            server.start()
+            STATE.neo4j_server = server
+        except Neo4jError as exc:
+            STATE.neo4j_failure = neo4j_failed(dbname, "did not start", str(exc))
+        yield
+    finally:
+        STATE.neo4j_server = None
+        server.close()
+
+
+def neo4j_restart(dbname: str) -> None:
+    """Restarts the block's server, untimed, if it runs; one that does not
+    restart leaves STATE.neo4j_server None."""
+    server = STATE.neo4j_server
+    if server is None:
+        return
+    if not server.alive():
+        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+    try:
+        server.restart()
+    except Neo4jError as exc:
+        STATE.neo4j_server = None
+        STATE.neo4j_failure = neo4j_failed(dbname, "did not restart", str(exc))
+
+
+def neo4j_prepare(dbname: str) -> str | None:
+    """Gets the block's server ready for a timed run, untimed: running
+    (restarted if it died), no transaction left, query caches cleared. None
+    if ready, else why not."""
+    server = STATE.neo4j_server
+    if server is None:
+        return STATE.neo4j_failure or "no Neo4j server"
+    if not server.alive():
+        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+        try:
+            server.restart()
+        except Neo4jError as exc:
+            STATE.neo4j_server = None
+            STATE.neo4j_failure = neo4j_failed(dbname, "did not restart", str(exc))
+            return STATE.neo4j_failure
+    if not server.end_transactions():
+        return "transactions of earlier runs were still running on the Neo4j server"
+    cleared = server.query("CALL db.clearQueryCaches()")
+    if cleared.returncode != 0:
+        return f"could not clear the Neo4j query caches: {cleared.stderr.strip()}"
+    return None
+
+
+# Rows of one graph, by (query class, combo): what print_section compares.
+Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
+
+
+def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
+                     class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
+                     sections: Sections) -> None:
+    """Runs every query of every class on one engine and one graph, in class
+    then combo order, adding the rows to `sections`. Each class starts cold:
+    on a restarted Neo4j server, then with the engine's data evicted."""
+    engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
+                    for queryclass in class_combos}
+    n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
+    if n_queries == 0:
+        return
+    with neo4j_server(dbname) if engine == NEO4J_ENGINE else nullcontext():
+        STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
+        STATE.progress.start()
+        fresh = True
+        for queryclass, combos in class_combos.items():
+            if not combos or not engine_specs[queryclass]:
+                continue
+            if engine == NEO4J_ENGINE and not fresh:
+                neo4j_restart(dbname)
+            fresh = False
+            evict(engine, dbname)
+            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
+                set() if faster and STATE.faster_monotonic[queryclass] else None)
+            for combo in combos:
+                n_before = len(STATE.rows)
+                for spec in engine_specs[queryclass]:
+                    after = STATE.progress.done + STATE.repeat
+                    run_spec(dbname, engine, spec, combo, gave_up)
+                    STATE.progress.done = after
+                    STATE.progress.draw()
+                sections.setdefault((queryclass, combo), []).extend(STATE.rows[n_before:])
+        STATE.progress = None
+    if USE_COLOR:
+        print()

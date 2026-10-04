@@ -1,0 +1,62 @@
+"""Where a benchmark run reads and writes, and the state it keeps while it
+runs: set once by benchmark_test.py or benchmark_full.py, then read by the
+other modules as `STATE.<field>`."""
+
+import os
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, TextIO
+
+if TYPE_CHECKING:
+    from utils.console import Progress
+    from utils.neo4j_server import Neo4jServer
+    from utils.recording import Row
+
+CODE_DIR = Path(__file__).resolve().parent.parent  # code worktree root
+PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + networkx
+# queries/ is fixed rather than relative to the caller, so where a run was
+# launched from doesn't change what ran. results/ is the worktree beside this
+# one, not a directory inside it.
+RESULTS_DIR = CODE_DIR.parent / "results"
+QUERIESDIR = CODE_DIR / "queries"
+
+
+def db_dir() -> Path:
+    """The exports' directory: $DBG_DBS_DIR, by default dbs/ in the code worktree."""
+    return Path(os.environ.get("DBG_DBS_DIR", CODE_DIR / "dbs")).resolve()
+
+
+@dataclass
+class RunState:
+    db_dir: Path = field(default_factory=db_dir)
+    query_dir: Path = Path()
+    scratch_dir: Path = Path()
+    timeout_s: float = 0.0
+    repeat: int = 1  # runs of each query
+    errlog: TextIO = sys.stderr  # errors.log, once open
+    env_log: Path = Path()
+    selected_engines: set[str] = field(default_factory=set)
+    # Per-class metadata, read once before any graph runs.
+    placeholders: dict[str, list[str]] = field(default_factory=dict)
+    output_types: dict[str, list[str]] = field(default_factory=dict)
+    faster_monotonic: dict[str, bool] = field(default_factory=dict)
+    # One row per run of a query, in the order they ran.
+    rows: "list[Row]" = field(default_factory=list)
+    mismatch_log_blocks: list[str] = field(default_factory=list)
+    # Command lines already recorded for one .py query file, keyed by the .cmd
+    # path they are written to: one per database, accumulated across the run.
+    py_cmds: dict[Path, list[str]] = field(default_factory=dict)
+    # How each query class starts cold: "fadvise", "purge", or None (off, or no
+    # method), with eviction_note saying which for environment.log.
+    eviction: str | None = None
+    eviction_note: str = ""
+    # The engine block running, redrawn by execute() while a query runs.
+    progress: "Progress | None" = None
+    # The server of the running neo4j block, None outside it or if it did not
+    # start (neo4j_failure then says why).
+    neo4j_server: "Neo4jServer | None" = None
+    neo4j_failure: str = ""
+
+
+STATE = RunState()

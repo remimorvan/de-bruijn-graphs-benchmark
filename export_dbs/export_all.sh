@@ -19,8 +19,9 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-# benchmark.py reads its graphs from dbs/ beside it and nowhere else.
-DBDIR="$HERE/../dbs"
+# The benchmark reads its graphs from $DBG_DBS_DIR, by default dbs/ beside it.
+DBDIR="${DBG_DBS_DIR:-$HERE/../dbs}"
+DATA="${VIZITIG_DIR:-$HOME/.vizitig}/data"
 
 mkdir -p "$DBDIR"
 
@@ -32,11 +33,11 @@ cleanup() {
 	# exists" in export_sqlite.py). Clear them out so a retry starts clean.
 	# $DBNAME.db (the vizitig graph itself) is deliberately not touched.
 	if [ "$SUCCESS" -ne 1 ]; then
-		rm -rf "$HOME/.vizitig/data/${DBNAME}.sqlite" \
-		       "$HOME/.vizitig/data/${DBNAME}.duckdb" \
-		       "$HOME/.vizitig/data/${DBNAME}_csv" \
-		       "$HOME/.vizitig/data/${DBNAME}_parquet" \
-		       "$HOME/.vizitig/data/${DBNAME}_signed.graphdb"
+		rm -rf "${DATA:?}/${DBNAME:?}.sqlite" \
+		       "${DATA:?}/${DBNAME:?}.duckdb" \
+		       "${DATA:?}/${DBNAME:?}_csv" \
+		       "${DATA:?}/${DBNAME:?}_parquet" \
+		       "${DATA:?}/${DBNAME:?}_signed.graphdb"
 	fi
 }
 trap cleanup EXIT
@@ -68,12 +69,12 @@ created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 # Drop every database this graph already has in dbs/, then move the new ones
 # in. The globs stop at '.' or '_' so a graph name that is a prefix of another
 # (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up the other graph's files.
-rm -rf "$DBDIR/${DBNAME}."* "$DBDIR/${DBNAME}_"*
-mv "$HOME/.vizitig/data/${DBNAME}.sqlite" \
-   "$HOME/.vizitig/data/${DBNAME}.duckdb" \
-   "$HOME/.vizitig/data/${DBNAME}_csv" \
-   "$HOME/.vizitig/data/${DBNAME}_parquet" \
-   "$DBDIR/"
+rm -rf "${DBDIR:?}/${DBNAME:?}."* "${DBDIR:?}/${DBNAME:?}_"*
+mv "${DATA:?}/${DBNAME:?}.sqlite" \
+   "${DATA:?}/${DBNAME:?}.duckdb" \
+   "${DATA:?}/${DBNAME:?}_csv" \
+   "${DATA:?}/${DBNAME:?}_parquet" \
+   "${DBDIR:?}/"
 SUCCESS=1
 
 # Builds the property graphs from the CSVs, in dbs/.

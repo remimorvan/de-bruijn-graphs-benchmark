@@ -34,7 +34,7 @@ Both modes write to the same output directory.
 
 Per run: `time.csv`, `databases.csv` (graph sizes, shown under each
 database: nodes, colourings, annotations, total sequence length, then the
-CSV size in black; written by `benchmark.py`; a run without it, or without
+CSV size in black; written by the benchmark; a run without it, or without
 one of its columns, is refused, there is no fallback to `dbs/`) and the `timeout` line of `environment.log`. Runs older
 than `databases.csv` are not meant to be plotted.
 
@@ -67,7 +67,7 @@ successful repetitions; `run-overlap` has no `repetition` column.
   subtitle.
 - A run's rows of one experiment are its repetitions: the experiment takes
   the failure of one of them if any, else the median time, and Q1–Q3 when
-  there are at least 5 (`QUARTILES_FROM`, as in `benchmark.py`), drawn under
+  there are at least 5 (`QUARTILES_FROM`, as in `utils/recording.py`), drawn under
   `--all` only, as a bar in the engine's colour behind the dot. Runs without a `repetition`
   column (before `--repeat`) have one row per experiment and load the same.
 - An experiment is a (graph, engine, query): a class with parameters has one

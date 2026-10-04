@@ -5,6 +5,11 @@ schema every export implements is in `docs/engines.md`.
 
 ## `export_all.sh <graph>`
 
+Every script reads the vizitig graphs from `$VIZITIG_DIR/data` (default
+`~/.vizitig/data`) and writes the exports into `$DBG_DBS_DIR` (default
+`dbs/`); the full benchmark points both at a node's local disk, and runs
+the stages itself (`utils/full_pipeline.py`'s `STAGES`, same order).
+
 Stages run in order, each consuming the previous one's output:
 
 1. **`export_sqlite.py`**: reads the vizitig graph (`vizitig.info.get_graph`)
@@ -38,7 +43,8 @@ Stages run in order, each consuming the previous one's output:
    `~/.vizitig/data`.
 5. **`export_pg.sh`**: builds `<graph>.kuzu` and `<graph>.lbug` in `dbs/`
    from `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher`, once per CLI
-   (neither opens the other's file). Also runs on its own for an already
+   (neither opens the other's file); `export_pg.sh <graph> kuzu` (or `lbug`)
+   builds only one. Also runs on its own for an already
    exported graph. Both CLIs exit 0 on a failed statement, so it fails, and
    deletes the partial database, when their output has an `Error:` line.
 6. **`export_neo4j.sh`**: builds the Neo4j data directory `<graph>.neo4j/` in

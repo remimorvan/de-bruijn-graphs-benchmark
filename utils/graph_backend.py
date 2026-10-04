@@ -1,6 +1,6 @@
 """Shared graph-loading helpers for .py queries.
 
-benchmark.py runs each .py query once per engine in {"networkdisk_signed",
+The benchmark runs each .py query once per engine in {"networkdisk_signed",
 "networkdisk_signed_ram"}, controlled by the GRAPH_BACKEND env var: "disk"
 (default) queries the relevant graph in place; "ram" swaps in
 G.copy_to_networkx() first. Two graphs are available, both loaded through

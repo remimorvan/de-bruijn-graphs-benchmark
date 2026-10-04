@@ -1,0 +1,326 @@
+"""A benchmark run, shared by benchmark_test.py and benchmark_full.py: the
+checks before it starts, environment.log, the graphs one by one, and how it
+ends (completed, interrupted or crashed)."""
+
+import os
+import shlex
+import shutil
+import signal
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import FrameType
+from typing import NoReturn
+
+from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red, yellow
+from utils.engines import (ALL_ENGINES, NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S,
+                           NEO4J_TRANSACTIONS_MAX)
+from utils.environment import append_completion, append_interrupted, write_environment_log
+from utils.neo4j_server import orphaned_servers
+from utils.execution import Sections, choose_eviction, run_engine_block
+from utils.query_specs import (QuerySpec, combos_for_class, ordered_combos_for_faster, read_data_rows,
+                               read_faster_monotonic, read_output_types, read_placeholders)
+from utils.recording import (NO_OUTPUT_VALUES, database_sizes, print_run_dir, print_section, query_outcomes,
+                             write_databases_csv, write_result_csvs)
+from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
+                               mark_run_dir, push_run_dir)
+from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, STATE
+
+NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query class, untimed;"
+                       " query caches cleared before each run)")
+
+
+@dataclass
+class Selection:
+    """What a run measures, and where it writes."""
+    graphs: list[str]
+    classes: list[str]
+    engines: list[str]
+    specs: list[QuerySpec]
+    timeout_s: float
+    repeat: int
+    faster: bool
+    evict: bool
+    run_dir: Path
+    scratch_dir: Path
+    no_commit: bool
+    scratch_results: bool
+    # graphs a .params row may name; None to skip that check
+    known_graphs: list[str] | None
+    run_fields: list[tuple[str, str]] = field(default_factory=list)
+    storage: list[tuple[str, Path]] = field(default_factory=list)
+    config: Path | None = None
+    # count each graph for databases.csv once it is ready, rather than after its engine blocks
+    count_before_engines: bool = False
+
+
+class GraphHooks:
+    """What happens around each graph's engine blocks; nothing, by default."""
+
+    def start(self, run_dir: Path) -> None:
+        """Called once the run directory and environment.log exist."""
+
+    def before_graph(self, dbname: str) -> bool:
+        """Gets the graph ready; False to skip it."""
+        return True
+
+    def after_graph(self, dbname: str) -> None:
+        """Called after the graph's engine blocks, even when they were interrupted."""
+
+    def write(self, run_dir: Path) -> None:
+        """Writes what the hooks record, with time.csv."""
+
+
+def extract_valued_flag(argv: list[str], flag: str) -> tuple[list[str], str | None]:
+    """Removes `flag value` from argv (wherever it appears) and returns
+    (remaining_argv, value), or (argv, None) if `flag` isn't present."""
+    if flag not in argv:
+        return argv, None
+    i = argv.index(flag)
+    if i + 1 >= len(argv):
+        print(f"{Path(argv[0]).name}: {flag} requires a value", file=sys.stderr)
+        sys.exit(2)
+    return argv[:i] + argv[i + 2:], argv[i + 1]
+
+
+def parse_results_flags(argv: list[str]) -> tuple[list[str], Path, bool, bool]:
+    """Removes --no-commit and --results-dir from argv; returns the rest, the
+    run directory, whether the run is left uncommitted, and whether it goes
+    to --results-dir."""
+    no_commit = "--no-commit" in argv
+    argv = [a for a in argv if a != "--no-commit"]
+    argv, results_dir_arg = extract_valued_flag(argv, "--results-dir")
+    # A run sent elsewhere never reaches the results branch, so it is never
+    # committed and the worktree machinery is never pointed at that directory.
+    scratch_results = results_dir_arg is not None
+    results_dir = Path(results_dir_arg).resolve() if results_dir_arg is not None else RESULTS_DIR
+    no_commit = no_commit or scratch_results
+    # Named for when the run was launched; created only once everything has
+    # been validated, so an aborted run leaves no empty directory behind.
+    run_dir = results_dir / time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
+    return argv, run_dir, no_commit, scratch_results
+
+
+def neo4j_settings() -> str:
+    return (f"heap={NEO4J_HEAP}   pagecache={NEO4J_PAGECACHE}   "
+            f"dbms.memory.transaction.total.max={NEO4J_TRANSACTIONS_MAX}   "
+            f"db.transaction.timeout={STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
+            + NEO4J_SETTINGS_NOTE)
+
+
+def signal_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
+    """Makes `kill` unwind like Ctrl-C, so a terminated run still records
+    that it was killed and still clears its scratch directory."""
+    raise KeyboardInterrupt
+
+
+def hangup_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
+    """Makes a closed terminal (SIGHUP) unwind like Ctrl-C, with the console
+    replaced by /dev/null from then on."""
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    sys.stdin = open(os.devnull)
+    sys.stdout = sys.stderr = open(os.devnull, "w")
+    raise KeyboardInterrupt
+
+
+def handle_stop_signals() -> None:
+    """SIGTERM, SIGHUP (unless ignored, as under nohup) and SIGUSR2 (OAR's
+    checkpoint signal, sent before the walltime) stop a run as Ctrl-C does."""
+    for signum in (signal.SIGTERM, signal.SIGUSR2):
+        signal.signal(signum, signal_as_interrupt)
+    if signal.getsignal(signal.SIGHUP) is not signal.SIG_IGN:
+        signal.signal(signal.SIGHUP, hangup_as_interrupt)
+
+
+def run(sel: Selection, hooks: GraphHooks | None = None) -> None:
+    _run(sel, hooks or GraphHooks())
+
+
+def _run(sel: Selection, hooks: GraphHooks) -> None:
+    STATE.timeout_s, STATE.repeat = sel.timeout_s, sel.repeat
+    run_dir, faster = sel.run_dir, sel.faster
+    STATE.query_dir, STATE.scratch_dir = run_dir / "query", sel.scratch_dir
+    STATE.selected_engines = set(sel.engines)
+    graphs, classes, specs = sel.graphs, sel.classes, [s for s in sel.specs if s.queryclass in sel.classes]
+
+    # Fail fast: read every class's shared params file once, up front, before
+    # touching any graph -- a missing/malformed <output> declaration aborts
+    # immediately rather than after hours of a partial run.
+    class_params: dict[str, Path] = {}
+    for queryclass in classes:
+        params_path = next(s.params for s in specs if s.queryclass == queryclass)
+        class_params[queryclass] = params_path
+        STATE.placeholders[queryclass] = read_placeholders(params_path)
+        STATE.output_types[queryclass] = read_output_types(params_path)
+        STATE.faster_monotonic[queryclass] = read_faster_monotonic(params_path)
+        # DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)  # <digest-exclude>, disabled
+
+    for queryclass in classes:
+        if not STATE.placeholders[queryclass]:
+            continue
+        params_path = class_params[queryclass]
+        rows = read_data_rows(params_path)
+        unusable = ([] if sel.known_graphs is None else
+                    [name for name in dict.fromkeys(f[0] for f in rows) if name not in sel.known_graphs])
+        want = len(STATE.placeholders[queryclass]) + 1
+        misshapen = [(i, len(f)) for i, f in enumerate(rows, 1) if len(f) != want]
+        if unusable:
+            print(yellow(f"! {params_path.name} names graphs not in {STATE.db_dir}{os.sep}: "
+                          f"{', '.join(unusable)}"))
+        for i, n in misshapen:
+            print(yellow(f"! {params_path.name} row {i} carries {n} "
+                          f"field{'s' if n != 1 else ''}, expected {want} "
+                          f"(graph, {', '.join(STATE.placeholders[queryclass])})"))
+        if unusable or misshapen:
+            print(dim("  (those rows will not run)"))
+            print()
+
+    for pgid, work in orphaned_servers():
+        print(yellow(f"! a Neo4j server left by an earlier run is still running (process group {pgid}"
+                     + (f", {work}" if work else "") + f"): it holds memory, and may lock its database. "
+                     f"Stop it with: kill -TERM -{pgid}"))
+    choose_eviction(sel.evict)
+    n_mismatches = 0
+    started = time.time()
+    if not sel.scratch_results:
+        ensure_results_worktree(run_dir.parent)
+    try:
+        run_dir.mkdir(parents=True)
+    except FileExistsError:
+        sys.exit(f"benchmark: {run_dir} already exists -- another run started in "
+                 "the same second; its scratch files and CSVs would be overwritten")
+    STATE.scratch_dir.mkdir(parents=True, exist_ok=True)
+    if sel.config is not None:
+        shutil.copyfile(sel.config, run_dir / "config.toml")
+    env_log = STATE.env_log = run_dir / "environment.log"
+    engines = [e for e in ALL_ENGINES if e in STATE.selected_engines]
+    dirty = write_environment_log(
+        env_log,
+        [("started", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started))),
+         ("command", shlex.join(sys.argv)),
+         ("cwd", str(Path.cwd())),
+         *([("config", str(sel.config.resolve()))] if sel.config is not None else []),
+         ("timeout", f"{STATE.timeout_s * 1000:.0f} ms"),
+         ("--repeat", str(STATE.repeat)),
+         ("cache eviction", STATE.eviction_note),
+         ("db dir", str(STATE.db_dir.resolve())),
+         ("queries dir", str(QUERIESDIR.resolve())),
+         ("run dir", str(run_dir.resolve())),
+         ("--faster", "on" if faster else "off"),
+         ("--no-commit", "on" if sel.no_commit else "off"),
+         ("--results-dir", str(run_dir.parent) if sel.scratch_results else "off"),
+         *sel.run_fields,
+         ("graphs", ", ".join(graphs) or "(none)"),
+         ("classes", ", ".join(classes) or "(none)"),
+         ("engines", ", ".join(engines) or "(none)")],
+        python=PYTHON, repo=HERE, db_dir=STATE.db_dir, graphs=graphs if sel.known_graphs is not None else [],
+        databases=sel.known_graphs is not None,
+        pip_path=run_dir / "pip.log", neo4j_settings=neo4j_settings(), storage=sel.storage)
+    if dirty:
+        print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
+        for line in dirty_file_lines(dirty):
+            print(dim(line))
+        print()
+    # graph -> its databases.csv fields, counted after its last engine block
+    db_counts: dict[str, list[str]] = {}
+
+    def count(dbname: str) -> None:
+        if dbname not in db_counts and (STATE.db_dir / f"{dbname}.sqlite").exists():
+            db_counts[dbname] = database_sizes(dbname)
+
+    def write_csvs(final: bool = False) -> None:
+        """Rewrites the CSVs; once the run ends, counting the graphs not counted yet."""
+        write_result_csvs(run_dir)
+        if final:
+            for dbname in graphs:
+                count(dbname)
+        write_databases_csv(run_dir, [(g, db_counts[g]) for g in graphs if g in db_counts])
+        hooks.write(run_dir)
+
+    handle_stop_signals()
+    try:
+        with open(run_dir / "errors.log", "w") as errlog:
+            STATE.errlog = errlog
+            hooks.start(run_dir)
+            for dbname in graphs:
+                try:
+                    if not hooks.before_graph(dbname):
+                        continue
+                    if sel.count_before_engines:
+                        count(dbname)
+                    class_combos: dict[str, list[tuple[str, ...]]] = {}
+                    for queryclass in classes:
+                        combos = combos_for_class(class_params[queryclass], STATE.placeholders[queryclass],
+                                                  dbname)
+                        class_combos[queryclass] = (ordered_combos_for_faster(combos)
+                                                    if faster and STATE.faster_monotonic[queryclass]
+                                                    else sorted(combos))
+                    sections: Sections = {}
+                    for engine in engines:
+                        run_engine_block(dbname, engine, specs, class_combos, faster, sections)
+                    print()
+                    for queryclass, combos in class_combos.items():
+                        for combo in combos:
+                            if print_section(dbname, queryclass, combo, sections.get((queryclass, combo), [])):
+                                n_mismatches += 1
+                finally:
+                    try:
+                        count(dbname)
+                    finally:
+                        hooks.after_graph(dbname)
+                        write_csvs()
+    except KeyboardInterrupt:
+        shutil.rmtree(STATE.scratch_dir, ignore_errors=True)
+        append_interrupted(env_log, started, len(query_outcomes()), "interrupted (Ctrl-C, SIGTERM, SIGHUP or SIGUSR2)")
+        write_csvs(final=True)
+        print(yellow(bold(f"\n⚠ Interrupted after {len(query_outcomes())} experiments; "
+                           "their timings are recorded.")))
+        finish_interrupted(run_dir, can_commit=not sel.scratch_results and not sel.no_commit)
+        sys.exit(130)
+    except Exception as exc:
+        shutil.rmtree(STATE.scratch_dir, ignore_errors=True)
+        append_interrupted(env_log, started, len(query_outcomes()), f"{type(exc).__name__}: {exc}")
+        write_csvs(final=True)
+        # No question asked: a crash is a bug to look at, not a decision, so
+        # the directory stays put, uncommitted, with what it had recorded.
+        marked = mark_run_dir(run_dir, CRASHED_SUFFIX)
+        print(yellow(bold(f"\n⚠ Crashed after {len(query_outcomes())} experiments; their timings "
+                           f"are in {marked}{os.sep}")))
+        raise
+    finally:
+        shutil.rmtree(STATE.scratch_dir, ignore_errors=True)
+
+    write_csvs(final=True)
+
+    if STATE.mismatch_log_blocks:
+        with open(run_dir / "mismatches.log", "w") as f:
+            f.write("\n".join(STATE.mismatch_log_blocks))
+
+    if n_mismatches:
+        verb, noun = ("has", "section") if n_mismatches == 1 else ("have", "sections")
+        print(red(bold(f"⚠ {n_mismatches} {noun} {verb} mismatched output across engines "
+                        f"(see {run_dir / 'mismatches.log'}).")))
+    else:
+        print(green(bold("✓ All comparable outputs matched across engines.")))
+
+    # Whether the engines agreed and whether they all ran are different facts:
+    # a run where an engine never produced a number would otherwise read like
+    # a clean pass.
+    outcomes = query_outcomes()
+    no_output = {v: outcomes.count(v) for v in NO_OUTPUT_VALUES}
+    n_missing = sum(no_output.values())
+    if n_missing:
+        detail = ", ".join(f"{n} {v}" for v, n in no_output.items() if n)
+        print(yellow(bold(f"⚠ {len(outcomes) - n_missing} of {len(outcomes)} experiments produced "
+                           f"output ({detail}).")))
+    else:
+        print(green(bold(f"✓ All {len(outcomes)} experiments produced output.")))
+    if dirty:
+        print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
+    append_completion(env_log, started, len(outcomes), n_mismatches, no_output)
+    print_run_dir(run_dir)
+    if sel.scratch_results:
+        print(dim("(not committed: --results-dir is a throwaway run)"))
+    elif not sel.no_commit and commit_run_dir(run_dir):
+        push_run_dir(run_dir)

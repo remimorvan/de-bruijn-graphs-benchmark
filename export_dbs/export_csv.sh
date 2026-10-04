@@ -25,7 +25,7 @@ TMP_SQL="$(mktemp)"
 # Replace all occurrences of NAME with the given argument
 sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
-cd ~/.vizitig/data
+cd "${VIZITIG_DIR:-$HOME/.vizitig}/data"
 mkdir -p "${DBNAME}_csv"
 duckdb < "$TMP_SQL"
-rm -f "$TMP_SQL"
+rm -f "${TMP_SQL:?}"

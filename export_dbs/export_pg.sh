@@ -4,12 +4,21 @@ set -euo pipefail
 # ---
 # Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the property graphs
 # dbs/<db_name>.kuzu and dbs/<db_name>.lbug.
-# Takes as input the name of the DBG.
+# Takes as input the name of the DBG, then optionally the one engine to build for (kuzu or lbug).
 # ---
 
-if [ $# -ne 1 ]; then
-	echo "Usage: $0 <db_name>" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+	echo "Usage: $0 <db_name> [kuzu|lbug]" >&2
 	exit 1
+fi
+ENGINES=(kuzu lbug)
+if [ $# -eq 2 ]; then
+	case "$2" in
+		kuzu|lbug) ENGINES=("$2") ;;
+		*)
+			echo "$0: unknown engine '$2' (kuzu or lbug)" >&2
+			exit 1 ;;
+	esac
 fi
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,10 +29,10 @@ case "$DBNAME" in
 		exit 1 ;;
 esac
 
-DBDIR="$HERE/../dbs"
+DBDIR="${DBG_DBS_DIR:-$HERE/../dbs}"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
-trap 'rm -f "$TMP_CYPHER"' EXIT
+trap 'rm -f "${TMP_CYPHER:?}"' EXIT
 
 if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
@@ -34,13 +43,13 @@ fi
 sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_CYPHER"
 
 cd "$DBDIR"
-for ENGINE in kuzu lbug; do
+for ENGINE in "${ENGINES[@]}"; do
 	DB="${DBNAME}.${ENGINE}"
-	rm -f "$DB" "$DB.wal"
+	rm -f "${DB:?}" "${DB:?}.wal"
 	OUT=`"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER"`
 	if grep -q '^Error:' <<< "$OUT"; then
 		grep '^Error:' <<< "$OUT" >&2
-		rm -f "$DB" "$DB.wal"
+		rm -f "${DB:?}" "${DB:?}.wal"
 		echo "$0: $ENGINE failed to build $DB" >&2
 		exit 1
 	fi

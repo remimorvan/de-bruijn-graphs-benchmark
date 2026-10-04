@@ -85,7 +85,7 @@ GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
 ROW_GAP = 1.4
-# fewest repetitions of a query whose quartiles are drawn, as in benchmark.py
+# fewest repetitions of a query whose quartiles are drawn, as in utils/recording.py
 QUARTILES_FROM = 5
 DACHSHUND = HERE / "dachshund.png"
 # the paper's label halo, `\contourlength{.9pt}`, on each side of the stroke
@@ -181,7 +181,7 @@ def read_sizes(run: Path) -> dict[str, Sizes]:
         ]
         if missing:
             sys.exit(
-                f"plot_times: {path} lacks the columns {', '.join(missing)} (written by an older benchmark.py)"
+                f"plot_times: {path} lacks the columns {', '.join(missing)} (written by an older benchmark)"
             )
         for row in reader:
             sizes[row["database"]] = Sizes(

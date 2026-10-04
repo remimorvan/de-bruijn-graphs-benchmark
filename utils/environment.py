@@ -1,7 +1,8 @@
 """What a benchmark run ran on: engine and library versions, the machine, and
-the databases queried. Written by benchmark.py to environment.log (and the
-venv's package list to pip.log) in the run directory, before any experiment
-starts, then completed with the run's duration when it ends.
+the databases queried. Written by the benchmark (utils/run.py) to
+environment.log (and the venv's package list to pip.log) in the run
+directory, before any experiment starts, then completed with the run's
+duration when it ends.
 
 Every probe here is best-effort: a tool that is missing or answers
 unexpectedly yields "unavailable", never an exception -- recording the
@@ -106,7 +107,7 @@ def _human_bytes(n: float | None) -> str:
     return UNAVAILABLE
 
 
-def _size(path: Path) -> int:
+def file_size(path: Path) -> int:
     """Bytes of the file `path`, or of every file under the directory `path`."""
     if not path.is_dir():
         return path.stat().st_size
@@ -221,6 +222,17 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list
         lines += [" " * KEY_WIDTH + line for line in textwrap.wrap(" ".join(names), width=92)]
     else:
         lines.append(_kv("sqlite3", UNAVAILABLE))
+    lines += duckdb_settings_lines(duckdb_file)
+    for engine in ("kuzu", "lbug"):
+        lines.append(_kv(engine, _cypher_settings(engine)))
+        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable)")
+    lines.append(_kv("neo4j", neo4j_settings))
+    return lines
+
+
+def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
+    """DuckDB's settings, read through `duckdb_file` (see engine_settings_lines)."""
+    lines = []
     opened = ["-readonly", str(duckdb_file)] if duckdb_file is not None else []
     settings = _cmd("duckdb", "-csv", "-noheader", *opened, "-c",
                     "SELECT current_setting('memory_limit'), current_setting('threads'),"
@@ -233,10 +245,6 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list
                                         else "(in-memory: no .duckdb among the graphs)"))
     else:
         lines.append(_kv("duckdb", UNAVAILABLE))
-    for engine in ("kuzu", "lbug"):
-        lines.append(_kv(engine, _cypher_settings(engine)))
-        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable)")
-    lines.append(_kv("neo4j", neo4j_settings))
     return lines
 
 
@@ -480,7 +488,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
         for label, path in candidates:
             if path.exists():
                 found = True
-                lines.append(_kv(f"  {label}", f"{_human_bytes(_size(path))}"
+                lines.append(_kv(f"  {label}", f"{_human_bytes(file_size(path))}"
                                                 f"   built {_mtime(path)}"))
         if not found:
             lines.append(_kv("  files", "none found"))
@@ -491,7 +499,9 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
                            repo: Path, db_dir: Path, graphs: list[str],
-                           pip_path: Path, neo4j_settings: str) -> list[tuple[str, Changes]]:
+                           pip_path: Path, neo4j_settings: str,
+                           storage: list[tuple[str, Path]] | None = None,
+                           databases: bool = True) -> list[tuple[str, Changes]]:
     """Writes everything known before the first experiment. `run_fields` is
     the caller's own account of the invocation (flags, what was selected).
     Returns the checkouts not known to be clean, as (name, changes) -- a
@@ -510,9 +520,10 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
         _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
-        _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent)])),
+        _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent), *(storage or [])])),
         _section("load", load_lines()),
-        _section("databases", database_lines(db_dir, graphs, probe)),
+        _section("databases", database_lines(db_dir, graphs, probe) if databases
+                 else [_kv("(per graph)", "in the [databases: <graph>] sections below, once exported")]),
         _section("packages", [_kv("venv", str(python)),
                               _kv("pip freeze", f"{n_packages} packages, in {pip_path.name}"
                                                  if n_packages is not None else UNAVAILABLE)]),
@@ -548,11 +559,24 @@ def append_completion(path: Path, started: float, n_experiments: int, n_mismatch
         f.write("\n" + _section("completed", lines))
 
 
-def append_eviction_failure(path: Path, first: bool, graph: str, engine: str, reason: str) -> None:
-    """Records an engine block that may have started warm, under one
-    [cache eviction failed] section opened by the first such failure."""
+def append_eviction_failure(path: Path, graph: str, engine: str, reason: str) -> None:
+    """Records an engine block that may have started warm, under a
+    [cache eviction failed] section, opened unless it is the file's last."""
+    headers = [line for line in path.read_text().splitlines() if line.startswith("[")]
+    first = not headers or headers[-1] != "[cache eviction failed]"
     with open(path, "a") as f:
         f.write(("\n[cache eviction failed]\n" if first else "") + _kv(f"{graph} {engine}", reason) + "\n")
+
+
+def append_section(path: Path, title: str, lines: list[str]) -> None:
+    """Appends a [title] section, e.g. one per graph of a full run."""
+    with open(path, "a") as f:
+        f.write("\n" + _section(title, lines))
+
+
+def graph_database_lines(db_dir: Path, graph: str, vizitig_dir: Path) -> list[str]:
+    """database_lines() of one graph, the vizitig graph read from `vizitig_dir`."""
+    return database_lines(db_dir, [graph], {"vizitig_dir": str(vizitig_dir)})
 
 
 def append_interrupted(path: Path, started: float, n_experiments: int, reason: str) -> None:
