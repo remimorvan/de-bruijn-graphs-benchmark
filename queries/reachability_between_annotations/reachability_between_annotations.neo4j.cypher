@@ -1,5 +1,5 @@
 MATCH (m:Unitigs)-[:HasAnnotation]->(a:Annotations)
-WHERE a.annotation STARTS WITH :BLOCK
+WHERE a.type = :BLOCK
 WITH collect(DISTINCT m.node) AS blocked
 MATCH (g:GraphInfo)
 MATCH
@@ -7,8 +7,8 @@ MATCH
   (s)-[:HasAnnotation]->(s_annot:Annotations),
   (t)-[:HasAnnotation]->(t_annot:Annotations)
 WHERE
-  s_annot.annotation = :LEFT AND
-  t_annot.annotation = :RIGHT AND
+  s_annot.fullname = :LEFT AND
+  t_annot.fullname = :RIGHT AND
   NONE(n IN nodes(path)[1..-1] WHERE n.node IN blocked)
 WITH s, t, g.k AS k, nodes(path)[1..-1] AS inner, relationships(path) AS edges
 WHERE

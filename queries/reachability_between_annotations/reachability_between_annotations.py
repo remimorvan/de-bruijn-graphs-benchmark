@@ -22,15 +22,13 @@ left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
 @cache
-def unitig(node: int) -> tuple[set[str], int]:
-    """Return the annotations of the inputnode, as "Type(id)" strings, and its sequence length."""
+def unitig(node: int) -> tuple[set[str], set[str], int]:
+    """Return the annotations of the inputnode, as "Type(id)" strings, their types, and its sequence length."""
     data = G.nodes[node]
-    labels: set[str] = {
-        f"{m.type}({m.id})"
-        for m in data
-        if isinstance(m, Metadata) and m.type != "Color"
-    }
-    return labels, len(data["sequence"])
+    metas = [m for m in data if isinstance(m, Metadata) and m.type != "Color"]
+    labels: set[str] = {f"{m.type}({m.id})" for m in metas}
+    types: set[str] = {m.type for m in metas}
+    return labels, types, len(data["sequence"])
 
 
 def is_right(node: int) -> bool:
@@ -44,9 +42,9 @@ def weight(u: int, v: int, _) -> int | None:
     u, v = decode_state(u)[0], decode_state(v)[0]
     if is_right(u):
         return None
-    if not is_right(v) and any(label.startswith(block) for label in unitig(v)[0]):
+    if not is_right(v) and block in unitig(v)[1]:
         return None
-    return unitig(u)[1] - k + 1
+    return unitig(u)[2] - k + 1
 
 
 def tagged(label: str) -> list[int]:
@@ -66,7 +64,7 @@ seeds = [s for node in tagged(left) for s in node_states(node)]
 dists = nx.multi_source_dijkstra_path_length(H, seeds, weight=weight) if seeds else {}
 # Length of a path ending in node: its distance from the seeds, plus the unitig node itself.
 lengths = [
-    d + unitig(node)[1]
+    d + unitig(node)[2]
     for s, d in dists.items()
     if is_right(node := decode_state(s)[0])
 ]

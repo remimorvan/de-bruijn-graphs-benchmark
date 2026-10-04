@@ -21,6 +21,8 @@ COPY color_names TO ':DBNAME_csv/color_names.csv' (HEADER, DELIMITER ',');
 
 COPY sequences TO ':DBNAME_csv/sequences.csv' (HEADER, DELIMITER ',');
 
+COPY annotation_names TO ':DBNAME_csv/annotation_names.csv' (HEADER, DELIMITER ',');
+
 COPY annotations TO ':DBNAME_csv/annotations.csv' (HEADER, DELIMITER ',');
 
 COPY graph_info TO ':DBNAME_csv/graph_info.csv' (HEADER, DELIMITER ',');

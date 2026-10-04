@@ -1,4 +1,3 @@
-- Put AnnotationsName in a separate table : use an id In the table, also record the type of the annotation (id, type, name, fullname 'type(name)').
 - Deploy Grid500 (benchmark_g5k.oar, untested there)
   - check that the OAR script runs, that the checkpoint signal stops the run before the walltime, and the whole-node and NFS checks
   - check with `fincore` that the per-engine cache eviction (posix_fadvise) really empties the page cache, right after a fresh export too

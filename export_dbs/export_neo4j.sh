@@ -75,7 +75,9 @@ rm -rf "${C:?}"
 
 cat > "${WORK:?}/constraints.cypher" <<EOF
 CREATE CONSTRAINT unitigs_node FOR (u:Unitigs) REQUIRE u.node IS UNIQUE;
-CREATE CONSTRAINT annotations_annotation FOR (a:Annotations) REQUIRE a.annotation IS UNIQUE;
+CREATE CONSTRAINT annotations_id FOR (a:Annotations) REQUIRE a.id IS UNIQUE;
+CREATE CONSTRAINT annotations_fullname FOR (a:Annotations) REQUIRE a.fullname IS UNIQUE;
+CREATE INDEX annotations_type FOR (a:Annotations) ON (a.type);
 CREATE CONSTRAINT colours_id FOR (c:Colours) REQUIRE c.id IS UNIQUE;
 CREATE CONSTRAINT graphinfo_name FOR (g:GraphInfo) REQUIRE g.name IS UNIQUE;
 CALL db.awaitIndexes($INDEX_WAIT);
