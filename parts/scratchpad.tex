@@ -1,4 +1,4 @@
-\section*{Scratchpad}
+\section*{Scratchpad: global}
 
 {
 	\color{mPink}
@@ -22,6 +22,8 @@
 		look also at all the algorithms mentioned in \cite[\S~1.2]{SenaPolitov2026Bubbles}.
 	\item Benchmark for graphs of pangenome metadata \cite{ArnouxBonifatiCalteauDumbravaGautreau2024Pangenome}
 \end{itemize}
+
+\section*{SCRATCHPAD: Query semantics}
 
 \subsection*{Bidirected Graphs}
 
@@ -72,147 +74,19 @@ There are easy translations from one model to the other:
 		$v \edgearrow{t \hat{s}} u$ at the same time.
 \end{itemize}
 
-\subsection*{Bubbles: Snarls, Superbubbles and Ultrabubbles}
+\section*{Scratchpad: Engines}
 
-Based on \cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+\subsection*{Design choice}
 
-\begin{itemize}
-	\item Snarls are a very weak notion of ``bubbles'', see \cite[Figure~3]{SenaPolitov2026Bubbles} where the caption says
-	that both $\set{e+, h+}$ and $\set{h-, i-}$ are
-	snarls. Snarls only require a separability and
-	minimality condition; there can be quadratically many of them \cite[\S~3.3]{SenaPolitov2026Bubbles}.
-	\item Superbubbles are defined for directed 
-	graphs, not bidirected graphs
-	\cite[{\S\!\S~3.2~\&~4}]{SenaPolitov2026Bubbles}.
-	\item Ultrabubbles are the generalization
-		of Superbubbles to bidirected graphs.
-\end{itemize}
-
-\textbf{Conclusion:} The relevant notion for us
-is \emph{\textbf{ultrabubbles}}.
-\cite[{\S~3.4}]{SenaPolitov2026Bubbles}
-says that ultrabubbles were ``introduced as a canonical generalization of superbubbles'',
-but that ``their resemblance with superbubbles
-is not entirely clear''.
-Contrary to snarls, ultrabubbles have a reachability condition: every node in an $(x,y)$-ultrabubble 
-lies on a bidirected path between $x$ and $y$.
-
-Snarls and ultrabubbles have been introduced in \cite{PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
-The same article mention biedges graphs,
-a model that is equivalent to bidirected graphs,
-and close to the Vizitig representation of graphs.
-This paper uses the ``opposite sign'' convention.
-
-\subsection*{Do Bubbles Have Node-Disjoint Paths? Yes They Do!}
-
-It does not clearly follow from the definitions
-\cite{SenaPolitov2026Bubbles} of
-superbubbles (for directed graphs) and ultrabubbles (for bidirected graphs)
-that their extremities 
-have two internally node-disjoint paths linking them.
-However, this is true:
-``for any non-trivial superbubble $(s,t)$, there exists
-two internally node-disjoint paths from $s$ to $t$ inside the superbubble''.
-This essentially follows from \cite[Lemma~4]{SenaPolitov2026Bubbles}
-plus Menger's theorem.
-Same for ultrabubbles, but use \cite[Lemma~4]{HarviainenSenaMoumard2026ScalableUltrabubbles}
-plus Menger's theorem.
-
-\subsection*{Constrained Superbubbles}
-
-This section is about superbubbles because directed graphs are 
-simpler to understand than bidirected ones, but it should eventually
-be adapted to ultrabubbles.
-
-The following definition comes from \cite[\S~4]{SenaPolitov2026Bubbles} (with a small fix).
-\begin{definition}[Superbubbloids and Superbubbles]
-	Let $G$ be a directed graph, $X \subseteq G$ be a subgraph and $s, t \in X$.
-	Then $\tup{s, t, X}$ is a \AP""superbubbloid"" when:
-	\begin{enumerate}
-		\item every $u \in X$ is reachable from $s$ and can reach $t$ in $G$;
-		\item every path from a node of $G \smallsetminus X$ to a
-			node of $X$ contains $s$,
-			and, dually, every path from $X$ to a node of $G \smallsetminus X$
-			contains $t$;
-		\item if $\tup{u, v}$ is an edge of $X$, then every path
-			from $v$ to $u$ in $G$ contains both $t$ and $s$;
-		\item $G$ does not contain the edge $\tup{t, s}$.
-	\end{enumerate}
-	A \AP""superbubble"" $\tup{s, t, X}$ is a "superbubbloid"
-	such that for every $x \in X \smallsetminus s \smallsetminus t$,
-	neither $\tup{s, x}$ nor $\tup{x, t}$ are "superbubbloids".
-\end{definition}
-
-Both the pair $\tup{s, t}$ and $X$ uniquely define the "superbubbloid" $\tup{s, t, X}$.
-
-\begin{figure}
-	\centering
-	\includegraphics{figs/superbubbles-vanilla}
-	\caption{A directed graph and its four
-	"superbubbloids" $\tup{u, m}$ (blue), $\tup{m,v}$ (red),
-	$\tup{u, v}$ (yellow) and $\tup{s, t}$ (green).
-	Among these, the "superbubbles" are
-	$\tup{u, m}$, $\tup{m,v}$ and $\tup{s,t}$---"ie" only $\tup{u,v}$ is not a "superbubble".}
-	\label{fig:superbubbles-vanilla}
-\end{figure}
-
-I propose the following definition.
-Let $\+P$ be a class of doubly-pointed graphs---graphs together with two of
-their vertices. We will refer to this class as a \AP""property@@bubble"".
-\begin{definition}[Superbubbloids and superbubbles wrt. a property]
-	A \AP""superbubbloid wrt. $\+P$"" 
-	is any "superbubbloid" that satisfies $\+P$.  
-	A \AP""superbubble wrt. $\+P$""
-	$\tup{s, t, X}$ is a "superbubbloid wrt. $\+P$"
-	such that for every $x \in X \smallsetminus s \smallsetminus t$,
-	neither $\tup{s, x}$ nor $\tup{x, t}$ are
-	"superbubbloids wrt. $\+P$".
-\end{definition}
-
-\begin{figure}
-	\centering
-	\includegraphics{figs/superbubbles-annotated}
-	\caption{The same graph as \Cref{fig:superbubbles-vanilla}, with node annotations.
-	Nodes $u$ and $v$ are annotated with the \texttt{exon$_1$} and \texttt{exon$_2$} predicates, respectively. No other nodes hold an annotation.
-	Consider the property $\+P$ stating that
-	the two distinguished vertices of the graph have an exon annotation, and no other vertex has one:
-	the graph contains a unique "superbubbloid wrt. $\+P$", namely $\tup{u, v}$ (yellow), which is hence a "superbubble wrt. $\+P$".}
-	\label{fig:superbubbles-annotated}
-\end{figure}
-
-\begin{proposition}
-	Any "superbubble" that satisfies $\+P$
-	is necessarily a "superbubble wrt. $\+P$". The converse is false.
-\end{proposition}
-
-\begin{proof}
-	The first part is trivial, by definition.
-	For the second one, consider the graph of
-	\Cref{fig:superbubbles-annotated}.
-	Letting $\+P$ denote the property that
-	the two distinguished vertices of the graph have an exon annotation, and no other vertex has one,
-	then the unique "superbubble wrt. $\+P$"
-	of the graph is not a "superbubble" of the graph
-	(see \Cref{fig:superbubbles-vanilla}).
-\end{proof}
-
-\subsection*{SPQR trees}
-
-Not so easy to understand.
-See \url{https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2018.46} for non-recursive definition.
-
-Look story short:
-$2$-connected (undirected multi)graphs can have the following properties.
-\begin{itemize}
-	\item Being $3$-connected;
-	\item Being a cycle;
-	\item Being parallel edges;
-	\item Being a combination of graphs as above.
-\end{itemize}
-SPQR-trees formalize this ``being a
-combination of the graphs above'',
-and actually provide a unique way
-of decomposing all $3$-connected graphs.
+We've decided not to benchmark the naive uses of the engines, but rather
+to try pushing each engine to the best of its abilities, withing the limit of our competence.
+For instance, some the topological queries we are interested in
+talk about \emph{unbounded reachability}, that Kuzu and LadybugDB are not able to 
+express---despite being graph engines..!
+We made it expressible by precomputing the diameter (or rather an upper bound of the diameter) of the graph, and using it to express the query "via" bounded recursion.
+Similarly, encoding the bidirected graphs as they come in graph engines imply
+that our bidirected reachability queries can only be expressed in Cypher
+by queries that can be in ExpTime in the worst case \todo{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
 
 \subsection*{Recursion Semantics in SQL}
 
@@ -230,3 +104,43 @@ This is not doable with most engines, but there is an important exception. In \t
 You can then essentially do an efficient depth-first-search, and not add a node if it already occurs in the result, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#recursive-ctes-with-using-key}{{\texttt{USING KEY} keyword [doc]}}. This should run in linear time.
 
 Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
+
+\subsection*{Schema for Property Graphs}
+
+In Cypher, the only way we can express a query like
+\[
+	x_0 \edgearrow{s_1t_1} x_1 \edgearrow{s_2t_2} x_2
+	\cdots \edgearrow{s_nt_n} x_n,
+\]
+is by first computing all ``paths''
+\[
+	x_0 \edgearrow{} x_1 \edgearrow{} x_2
+	\cdots \edgearrow{} x_n,
+\]
+and then filter-out the paths satisfying the desired condition.
+This is because Cypher limits the nesting of property-testing
+inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of
+distinct nodes or edges, even if they are consecutive.
+This proves that Cypher is shit.
+
+Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{Gheerbrantlibkinpeterfreundrogova2025GQL}, they cannot express constraints over consecutive
+\textbf{edges} \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}, proving that GQL is shit (but less shitty than Cypher). 
+
+In practice, this leads to an exponential explosion, and
+so the graph engines are inherently inefficient to handle
+such queries.
+\todo{check the exponential claim: I think it might only be quadratic because of the trail semantics}
+Out of the goodness of our heats, we'll help these shitty engines, by changing the schema: we'll work on the
+signed digraph, whose vertices are pairs of
+unitig plus a sign in ${+,-}$, representing what was the last
+sign read while reaching this unitig.
+The graph then looses its edge-annotations, and becomes directed.
+This is the same schema that we're using for the
+Python benchmark.
+
+BUT an issue remains. The inner nodes of our path must not have any
+`Gene' or `Exon' annotation. This info is not stored in the \texttt{Unitigs} nodes:
+annotations live in an \texttt{Annotations} node table, linked
+to the unitigs by an \texttt{HasAnnotations} relation table from \texttt{Unitigs} to \texttt{Annotations}. Again, there is no way to express reachability via nodes not having (or having, for that matter…) some annotation, but by computing all paths and then filtering out.
+
+The solution is to add annotations inside the Unitig node.

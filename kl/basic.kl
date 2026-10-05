@@ -39,21 +39,3 @@
 \knowledge{notion}
  | notion@notice
  | definition@notice
-
-\knowledge{notion}
- | property@bubble
-
-\knowledge{notion}
- | superbubbloid
- | superbubbloids
-
-\knowledge{notion}
- | superbubble
- | superbubbles
-
-\knowledge{notion}
- | superbubbloid wrt. $\+P$
- | superbubbloids wrt. $\+P$
-
-\knowledge{notion}
- | superbubble wrt. $\+P$
