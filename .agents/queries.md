@@ -108,3 +108,20 @@ semantics of each class are in `docs/queries.md`.
   scalar subquery per use. Resolving them once in CTEs instead was no faster
   in SQLite and 13–42% slower in DuckDB, `NOT MATERIALIZED` included
   (`covid_001000g_k31_f1`, 2026-10-05).
+- `reachability_between_annotations`'s SQL enumerates walks, not states (a
+  row is `(node, sign, length, iter)`), so on human graphs its cost explodes
+  with the unblocked region reachable from `:LEFT`. On `chr21_k31_f1`
+  (2026-10-05): pairs whose Dijkstra settles ≤ 43 (node, sign) states run
+  instantly; one settling ~200 passes 180 s in SQLite; `NM_006585.4-2 → -3`
+  (length 2756, region > 300 k states) passes 300 s in SQLite, takes 52 s on
+  `nx_sqlite_signed` and passes 600 s on `networkdisk_signed`. State count
+  alone does not predict the cost: covid pairs reaching ~6,000 states and a
+  chr08 pair reaching 827 finish, a chr08 pair reaching 106 passes 60 s.
+- On the human graphs, the exon-free unitigs reachable from an exon are
+  either a few hundred (node, sign) states at most or one giant component:
+  1.26 M of chr21's 1.42 M states, 3.64 M of chr08's 4.11 M, reached from
+  ~80% of exons. The `.py` has no early exit, so any pair in it explores the
+  whole component (`nx_sqlite_signed`: ~55 s on chr21, 165–210 s on chr08).
+  Exons of different genes are often linked through it by 1.5–9 kb paths.
+  Consecutive exons often share a unitig (a trivial path): the params avoid
+  such pairs.
