@@ -1,0 +1,138 @@
+[run]
+started       2026-10-05T11:30:42Z
+command       ./benchmark_test.py 5
+cwd           /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim
+timeout       300000 ms
+--repeat      1
+cache eviction  sudo purge (whole cache)
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs
+queries dir   /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/queries
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-05-11-30-32-UTC
+--faster      off
+--no-commit   off
+--results-dir off
+graphs        (none)
+classes       reachability_between_annotations, simple_bubbles, tips
+engines       sqlite3, duckdb, kuzu, lbug, neo4j, networkdisk_signed, networkdisk_signed_ram, nx_sqlite_signed, nx_sqlite_signed_ram
+
+[benchmark repo]
+path          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim
+branch        code-vizitig-optim
+commit        2e73e386133bbe3c10bf583f8eb8857ba903c1c2 2026-10-05T02:50:48+03:00 graph_backend: get_graph returns (G, GraphInfo) with int metadata keys, drop= for RAM copies, signed data graph
+tree          DIRTY (30 tracked modified, 5 untracked)
+  modified    .agents/benchmark.md
+  modified    .agents/export.md
+  modified    .agents/queries.md
+  modified    AGENTS.md
+  modified    TODO.md
+  modified    benchmark_test.py
+  modified    build_graphs/build_cic.sh
+  modified    build_graphs/build_covid_pangenome.sh
+  modified    build_graphs/build_human_chr.sh
+  modified    build_graphs/build_wheat_chr.sh
+  modified    configs/example_full.toml
+  modified    docs/engines.md
+  modified    docs/queries.md
+  modified    export_dbs/export_all.sh
+  modified    export_dbs/export_signed_data_graph.py
+  modified    export_dbs/export_signed_graph.py
+  modified    export_dbs/export_sqlite.py
+  modified    export_dbs/remove_dbs.sh
+  modified    plot_results/fake_runs.py
+  modified    plot_results/plot_times.py
+  modified    queries/reachability_between_annotations/reachability_between_annotations.py
+  modified    queries/simple_bubbles/simple_bubbles.py
+  modified    queries/tips/tips.py
+  modified    utils/engines.py
+  modified    utils/environment.py
+  modified    utils/execution.py
+  modified    utils/full_pipeline.py
+  modified    utils/graph_backend.py
+  modified    utils/recording.py
+  modified    utils/signed_graph.py
+  untracked   build_graphs/common.sh
+  untracked   utils/check_vzgraph.py
+  untracked   utils/compact.py
+  untracked   utils/signed_export.py
+  untracked   utils/vzgraph.py
+
+[engines]
+sqlite3       3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (64-bit)   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/sqlite3)
+duckdb        v1.5.5 (Variegata) d8cdaa33fd   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/duckdb)
+kuzu          Kuzu 0.11.3   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/kuzu)
+lbug          Lbug 0.21.0   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/lbug)
+neo4j         unavailable   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/tools/neo4j/bin/neo4j)
+java          unavailable   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/tools/java)
+neo4j driver  unavailable   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/tools/neo4j-venv/bin/python)
+python        3.12.2   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       58 compile options:
+              ATOMIC_INTRINSICS=1 COMPILER=clang-21.0.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=-2000
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=-1 DEFAULT_MMAP_SIZE=0
+              DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20 DEFAULT_RECURSIVE_TRIGGERS
+              DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2 DEFAULT_WAL_AUTOCHECKPOINT=1000
+              DEFAULT_WAL_SYNCHRONOUS=2 DEFAULT_WORKER_THREADS=0 DIRECT_OVERFLOW_READ DQS=0
+              ENABLE_BYTECODE_VTAB ENABLE_CARRAY ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB
+              ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3 ENABLE_FTS4 ENABLE_FTS5 ENABLE_GEOPOLY
+              ENABLE_MATH_FUNCTIONS ENABLE_OFFSET_SQL_FUNC ENABLE_PERCENTILE ENABLE_PREUPDATE_HOOK
+              ENABLE_RTREE ENABLE_SESSION ENABLE_STMTVTAB ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION HAVE_ISNAN MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10
+              MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500 MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000
+              MAX_FUNCTION_ARG=1000 MAX_LENGTH=1000000000 MAX_LIKE_PATTERN_LENGTH=50000
+              MAX_MMAP_SIZE=0x7fff0000 MAX_PAGE_COUNT=0xfffffffe MAX_PAGE_SIZE=65536
+              MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000 MAX_VARIABLE_NUMBER=32766
+              MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_PTHREADS STRICT_SUBTYPE SYSTEM_MALLOC
+              TEMP_STORE=1 THREADSAFE=1
+duckdb        memory_limit=12.7 GiB   threads=8   temp_directory=.tmp
+              (in-memory: no .duckdb among the graphs)
+kuzu          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+lbug          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+neo4j         heap=4g   pagecache=4g   dbms.memory.transaction.total.max=3584m   db.transaction.timeout=360s   read-only   (one server per graph, restarted before each query class, untimed; query caches cleared before each run)
+
+[vizitig]
+pip           -e git+https://gitlab.inria.fr/vizisoft/vizitig.git@c9ae844f1e87ea7d75a91bdb911ddda246878f53#egg=vizitig
+path          /Users/rmorvan/research/vizitig
+branch        main
+commit        c9ae844f1e87ea7d75a91bdb911ddda246878f53 2026-10-04T19:42:15+02:00 Merge branch '50-gff-parsing-newline' into 'main'
+tree          clean
+
+[machine]
+hostname      hypathie.local
+uname -a      Darwin hypathie.local 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:12 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8103 arm64
+os            macOS 26.6.2 (25G83)
+arch          arm64
+cpu           Apple M1
+cores         8 logical, 8 physical
+ram           16.0 GB
+
+[storage]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       23.5 GB free of 460.4 GB
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-05-11-30-32-UTC
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       23.5 GB free of 460.4 GB
+
+[load]
+power         Now drawing from 'AC Power' / -InternalBattery-0 (id=25493603) 100%; charged; 0:00 remaining present: true
+load avg      4.67 2.77 2.79 (1/5/15 min)
+
+[databases]
+(none)        no graph ran
+
+[packages]
+venv          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/venv/bin/python
+pip freeze    102 packages, in pip.log
+
+[completed]
+finished      2026-10-05T11:30:43Z
+duration      1s
+experiments   0 (0 produced output)
+mismatches    0
