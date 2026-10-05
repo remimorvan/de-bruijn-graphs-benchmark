@@ -12,5 +12,5 @@
   - Apache AGE: Cypher on top of PostgreSQL, so it could be compared with the SQL engines on the same storage model.
   - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.
 - For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations. (WIP)
-- human_chr21 parameters aren't in the graph. Fix this shit.
 - Compute the graph diameter: it can help both SQLite (to bound recursion) and Kuzu/LadybugDB (to bound the recursions since these engines cannot express unbounded recursions).
+- Add a reachability query of the form (from Gene x to Gene x on a path seing at some point a node with no Gene x annotation and a Gene y annotation) where x and y are fixed. This is different from the reachability with annotations since here the constraint for the inner nodes is existential and not universal.
