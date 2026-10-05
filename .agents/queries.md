@@ -20,18 +20,28 @@ semantics of each class are in `docs/queries.md`.
 
 ## Query files
 
-- `.py` queries load their graph through `utils/graph_backend.py`:
-  `get_signed_graph()` for bidirected-path semantics, `get_graph()` for the
-  plain DBG. Results over the signed graph are collapsed back to node ids
-  with `utils/signed_graph.py`'s `collapse_*`.
-- `get_graph()` returns `(G, info)`, `info` a `GraphInfo` (`k`, metadata
-  names and types, `tagged()`), read with plain `sqlite3` rather than
-  `vizitig.info.get_graph`. Node data keys are `"sequence"`, `"occurence"`
-  and, for a metadata, its int id (vizitig's offset), named by
-  `info.metadata_names`. `drop=` (kinds in `DATA_KINDS`) leaves data out of
-  the `ram` copy and changes nothing on disk. `get_signed_data_graph()` is the signed graph whose states carry
-  their node's data, built by `export_dbs/export_signed_data_graph.py` (not
-  part of `export_all.sh`).
+- `.py` queries load one graph, `utils/graph_backend.py`'s
+  `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph
+  (`dbs/<graph>_signed_data.graphdb`), whose two states of a node both carry
+  its data. Results over states are collapsed back to node ids with
+  `decode_state` or `utils/signed_graph.py`'s `collapse_*`; a node's data is
+  `H.nodes[node_states(n)[0]]`, and a node-level loop over `H.nodes(...)`
+  keeps the `'+'` states.
+- Node data keys are `"sequence"`, `"occurence"` and, for a metadata, its
+  int id (vizitig's offset), named by `meta.metadata_names` and typed by
+  `meta.metadata_types` (`"Color"` for colours); `meta.tagged(id)` gives the
+  nodes carrying one, and `meta.k` the graph's k. `drop=` (kinds in
+  `utils.vzgraph.NODE_DATA_KINDS`) is what a query does not read: the
+  networkx-on-SQLite engines leave it out, the NetworkDisk ones ignore it.
+- The DBG's degree of a node is the sum of its two states' degrees in the
+  signed graph (`tips`).
+- `nx_sqlite_signed` hands queries a `utils.vzgraph.VzSignedDiGraph`, which
+  has only part of networkx's read API: `nodes[n]`, `nodes(data=…)`,
+  `degree()`, `successors`/`predecessors`, `_succ`/`_pred`/`_adj`, `in`,
+  `len`, `tagged()`. No `adj`/`succ`/`pred`, `G[u]`, `edges`, `in_degree`, so
+  `nx.has_path`, `nx.single_source_shortest_path_length` or `nx.dfs_tree`
+  fail on it; `nodes(…)` is a one-shot iterator. A query needing more extends
+  `utils/vzgraph.py`, checked with `python utils/check_vzgraph.py <graph>`.
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
 - `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
@@ -64,14 +74,14 @@ semantics of each class are in `docs/queries.md`.
 - vizitig's own decoding of node data keys runs one SQL query per distinct
   metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
   `copy_to_networkx()` on a vizitig graph took 474 s on `chr21_k31_f1`.
-  `get_graph()` reads `node_data1` with plain `sqlite3` and maps raw keys by
-  arithmetic instead (`decode_key`), and registers that mapping as the
-  networkdisk decoder of vizitig's key type on disk.
-- networkdisk builds its SQL in Python on every per-node call: on
-  `chr21_k31_f1`, `dict(G.nodes[n])` takes 13.6 ms (one query per key) and
-  `H.successors(x)` 2.8 ms, against 0.016 ms and 0.0065 ms for one plain
-  `sqlite3` query. Bulk calls (`G.degree()`, `G.nodes(data=…)`, iterating
-  edges) are one query each.
+  `utils/vzgraph.py` maps raw keys by arithmetic instead (`decode_key`).
+- networkdisk rebuilds and hashes its query objects in Python on every call
+  it has not cached. On `chr21_k31_f1` (warm OS cache, first access to each
+  node): `n in G` 0.47 ms, `G.nodes[n]["sequence"]` 1.8 ms,
+  `G.successors(n)` 2.7 ms, `dict(G.nodes[n])` 13.5 ms (one query per key),
+  against 16–25 µs with `utils/vzgraph.py` (29–547×). Asked again about the
+  same nodes, networkdisk answers from its cache: 3–20× only. Bulk calls
+  (`G.degree()`, `G.nodes(data=…)`, iterating edges) are one query each.
 - `Exon(transcript:X)` does not denote one exon. GFF exon lines have no
   `ID=`, so vizitig names them after their `Parent=` transcript, then merges
   all features sharing a `(type, id)` into one metadata spanning

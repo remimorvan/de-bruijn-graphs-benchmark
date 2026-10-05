@@ -29,11 +29,12 @@ Stages run in order, each consuming the previous one's output:
      the `-f` filter.
    - `degrees_total`/`degrees_color` are views, defined once in
      `templates/degrees_views.sql` and shared with DuckDB.
-2. **`export_signed_graph.py`**: builds `<graph>_signed.graphdb` (see
-   `utils/signed_graph.py`). It stays in `~/.vizitig/data`, not `dbs/`: `.py`
-   queries read it in place. Its extension is not `.db` because
-   `vizitig.info.graphs_list()` globs `*.db` there and would list it as a
-   graph (`signed_graph.SIGNED_GRAPH_SUFFIX`).
+2. **`export_signed_data_graph.py`**: builds `<graph>_signed_data.graphdb`
+   from the vizitig `.db`: the signed graph (see `utils/signed_graph.py`),
+   whose states carry their node's data, plus `k` and the metadata names and
+   types. It is then moved into `dbs/` with the others. Needs a graph built with `--edge-annotation`. Its
+   extension is not `.db` because `vizitig.info.graphs_list()` globs `*.db`
+   in `~/.vizitig/data`, where it is built.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
    `sqlite_to_parquet.sql` creates typed tables with keys, converts
    `colors_array` from JSON to `INTEGER[]`, recreates the views (`:VIEWS`,
@@ -163,6 +164,27 @@ GenBank column 5 for `GCA_`), since record names differ across assemblies
 (`Chr1A`, `chr_1A`, `1A`, …). Extraction stops at the end of the record,
 so early chromosomes are read without decompressing the whole file.
 
+## Compaction
+
+Every `build_graphs/` script ends with `compact_graph` (`common.sh`), and
+`export_sqlite.py` and `utils/signed_export.py` compact their output, all
+with `utils/compact.py`: 16 KiB pages and an in-place `VACUUM` (about twice
+the file's size in free space while it runs). A failure only warns and keeps
+the file uncompacted; the build log marks the step as failed, and
+`environment.log` gives each SQLite file's page size and free pages.
+Uncompacted, chr21's `.sqlite` is ≈ 45 % waste (125 MiB of
+freelist left by dropping `node_data`, plus 8.5 % free in pages). Its
+`.db` is 11.6 % free space and its signed data graph 12.7 %, mostly in
+indexes filled row by row (~88 % full pages) and in the half-empty overflow
+pages of `index_node_data1_key_value`, whose long values spill out of 4 KiB
+pages. Compacted: ~1 % free, 671 → 598 MB and 979 → 864 MB, in seconds; no
+measurable change in warm-cache query times (NetworkDisk and networkx on SQLite);
+cold-cache times, and the `sqlite3` engine's (4 KiB → 16 KiB `.sqlite`), are
+unmeasured: `sqlite3` results from before this change ran on another layout.
+A later write (annotate, color) splits pages again. DuckDB's exports are
+already packed (1 % free blocks on chr21); Kùzu, LadybugDB and Neo4j have no
+measure of free space nor an in-place vacuum.
+
 ## Other scripts
 
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards
@@ -179,8 +201,9 @@ so early chromosomes are read without decompressing the whole file.
   `get_all_by_type` order, which is alphabetical by name, and
   `add_iterative_metadatas` sorts by name before assigning offsets.
 - `export_dbs/remove_dbs.sh <graph>` removes every export of a graph: its
-  databases in `dbs/`, its signed graph, and what a failed `export_all.sh`
-  left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
+  databases in `dbs/`, its signed graph from before the signed data graph
+  (`~/.vizitig/data/<graph>_signed.graphdb`), and what a failed
+  `export_all.sh` left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
   build log. Names are listed in full, not globbed on `<graph>_*`, so
   `g_old`'s exports survive removing `g`'s.
 - `export_dbs/sqlite_export.sh` dumps SQLite tables to CSV, with a hardcoded

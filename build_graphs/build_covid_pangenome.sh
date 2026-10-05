@@ -11,6 +11,8 @@ set -euo pipefail
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
 # ---
 
+source "$(cd "$(dirname "$0")" && pwd)/common.sh"
+
 if [ $# -ne 1 ]; then
 	echo "Usage: $0 <n>   (1 to 999999)" >&2
 	exit 1
@@ -131,7 +133,7 @@ fetch "$GFF" "$NCBI_URL"
 CHECKS=""
 verify "$REF"
 verify "$GFF"
-(cd "$CODE" && python build_graphs/fetch_covid_genomes.py $((N - 1)) "$WORKDIR/genomes.tsv")
+(cd "$CODE" && "$VENV_PYTHON" build_graphs/fetch_covid_genomes.py $((N - 1)) "$WORKDIR/genomes.tsv")
 record "Download and checks"
 
 STEP="preparation"
@@ -151,22 +153,30 @@ export VIZITIG_DIR="$WORKDIR/vizitig"
 mkdir -p "$VIZITIG_DIR"
 STEP="build"
 START=$SECONDS
-vizitig create "$WORKDIR/in" -k 31 -f 1 -n uncoloured --edge-annotation
+"$VIZITIG" create "$WORKDIR/in" -k 31 -f 1 -n uncoloured --edge-annotation
 record Build
 
 STEP="colouring"
 START=$SECONDS
 SHARDS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
 SHARDS=$((SHARDS < N ? SHARDS : N))
-(cd "$CODE" && python -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
+(cd "$CODE" && "$VENV_PYTHON" -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
 	--shards "$SHARDS" --workdir "$WORKDIR/shards" --out "$GRAPH")
 rm -rf "$WORKDIR/shards"
 record Colouring "($SHARDS shards)"
 
 STEP="annotation"
 START=$SECONDS
-vizitig annotate "$GRAPH" --genome "$WORKDIR/NC_045512.2.fa" --metadata "$WORKDIR/NC_045512.2.gff"
+"$VIZITIG" annotate "$GRAPH" --genome "$WORKDIR/NC_045512.2.fa" --metadata "$WORKDIR/NC_045512.2.gff"
 record Annotation
+
+STEP="compaction"
+START=$SECONDS
+if compact_graph "$GRAPH"; then
+	record Compaction
+else
+	record "Compaction FAILED (kept uncompacted)"
+fi
 
 STEP="move into $DEST"
 mkdir -p "$DEST/data" "$DEST/index"

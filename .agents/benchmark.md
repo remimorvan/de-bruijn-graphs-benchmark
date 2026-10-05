@@ -21,6 +21,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/config.py` | the TOML config file |
 | `utils/full_pipeline.py` | full mode's checks, warm-up, `LocalRoot`, export stages, `FullHooks` |
 | `utils/environment.py` | `environment.log` and `pip.log` |
+| `utils/graph_backend.py` | the `.py` queries' graph, per `GRAPH_BACKEND` (see `.agents/queries.md`) |
 
 Every module reads the run's settings and accumulated state from
 `run_state.STATE` (`STATE.timeout_s`, `STATE.rows`, …), set by `run.run()`;
@@ -86,10 +87,17 @@ order never shows in `time.csv`/`result.csv`.
   - print nothing for a file with no statement, which is recorded as
     `ERROR` too.
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
-  worktree on `PYTHONPATH`. `networkdisk_signed` and `networkdisk_signed_ram`
-  run the same script; the `GRAPH_BACKEND` env var makes
-  `utils/graph_backend.py` return either the disk-backed graph or an
-  in-memory `nx.DiGraph` copy.
+  worktree on `PYTHONPATH` and `DBG_DBS_DIR` set to the run's `dbs/`. The four
+  `.py` engines run the same script; the `GRAPH_BACKEND` env var makes
+  `utils/graph_backend.py` read the signed data graph through networkdisk
+  (`networkdisk_signed`: on disk; `networkdisk_signed_ram`: its
+  `copy_to_networkx()`) or through `utils.vzgraph.VzSignedDiGraph`
+  (`nx_sqlite_signed`: on disk; `nx_sqlite_signed_ram`: its `to_networkx()`,
+  without the query's `drop`).
+  Since the `.py` queries moved to the signed data graph, `networkdisk_signed`
+  and `networkdisk_signed_ram` run on another graph than in earlier runs
+  (`networkdisk_signed_ram` copies all of its data, on both states): their
+  times are not comparable with runs from before.
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
 - `neo4j` runs each query with its client,
@@ -163,8 +171,8 @@ method is chosen once, in `choose_eviction()`, before the run directory
 exists, and recorded as `cache eviction` in `environment.log`:
 
 - Linux: `posix_fadvise(DONTNEED)` on every file of `engine_data_files()`
-  (`dbs/<graph>.<ext>`, or the vizitig `.db` and the signed graph for the
-  networkdisk engines, plus `-wal`/`-shm`/`.wal` siblings; directories
+  (`dbs/<graph>.<ext>`, or `dbs/<graph>_signed_data.graphdb` for the `.py`
+  engines, plus `-wal`/`-shm`/`.wal` siblings; directories
   walked). No root needed. Advisory: the kernel keeps pages another process
   has mapped, so check with `fincore` on a new machine.
 - macOS: `sudo -n purge`, which empties the whole cache. The password is

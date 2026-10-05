@@ -36,7 +36,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.cypher` | `kuzu`, `lbug` and `neo4j`, except the engines with their own file below |
 | `<q>.kuzu.cypher` | `kuzu` and `lbug` (same dialect), instead of `<q>.cypher` |
 | `<q>.neo4j.cypher` | `neo4j`, instead of `<q>.cypher` |
-| `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
+| `<q>.py` | `networkdisk_signed`, `networkdisk_signed_ram`, `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
 
 There is no `<q>.lbug.cypher`: such a file is not run, with a warning.
 

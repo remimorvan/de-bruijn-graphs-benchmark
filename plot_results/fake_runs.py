@@ -7,7 +7,8 @@ import random
 from pathlib import Path
 
 TIMEOUT_MS = 600_000
-ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram"]
+ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram",
+           "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb": (0.04, 4.0e-7, 1.5e-7),
@@ -16,6 +17,8 @@ COST = {
     "neo4j": (0.35, 1.5e-6, 8.0e-7),
     "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
     "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
+    "nx_sqlite_signed": (0.15, 2.0e-6, 3.0e-6),
+    "nx_sqlite_signed_ram": (0.15, 3.0e-6, 4.0e-6),
 }
 GRAPHS = {
     **{f"covid_{g:06d}g_k31_f1": (int(8e3 * g**0.6), g) for g in (10, 100, 1_000, 10_000, 100_000)},

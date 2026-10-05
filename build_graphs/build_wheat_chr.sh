@@ -11,6 +11,8 @@ set -euo pipefail
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
 # ---
 
+source "$(cd "$(dirname "$0")" && pwd)/common.sh"
+
 # Colour, NCBI assembly, and MD5 of its genomic FASTA published by NCBI on 2026-10-01.
 ASSEMBLIES=(
 	"ChineseSpring GCF_018294505.1_IWGSC_CS_RefSeq_v2.1 13acbd8dfa42164e3143543918e8e6a3"
@@ -189,14 +191,22 @@ record Extraction
 cd "$WORKDIR/fasta"
 STEP="build"
 START=$SECONDS
-vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
+"$VIZITIG" create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
 record Build
 
 STEP="annotation"
 START=$SECONDS
-vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/$CS_COLOUR/$CS_COLOUR.fa" --metadata "$CHR_GFF" \
+"$VIZITIG" annotate "$GRAPH" --genome "$WORKDIR/fasta/$CS_COLOUR/$CS_COLOUR.fa" --metadata "$CHR_GFF" \
 	--select_only exon
 record Annotation
+
+STEP="compaction"
+START=$SECONDS
+if compact_graph "$GRAPH"; then
+	record Compaction
+else
+	record "Compaction FAILED (kept uncompacted)"
+fi
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"
 printf '%s' "$TIMES"

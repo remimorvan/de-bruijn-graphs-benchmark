@@ -12,6 +12,8 @@ set -euo pipefail
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
 # ---
 
+source "$(cd "$(dirname "$0")" && pwd)/common.sh"
+
 if [ $# -ne 1 ]; then
 	echo "Usage: $0 <id>   (1 to 22, X or Y)" >&2
 	exit 1
@@ -194,14 +196,22 @@ record Extraction
 cd "$WORKDIR/fasta"
 STEP="build"
 START=$SECONDS
-vizitig create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
+"$VIZITIG" create . -k 31 -f 1 -n "$GRAPH" --edge-annotation
 record Build
 
 STEP="annotation"
 START=$SECONDS
-vizitig annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF" \
+"$VIZITIG" annotate "$GRAPH" --genome "$WORKDIR/fasta/GRCh38/GRCh38.fa" --metadata "$CHR_GFF" \
 	--select_only gene --select_only exon
 record Annotation
+
+STEP="compaction"
+START=$SECONDS
+if compact_graph "$GRAPH"; then
+	record Compaction
+else
+	record "Compaction FAILED (kept uncompacted)"
+fi
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"
 printf '%s' "$TIMES"

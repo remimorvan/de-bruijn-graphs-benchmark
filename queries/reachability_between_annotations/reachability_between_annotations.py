@@ -4,7 +4,7 @@ from typing import Any
 
 import networkx as nx
 
-from utils.graph_backend import get_graph, get_signed_graph
+from utils.graph_backend import get_signed_data_graph
 from utils.signed_graph import decode_state, node_states
 
 if len(sys.argv) != 5:
@@ -13,20 +13,19 @@ if len(sys.argv) != 5:
     )
     sys.exit(1)
 
-H = get_signed_graph(sys.argv[1])
-(G, info) = get_graph(sys.argv[1])
-k = info.k
+(H, meta) = get_signed_data_graph(sys.argv[1], drop={"occurrences", "colours"})
+k = meta.k
 left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
 @cache
 def unitig(node: int) -> tuple[set[str], int]:
     """Return the annotations of the inputnode, as "Type(id)" strings, and its sequence length."""
-    data: dict[Any, Any] = G.nodes[node]
+    data: dict[Any, Any] = H.nodes[node_states(node)[0]]
     labels: set[str] = {
-        info.metadata_names[m]
+        meta.metadata_names[m]
         for m in data
-        if isinstance(m, int) and info.metadata_types[m] != "Color"
+        if isinstance(m, int) and meta.metadata_types[m] != "Color"
     }
     return labels, len(data["sequence"])
 
@@ -49,8 +48,8 @@ def weight(u: int, v: int, _) -> int | None:
 
 def tagged(label: str) -> list[int]:
     """The nodes annotated with label; none if no such annotation exists."""
-    metadata_id = info.metadata_ids.get(label)
-    return [] if metadata_id is None else info.tagged(metadata_id)
+    metadata_id = meta.metadata_ids.get(label)
+    return [] if metadata_id is None else meta.tagged(metadata_id)
 
 
 seeds = [s for node in tagged(left) for s in node_states(node)]

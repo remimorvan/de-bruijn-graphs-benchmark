@@ -10,6 +10,9 @@ import sys
 from vizitig.info import get_graph  # type: ignore[import-untyped]
 from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils.compact import compact_sqlite
+
 if len(sys.argv) != 2:
     raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>")
 
@@ -169,3 +172,11 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.executescript((Path(__file__).parent/"templates"/"degrees_views.sql").read_text())
     db_connector.commit()
+db_connector.close()
+
+# Packs the file, with 16 KiB pages like the signed data graph: dropping
+# node_data above leaves its pages free. A failure only warns.
+try:
+    compact_sqlite(path_to_db)
+except (sqlite3.Error, OSError, ValueError) as e:
+    print(f"Warning: {path_to_db} is kept uncompacted: {e}", file=sys.stderr)

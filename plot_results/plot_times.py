@@ -35,7 +35,7 @@ TEXT_WIDTH = 506.30 / 72.27
 
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
-BLUE, PINK, ORANGE = "#2196F3", "#E91E63", "#F59200"
+BLUE, PINK, ORANGE, GREEN = "#2196F3", "#E91E63", "#F59200", "#4CAF50"
 
 ENGINES = [
     "sqlite3",
@@ -45,6 +45,8 @@ ENGINES = [
     "neo4j",
     "networkdisk_signed",
     "networkdisk_signed_ram",
+    "nx_sqlite_signed",
+    "nx_sqlite_signed_ram",
 ]
 ENGINE_NAMES = {
     "sqlite3": "SQLite",
@@ -54,6 +56,8 @@ ENGINE_NAMES = {
     "neo4j": "Neo4j",
     "networkdisk_signed": "NetworkDisk",
     "networkdisk_signed_ram": "NetworkDisk (RAM)",
+    "nx_sqlite_signed": "networkx on SQLite",
+    "nx_sqlite_signed_ram": "networkx on SQLite (RAM)",
 }
 # engine -> (colour, marker, filled): one paper colour per family
 ENGINE_STYLE = {
@@ -64,9 +68,11 @@ ENGINE_STYLE = {
     "neo4j": (PINK, "D", True),
     "networkdisk_signed": (ORANGE, "s", True),
     "networkdisk_signed_ram": (ORANGE, "s", False),
+    "nx_sqlite_signed": (GREEN, "v", True),
+    "nx_sqlite_signed_ram": (GREEN, "v", False),
 }
 # engine -> offset within its database's slot
-OFFSET = dict(zip(ENGINES, [-0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24]))
+OFFSET = dict(zip(ENGINES, [-0.32, -0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24, 0.32]))
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
