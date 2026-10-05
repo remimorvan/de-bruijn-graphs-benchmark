@@ -17,10 +17,13 @@ COPY (
 ) TO ':OUT/to.csv' (HEADER);
 
 COPY (
-	SELECT DISTINCT
-		annotation AS "annotation:ID(Annotations)"
+	SELECT
+		id AS "id:ID(Annotations){id-type:long}",
+		type,
+		name,
+		fullname
 	FROM
-		read_csv(':DBNAME_csv/annotations.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/annotation_names.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/annotations.csv' (HEADER);
 
 COPY (

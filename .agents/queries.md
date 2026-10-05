@@ -97,3 +97,14 @@ semantics of each class are in `docs/queries.md`.
   attribute: on `chr21_k31_f1`, every `Five_prime_UTR`/`Three_prime_UTR`
   label (1,662 labels, 633,445 rows) is `Type(transcript:X\n)`. Every engine
   sees the same string.
+- In SQLite, `annotation IN (SELECT id …)` against the `(node, annotation)`
+  primary key becomes one key probe per listed id, not one range scan over
+  the node's rows: with integer annotation ids, the `:BLOCK` test of
+  `reachability_between_annotations` written this way was ~15% slower on
+  `covid_001000g_k31_f1` than the string prefix test. A correlated
+  `EXISTS (… annotation_names.id = annotations.annotation …)` keeps the
+  range scan.
+- `reachability_between_annotations` looks `:LEFT`/`:RIGHT` up inline, one
+  scalar subquery per use. Resolving them once in CTEs instead was no faster
+  in SQLite and 13–42% slower in DuckDB, `NOT MATERIALIZED` included
+  (`covid_001000g_k31_f1`, 2026-10-05).

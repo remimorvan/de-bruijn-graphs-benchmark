@@ -31,7 +31,8 @@ Shared by SQLite and DuckDB:
 | `nodes` | `node` | `node` |
 | `edges` | `source`, `target`, `leftsign`, `rightsign` | `(source, target)` |
 | `sequences` | `node`, `sequence` | `node` |
-| `annotations` | `node`, `annotation` (e.g. `Exon(transcript:X)`) | `(node, annotation)` |
+| `annotation_names` | `id` (from 1, in `fullname` order), `type`, `name`, `fullname` (`type(name)`, e.g. `Exon(exon-X-3)`; unique) | `id` |
+| `annotations` | `node`, `annotation` (an `annotation_names.id`) | `(node, annotation)` |
 | `color_names` | `idx` (from 1), `name` | `idx` |
 | `colors` | `node`, `colors_array` | `node` |
 | `colors_by_line` | `node`, `colorid`, `abundance` | `(node, colorid)` |
@@ -56,14 +57,15 @@ Shared by Kùzu, LadybugDB and Neo4j:
 |---|---|---|---|
 | `Unitigs` | node | `node`, `sequence` | `node` |
 | `To` | `Unitigs` → `Unitigs` | `leftsign`, `rightsign` | |
-| `Annotations` | node | `annotation` | `annotation` |
+| `Annotations` | node | `id`, `type`, `name`, `fullname` | `id` |
 | `HasAnnotation` | `Unitigs` → `Annotations` | | |
 | `Colours` | node | `id` (from 1), `name` | `id` |
 | `HasColour` | `Unitigs` → `Colours` | `abundance` | |
 | `GraphInfo` | node | `name`, `k` (one row) | `name` |
 
-`To`, `HasAnnotation` and `HasColour` hold the rows of `edges`,
-`annotations` and `colors_by_line`, with the same values. There is no
+`Annotations` holds the rows of `annotation_names`, and `To`,
+`HasAnnotation` and `HasColour` the rows of `edges`, `annotations` and
+`colors_by_line`, with the same values. There is no
 counterpart of `colors_array` or of the degree views.
 
 ## Signed graph
