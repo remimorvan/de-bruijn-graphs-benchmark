@@ -14,6 +14,10 @@ from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 # --- .params parsing -------------------------------------------------------
 
+# the placeholder bounding a class's recursions (see .agents/queries.md)
+MAXDEPTH_PLACEHOLDER = ":MAXDEPTH"
+
+
 def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
     """Tokens after `marker` on the comment line where it's the *first*
     token -- so prose elsewhere mentioning the marker isn't mistaken for the
@@ -244,6 +248,13 @@ def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) ->
         expanded = [expand_field(f) for f in rawvals]
         combos.extend(itertools.product(*expanded))
     return list(dict.fromkeys(combos))
+
+
+def maxdepth_value(placeholders: list[str], combo: tuple[str, ...]) -> str | None:
+    """The combo's `:MAXDEPTH` value; None if its class has no such placeholder."""
+    if MAXDEPTH_PLACEHOLDER not in placeholders:
+        return None
+    return combo[placeholders.index(MAXDEPTH_PLACEHOLDER)]
 
 
 def to_int_safe(field: str) -> tuple[int, int | str]:

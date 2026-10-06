@@ -1,4 +1,4 @@
--- Parameters:	:LEFT, :RIGHT and :BLOCK
+-- Parameters:	:LEFT, :RIGHT, :BLOCK and :MAXDEPTH
 WITH RECURSIVE
 	reachable (node, sign, length, iter) AS (
 		SELECT
@@ -42,12 +42,7 @@ WITH RECURSIVE
 			AND reachable.sign = edges.leftsign
 			JOIN sequences ON sequences.node = edges.target
 		WHERE
-			reachable.iter < (
-				SELECT
-					2 * COUNT(*)
-				FROM
-					nodes
-			)
+			reachable.iter < :MAXDEPTH
 			-- Paths that have not yet reached :RIGHT
 			AND NOT EXISTS (
 				SELECT

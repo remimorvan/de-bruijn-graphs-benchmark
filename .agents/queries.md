@@ -14,6 +14,14 @@ semantics of each class are in `docs/queries.md`.
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
+- `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in Kùzu
+  files, `iter < :MAXDEPTH` in SQLite ones. Its value must be 2 × |nodes|
+  (the signed graph's order; no smaller bound is known to be valid, see the
+  paper's scratchpad): the runner checks it per graph against the `.sqlite`
+  and warns loudly otherwise, then runs the given value anyway. Before a
+  Kùzu/LadybugDB query of such a class it runs
+  `CALL var_length_extend_max_depth=<value>;`, without which a bound above 30
+  is an error. A `.py` query receives the value as an argument like any other.
 - Substitution into `.sql` is plain text (`sql.replace`); the `:NAME` sigil
   only keeps SQL formatters from mangling placeholders. Values never reach an
   engine as bound parameters.
@@ -64,7 +72,13 @@ semantics of each class are in `docs/queries.md`.
 - Kùzu/LadybugDB: an unbound `$param` raises nothing, and a `WHERE` on it
   matched every row (0.11.3). A recursive pattern with no upper bound
   (`-[:E*]->`, also under `SHORTEST`) silently stops at
-  `var_length_extend_max_depth`, 30 by default.
+  `var_length_extend_max_depth`, 30 by default, and an explicit bound above
+  it is a binder error: use `*1..:MAXDEPTH`.
+- Kùzu 0.11.3 / LadybugDB 0.21.0, with a node filter `(r, n | WHERE …)`:
+  `WSHORTEST` in Kùzu ignores it and `SHORTEST` in Kùzu returns nothing;
+  LadybugDB applies it to the endpoints too in both modes, unlike plain `*`
+  (toy graph, 2026-10-06). A filter cannot reference a variable bound
+  outside the pattern ("Variable … is not in scope").
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
   only if the recursive step emits a key's row solely when it strictly

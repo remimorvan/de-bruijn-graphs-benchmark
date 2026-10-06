@@ -3,7 +3,7 @@ WHERE a.type = :BLOCK
 WITH collect(DISTINCT m.node) AS blocked
 MATCH (g:GraphInfo)
 MATCH
-  (s:Unitigs)-[path:To*]->(t:Unitigs),
+  (s:Unitigs)-[path:To*1..:MAXDEPTH]->(t:Unitigs),
   (s)-[:HasAnnotation]->(s_annot:Annotations),
   (t)-[:HasAnnotation]->(t_annot:Annotations)
 WHERE

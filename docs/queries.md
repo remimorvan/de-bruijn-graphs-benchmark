@@ -54,5 +54,9 @@ gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.
 
+`:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
+number of nodes of the graph. The benchmark warns about any other value, and
+sets Kùzu's and LadybugDB's maximum recursion depth to it.
+
 Queries need no `ORDER BY`: outputs are sorted before being compared.
 To archive a class, move it to `queries/_archive/`.

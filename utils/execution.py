@@ -20,12 +20,12 @@ from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGINE, NEO4J_HEAP,
-                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES,
-                           SIGNED_DATA_GRAPH_SUFFIX)
+from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+                           NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX,
+                           PY_ENGINES, SIGNED_DATA_GRAPH_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
-from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
+from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 
@@ -333,6 +333,9 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    maxdepth = maxdepth_value(STATE.placeholders[queryclass], combo)
+    if engine in KUZU_ENGINES and maxdepth is not None:
+        exec_text = f"CALL var_length_extend_max_depth={maxdepth};\n" + exec_text
     for repetition in range(1, STATE.repeat + 1):
         if engine == NEO4J_ENGINE:
             note = neo4j_prepare(dbname)

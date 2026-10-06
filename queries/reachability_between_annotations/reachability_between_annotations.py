@@ -7,9 +7,9 @@ import networkx as nx
 from utils.graph_backend import get_signed_data_graph
 from utils.signed_graph import decode_state, node_states
 
-if len(sys.argv) != 5:
+if len(sys.argv) != 6:
     print(
-        f"Usage: python {sys.argv[0]} vizitig_graph_name left right block"
+        f"Usage: python {sys.argv[0]} vizitig_graph_name left right block maxdepth"
     )
     sys.exit(1)
 

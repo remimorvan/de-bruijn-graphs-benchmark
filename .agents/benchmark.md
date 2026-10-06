@@ -86,6 +86,15 @@ order never shows in `time.csv`/`result.csv`.
     `.cypher` file must hold exactly one statement;
   - print nothing for a file with no statement, which is recorded as
     `ERROR` too.
+
+  For a class whose `.params` has `:MAXDEPTH`, the runner puts
+  `CALL var_length_extend_max_depth=<value>;` before the query text, inside
+  the timed process (well under a millisecond). The CALL prints an empty
+  line before the header, which `summarize()` drops with the other blank
+  lines. `query/` records the query file's text, without the CALL. Before
+  a graph's engine blocks, untimed, `check_maxdepth()` compares each value
+  with 2 × COUNT(nodes) of the graph's `.sqlite`: a difference, or a missing
+  `.sqlite`, is printed in red and written to `errors.log` (`MAXDEPTH`).
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
   worktree on `PYTHONPATH` and `DBG_DBS_DIR` set to the run's `dbs/`. The four
   `.py` engines run the same script; the `GRAPH_BACKEND` env var makes

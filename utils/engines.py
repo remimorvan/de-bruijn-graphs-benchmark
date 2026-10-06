@@ -19,6 +19,7 @@ ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5,
 ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM, NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = ("kuzu", "lbug", NEO4J_ENGINE)
+KUZU_ENGINES = ("kuzu", "lbug")
 # the extension of each engine's database in dbs/
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug",
                  NEO4J_ENGINE: ".neo4j"}

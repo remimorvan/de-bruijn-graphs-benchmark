@@ -227,7 +227,8 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list
     lines += duckdb_settings_lines(duckdb_file)
     for engine in ("kuzu", "lbug"):
         lines.append(_kv(engine, _cypher_settings(engine)))
-        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable)")
+        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable;"
+                     " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     return lines
 
@@ -492,7 +493,8 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
              _kv("vizitig dir", str(data_dir) if data_dir else UNAVAILABLE)]
     for graph in graphs:
         sqlite_file = db_dir / f"{graph}.sqlite"
-        info = (_cmd("sqlite3", "-readonly", str(sqlite_file), "SELECT k FROM graph_info;")
+        info = (_cmd("sqlite3", "-readonly", "-separator", "   2×nodes=", str(sqlite_file),
+                     "SELECT k, 2 * (SELECT COUNT(*) FROM nodes) FROM graph_info;")
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
