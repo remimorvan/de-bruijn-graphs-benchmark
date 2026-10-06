@@ -1,0 +1,6 @@
+data/*
+!data/rdf/README
+!data/virtuoso/README
+!data/qlever/README
+results/*
+!results/README
