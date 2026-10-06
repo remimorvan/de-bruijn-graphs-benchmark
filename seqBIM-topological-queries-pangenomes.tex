@@ -1,0 +1,129 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Stylish Article
+% LaTeX Template
+% Version 2.1 (1/10/15)
+%
+% This template has been downloaded from:
+% http://www.LaTeXTemplates.com
+%
+% Original author:
+% Mathias Legrand (legrand.mathias@gmail.com) 
+% With extensive modifications by:
+% Vel (vel@latextemplates.com)
+%
+% License:
+% CC BY-NC-SA 3.0 (http://creativecommons.org/licenses/by-nc-sa/3.0/)
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[11pt]{seqBIM}
+
+
+\PaperTitle{Topological Queries in Pangenome Graphs}
+
+\Authors{Iovka Boneva, Camille Marchet, Rémi Morvan*,
+Charles Paperman}
+\affiliation{\textit{UMR9189 CRIStAL, Univ Lille, CNRS, Centrale Lille, Lille, France}}
+\affiliation{*Author submitting the abstract.} 
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+De Bruijn graphs compactly represent the $k$-mers of a collection of sequences, whether sequencing reads or assembled genomes. Genetic variation between the input sequences (and, for reads, sequencing errors) leaves characteristic patterns in the graph's topology, such as bubbles and tips. In this work, we study how to detect such patterns. We show that, by relying on database management systems, we can effectively detect these patterns using recursive queries. In ongoing work, we benchmark the performance and scalability of different solutions, mostly based on relational databases and graph databases.
+
+\section{Model}
+
+Our pangenome graphs are represented by bidirected compacted coloured de Bruijn graphs (``DBG'' hereafter), which are a sensible representation
+of sequence reads or assembled genomes [TODO:addref].
+[TODO:addfigure]
+In our experiments, we build these graphs by using
+the Vizitig software \cite{vizitig}, which itself
+relies on GGCAT \cite{ggcat}. Our graphs are built from assembled genomes.
+
+Formally, the graph has (1) nodes, representing unitigs, 
+that hold a set of colours---representing in which genome the unitigs appear---, and a set of annotations---exons and genes.
+The edges are both directed and labelled: their label consists
+of a pair of signs in $\{+,-\}$, which represent strand orientation.
+
+\section{Data}
+
+We are working on two distinct pangenomes.
+De Bruijn graphs are always computed from $31$-mers.
+We work on two distinct datasets: a human
+pangenome (one graph per chromosome),
+built from an annotated reference assembly 
+together with the two haplotypes of another assembly.
+
+\emph{Human pangenome.}
+For each human chromosome, we build
+a DBG obtained from (1) the assembly of \texttt{GRCh38\_no\_alt}
+that serves as the reference genome and that is annotated, and (2)
+two haplotypes of the \texttt{HG002} individual. These graphs have around a million nodes, and their total disk size
+is around 100MB-1GB.
+
+\emph{COVID pangenome.} Our second dataset comes from the SARS-CoV-2 pan\-ge\-nome.
+Our graphs contain the \texttt{Wuhan-Hu-1}
+annotated reference genome,
+as well as a variable number
+of assembled genomes.
+Compared to the human chromosomes, these
+graphs have far fewer nodes, but the colouring information is remarkably more
+complex.
+
+\section{Queries}
+
+This work focuses on \emph{topological}
+queries, which are out of the scope
+of alignment-based techniques [TODO:addref]
+and queries implemented on \emph{e.g.} GGCAT~\cite{ggcat}. We only provide here the
+example of one such query, which already
+highlights interesting phenomena between database engines. 
+
+\emph{Annotated reachability.}
+This query is parametrized by two 
+exons, say $E_{\textsf{left}}$ and $E_{\textsf{right}}$. It asks
+if there is a (bidirected) path
+from any unitig annotated by $E_{\textsf{left}}$ to a unitig annotated by $E_{\textsf{right}}$, such that no in-between node
+has any exon annotation.\footnote{The query also makes sense when replacing exons with genes, which we do for the COVID pangenome.}
+
+\section{Engines}
+
+Our work mostly focuses on two families of engines.
+First, \emph{relational database engines} store the data as tables, and can be queried
+using (recursive) SQL.
+Secondly, we included
+\emph{graph database engines}, which store 
+the data as a graph that can hold extra 
+information on its nodes and edges. 
+This family includes Neo4j and Kùzu,
+which are both sold as engines tailored for graph-traversal.
+Lastly, we have included a very basic home-made
+prototype of a NetworkX
+algorithm that relies on basic SQL queries to fetch
+the data from the graph.
+
+\section{Results}
+
+This work is in progress, and the results provided here will most probably evolve---timings getting better by optimizing the queries or engine use---until the publication of the full paper.
+
+\begin{figure}
+	\centering
+	\includegraphics[width=\linewidth]{reachability_between_annotations}
+	\caption{Preliminary result of the benchmark: query times of relational engines (SQLite, DuckDB), graph engines (Kùzu, Neo4j) and a home-made prototype (NetworkX on SQLite),
+	on five different pangenome graphs.}
+\end{figure}
+
+\phantomsection
+\bibliographystyle{unsrt}
+\bibliography{bibli}
+
+%----------------------------------------------------------------------------------------
+
+\end{document}
