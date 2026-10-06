@@ -105,6 +105,22 @@ You can then essentially do an efficient depth-first-search, and not add a node 
 
 Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
 
+\subsection*{Bounding Recursion}
+
+The recursion semantics of SQLite requires knowing
+an upper bound on the number of iterations we'll need, at least 
+for the queries we are interested in. (Not the 
+case for "all accessible nodes" but it is for 
+"all accessible nodes with their distance").
+This is also the case for Kuzu/LBug that only 
+supports bounded recursion (!!!!!).
+
+Right now, we're using the total number of nodes
+as this upper bound. We considered using a finer
+precomputed bound, given by the greatest size of a non-node-reapating path inside the graph, but
+on all our datasets, this showed to be equal to the total number
+of nodes up to a few percents.
+
 \subsection*{Schema for Property Graphs}
 
 In Cypher, the only way we can express a query like
@@ -117,30 +133,50 @@ is by first computing all ``paths''
 	x_0 \edgearrow{} x_1 \edgearrow{} x_2
 	\cdots \edgearrow{} x_n,
 \]
-and then filter-out the paths satisfying the desired condition.
+and then filter-out the paths that do not satisfy the desired condition.
 This is because Cypher limits the nesting of property-testing
-inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of
-distinct nodes or edges, even if they are consecutive.
-This proves that Cypher is shit.
+inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of distinct edges, even if they are consecutive.
+Note however that Neo4j 5 is able to compare consecutive node values with
+\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \todo{addref} but this is no such syntax in Kuzu/LBug.
+Anyway, all engines cannot compare edge annotations.
 
 Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{Gheerbrantlibkinpeterfreundrogova2025GQL}, they cannot express constraints over consecutive
-\textbf{edges} \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}, proving that GQL is shit (but less shitty than Cypher). 
+\textbf{edges} \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}, proving that GQL is shit (but less shitty than Cypher).
+
+GQL \cite{Gheerbrantlibkinpeterfreundrogova2025GQL}, to be checked:
+\begin{itemize}
+	\item It can express bidirected paths: matching signs on consecutive edges
+		is a regular language over the four sign pairs, using union and nested
+		repetition of edge patterns. Writing $A_{st}$ for an edge with signs $s,t$,
+		the bidirected paths read from sign $+$ are
+		$(A_{++} \mid A_{+-} A_{--}^* A_{-+})^* (\varepsilon \mid A_{+-} A_{--}^*)$.
+		The engine then evaluates it on the signed digraph, built on the fly.
+	\item It cannot express paths that are monotonic with respect to an edge
+		property \cite[Thm.~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}:
+		this concerns order comparisons, not our finite-domain sign equality.
+	\item Still missing for our reachability query:
+		\texttt{ANY SHORTEST} minimises the number of edges, not of nucleobases
+		(no weighted shortest path), and ``no inner node has a \texttt{Gene}/\texttt{Exon}
+		annotation'' needs the annotation to be a property of the unitig node.
+\end{itemize}
 
 In practice, this leads to an exponential explosion, and
 so the graph engines are inherently inefficient to handle
 such queries.
 \todo{check the exponential claim: I think it might only be quadratic because of the trail semantics}
-Out of the goodness of our heats, we'll help these shitty engines, by changing the schema: we'll work on the
+Out of the goodness of our heart, we'll help these shitty engines, by changing the schema: we'll work on the
 signed digraph, whose vertices are pairs of
-unitig plus a sign in ${+,-}$, representing what was the last
+unitig plus a sign in $\set{+,-}$, representing what was the last
 sign read while reaching this unitig.
-The graph then looses its edge-annotations, and becomes directed.
+The graph then loses its edge-annotations, and becomes directed.
 This is the same schema that we're using for the
 Python benchmark.
 
 BUT an issue remains. The inner nodes of our path must not have any
 `Gene' or `Exon' annotation. This info is not stored in the \texttt{Unitigs} nodes:
 annotations live in an \texttt{Annotations} node table, linked
-to the unitigs by an \texttt{HasAnnotations} relation table from \texttt{Unitigs} to \texttt{Annotations}. Again, there is no way to express reachability via nodes not having (or having, for that matter…) some annotation, but by computing all paths and then filtering out.
+to the unitigs by an \texttt{HasAnnotation} relation table from \texttt{Unitigs} to \texttt{Annotations}. Again, there is no way to express reachability via nodes not having (or having, for that matter…) some annotation, but by computing all paths and then filtering out: while
+it is easy to compute the set of all nodes that no do have (or have) a specific annotation,
+we cannot use it inside a recursive operator. This witnesses the lack of compositionality of Cypher.
 
 The solution is to add annotations inside the Unitig node.
