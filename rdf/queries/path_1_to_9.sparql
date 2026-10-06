@@ -1,0 +1,22 @@
+-- calcule tous les chemins de <http://bioseqdbbench/unitig_port_1_pos> à <http://bioseqdbbench/unitig_port_9_pos>
+
+SPARQL
+SELECT ?link ?step ?path
+WHERE
+  {
+    {
+      SELECT ?s ?o
+      WHERE
+        {
+          {?s <http://bioseqdbbench/successor> ?o }
+        }
+    } OPTION ( TRANSITIVE,
+               t_distinct,
+               t_in(?s),
+               t_out(?o),
+               t_step (?s) as ?link,
+               t_step ('path_id') as ?path,
+               t_step ('step_no') as ?step,
+               t_direction 3) .      -- evaluation from both sides
+    FILTER (?s= <http://bioseqdbbench/unitig_port_1_pos> && ?o= <http://bioseqdbbench/unitig_port_9_pos>)
+  };

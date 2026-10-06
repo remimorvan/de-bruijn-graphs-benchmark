@@ -1,0 +1,8 @@
+# tiny-graph-with-bubble
+
+- created the tiny-graph-with-bubble.sql file
+- sqlite3 tiny-graph-with-bubble.db to create empty bd
+- .read tiny-graph-with-bibble.sql to create the tables and insert the data
+- python3 /home/io/Documents/rech/vizitig/benchmarking/de-bruin-graphs-benchmark-git/export_dbs/export_rdf.py --db-path tiny-graph-with-bubble.db --export-simple to export to nt
+- mv tiny-graph-with-bubble.nt ../data/rdf/
+- 
