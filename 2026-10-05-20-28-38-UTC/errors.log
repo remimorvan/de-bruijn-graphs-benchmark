@@ -1,0 +1,78 @@
+===== OOM | covid_000250g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_000250g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_000250g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_000250g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_001000g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_001000g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_001000g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_001000g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_004000g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_004000g_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_004000g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_004000g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp07)','Gene(gene-GU280_gp09)','Gene'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001352890.3-5)','Exon(exon-NM_001352890.3-6)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001387742.1-10)','Exon(exon-NM_001353278.1-3)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001413031.1-19)','Exon(exon-NM_001413031.1-20)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001352890.3-5)','Exon(exon-NM_001352890.3-6)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001387742.1-10)','Exon(exon-NM_001353278.1-3)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr08_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001413031.1-19)','Exon(exon-NM_001413031.1-20)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001320616.2-15)','Exon(exon-NM_001320616.2-16)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001382286.1-14)','Exon(exon-NM_001382286.1-15)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | kuzu | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001320616.2-15)','Exon(exon-NM_001320616.2-16)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001382286.1-14)','Exon(exon-NM_001382286.1-15)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | human_chr21_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon'] =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+

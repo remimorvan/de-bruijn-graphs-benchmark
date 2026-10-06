@@ -1,0 +1,148 @@
+[run]
+started       2026-10-05T20:29:05Z
+command       ./benchmark_test.py 20
+cwd           /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim
+timeout       1200000 ms
+--repeat      1
+cache eviction  sudo purge (whole cache)
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs
+queries dir   /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/queries
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-05-20-28-38-UTC
+--faster      off
+--no-commit   off
+--results-dir off
+graphs        covid_000250g_k31_f1, covid_001000g_k31_f1, covid_004000g_k31_f1, human_chr08_k31_f1, human_chr21_k31_f1
+classes       reachability_between_annotations, simple_bubbles, tips
+engines       sqlite3, duckdb, kuzu, lbug, neo4j, networkdisk_signed, networkdisk_signed_ram, nx_sqlite_signed, nx_sqlite_signed_ram
+
+[benchmark repo]
+path          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim
+branch        code-vizitig-optim
+commit        17b675e4a0c423fb616c3d7288114a50d88e532a 2026-10-05T22:22:37+03:00 better reachability params
+tree          DIRTY (1 untracked)
+  untracked   tools
+
+[engines]
+sqlite3       3.51.0 2025-06-12 13:14:41 f0ca7bba1c5e232e5d279fad6338121ab55af0c8c68c84cdfb18ba5114dcaapl (64-bit)   (/usr/bin/sqlite3)
+duckdb        v1.5.5 (Variegata) d8cdaa33fd   (/opt/homebrew/bin/duckdb)
+kuzu          Kuzu 0.11.3   (/opt/homebrew/bin/kuzu)
+lbug          Lbug 0.21.0   (/opt/homebrew/bin/lbug)
+neo4j         neo4j 5.26.31   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/bin/neo4j)
+java          openjdk version "21.0.12.1" 2026-08-18 LTS   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/jdk-21.0.12.1+1/Contents/Home)
+neo4j driver  6.3.1   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/tools/neo4j-venv/bin/python)
+python        3.12.2   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       73 compile options:
+              ATOMIC_INTRINSICS=1 BUG_COMPATIBLE_20160819 CCCRYPT256 CODEC=see-cccrypt
+              COMPILER=clang-21.0.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=2000 DEFAULT_CKPTFULLFSYNC
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=32768 DEFAULT_LOOKASIDE=1200,102
+              DEFAULT_MEMSTATUS=0 DEFAULT_MMAP_SIZE=0 DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20
+              DEFAULT_RECURSIVE_TRIGGERS DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2
+              DEFAULT_WAL_AUTOCHECKPOINT=1000 DEFAULT_WAL_SYNCHRONOUS=1 DEFAULT_WORKER_THREADS=0
+              DIRECT_OVERFLOW_READ DQS=3 ENABLE_API_ARMOR ENABLE_BYTECODE_VTAB ENABLE_COLUMN_METADATA
+              ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3
+              ENABLE_FTS3_PARENTHESIS ENABLE_FTS3_TOKENIZER ENABLE_FTS4 ENABLE_FTS5 ENABLE_LOCKING_STYLE=1
+              ENABLE_MATH_FUNCTIONS ENABLE_NORMALIZE ENABLE_PREUPDATE_HOOK ENABLE_RTREE ENABLE_SESSION
+              ENABLE_SETLK_TIMEOUT ENABLE_SNAPSHOT ENABLE_SQLLOG ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION ENABLE_UPDATE_DELETE_LIMIT HAS_CODEC_RESTRICTED HAVE_ISNAN
+              MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10 MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500
+              MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000 MAX_FUNCTION_ARG=127 MAX_LENGTH=2147483645
+              MAX_LIKE_PATTERN_LENGTH=50000 MAX_MMAP_SIZE=1073741824 MAX_PAGE_COUNT=1073741823
+              MAX_PAGE_SIZE=65536 MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000
+              MAX_VARIABLE_NUMBER=500000 MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_UNFAIR
+              OMIT_AUTORESET OMIT_LOAD_EXTENSION STMTJRNL_SPILL=131072 SYSTEM_MALLOC TEMP_STORE=1
+              THREADSAFE=2 USE_URI
+duckdb        memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs/covid_000250g_k31_f1.duckdb.tmp
+              (as read from covid_000250g_k31_f1.duckdb)
+kuzu          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+lbug          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable)
+neo4j         heap=4g   pagecache=4g   dbms.memory.transaction.total.max=3584m   db.transaction.timeout=1260s   read-only   (one server per graph, restarted before each query class, untimed; query caches cleared before each run)
+
+[vizitig]
+pip           -e git+https://gitlab.inria.fr/vizisoft/vizitig.git@c9ae844f1e87ea7d75a91bdb911ddda246878f53#egg=vizitig
+path          /Users/rmorvan/research/vizitig
+branch        main
+commit        c9ae844f1e87ea7d75a91bdb911ddda246878f53 2026-10-04T19:42:15+02:00 Merge branch '50-gff-parsing-newline' into 'main'
+tree          clean
+
+[machine]
+hostname      hypathie.local
+uname -a      Darwin hypathie.local 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:12 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8103 arm64
+os            macOS 26.6.2 (25G83)
+arch          arm64
+cpu           Apple M1
+cores         8 logical, 8 physical
+ram           16.0 GB
+
+[storage]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       23.9 GB free of 460.4 GB
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-05-20-28-38-UTC
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       23.9 GB free of 460.4 GB
+
+[load]
+power         Now drawing from 'AC Power' / -InternalBattery-0 (id=24838243) 100%; charged; 0:00 remaining present: true
+load avg      49.64 30.80 13.07 (1/5/15 min)
+
+[databases]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/dbs
+vizitig dir   /Users/rmorvan/.vizitig/data
+covid_000250g_k31_f1   k=31
+  .sqlite     12.1 MB   built 2026-10-05T17:38:55Z   pages 16 KiB, 0 free
+  .duckdb     32.5 MB   built 2026-10-05T17:39:08Z
+  .kuzu       17.3 MB   built 2026-10-05T17:39:09Z
+  .lbug       10.9 MB   built 2026-10-05T17:39:09Z
+  .neo4j      58.0 MB   built 2026-10-05T19:11:04Z
+  _signed_data.graphdb  74.0 MB   built 2026-10-05T17:39:06Z   pages 16 KiB, 0 free
+  .db         36.1 MB   built 2026-10-02T22:10:59Z   pages 4 KiB, 4 free
+covid_001000g_k31_f1   k=31
+  .sqlite     114.4 MB   built 2026-10-05T17:39:57Z   pages 16 KiB, 0 free
+  .duckdb     245.0 MB   built 2026-10-05T17:42:03Z
+  .kuzu       87.1 MB   built 2026-10-05T17:42:05Z
+  .lbug       68.0 MB   built 2026-10-05T17:42:08Z
+  .neo4j      510.9 MB   built 2026-10-05T19:11:04Z
+  _signed_data.graphdb  704.6 MB   built 2026-10-05T17:41:51Z   pages 16 KiB, 0 free
+  .db         336.2 MB   built 2026-10-01T08:31:31Z   pages 4 KiB, 5 free
+covid_004000g_k31_f1   k=31
+  .sqlite     1.0 GB   built 2026-10-05T17:45:32Z   pages 16 KiB, 0 free
+  .duckdb     1.8 GB   built 2026-10-05T18:04:37Z
+  .kuzu       707.2 MB   built 2026-10-05T18:04:51Z
+  .lbug       519.0 MB   built 2026-10-05T18:05:14Z
+  .neo4j      4.1 GB   built 2026-10-05T19:11:04Z
+  _signed_data.graphdb  6.0 GB   built 2026-10-05T18:03:06Z   pages 16 KiB, 0 free
+  .db         2.8 GB   built 2026-10-01T09:55:41Z   pages 4 KiB, 2 free
+human_chr08_k31_f1   k=31
+  .sqlite     475.8 MB   built 2026-10-05T18:06:31Z   pages 16 KiB, 0 free
+  .duckdb     1.5 GB   built 2026-10-05T18:15:04Z
+  .kuzu       716.8 MB   built 2026-10-05T18:15:10Z
+  .lbug       520.3 MB   built 2026-10-05T18:15:18Z
+  .neo4j      1.4 GB   built 2026-10-05T19:11:04Z
+  _signed_data.graphdb  2.8 GB   built 2026-10-05T18:14:22Z   pages 16 KiB, 0 free
+  .db         2.2 GB   built 2026-10-01T12:12:31Z   pages 4 KiB, 3 free
+human_chr21_k31_f1   k=31
+  .sqlite     141.4 MB   built 2026-10-05T18:16:08Z   pages 16 KiB, 0 free
+  .duckdb     472.3 MB   built 2026-10-05T18:18:04Z
+  .kuzu       199.5 MB   built 2026-10-05T18:18:07Z
+  .lbug       157.9 MB   built 2026-10-05T18:18:10Z
+  .neo4j      450.6 MB   built 2026-10-05T19:11:04Z
+  _signed_data.graphdb  823.7 MB   built 2026-10-05T18:17:50Z   pages 16 KiB, 0 free
+  .db         640.1 MB   built 2026-09-30T09:13:13Z   pages 4 KiB, 1 free
+
+[packages]
+venv          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/venv/bin/python
+pip freeze    102 packages, in pip.log
+
+[completed]
+finished      2026-10-06T08:26:21Z
+duration      11h 57m 15s
+experiments   243 (188 produced output, 29 TIMEOUT, 26 OOM)
+mismatches    1

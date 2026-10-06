@@ -1,0 +1,8 @@
+reachability_between_annotations['Exon(exon-NM_003970.4-3)','Exon(exon-NM_003970.4-4)','Exon'] on human_chr08_k31_f1: outputs differ across engines or repetitions
+  reachability_between_annotations with nx_sqlite_signed: 1 rows, sha256=1bf8eb2ba7547ecd03db82fd03b516677e42b89fc38c15faea8f30fbbd8c0944
+  reachability_between_annotations with networkdisk_signed: 1 rows, sha256=1bf8eb2ba7547ecd03db82fd03b516677e42b89fc38c15faea8f30fbbd8c0944
+  reachability_between_annotations with kuzu: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  reachability_between_annotations with duckdb: 1 rows, sha256=1bf8eb2ba7547ecd03db82fd03b516677e42b89fc38c15faea8f30fbbd8c0944
+  reachability_between_annotations with lbug: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  reachability_between_annotations with nx_sqlite_signed_ram: 1 rows, sha256=1bf8eb2ba7547ecd03db82fd03b516677e42b89fc38c15faea8f30fbbd8c0944
+  reachability_between_annotations with networkdisk_signed_ram: 1 rows, sha256=1bf8eb2ba7547ecd03db82fd03b516677e42b89fc38c15faea8f30fbbd8c0944

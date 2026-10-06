@@ -1,0 +1,1 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-vizitig-optim/queries/reachability_between_annotations/reachability_between_annotations.py human_chr08_k31_f1 ''"'"'Exon(exon-NM_001413031.1-19)'"'"'' ''"'"'Exon(exon-NM_001413031.1-20)'"'"'' ''"'"'Exon'"'"''
