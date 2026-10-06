@@ -25,10 +25,10 @@
 
 \PaperTitle{Topological Queries in Pangenome Graphs}
 
-\Authors{Iovka Boneva, Camille Marchet, Rémi Morvan*,
-Charles Paperman}
+\Authors{Rémi Morvan, Iovka Boneva,
+Charles Paperman, Camille Marchet}
 \affiliation{\textit{UMR9189 CRIStAL, Univ Lille, CNRS, Centrale Lille, Lille, France}}
-\affiliation{*Author submitting the abstract.} 
+% \affiliation{*Author submitting the abstract.} 
 
 \begin{document}
 
@@ -36,87 +36,65 @@ Charles Paperman}
 
 \section{Introduction}
 
-De Bruijn graphs compactly represent the $k$-mers of a collection of sequences, whether sequencing reads or assembled genomes. Genetic variation between the input sequences (and, for reads, sequencing errors) leaves characteristic patterns in the graph's topology, such as bubbles and tips. In this work, we study how to detect such patterns. We show that, by relying on database management systems, we can effectively detect these patterns using recursive queries. In ongoing work, we benchmark the performance and scalability of different solutions, mostly based on relational databases and graph databases.
+De Bruijn graphs compactly represent the $k$-mers of a collection of sequences, whether sequencing reads, assembled genomes or pangenomes. Their variant, the unitig graph or compacted De Bruijn graph, is an asset for representing large sets at scale.
+Genetic variation between the input sequences (and, for reads, sequencing errors) leaves characteristic patterns in the graph’s topology, such as bubbles and tips. 
+We show that some database management systems can effectively detect such patterns in pangenomes using recursive queries, and, in ongoing work, we benchmark the performance and scalability of solutions based on relational and graph databases.
 
-\section{Model}
+\section{Model \& Data}
 
-Our pangenome graphs are represented by bidirected compacted coloured de Bruijn graphs (``DBG'' hereafter), which are a sensible representation
+We work on bidirected compacted coloured de Bruijn graphs (``DBG'' hereafter), a sensible representation
 of sequence reads or assembled genomes~\cite{iqbal}.
-In our experiments, we build these graphs by using
-the Vizitig software \cite{vizitig}, which itself
-relies on GGCAT \cite{ggcat}. Our graphs are built from assembled genomes.
+We build them with Vizitig~\cite{vizitig}, which itself
+relies on GGCAT~\cite{ggcat}.
+Nodes represent unitigs---compacted paths of $k$-mers---and hold a set of colours---the genomes in which the unitig appears---and a set of annotations---exons and genes from a \texttt{gff}.
+Edges are directed and labelled by a pair of signs in $\{+,-\}$, representing strand orientation.
 
-Formally, the graph has (1) nodes, representing unitigs, 
-that hold a set of colours---representing in which genome the unitigs appear---, and a set of annotations---exons and genes.
-The edges are both directed and labelled: their label consists
-of a pair of signs in $\{+,-\}$, which represent strand orientation.
-
-\section{Data}
-
-We are working on two distinct pangenomes.
-De Bruijn graphs are always computed from $31$-mers.
-We work on two distinct datasets: a human
-pangenome (one graph per chromosome),
-built from an annotated reference assembly 
-together with the two haplotypes of another assembly.
+We work on two pangenomes, always with $31$-mers.
 
 \emph{Human pangenome.}
-For each human chromosome, we build
-a DBG obtained from (1) the assembly of \texttt{GRCh38\_no\_alt}
-that serves as the reference genome and that is annotated, and (2)
-two haplotypes of the \texttt{HG002} individual. These graphs have around a million nodes, and their total disk size
-is around 100MB-1GB.
+For each chromosome, we build a DBG from (1) the annotated reference assembly \texttt{GRCh38\_no\_alt}, and (2)
+the two haplotypes of the \texttt{HG002} individual. These graphs have around a million nodes, and a total disk size
+of 100\,MB--1\,GB.
 
-\emph{COVID pangenome.} Our second dataset comes from the SARS-CoV-2 pan\-ge\-nome.
-Our graphs contain the \texttt{Wuhan-Hu-1}
-annotated reference genome,
-as well as a variable number
-of assembled genomes.
-Compared to the human chromosomes, these
-graphs have far fewer nodes, but the colouring information is remarkably more
-complex.
+\emph{COVID pangenome.} Our graphs contain the annotated SARS-CoV-2 reference genome \texttt{Wuhan-Hu-1},
+together with a variable number of assembled genomes.
+Compared to the human chromosomes, they have far fewer nodes, but much more complex colouring information.
 
-\section{Queries}
+\section{Queries \& Engines}
 
-This work focuses on \emph{topological}
+We focus on \emph{topological}
 queries, which are out of the scope
 of alignment-based techniques
-and queries implemented on \emph{e.g.} GGCAT~\cite{ggcat}. We only provide here the
-example of one such query, which already
-highlights interesting phenomena between database engines. 
+and of the queries implemented in \emph{e.g.} GGCAT~\cite{ggcat}. We present one such query, which already
+highlights interesting differences between database engines.
 
 \emph{Annotated reachability.}
-This query is parametrized by two 
-exons, say $E_{\textsf{left}}$ and $E_{\textsf{right}}$. It asks
-if there is a (bidirected) path
-from any unitig annotated by $E_{\textsf{left}}$ to a unitig annotated by $E_{\textsf{right}}$, such that no in-between node
-has any exon annotation.\footnote{The query also makes sense when replacing exons with genes, which we do for the COVID pangenome.}
+Given two exons $E_{\textsf{left}}$ and $E_{\textsf{right}}$, is there a (bidirected) path
+from a unitig annotated by $E_{\textsf{left}}$ to a unitig annotated by $E_{\textsf{right}}$ such that no in-between node
+has an exon annotation? In pangenomes, such a query can detect important functional deletions, such as exons deletions in DMD linked to Duchenne muscular dystrophy or more commonly in RHD RHCE crossings over in Rh- individuals.
 
-\section{Engines}
-
-Our work mostly focuses on two families of engines.
-First, \emph{relational database engines} store the data as tables, and can be queried
-using (recursive) SQL.
-Secondly, we included
-\emph{graph database engines}, which store 
-the data as a graph that can hold extra 
-information on its nodes and edges. 
-This family includes Neo4j and Kùzu,
-which are both sold as engines tailored for graph-traversal.
-Lastly, we have included a very basic home-made
-prototype of a NetworkX
-algorithm that relies on basic SQL queries to fetch
-the data from the graph.
+We compare two families of engines.
+\emph{Relational database engines} (SQLite, DuckDB) store the data as tables, queried
+in (recursive) SQL.
+\emph{Graph database engines} (Neo4j, Kùzu) store
+the data as a graph whose nodes and edges hold extra information, and are
+marketed as tailored for graph traversal.
+We also include a basic home-made
+prototype: a NetworkX
+algorithm that fetches the graph through simple SQL queries.
 
 \section{Results}
 
-This work is in progress, and the results provided here will most probably evolve---timings getting better by optimizing the queries or engine use---until the publication of the full paper.
+These results are preliminary: timings should improve as we optimise queries and engine settings.
+In Figure~\ref{fig:reachability}, relational engines do particularly well, especially DuckDB---although we expect it not to scale to graphs that do not fit in RAM.
+Graph engines perform poorly: Neo4j times out and Kùzu runs out of memory on every graph.
+Our prototype is promising: it answers on every graph, on par with DuckDB on human graphs.
 
 \begin{figure}
 	\centering
 	\includegraphics[width=\linewidth]{reachability_between_annotations}
-	\caption{Preliminary result of the benchmark: query times of relational engines (SQLite, DuckDB), graph engines (Kùzu, Neo4j) and a home-made prototype (NetworkX on SQLite),
-	on five different pangenome graphs.}
+	\caption{Query times of relational engines (SQLite, DuckDB), graph engines (Kùzu, Neo4j) and our prototype (NetworkX on SQLite) on five pangenome graphs.}
+	\label{fig:reachability}
 \end{figure}
 
 \phantomsection
