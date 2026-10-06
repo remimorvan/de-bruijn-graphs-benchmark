@@ -3,7 +3,7 @@
 Measures how different database engines and schema perform when querying de Bruijn graph.
 
 **This branch holds only this file and `AGENTS.md`: the project is checked out as
-four worktrees, one per branch, so the different kinds of thing it produces
+five worktrees, one per branch, so the different kinds of thing it produces
 never sit inside one another.**
 
 | directory  | branch              | holds                                       |
@@ -12,8 +12,9 @@ never sit inside one another.**
 | `code/`    | [`code`](https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/code)              | the benchmark, queries and export pipeline  |
 | `results/` | [`results`](https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/results) | one directory per recorded run, at its root |
 | `paper/`   | [`paper`](https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/paper)             | the research article presenting our results |
+| `abstract-seqbim/` | [`abstract-seqbim`](https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/abstract-seqbim) | the SeqBIM abstract |
 
-The four branches share no history with one another.
+The five branches share no history with one another.
 
 ## Setting up
 
@@ -23,11 +24,12 @@ cd de-bruijn-graphs-benchmark
 git worktree add code    code
 git worktree add results results
 git worktree add paper   paper
+git worktree add abstract-seqbim abstract-seqbim
 ```
 
 The clone gives you this branch; each `git worktree add` checks another one
 out beside it, tracking its remote automatically, so `git pull` works in all
-four directories.
+five directories.
 
 Then point `code/venv` at a python environment with `vizitig` installed:
 

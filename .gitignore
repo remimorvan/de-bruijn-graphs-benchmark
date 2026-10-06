@@ -1,5 +1,8 @@
 /code/
 /results/
 /paper/
+/abstract-seqbim/
+/code-graphdb-schema-change/
+/code-vizitig-optim/
 /.vscode/
 **/*.DS_Store
