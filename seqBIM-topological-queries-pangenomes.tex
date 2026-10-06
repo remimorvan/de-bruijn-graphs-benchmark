@@ -36,7 +36,7 @@ Charles Paperman, Camille Marchet}
 
 \section{Introduction}
 
-De Bruijn graphs compactly represent the $k$-mers of a collection of sequences, whether sequencing reads, assembled genomes or pangenomes. Their variant, the unitig graph or compacted De Bruijn graph, is an asset for representing large sets at scale.
+De Bruijn graphs compactly represent the $k$-mers of a collection of sequences, whether sequencing reads, assembled genomes or pangenomes. Their variant, the unitig graph or compacted de Bruijn graph, is an asset for representing large sets at scale.
 Genetic variation between the input sequences (and, for reads, sequencing errors) leaves characteristic patterns in the graph’s topology, such as bubbles and tips. 
 We show that some database management systems can effectively detect such patterns in pangenomes using recursive queries, and, in ongoing work, we benchmark the performance and scalability of solutions based on relational and graph databases.
 
@@ -46,10 +46,10 @@ We work on bidirected compacted coloured de Bruijn graphs (``DBG'' hereafter), a
 of sequence reads or assembled genomes~\cite{iqbal}.
 We build them with Vizitig~\cite{vizitig}, which itself
 relies on GGCAT~\cite{ggcat}.
-Nodes represent unitigs---compacted paths of $k$-mers---and hold a set of colours---the genomes in which the unitig appears---and a set of annotations---exons and genes from a \texttt{gff}.
+Nodes represent unitigs---compacted paths of $k$-mers---and hold a set of colours---the genomes in which the unitig appears---and a set of annotations---exons and genes from a \texttt{gff} file.
 Edges are directed and labelled by a pair of signs in $\{+,-\}$, representing strand orientation.
 
-We work on two pangenomes, always with $31$-mers.
+Our benchmark uses two pangenomes, both built with $31$-mers.
 
 \emph{Human pangenome.}
 For each chromosome, we build a DBG from (1) the annotated reference assembly \texttt{GRCh38\_no\_alt}, and (2)
@@ -71,7 +71,7 @@ highlights interesting differences between database engines.
 \emph{Annotated reachability.}
 Given two exons $E_{\textsf{left}}$ and $E_{\textsf{right}}$, is there a (bidirected) path
 from a unitig annotated by $E_{\textsf{left}}$ to a unitig annotated by $E_{\textsf{right}}$ such that no in-between node
-has an exon annotation? In pangenomes, such a query can detect important functional deletions, such as exons deletions in DMD linked to Duchenne muscular dystrophy or more commonly in RHD RHCE crossings over in Rh- individuals.
+has an exon annotation? In pangenomes, such a query can detect important functional deletions, such as exons deletions in \emph{DMD}, linked to Duchenne muscular dystrophy, or \emph{RHD-RHCE} crossovers over in Rh$^-$ individuals.
 
 We compare two families of engines.
 \emph{Relational database engines} (SQLite, DuckDB) store the data as tables, queried
@@ -88,7 +88,7 @@ algorithm that fetches the graph through simple SQL queries.
 These results are preliminary: timings should improve as we optimise queries and engine settings.
 In Figure~\ref{fig:reachability}, relational engines do particularly well, especially DuckDB---although we expect it not to scale to graphs that do not fit in RAM.
 Graph engines perform poorly: Neo4j times out and Kùzu runs out of memory on every graph.
-Our prototype is promising: it answers on every graph, on par with DuckDB on human graphs.
+Finally, our prototype is promising: it answers on every graph, on par with DuckDB on human graphs.
 
 \begin{figure}
 	\centering
