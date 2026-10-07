@@ -1,23 +1,66 @@
-#!/usr/bin/env python3
 """
-Creates RDF De Bruijn graph by querying SQLite representation of such graph
+Builds <db_name>_<format>.nt files from the sqlite database of the <db_name> dataset.
+<format> refers to one of the rdf formats for representing De Bruijn graphs (given as parameter).
 """
-import sqlite3
-import sys
-from collections import defaultdict
+
+# TODO : should go in docs/engines.md
+"""
+Creates RDF De Bruijn graph by querying SQLite representation of such graph.
+
+Simple format (shapes schema, where sh: is any prefix used for shape names (not in the data), and : is the base prefix)
+On the right, the name of the function that writes the triple, and which table is used.
+
+When the edges are not annotated, the Unitig node also plays the role of an unitig port.
+It only takes a :UnitigPort property, its :unitig property points to itself, and has no sign.
+
+sh:Unitig {
+  a :Unitig ;                         # iter_sequence_rdftype_triples (table sequences)
+  :sequence STR ;                     # iter_sequence_rdftype_triples (table sequences)
+  :annotation URL ;                   # TODO
+  :colour {                           # iter_colour_triples (table colors)
+    :colour sh:Colour ;               # iter_colour_triples (table colors)
+    :abundance int ;                  # iter_colour_triples (table colors)
+    :degree int                       # iter_degree_triples (table degrees)
+  } *
+  :totalDegree int                    # iter_degree_triples (table degrees)
+}
+
+sh:UnitigPort {
+  a :UnitigPort ;                     # iter_successor_triples (table edges)
+  :unitig @sh:Unitig ;                # iter_successor_triples (table edges)
+  (
+    :portSign xsd:bool                # iter_successor_triples (table edges) added when the port is created if the port is not the unitig itself
+    |
+    a :Unitig                         # iter_sequence_rdftype_triples, added with the unitig if the port is the unitig itself
+  ) ;
+  :successor @sh:UnitigPort *         # iter_successor_triples (table edges)
+}
+
+sh:Colour {
+  a :Colour                           # iter_colour_triples (list of colours retrieved form vizitig)
+}
+"""
+
+import argparse
 from pathlib import Path
 from sqlite3 import Cursor
+from typing import Iterator, List, Tuple, Set
 
-BASE_IRI = "http://example.org/"
+
+BASE_IRI = "http://bioseqdbbench/"
 COLOUR_CLASS = BASE_IRI + "Colour"
 UNITIG_CLASS = BASE_IRI + "Unitig"
+UNITIG_PORT_CLASS = BASE_IRI + "UnitigPort"
 RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 
 UNITIG_NODE_PREFIX = BASE_IRI + "unitig_"
+UNITIG_PORT_NODE_PREFIX = BASE_IRI + "unitig_port_"
 
 DESCRIPTION_PRED_IRI = BASE_IRI + "description"
 OFFSET_PRED_IRI = BASE_IRI + "offset"
 SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
+UNITIG_PRED_IRI = BASE_IRI + "unitig"
+PORT_SIGN_PRED_IRI = BASE_IRI + "portSign"
 HAS_COLOUR_PRED_IRI = BASE_IRI + "colour"
 SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
 ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
@@ -28,19 +71,46 @@ EDGE_TARGET_PRED_IRI = BASE_IRI + "edgeTarget"
 LEFTSIGN_PRED_IRI = BASE_IRI + "leftsign"
 RIGHTSIGN_PRED_IRI = BASE_IRI + "rightsign"
 XSD_BYTE = "http://www.w3.org/2001/XMLSchema#byte"
+TRUE_RDF = '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>'
+FALSE_RDF = '"false"^^<http://www.w3.org/2001/XMLSchema#boolean>'
 
 
-import csv
-from typing import Dict, Iterator, List, Optional, Tuple
+def iter_successor_triples (cur: Cursor, colours_names, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
+    """Constructs the successor triples and the ports using the edges table"""
+
+    colours_names = None
+
+    def create_port_triples(unitig_id, created_ports_set, port_sign) -> List[str]:
+        result = list()
+        if unitig_id not in created_ports_set:
+            unitig_iri = make_unitig_node(unitig_id)
+            port_iri = make_port_node(unitig_id, port_sign)
+            result.append(f'<{port_iri}> <{RDF_TYPE}> <{UNITIG_PORT_CLASS}> .')
+            created_ports_set.add(unitig_id)
+            result.append(f'<{port_iri}> <{UNITIG_PRED_IRI}> <{unitig_iri}> .')
+            if port_sign is not None:
+                result.append(f'<{port_iri}> <{PORT_SIGN_PRED_IRI}> {TRUE_RDF if port_sign else FALSE_RDF} .')
+        return result
+
+    for row in cur.execute("SELECT source, target, leftsign, rightsign FROM edges"):
+        src_unitig_id = row[0]
+        tgt_unitig_id = row[1]
+        src_port_sign = row[2] == 1 if row[2] is not None else None
+        tgt_port_sign = row[3] == 1 if row[3] is not None else None
+
+        # yield the port triples (whenever not yet created)
+        for triple in create_port_triples(src_unitig_id, created_ports[0 if src_port_sign else 1], src_port_sign):
+            yield triple
+        for triple in create_port_triples(tgt_unitig_id, created_ports[0 if tgt_port_sign else 1], tgt_port_sign):
+            yield triple
+
+        # yield the edge itself
+        yield (f'<{make_port_node(src_unitig_id, src_port_sign)}> '
+               f'<{SUCCESSOR_PRED_IRI}> '
+               f'<{make_port_node(tgt_unitig_id, tgt_port_sign)}> .')
 
 
-def iter_successor_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
-    """Constructs the successor triples using the edges table"""
-    for row in cur.execute("SELECT source, target FROM edges"):
-        yield f'<{make_unitig_node(row[0])}> <{SUCCESSOR_PRED_IRI}> <{make_unitig_node(row[1])}> .'
-
-
-def iter_sequence_rdftype_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
+def iter_sequence_rdftype_triples (cur: Cursor, colours_names=None, created_ports=None) -> Iterator[str]:
     """Constructs the sequence triples from the sequences table, and also adds the rdf:type triples for unitigs"""
     for row in cur.execute("SELECT name, value FROM sequences"):
         subject = make_unitig_node(row[0])
@@ -48,14 +118,16 @@ def iter_sequence_rdftype_triples (cur: Cursor, colours_names=None) -> Iterator[
         yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}> .'
 
 
-def iter_colour_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
+def iter_colour_triples (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
     """Constructs the colour triples and the colour nodes with their rdf:type"""
     colour_nodes = [make_colour_node(c) for c in colours_names]
     for cn in colour_nodes:
         yield f'<{cn}> <{RDF_TYPE}> <{COLOUR_CLASS}> .'
 
     colours_string = ", ".join(f'"{c}"' for c in colours_names)
-    query = f"SELECT name, {colours_string} FROM colors"
+    if colours_string:
+        colours_string = ", " + colours_string
+    query = f"SELECT name{colours_string} FROM colors"
 
     for row in cur.execute(query):
         node_id = row[0]
@@ -67,10 +139,12 @@ def iter_colour_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]
             yield f'{colour_reif} <{ABUNDANCE_PRED_IRI}> {row[i+1]} .'
 
 
-def iter_degree_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
+def iter_degree_triples (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
     """Constructs the degree triples"""
     colours_string = ", ".join(f'"{c}"' for c in colours_names)
-    query = f"SELECT name, {colours_string}, total FROM degrees"
+    if colours_string:
+        colours_string = ", " + colours_string
+    query = f"SELECT name{colours_string}, total FROM degrees"
 
     for row in cur.execute(query):
         node_id = row[0]
@@ -81,7 +155,7 @@ def iter_degree_triples (cur: Cursor, colours_names: List[str]) -> Iterator[str]
             yield f'{colour_reif} <{DEGREE_PRED_IRI}> {row[i+1]} .'
 
 
-def iter_sign_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
+def iter_sign_triples (cur: Cursor, colours_names=None, created_ports=None) -> Iterator[str]:
     """Reifies each annotated edge (leftsign/rightsign both non-NULL) as a
     blank node linking to its endpoints and strand-orientation signs --
     ex:successor alone can't carry edge-attached data. Values are encoded
@@ -99,7 +173,7 @@ def iter_sign_triples (cur: Cursor, colours_names=None) -> Iterator[str]:
         yield f'{edge_node} <{RIGHTSIGN_PRED_IRI}> "{rightsign}"^^<{XSD_BYTE}> .'
 
 
-def iter_colour_triples_format_3 (cur: Cursor, colours_names: List[str]) -> Iterator[str]:
+def iter_colour_triples_with_colour_edges (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
 
     def query(col):
         return (f'SELECT edges.source, edges.target FROM edges '
@@ -109,7 +183,6 @@ def iter_colour_triples_format_3 (cur: Cursor, colours_names: List[str]) -> Iter
     for col in colours_names:
         colour_pred = make_colour_node(col)
         q = query(col)
-        #print(q, "\n-----------------------------------------------\n")
         for row in cur.execute(q):
             src_node = make_unitig_node(row[0])
             tgt_node = make_unitig_node(row[1])
@@ -126,6 +199,15 @@ def make_unitig_node(node_id: str) -> str:
     return f'{UNITIG_NODE_PREFIX}{node_id}'
 
 
+def make_port_node(node_id: str, sign: bool) -> str:
+    """Generates the RDF node corresponding to a port.
+    If the sign is None, then the port is the unitig itself."""
+    if sign is None:
+        return make_unitig_node(node_id)
+    else:
+        return f'{UNITIG_PORT_NODE_PREFIX}{node_id}_{"pos" if sign else "neg"}'
+
+
 def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
     return f'_:colour_{node_id}_{colour_idx}'
 
@@ -137,6 +219,7 @@ def make_edge_reif_blank_node(edge_id: str) -> str:
 def make_colour_node(colour_name: str) -> str:
     return f'{BASE_IRI}{colour_name}'
 
+
 def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
     """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
     l = []
@@ -147,79 +230,90 @@ def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
     return l
 
 
-def _export_format (path_to_db: Path, output_nt_path: Path, colours_names: List[str],
-                    iterators: List) -> None:
+def _export (path_to_db: Path, output_nt_path: Path,
+             colours_names: List[str],
+             iterators: List) -> None:
+    """Exports sqlite db to .nt using a list of triple-creating iterators."""
+    created_ports = (set(), set())
     with sqlite3.connect(Path(path_to_db)) as db_connector:
         cur = db_connector.cursor()
         with open(output_nt_path, 'w') as f:
             for iterator in iterators:
-                for triple in iterator(cur=cur, colours_names=colours_names):
+                for triple in iterator(cur=cur, colours_names=colours_names, created_ports=created_ports):
                     f.write(triple + '\n')
 
 
-def export_format_1 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Writes format 1 (successor edges + reified colour/abundance +
-    reified leftsign/rightsign, no degrees) to output_nt_path. Schema
-    details: howto/ExportRdfEtRequetes.md."""
-    _export_format(path_to_db, output_nt_path, colours_names,
-                   [iter_successor_triples, iter_sequence_rdftype_triples,
-                    iter_colour_triples, iter_sign_triples])
-
-
-def export_format_2 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Format 1 plus total_degree per node and per-colour degree. Schema
-    details: howto/ExportRdfEtRequetes.md."""
-    _export_format(path_to_db, output_nt_path, colours_names,
-                   [iter_successor_triples, iter_sequence_rdftype_triples,
+def export_no_colour_edges (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
+    _export(path_to_db, output_nt_path, colours_names,
+            [iter_sequence_rdftype_triples, iter_successor_triples,
                     iter_colour_triples, iter_degree_triples])
 
 
-def export_format_3 (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
-    """Format 2 plus, per colour, direct edges between successors that both
-    have that colour (needed for coloured reachability). Schema details:
-    howto/ExportRdfEtRequetes.md."""
-    _export_format(path_to_db, output_nt_path, colours_names,
-                   [iter_successor_triples, iter_sequence_rdftype_triples,
-                    iter_colour_triples, iter_degree_triples, iter_colour_triples_format_3])
+def export_with_colour_edges (path_to_db: Path, output_nt_path: Path, colours_names: List[str]) -> None:
+    _export(path_to_db, output_nt_path, colours_names,
+            [iter_sequence_rdftype_triples, iter_successor_triples,
+                    iter_colour_triples, iter_degree_triples, iter_colour_triples_with_colour_edges])
 
 
 def retrieve_colours_names (db_name: str) -> List[str]:
-    from vizitig.info import get_graph  # type: ignore[import-untyped]
+    from vizitig.info import get_graph
     graph = get_graph(db_name)
     return [c.id for c in graph.metadata.get_all_by_type("Color")]
 
 
+def process_db (db_name: str, path_to_db: Path, colours_names: List[str], output_dir: Path,
+                simple_format: bool, colour_edges_format: bool) -> None:
+    """Writes an .nt to the current directory."""
+    if simple_format:
+        output_nt_path : Path = output_dir / f"{db_name}_simple.nt"
+        export_no_colour_edges(path_to_db, output_nt_path, colours_names)
+
+    if colour_edges_format:
+        output_nt_path : Path = output_dir / f"{db_name}_with_colour_edges.nt"
+        export_with_colour_edges(path_to_db, output_nt_path, colours_names)
+
+
 def main() -> None:
-    if len(sys.argv) != 2:
-        raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>. Writes .nt file in current directory.")
-    db_name = sys.argv[1]
+    parser = argparse.ArgumentParser(description="Export RDF from an sqlite database.")
+    parser.add_argument("--vizitig-db-name", type=str,
+                        help="The name of a vizitig database to be used as source."
+                             "If not present, considers an empty list of colours "
+                             "and the database given by --db-path (useful for testing).")
+    parser.add_argument("--db-path", type=str,
+                        help="The sqlite database file used as source when --vizitig-db-name is not present.")
+    parser.add_argument("--nt-output-dir", type=str, required=True,
+                        help="The directory where result .nt files are written. Directory must exist.")
 
-    from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
+    parser.add_argument("--export-simple", action="store_true", help="Export the simple format.")
+    parser.add_argument("--export-with-colour-edges", action="store_true", help="Export the format with colour edges.")
+    args = parser.parse_args()
 
-    path_to_db: Path = VIZITIG_DIR / "data" / f"{db_name}.sqlite"
-    if not path_to_db.exists():
-        raise ValueError(f"Database {db_name} does not exist. Run create_sqlite first.")
+    output_dir = Path(args.nt_output_dir)
+    if not output_dir.exists():
+        raise ValueError(f"The output directory {output_dir} must exist.")
 
-    colours_names = retrieve_colours_names(db_name)
+    vizitig_db_name = args.vizitig_db_name
+    db_path = args.db_path
+    if vizitig_db_name and db_path or not vizitig_db_name and not db_path:
+        raise ValueError(f"Exactly one of the arguments --vizitig-db-name or --db-path must be present.")
 
-    # Format 1
-    output_nt_path = Path(f"{db_name}_1.nt")   # _1 pour le format 1
-    export_format_1(path_to_db, output_nt_path, colours_names)
+    export_simple = args.export_simple
+    export_with_colours = args.export_with_colour_edges
 
-    # Format 2
-    output_nt_path = Path(f"{db_name}_2.nt")   # _2 pour le format 2
-    export_format_2(path_to_db, output_nt_path, colours_names)
+    if vizitig_db_name is None:
+        db_path = Path(db_path)
+    else:
+        from vizitig.env_var import VIZITIG_DIR
+        db_path = VIZITIG_DIR / "data" / f"{vizitig_db_name}.sqlite"
+    if not db_path.exists():
+        raise ValueError(f"Database file {db_path} does not exist.")
 
-    # Format 3
-    output_nt_path = Path(f"{db_name}_3.nt")   # _2 pour le format 2
-    export_format_3(path_to_db, output_nt_path, colours_names)
-
+    colours_names = retrieve_colours_names(vizitig_db_name) if vizitig_db_name else []
+    process_db(db_path.stem, db_path, colours_names, output_dir, export_simple, export_with_colours)
 
 
 if __name__ == '__main__':
-    #for i in range(5):
-    #    print(make_colour_reif_blank_node(0))
-    #exit(0)
     main()
+
 
 

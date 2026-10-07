@@ -15,3 +15,4 @@ data/wheat/*
 !data/wheat/INFO.md
 plot_results/out/
 tools/
+virtuoso_results/
