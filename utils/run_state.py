@@ -20,6 +20,7 @@ PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + network
 # one, not a directory inside it.
 RESULTS_DIR = CODE_DIR.parent / "results"
 QUERIESDIR = CODE_DIR / "queries"
+DBS_DIR = CODE_DIR / "dbs"
 
 
 def db_dir() -> Path:

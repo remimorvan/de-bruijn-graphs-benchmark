@@ -1,0 +1,7 @@
+PREFIX bm: <http://bioseqdbbench/>
+SELECT ?unitig
+WHERE {
+	?unitig bm:successor ?object .
+}
+GROUP BY ?unitig
+HAVING (COUNT(?object) = 1)

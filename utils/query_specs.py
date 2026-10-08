@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from utils.console import yellow
-from utils.engines import CYPHER_ENGINES, ENGINE_SUFFIX, PY_ENGINES, QUERY_SUFFIX, SQL_ENGINES
+from utils.engines import CYPHER_ENGINES, ENGINE_SUFFIX, PY_ENGINES, QUERY_SUFFIX, SQL_ENGINES, RDF_VIRTUOSO_ENGINE
 from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 
@@ -179,9 +179,13 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".py")]), "py"
     elif name.endswith(".cypher"):
         base, qtype = path.with_name(name[: -len(".cypher")]), "cypher"
-    else:
+    elif name.endswith("virtuoso.sparql"):
+        base, qtype = path.with_name(name[: -len(".virtuoso.sparql")]), "virtuoso.sparql"
+    elif name.endswith(".sql"):
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
-    language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES}.get(qtype, tuple(PY_ENGINES))
+    else:
+        raise ValueError("Unknown query type for file '%s'" % name)
+    language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES, "virtuoso.sparql": RDF_VIRTUOSO_ENGINE}.get(qtype, tuple(PY_ENGINES))
     engines, specific = language_engines, False
     for engine in language_engines:
         suffix = QUERY_SUFFIX.get(engine)
@@ -207,6 +211,7 @@ def discover_queries() -> list[QuerySpec]:
         # + sorted(QUERIESDIR.glob("*/*.sql.sh"))  # .sql.sh generators, disabled
         + sorted(QUERIESDIR.glob("*/*.cypher"))
         + sorted(QUERIESDIR.glob("*/*.py"))
+        + sorted(QUERIESDIR.glob("*/*.virtuoso.sparql"))
     )
     specs = [classify(p) for p in files if not p.parent.name.startswith("_")]
     overridden = {(s.queryclass, s.queryname, s.qtype, e) for s in specs if s.specific for e in s.engines}

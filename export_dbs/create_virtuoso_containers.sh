@@ -98,7 +98,6 @@ for rdf_file in $RDF_NT_DIR/*.nt; do
     docker create --name "$container_name" \
         --env DBA_PASSWORD="$PASSWD" \
         --publish 1111:1111 \
-        # --publish 8890:8890 \
         -v "$(pwd)/$db_folder":/database \
         -v "$(pwd)/$QUERIES_DIR":/queries:ro \
         -v "$(pwd)/$VIRTUOSO_RESULTS_DIR":/results \

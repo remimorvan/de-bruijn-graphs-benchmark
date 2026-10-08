@@ -14,13 +14,14 @@ PY_ENGINE_RAM = "networkdisk_signed_ram"          # same .py queries, on G.copy_
 # engine label -> value of the GRAPH_BACKEND env var graph_backend.py reads
 PY_ENGINES = {PY_ENGINE: "disk", PY_ENGINE_RAM: "ram"}
 NEO4J_ENGINE = "neo4j"
-ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7}
-ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM)
+ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7, "virtuoso": 8}
+ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM, "virtuoso")
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = ("kuzu", "lbug", NEO4J_ENGINE)
 # the extension of each engine's database in dbs/
+RDF_VIRTUOSO_ENGINE = ("virtuoso",)
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug",
-                 NEO4J_ENGINE: ".neo4j"}
+                 NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso.sparql"}
 # query-file suffix (before .sql/.cypher) restricting it to the engines it names
 QUERY_SUFFIX = {**ENGINE_SUFFIX, "lbug": ".kuzu"}
 # The Neo4j server of each graph's neo4j block: its heap, page cache, and cap
