@@ -1,0 +1,71 @@
+# TODO is this the right place for this script ?
+
+
+
+BASE_IRI = "http://bioseqdbbench/"
+COLOUR_CLASS = BASE_IRI + "Colour"
+UNITIG_CLASS = BASE_IRI + "Unitig"
+UNITIG_PORT_CLASS = BASE_IRI + "UnitigPort"
+GRAPH_INFO_IRI = BASE_IRI + "GraphInfo"
+RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+
+UNITIG_NODE_PREFIX = BASE_IRI + "unitig_"
+UNITIG_PORT_NODE_PREFIX = BASE_IRI + "unitig_port_"
+COLOUR_NODE_PREFIX = BASE_IRI + "colour_"
+
+DESCRIPTION_PRED_IRI = BASE_IRI + "description"
+OFFSET_PRED_IRI = BASE_IRI + "offset"
+SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
+UNITIG_PRED_IRI = BASE_IRI + "unitig"
+PORT_SIGN_PRED_IRI = BASE_IRI + "portSign"
+COLOUR_PRED_IRI = BASE_IRI + "colour"
+ANNOTATION_PRED_IRI = BASE_IRI + "annotation"
+SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
+ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
+TOTALDEGREE_PRED_IRI = BASE_IRI + "totalDegree"
+DEGREE_PRED_IRI = BASE_IRI + "degree"
+EDGE_SOURCE_PRED_IRI = BASE_IRI + "edgeSource"
+EDGE_TARGET_PRED_IRI = BASE_IRI + "edgeTarget"
+COLOUR_NAME_PRED_IRI = BASE_IRI + "name"
+GRAPHINFO_K_PRED_IRI = BASE_IRI + "k"
+GRAPHINFO_NAME_PRED_IRI = BASE_IRI + "name"
+XSD_BYTE = "http://www.w3.org/2001/XMLSchema#byte"
+TRUE_RDF = '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>'
+FALSE_RDF = '"false"^^<http://www.w3.org/2001/XMLSchema#boolean>'
+
+
+
+def make_unitig_node(node_id: str) -> str:
+    """Generates the RDF node corresponding to a node name (i.e. int from table nodes)"""
+
+    # Blank node variant
+    # return f'_:node_{node_id}'
+
+    # IRI variant
+    return f'{UNITIG_NODE_PREFIX}{node_id}'
+
+def unmake_unitig_node(unitig_node_str) -> str:
+    """Returns the node id that was used to construct this unitig node"""
+    return unitig_node_str[len(UNITIG_NODE_PREFIX):]
+
+def make_port_node(node_id: str, sign: bool) -> str:
+    """Generates the RDF node corresponding to a port.
+    If the sign is None, then the port is the unitig itself."""
+    if sign is None:
+        return make_unitig_node(node_id)
+    else:
+        return f'{UNITIG_PORT_NODE_PREFIX}{node_id}_{"pos" if sign else "neg"}'
+
+
+def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
+    return f'_:colour_{node_id}_{colour_idx}'
+
+
+def make_colour_node(colour_idx: int) -> str:
+    """A colour node from a colour id"""
+    return f'{COLOUR_NODE_PREFIX}{colour_idx}'
+
+
+def unmake_colour_node(colour_node_str) -> str:
+    """The colour id that was used to create this colour node"""
+    return colour_node_str[len(COLOUR_NODE_PREFIX):]

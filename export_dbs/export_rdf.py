@@ -4,6 +4,17 @@ Builds <db_name>_<format>.nt files from the sqlite database of the <db_name> dat
 """
 import sqlite3
 
+
+import argparse
+from pathlib import Path
+from sqlite3 import Cursor
+from typing import Iterator, List, Tuple, Set
+
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+from utils.rdf_to_from_raw_data import *
+
 # TODO : should go in docs/engines.md
 # TODO : annotations not yet exported
 # TODO : les noeuds sans séquence ne seront pas exportés, mais je ne pense pas que ce soit un problème
@@ -43,41 +54,14 @@ sh:Colour {
   a :Colour                           # iter_colours (table color_names)
   :name xsd:str                       # iter_colours (table color_names)
 }
+
+
 """
 
-import argparse
-from pathlib import Path
-from sqlite3 import Cursor
-from typing import Iterator, List, Tuple, Set
-
-
-BASE_IRI = "http://bioseqdbbench/"
-COLOUR_CLASS = BASE_IRI + "Colour"
-UNITIG_CLASS = BASE_IRI + "Unitig"
-UNITIG_PORT_CLASS = BASE_IRI + "UnitigPort"
-RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
-
-UNITIG_NODE_PREFIX = BASE_IRI + "unitig_"
-UNITIG_PORT_NODE_PREFIX = BASE_IRI + "unitig_port_"
-COLOUR_NODE_PREFIX = BASE_IRI + "colour_"
-
-DESCRIPTION_PRED_IRI = BASE_IRI + "description"
-OFFSET_PRED_IRI = BASE_IRI + "offset"
-SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
-UNITIG_PRED_IRI = BASE_IRI + "unitig"
-PORT_SIGN_PRED_IRI = BASE_IRI + "portSign"
-COLOUR_PRED_IRI = BASE_IRI + "colour"
-ANNOTATION_PRED_IRI = BASE_IRI + "annotation"
-SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
-ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
-TOTALDEGREE_PRED_IRI = BASE_IRI + "totalDegree"
-DEGREE_PRED_IRI = BASE_IRI + "degree"
-EDGE_SOURCE_PRED_IRI = BASE_IRI + "edgeSource"
-EDGE_TARGET_PRED_IRI = BASE_IRI + "edgeTarget"
-COLOUR_NAME_PRED_IRI = BASE_IRI + "name"
-XSD_BYTE = "http://www.w3.org/2001/XMLSchema#byte"
-TRUE_RDF = '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>'
-FALSE_RDF = '"false"^^<http://www.w3.org/2001/XMLSchema#boolean>'
+def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
+    for row in cur.execute("SELECT name, k FROM graph_info"):
+        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> {row[0]} .'
+        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_K_PRED_IRI}> {row[1]} .'
 
 
 def iter_colours (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
@@ -202,33 +186,6 @@ def iter_colour_triples_with_colour_edges (cur: Cursor, colours_names: List[str]
             yield f'<{src_node}> <{colour_pred}> <{tgt_node}> .'
 
 
-def make_unitig_node(node_id: str) -> str:
-    """Generates the RDF node corresponding to a node name (i.e. int from table nodes)"""
-
-    # Blank node variant
-    # return f'_:node_{node_id}'
-
-    # IRI variant
-    return f'{UNITIG_NODE_PREFIX}{node_id}'
-
-
-def make_port_node(node_id: str, sign: bool) -> str:
-    """Generates the RDF node corresponding to a port.
-    If the sign is None, then the port is the unitig itself."""
-    if sign is None:
-        return make_unitig_node(node_id)
-    else:
-        return f'{UNITIG_PORT_NODE_PREFIX}{node_id}_{"pos" if sign else "neg"}'
-
-
-def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
-    return f'_:colour_{node_id}_{colour_idx}'
-
-
-def make_colour_node(colour_idx: int) -> str:
-    return f'{COLOUR_NODE_PREFIX}{colour_idx}'
-
-
 #def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
 #    """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
 #    l = []
@@ -251,14 +208,14 @@ def _export (cur: Cursor, output_nt_path: Path,
 
 def export_no_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     _export(cur, output_nt_path,
-            [iter_colours, iter_successor_triples, iter_sequence_rdftype_triples,
+            [iter_graph_info, iter_colours, iter_successor_triples, iter_sequence_rdftype_triples,
                     iter_colour_triples, iter_colour_degree_triples, iter_total_degree_triples, iter_annotations])
 
 
 def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     raise ValueError("Not implemented")
     _export(cur, output_nt_path,
-            [iter_sequence_rdftype_triples, iter_successor_triples,
+            [iter_graph_info, iter_sequence_rdftype_triples, iter_successor_triples,
                     iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
 
 

@@ -26,6 +26,7 @@ from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
+from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 from utils.signed_graph import signed_graph_filename
 
@@ -79,6 +80,12 @@ def py_line_to_csv_row(line: str) -> str:
     csv.writer(buf, lineterminator="").writerow(row)
     return buf.getvalue()
 
+# TODO may need to take more than the query class as parameter
+def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
+    if queryclass == "tips":
+        return unmake_unitig_node(line)
+    raise ValueError(f"Unsupported query class {queryclass}")
+
 
 def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | str] | str, ...]:
     """Declared-type prefix (numeric where declared int) plus any undeclared
@@ -118,6 +125,16 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         rows = rows[1:]
     elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
+    elif qtype == "virtuoso.sparql":   # TODO need to use it
+        rows = rows[0:-3]  # Remove the Rows -- time lines
+        rows = [line.strip() for line in rows]
+        pattern = re.compile(r'_+')
+        idx_separator_line = next((i for i, line in enumerate(rows) if pattern.fullmatch(line)), -1)
+        if idx_separator_line != -1:   # TODO error otherwise
+            rows = rows[idx_separator_line+2:]
+        # Now only the actual result lines are in rows
+        rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
+
     rows.sort(key=lambda r: row_sort_key(r, output_types))
     sha = _sha256_rows(rows)
     # digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
