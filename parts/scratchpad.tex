@@ -88,6 +88,16 @@ Similarly, encoding the bidirected graphs as they come in graph engines imply
 that our bidirected reachability queries can only be expressed in Cypher
 by queries that can be in ExpTime in the worst case \todo{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
 
+\subsection*{Schemas for SQL}
+
+Nodes table has two columns: node and sequence.
+We added a covering index on this table on node and on length(sequence).
+Otherwise, queries that only need nodes (e.g. get total number of nodes)
+or length of sequence (e.g. get unitigs of size $2k-1$) would be unecessarily
+has to lookup at the sequences, why are quite big.
+There is no such index in DuckDB because it wouldn't use it, and so
+it would only make the queries slower due to load time.
+
 \subsection*{Recursion Semantics in SQL}
 
 For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
