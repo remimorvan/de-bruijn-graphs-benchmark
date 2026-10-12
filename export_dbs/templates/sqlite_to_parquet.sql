@@ -8,12 +8,16 @@ ATTACH ':DBNAME.duckdb' AS duckdb;
 
 USE duckdb;
 
-CREATE TABLE nodes (node INTEGER NOT NULL PRIMARY KEY);
+CREATE TABLE nodes (
+	node INTEGER NOT NULL PRIMARY KEY,
+	sequence VARCHAR NOT NULL
+);
 
 INSERT INTO
 	nodes
 SELECT
-	node
+	node,
+	sequence
 FROM
 	sqlite.nodes;
 
@@ -34,19 +38,6 @@ SELECT
 	rightsign
 FROM
 	sqlite.edges;
-
-CREATE TABLE sequences (
-	node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-	sequence VARCHAR NOT NULL
-);
-
-INSERT INTO
-	sequences
-SELECT
-	node,
-	sequence
-FROM
-	sqlite.sequences;
 
 CREATE TABLE annotation_names (
 	id INTEGER NOT NULL PRIMARY KEY,
@@ -101,28 +92,15 @@ SELECT
 FROM
 	sqlite.color_names;
 
-CREATE TABLE colors (
-	node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-	colors_array INTEGER[] NOT NULL
-);
-
-INSERT INTO
-	colors
-SELECT
-	node,
-	CAST(colors_array AS INTEGER[])
-FROM
-	sqlite.colors;
-
-CREATE TEMP TABLE colors_by_line_staging AS
+CREATE TEMP TABLE colors_staging AS
 SELECT
 	node,
 	colorid,
 	abundance
 FROM
-	sqlite.colors_by_line;
+	sqlite.colors;
 
-CREATE TABLE colors_by_line (
+CREATE TABLE colors (
 	node INTEGER NOT NULL REFERENCES nodes(node),
 	colorid INTEGER NOT NULL REFERENCES color_names(idx),
 	abundance INTEGER NOT NULL CHECK (abundance <> 0),
@@ -130,15 +108,15 @@ CREATE TABLE colors_by_line (
 );
 
 INSERT INTO
-	colors_by_line
+	colors
 SELECT
 	node,
 	colorid,
 	abundance
 FROM
-	colors_by_line_staging;
+	colors_staging;
 
-DROP TABLE colors_by_line_staging;
+DROP TABLE colors_staging;
 
 CREATE TABLE graph_info (
 	name VARCHAR NOT NULL PRIMARY KEY,

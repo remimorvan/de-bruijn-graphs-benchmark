@@ -28,26 +28,22 @@ Shared by SQLite and DuckDB:
 
 | table | columns | key |
 |---|---|---|
-| `nodes` | `node` | `node` |
+| `nodes` | `node`, `sequence` | `node` |
 | `edges` | `source`, `target`, `leftsign`, `rightsign` | `(source, target)` |
-| `sequences` | `node`, `sequence` | `node` |
 | `annotation_names` | `id` (from 1, in `fullname` order), `type`, `name`, `fullname` (`type(name)`, e.g. `Exon(exon-X-3)`; unique) | `id` |
 | `annotations` | `node`, `annotation` (an `annotation_names.id`) | `(node, annotation)` |
 | `color_names` | `idx` (from 1), `name` | `idx` |
-| `colors` | `node`, `colors_array` | `node` |
-| `colors_by_line` | `node`, `colorid`, `abundance` | `(node, colorid)` |
+| `colors` | `node`, `colorid`, `abundance` (nonzero) | `(node, colorid)` |
 | `graph_info` | `name`, `k` (one row) | `name` |
 | `degrees_total` (view) | `node`, `total` (out-degree) | |
 | `degrees_color` (view) | `node`, `colorid`, `degree` | |
 
 - Signs are `1` for `+` and `-1` for `-`; the pair is the edge's strand
   orientation.
-- `colors_array[idx]` is colour `idx`'s abundance, 0 if absent: a JSON array
-  in SQLite (0-based, `colors_array ->> '$[idx-1]'`), an `INTEGER[]` in
-  DuckDB. `colors_by_line` holds the same data, nonzero abundances only,
-  and reads the same in both engines.
 - An abundance of `-1` means the colour is present without an abundance.
 - No column is `NULL`.
+- SQLite only: the index `nodes_length` on `(node, length(sequence))` covers
+  the reads of node ids and sequence lengths. DuckDB has no covering index.
 
 ## Property-graph schema
 
@@ -65,8 +61,8 @@ Shared by Kùzu, LadybugDB and Neo4j:
 
 `Annotations` holds the rows of `annotation_names`, and `To`,
 `HasAnnotation` and `HasColour` the rows of `edges`, `annotations` and
-`colors_by_line`, with the same values. There is no
-counterpart of `colors_array` or of the degree views.
+`colors`, with the same values. There is no
+counterpart of the degree views.
 
 ## Signed graph
 

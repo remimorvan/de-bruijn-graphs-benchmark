@@ -15,11 +15,7 @@ COPY nodes TO ':DBNAME_csv/nodes.csv' (HEADER, DELIMITER ',');
 
 COPY colors TO ':DBNAME_csv/colors.csv' (HEADER, DELIMITER ',');
 
-COPY colors_by_line TO ':DBNAME_csv/colors_by_line.csv' (HEADER, DELIMITER ',');
-
 COPY color_names TO ':DBNAME_csv/color_names.csv' (HEADER, DELIMITER ',');
-
-COPY sequences TO ':DBNAME_csv/sequences.csv' (HEADER, DELIMITER ',');
 
 COPY annotation_names TO ':DBNAME_csv/annotation_names.csv' (HEADER, DELIMITER ',');
 

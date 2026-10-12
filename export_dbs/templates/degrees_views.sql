@@ -13,11 +13,11 @@ GROUP BY
 CREATE VIEW degrees_color AS
 SELECT
 	edges.source AS node,
-	colors_by_line.colorid,
+	colors.colorid,
 	COUNT(*) AS degree
 FROM
 	edges
-	JOIN colors_by_line ON colors_by_line.node = edges.target
+	JOIN colors ON colors.node = edges.target
 GROUP BY
 	edges.source,
-	colors_by_line.colorid;
+	colors.colorid;

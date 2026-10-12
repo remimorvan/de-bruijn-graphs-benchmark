@@ -3,7 +3,7 @@ COPY (
 		node AS "node:ID(Unitigs){id-type:long}",
 		sequence
 	FROM
-		read_csv(':DBNAME_csv/sequences.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/nodes.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/unitigs.csv' (HEADER);
 
 COPY (
@@ -48,7 +48,7 @@ COPY (
 		colorid AS ":END_ID(Colours)",
 		abundance AS "abundance:int"
 	FROM
-		read_csv(':DBNAME_csv/colors_by_line.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/colors.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/has_colour.csv' (HEADER);
 
 COPY (

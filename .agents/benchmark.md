@@ -318,11 +318,10 @@ first sqlite3 queries (with `--no-evict`, or no eviction method). The file
 is rewritten after each graph; when the run ends (completed, interrupted
 or crashed; not after a SIGKILL), the selected graphs not counted yet whose
 `.sqlite` exists are counted too. The counts are `count(*)` of `nodes`,
-`color_names`, `colors_by_line` and `annotations`, and the summed length of
-`sequences.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
+`color_names`, `colors` and `annotations`, and the summed length of
+`nodes.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
 for the six graphs of 2026-10-01); the CSV size is the bytes of
-`dbs/<graph>_csv/*.csv` except `colors.csv`, which holds the same colours as
-`colors_by_line.csv` in another layout. A graph whose counts fail
+`dbs/<graph>_csv/*.csv`. A graph whose counts fail
 gets blank fields and a warning, never an abort.
 `plot_results/` reads this file, which is how a run's figures survive the
 removal of its `dbs/`.

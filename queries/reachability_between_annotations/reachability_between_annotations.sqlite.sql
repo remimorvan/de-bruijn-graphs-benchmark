@@ -4,11 +4,11 @@ WITH RECURSIVE
 		SELECT
 			annotations.node,
 			signs.sign,
-			LENGTH(sequences.sequence),
+			LENGTH(nodes.sequence),
 			0
 		FROM
 			annotations
-			JOIN sequences ON sequences.node = annotations.node
+			JOIN nodes ON nodes.node = annotations.node
 			CROSS JOIN (
 				SELECT
 					1 AS sign
@@ -29,7 +29,7 @@ WITH RECURSIVE
 		SELECT
 			edges.target,
 			edges.rightsign,
-			reachable.length + LENGTH(sequences.sequence) - (
+			reachable.length + LENGTH(nodes.sequence) - (
 				SELECT
 					k
 				FROM
@@ -40,7 +40,7 @@ WITH RECURSIVE
 			reachable
 			JOIN edges ON reachable.node = edges.source
 			AND reachable.sign = edges.leftsign
-			JOIN sequences ON sequences.node = edges.target
+			JOIN nodes ON nodes.node = edges.target
 		WHERE
 			reachable.iter < :MAXDEPTH
 			-- Paths that have not yet reached :RIGHT

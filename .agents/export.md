@@ -20,8 +20,11 @@ Stages run in order, each consuming the previous one's output:
      `vizitig create --edge-annotation` gets NULL signs and fails the
      `NOT NULL` constraint. Such graphs are not supported.
    - `color_names.idx` numbers colours from 1 in vizitig's metadata order.
-   - `colors_by_line` and `colors` come from `node_data` (text `value`, hence
-     the `CAST`); `sequences` from `node_data` rows with `key = -1`.
+   - `colors` comes from `node_data` (text `value`, hence the `CAST`);
+     `nodes.sequence` from `node_data1` rows with `key = -1`, through a LEFT
+     JOIN, so a node without a sequence fails `NOT NULL`. The index
+     `nodes_length` on `(node, length(sequence))` keeps the reads of node ids
+     and of sequence lengths off the sequences' pages (SQLite only).
    - `annotation_names`: one row per non-`Color` metadata, from
      `graph.metadata.get_all_by_type(...)`: `type` and `name` are its
      `type` and `id`, `fullname` is `"Type(id)"`, and ids number them from 1
@@ -32,6 +35,11 @@ Stages run in order, each consuming the previous one's output:
      the `-f` filter.
    - `degrees_total`/`degrees_color` are views, defined once in
      `templates/degrees_views.sql` and shared with DuckDB.
+   - It ends with `ANALYZE`: without statistics, the planner looks nodes up
+     through the table, not `nodes_length` (on chr21, `simple_bubbles`
+     3.8 s → 2.9 s with them; `reachability_between_annotations` keeps the
+     table, and forcing the index there gains nothing, 2026-10-12). They
+     apply to every SQLite query's plan.
 2. **`export_signed_data_graph.py`**: builds `<graph>_signed_data.graphdb`
    from the vizitig `.db`: the signed graph (see `utils/signed_graph.py`),
    whose states carry their node's data, plus `k` and the metadata names and
@@ -39,9 +47,8 @@ Stages run in order, each consuming the previous one's output:
    extension is not `.db` because `vizitig.info.graphs_list()` globs `*.db`
    in `~/.vizitig/data`, where it is built.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
-   `sqlite_to_parquet.sql` creates typed tables with keys, converts
-   `colors_array` from JSON to `INTEGER[]`, recreates the views (`:VIEWS`,
-   run with `.read`), and `EXPORT DATABASE` writes Parquet plus
+   `sqlite_to_parquet.sql` creates typed tables with keys, recreates the
+   views (`:VIEWS`, run with `.read`), and `EXPORT DATABASE` writes Parquet plus
    `schema.sql`. CSV has tables only.
 4. Cleanup moves the exports into `dbs/`. The vizitig `.db` never leaves
    `~/.vizitig/data`.
@@ -217,14 +224,14 @@ measure of free space nor an in-place vacuum.
 
 ## Performance gotchas
 
-Measured on `covid2k_k31_f1` (19 M `colors_by_line` rows):
+Measured on `covid2k_k31_f1` (19 M `colors` rows):
 
 - networkdisk's `add_nodes_from` falls back to one `SELECT` + `INSERT` per
   node when given an iterator and the schema cascades deletes, as the signed
   graph's does. Pass a list (27 s → 0.1 s for 36 k nodes).
 - vizitig's `node_data1` is ordered by colour, so inserting into a
   `WITHOUT ROWID` table keyed on `node` needs an `ORDER BY` on that key
-  (`colors_by_line`: 45 s → 11 s). Reading it in node order through its
+  (`colors`: 45 s → 11 s). Reading it in node order through its
   `(name, key)` index is slower still: `value` is not in the index.
 - DuckDB: inserting into a table with FKs straight from the SQLite scanner is
   ~3× slower than staging in a temp table first. A larger SQLite

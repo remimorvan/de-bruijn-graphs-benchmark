@@ -1,6 +1,6 @@
 """
-Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
-derives `sequences`, `color_names`, `colors`, `colors_by_line`,
+Builds <db_name>.sqlite from the vizitig graph: copies `nodes` (with their
+sequences) and `edges`, then derives `color_names`, `colors`,
 `annotation_names`, `annotations`, `graph_info`, and the
 `degrees_total`/`degrees_color` views. See docs/engines.md for the column list.
 """
@@ -34,7 +34,7 @@ colors = [(get_key_color(name), name) for name in colors_name]
 
 # Every other metadata type -- Exon, Gene, Transcript, CDS, ... -- is stored in
 # node_data exactly like a color, under its own key; only Color goes to
-# `colors`/`colors_by_line`. `annotation_names` lists the rest, and
+# `colors`. `annotation_names` lists the rest, and
 # `annotations` holds one row per (node, annotation) pair.
 annotation_types = [t for t in graph.metadata.types_list if t != "Color"]
 
@@ -51,8 +51,22 @@ annotations = sorted(
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.execute("ATTACH DATABASE ? AS vz", (str(path_to_vz_db.absolute()),))
-    cur.execute("CREATE TABLE nodes (node INTEGER NOT NULL PRIMARY KEY)")
-    cur.execute("INSERT INTO nodes SELECT name FROM nodes1")
+    cur.execute("""
+        CREATE TABLE nodes (
+            node INTEGER NOT NULL PRIMARY KEY,
+            sequence TEXT NOT NULL
+        )""")
+    # A node's sequence is its node_data1 row with key -1. LEFT JOIN, so a
+    # node without one fails the NOT NULL constraint instead of being dropped.
+    cur.execute("""
+        INSERT INTO nodes
+            SELECT nodes1.name, node_data1.value
+            FROM nodes1
+                LEFT JOIN node_data1
+                    ON node_data1.name = nodes1.name AND node_data1.key = -1
+    """)
+    # Covers the node-only reads and the sequence lengths, without the sequences.
+    cur.execute("CREATE INDEX nodes_length ON nodes (node, length(sequence))")
     cur.execute("""
         CREATE TABLE edges (
             source INTEGER NOT NULL REFERENCES nodes(node),
@@ -84,7 +98,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute("INSERT INTO node_data SELECT * FROM node_data1")
     db_connector.commit()
 
-# Create tables `color_names`, `colors_by_line`, `colors` and `sequences`
+# Create tables `color_names` and `colors`
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     # Colors are numbered from 1, in vizitig's metadata order.
@@ -96,47 +110,19 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
                     [(k, i) for i, (k, _) in enumerate(colors, start=1)])
     # (node, colorid, abundance) for every nonzero abundance, as in node_data.
     cur.execute("""
-        CREATE TABLE colors_by_line (
+        CREATE TABLE colors (
             node INTEGER NOT NULL REFERENCES nodes(node),
             colorid INTEGER NOT NULL REFERENCES color_names(idx),
             abundance INTEGER NOT NULL CHECK (abundance <> 0),
             PRIMARY KEY (node, colorid)
         ) WITHOUT ROWID""")
     cur.execute("""
-        INSERT INTO colors_by_line
+        INSERT INTO colors
             SELECT node_data.name, color_keys.idx, CAST(node_data.value AS INTEGER)
             FROM node_data
                 JOIN color_keys ON color_keys.key = node_data.key
             ORDER BY node_data.name, color_keys.idx
     """)
-    # colors_array[i] (JSON, 0-based: '$[i-1]') is the abundance of color i, 0 if absent.
-    cur.execute("""
-        CREATE TABLE colors (
-            node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-            colors_array TEXT NOT NULL
-        )""")
-    cur.execute("""
-        INSERT INTO colors
-            SELECT nodes.node,
-                   (SELECT json_group_array(COALESCE(colors_by_line.abundance, 0)
-                                            ORDER BY color_names.idx)
-                    FROM color_names
-                        LEFT JOIN colors_by_line
-                            ON colors_by_line.node = nodes.node
-                            AND colors_by_line.colorid = color_names.idx)
-            FROM nodes
-    """)
-    cur.execute("""
-        CREATE TABLE sequences (
-            node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-            sequence TEXT NOT NULL
-        )""")
-    cur.execute("""
-        INSERT INTO sequences
-            SELECT name, value
-            FROM node_data
-            WHERE key = -1"""
-    )
     # A graph annotated with `vizitig annotate` has one node_data row per
     # (node, annotation), keyed by the annotation's encoded key; the join
     # replaces that key by the annotation's id. The key table is dropped
@@ -183,6 +169,8 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.executescript((Path(__file__).parent/"templates"/"degrees_views.sql").read_text())
+    # Planner statistics, so that lookups by node can use `nodes_length`.
+    cur.execute("ANALYZE")
     db_connector.commit()
 db_connector.close()
 

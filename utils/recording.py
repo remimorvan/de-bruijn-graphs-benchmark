@@ -277,15 +277,15 @@ def query_outcomes() -> list[str]:
 DATABASE_COUNTS = {
     "nodes": "SELECT count(*) FROM nodes",
     "genomes": "SELECT count(*) FROM color_names",
-    "colourings": "SELECT count(*) FROM colors_by_line",
+    "colourings": "SELECT count(*) FROM colors",
     "annotations": "SELECT count(*) FROM annotations",
-    "sequences (bp)": "SELECT coalesce(sum(length(sequence)), 0) FROM sequences",
+    "sequences (bp)": "SELECT coalesce(sum(length(sequence)), 0) FROM nodes",
 }
 
 
 def database_sizes(dbname: str) -> list[str]:
-    """The DATABASE_COUNTS of dbs/<graph>.sqlite, then the bytes of dbs/<graph>_csv/
-    but colors.csv; blank if unreadable."""
+    """The DATABASE_COUNTS of dbs/<graph>.sqlite, then the bytes of dbs/<graph>_csv/;
+    blank if unreadable."""
     path = STATE.db_dir / f"{dbname}.sqlite"
     try:
         with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as con:
@@ -293,7 +293,7 @@ def database_sizes(dbname: str) -> list[str]:
     except sqlite3.Error as exc:
         print(yellow(f"! databases.csv: could not count the contents of {dbname}: {exc}"))
         counts = [""] * len(DATABASE_COUNTS)
-    csv_files = [p for p in (STATE.db_dir / f"{dbname}_csv").glob("*.csv") if p.name != "colors.csv"]
+    csv_files = list((STATE.db_dir / f"{dbname}_csv").glob("*.csv"))
     if not csv_files:
         print(yellow(f"! databases.csv: no CSV export of {dbname} in {STATE.db_dir}{os.sep}"))
     return counts + [str(sum(p.stat().st_size for p in csv_files)) if csv_files else ""]

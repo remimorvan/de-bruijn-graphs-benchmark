@@ -52,8 +52,6 @@ semantics of each class are in `docs/queries.md`.
   `utils/vzgraph.py`, checked with `python utils/check_vzgraph.py <graph>`.
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
-- `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
-  a query on it needs `<q>.sqlite.sql` and `<q>.duckdb.sql`.
 - A file naming its engine (`<q>.sqlite.sql`, `<q>.kuzu.cypher`, …) takes
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
