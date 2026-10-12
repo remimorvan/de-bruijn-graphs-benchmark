@@ -29,6 +29,11 @@ Build a graph (into `~/.vizitig/data`), then export it into `dbs/`:
 ./export_dbs/export_all.sh cic_k31_f1
 ```
 
+Export a graph with `export_all.sh` only, never one of its stages
+(`export_sqlite.py`, `export_csv.sh`, …) on its own: every export of a graph
+must come from the same run, so that all engines query the same data. The
+full benchmark runs the same stages, in the same order.
+
 Human chromosomes: the first build downloads 2.5 GB into `data/human/`.
 
 ```bash

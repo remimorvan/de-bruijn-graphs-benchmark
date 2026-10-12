@@ -24,10 +24,8 @@ esac
 TEMPLATE="$HERE/templates/sqlite_to_parquet.sql"
 TMP_SQL="$(mktemp)"
 
-# Replace all occurrences of DBNAME with the given argument, and VIEWS with
-# the shared degree-view definitions
-VIEWS="$(cd "$HERE/templates" && pwd)/degrees_views.sql"
-sed -e "s/:DBNAME/${DBNAME}/g" -e "s|:VIEWS|${VIEWS}|g" "$TEMPLATE" > "$TMP_SQL"
+# Replace all occurrences of DBNAME with the given argument
+sed -e "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd "${VIZITIG_DIR:-$HOME/.vizitig}/data"
 duckdb < "$TMP_SQL"

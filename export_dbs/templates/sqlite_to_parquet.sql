@@ -80,14 +80,14 @@ FROM
 DROP TABLE annotations_staging;
 
 CREATE TABLE color_names (
-	idx INTEGER NOT NULL PRIMARY KEY,
+	id INTEGER NOT NULL PRIMARY KEY,
 	name VARCHAR NOT NULL UNIQUE
 );
 
 INSERT INTO
 	color_names
 SELECT
-	idx,
+	id,
 	name
 FROM
 	sqlite.color_names;
@@ -102,7 +102,7 @@ FROM
 
 CREATE TABLE colors (
 	node INTEGER NOT NULL REFERENCES nodes(node),
-	colorid INTEGER NOT NULL REFERENCES color_names(idx),
+	colorid INTEGER NOT NULL REFERENCES color_names(id),
 	abundance INTEGER NOT NULL CHECK (abundance <> 0),
 	PRIMARY KEY (node, colorid)
 );
@@ -130,7 +130,5 @@ SELECT
 	k
 FROM
 	sqlite.graph_info;
-
-.read :VIEWS
 
 EXPORT DATABASE ':DBNAME_parquet' (FORMAT parquet);

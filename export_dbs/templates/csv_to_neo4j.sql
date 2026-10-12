@@ -36,7 +36,7 @@ COPY (
 
 COPY (
 	SELECT
-		idx AS "id:ID(Colours){id-type:long}",
+		id AS "id:ID(Colours){id-type:long}",
 		name
 	FROM
 		read_csv(':DBNAME_csv/color_names.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)

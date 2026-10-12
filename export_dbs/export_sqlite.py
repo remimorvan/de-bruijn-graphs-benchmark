@@ -1,8 +1,8 @@
 """
 Builds <db_name>.sqlite from the vizitig graph: copies `nodes` (with their
 sequences) and `edges`, then derives `color_names`, `colors`,
-`annotation_names`, `annotations`, `graph_info`, and the
-`degrees_total`/`degrees_color` views. See docs/engines.md for the column list.
+`annotation_names`, `annotations` and `graph_info`. See docs/engines.md for
+the column list.
 """
 from pathlib import Path
 import sqlite3
@@ -102,26 +102,26 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     # Colors are numbered from 1, in vizitig's metadata order.
-    cur.execute("CREATE TABLE color_names (idx INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
+    cur.execute("CREATE TABLE color_names (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     cur.executemany("INSERT INTO color_names VALUES (?, ?)",
                     [(i, n) for i, (_, n) in enumerate(colors, start=1)])
-    cur.execute("CREATE TEMP TABLE color_keys (key INT PRIMARY KEY, idx INT)")
+    cur.execute("CREATE TEMP TABLE color_keys (key INT PRIMARY KEY, id INT)")
     cur.executemany("INSERT INTO color_keys VALUES (?, ?)",
                     [(k, i) for i, (k, _) in enumerate(colors, start=1)])
     # (node, colorid, abundance) for every nonzero abundance, as in node_data.
     cur.execute("""
         CREATE TABLE colors (
             node INTEGER NOT NULL REFERENCES nodes(node),
-            colorid INTEGER NOT NULL REFERENCES color_names(idx),
+            colorid INTEGER NOT NULL REFERENCES color_names(id),
             abundance INTEGER NOT NULL CHECK (abundance <> 0),
             PRIMARY KEY (node, colorid)
         ) WITHOUT ROWID""")
     cur.execute("""
         INSERT INTO colors
-            SELECT node_data.name, color_keys.idx, CAST(node_data.value AS INTEGER)
+            SELECT node_data.name, color_keys.id, CAST(node_data.value AS INTEGER)
             FROM node_data
                 JOIN color_keys ON color_keys.key = node_data.key
-            ORDER BY node_data.name, color_keys.idx
+            ORDER BY node_data.name, color_keys.id
     """)
     # A graph annotated with `vizitig annotate` has one node_data row per
     # (node, annotation), keyed by the annotation's encoded key; the join
@@ -165,11 +165,9 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
 
     db_connector.commit()
 
-# Create views `degrees_total` and `degrees_color`
+# Planner statistics, so that lookups by node can use `nodes_length`.
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
-    cur.executescript((Path(__file__).parent/"templates"/"degrees_views.sql").read_text())
-    # Planner statistics, so that lookups by node can use `nodes_length`.
     cur.execute("ANALYZE")
     db_connector.commit()
 db_connector.close()
