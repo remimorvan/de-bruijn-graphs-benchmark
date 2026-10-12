@@ -46,14 +46,21 @@ Stages run in order, each consuming the previous one's output:
    in `~/.vizitig/data`, where it is built.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
    `sqlite_to_parquet.sql` creates typed tables with keys, and
-   `EXPORT DATABASE` writes Parquet plus `schema.sql`. CSV has tables only.
+   `EXPORT DATABASE` writes Parquet plus `schema.sql`. CSV has tables only,
+   plus the signed graph the property graphs are built on, computed by
+   `sqlite_to_csv.sql` from `nodes`, `edges` and `graph_info`:
+   `states.csv` (`id`, `node`, `sign`; `id` is `encode_state` of
+   `utils/signed_graph.py`), `state_unitigs.csv` (`id`, `node`) and
+   `signed_edges.csv` (`source`, `target`, `weight`: the edge `u → v` with
+   signs `(l, r)` as `(u,l) → (v,r)`, weighted by the length of `v`'s
+   sequence minus `k − 1`). They count in `databases.csv`'s CSV size.
 4. Cleanup moves the exports into `dbs/`. The vizitig `.db` never leaves
    `~/.vizitig/data`.
-5. **`export_pg.sh`**: builds `<graph>.kuzu` and `<graph>.lbug` in `dbs/`
-   from `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher`, once per CLI
-   (neither opens the other's file); `export_pg.sh <graph> kuzu` (or `lbug`)
-   builds only one. Both CLIs exit 0 on a failed statement, so it fails, and
-   deletes the partial database, when their output has an `Error:` line.
+5. **`export_pg.sh`**: builds `<graph>.lbug` in `dbs/` from
+   `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher` (Kùzu, disabled,
+   built `<graph>.kuzu` the same way, its CLI opening only its own files).
+   The CLI exits 0 on a failed statement, so the script fails, and
+   deletes the partial database, when its output has an `Error:` line.
 6. **`export_neo4j.sh`**: builds the Neo4j data directory `<graph>.neo4j/` in
    `dbs/` from `dbs/<graph>_csv/`, with the tools of `install/neo4j.sh`.
    In a work directory `dbs/.<graph>.neo4j.XXXXXX`
@@ -64,7 +71,7 @@ Stages run in order, each consuming the previous one's output:
      node per `annotation_names` row. The CSV dialect is given, not sniffed (a
      sample without quotes would break on a later quoted label). Values are
      read as text (`all_varchar`) and typed by the header, so ids, signs,
-     `k` and `abundance` are integers, as in Kùzu. The originals keep their header line, which
+     `k`, `weight` and `abundance` are integers, as in LadybugDB. The originals keep their header line, which
      `neo4j-admin` would import as data, hence the rewrite rather than
      separate header files.
    - `neo4j-admin database import full` with `--multiline-fields=true` (the
@@ -77,8 +84,8 @@ Stages run in order, each consuming the previous one's output:
      goes to a log, shown on failure.
    - A server is started once (`utils/neo4j_server.py`), on a free local
      port, without auth, writable, to add a
-     uniqueness constraint per key of the Kùzu schema (`Unitigs.node`,
-     `Annotations.id`, `Colours.id`, `GraphInfo.name`), plus one on
+     uniqueness constraint per key of the property-graph schema (`Unitigs.node`,
+     `States.id`, `Annotations.id`, `Colours.id`, `GraphInfo.name`), plus one on
      `Annotations.fullname`, as `annotation_names.fullname` is unique, and a
      range index on `Annotations.type`, then
      stopped. `--schema` would do it during the import, but Community's
@@ -103,11 +110,10 @@ Stages run in order, each consuming the previous one's output:
    and `neo4j_server.py`, which ignores it while its command runs; the
    server is stopped when the command ends, however it ends.
 
-   On `covid_001000g_k31_f1` (2026-10-02): 26 s, 536 MB against 87 MB for
-   Kùzu, mostly relationship records (34 B each, 7 M relationships) and
-   property records (`abundance` on every `HasColour`). `tips` and
-   `simple_bubbles` return the same rows as Kùzu with the `.cypher` files
-   unchanged.
+   On `covid_001000g_k31_f1` (2026-10-02, before the signed graph): 26 s,
+   536 MB against 87 MB for Kùzu, mostly relationship records (34 B each,
+   7 M relationships) and property records (`abundance` on every
+   `HasColour`).
 
 Constraints are identical in SQLite and DuckDB: all columns `NOT NULL`; FKs
 to `nodes(node)`, `color_names(id)` and `annotation_names(id)` (declared in

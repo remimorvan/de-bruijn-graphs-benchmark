@@ -8,12 +8,28 @@ COPY (
 
 COPY (
 	SELECT
-		source AS ":START_ID(Unitigs)",
-		target AS ":END_ID(Unitigs)",
-		leftsign AS "leftsign:int",
-		rightsign AS "rightsign:int"
+		id AS "id:ID(States){id-type:long}",
+		node AS "node:long",
+		sign AS "sign:int"
 	FROM
-		read_csv(':DBNAME_csv/edges.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/states.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/states.csv' (HEADER);
+
+COPY (
+	SELECT
+		id AS ":START_ID(States)",
+		node AS ":END_ID(Unitigs)"
+	FROM
+		read_csv(':DBNAME_csv/state_unitigs.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/of.csv' (HEADER);
+
+COPY (
+	SELECT
+		source AS ":START_ID(States)",
+		target AS ":END_ID(States)",
+		weight AS "weight:int"
+	FROM
+		read_csv(':DBNAME_csv/signed_edges.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/to.csv' (HEADER);
 
 COPY (

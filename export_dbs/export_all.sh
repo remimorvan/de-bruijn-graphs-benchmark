@@ -80,7 +80,7 @@ SUCCESS=1
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"
-created "${DBNAME}.kuzu and ${DBNAME}.lbug"
+created "${DBNAME}.lbug"
 "$HERE/export_neo4j.sh" "$DBNAME"
 created "${DBNAME}.neo4j/"
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

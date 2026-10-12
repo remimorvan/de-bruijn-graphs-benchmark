@@ -29,6 +29,18 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   one; the temporary directory is removed on exit, failure included.
 - macOS bash is 3.2: no associative arrays, hence the `case` on the platform.
 
+## `gds.sh`
+
+- Neo4j's Graph Data Science plugin (Community Edition, GPLv3), the
+  version `https://graphdatascience.ninja/versions.json` gives for our
+  Neo4j (2.13.13 for 5.26.31), downloaded from `graphdatascience.ninja`.
+  No checksum is published: the pinned SHA-256 is that of the 2026-10-12
+  download.
+- Into `tools/gds-<version>/`, reachable as `tools/gds`, which
+  `utils/neo4j_server.py` sets as the servers' plugin directory, rather than
+  `tools/neo4j/plugins`: `tools/` is shared by the worktrees, and a branch
+  without GDS then runs the same Neo4j install unchanged.
+
 ## `tools/bin`
 
 All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
@@ -42,7 +54,8 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
   or installs via Homebrew.
 - `sqlite.sh`: official SQLite CLI 3.53.4 (`sqlite-tools-*`) from `sqlite.org`.
 - `duckdb.sh`: official DuckDB CLI v1.5.5 from `duckdb/duckdb`.
-- `kuzu.sh`: official Kùzu CLI 0.11.3 from `kuzudb/kuzu`.
+- `kuzu.sh`: official Kùzu CLI 0.11.3 from `kuzudb/kuzu`; Kùzu is disabled,
+  and `all.sh` no longer runs it.
 - `lbug.sh`: official LadybugDB CLI 0.21.0 from `LadybugDB/ladybug`.
 - `venv.sh`: sets up the main benchmark virtual environment at `code/venv`
   (Python ≥ 3.11), installing `vizitig>=1.2`, `vizibridge>=0.6.2`,

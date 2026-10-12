@@ -14,12 +14,12 @@ semantics of each class are in `docs/queries.md`.
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
-- `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in Kùzu
+- `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in LadybugDB
   files, `iter < :MAXDEPTH` in SQLite ones. Its value must be 2 × |nodes|
   (the signed graph's order; no smaller bound is known to be valid, see the
   paper's scratchpad): the runner checks it per graph against the `.sqlite`
   and warns loudly otherwise, then runs the given value anyway. Before a
-  Kùzu/LadybugDB query of such a class it runs
+  LadybugDB query of such a class it runs
   `CALL var_length_extend_max_depth=<value>;`, without which a bound above 30
   is an error. A `.py` query receives the value as an argument like any other.
 - Substitution into `.sql` is plain text (`sql.replace`); the `:NAME` sigil
@@ -52,12 +52,17 @@ semantics of each class are in `docs/queries.md`.
   `utils/vzgraph.py`, checked with `python utils/check_vzgraph.py <graph>`.
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
-- A file naming its engine (`<q>.sqlite.sql`, `<q>.kuzu.cypher`, …) takes
+- A file naming its engine (`<q>.sqlite.sql`, `<q>.lbug.cypher`, …) takes
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
-- `<q>.kuzu.cypher` is both `kuzu`'s and `lbug`'s file (`QUERY_SUFFIX`);
-  a `<q>.lbug.cypher` is not run, with a warning.
+- Kùzu is disabled (2026-10-12; see the gotchas). `<q>.kuzu.cypher` used to be
+  both Kùzu's and LadybugDB's file; a leftover one now runs on `lbug` and
+  `neo4j` as a generic `.cypher` query named `<q>.kuzu`.
+- Several files of a class may run on one engine under different names, e.g.
+  `<q>_gds.neo4j.cypher` and `<q>_all.neo4j.cypher`: each is its own query,
+  compared with the others like any engine's; `plot_results/` draws Neo4j's
+  `_gds`/`_all` as engines of their own.
 - `.sparql` files are not run by the benchmark.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
@@ -73,10 +78,30 @@ semantics of each class are in `docs/queries.md`.
   `var_length_extend_max_depth`, 30 by default, and an explicit bound above
   it is a binder error: use `*1..:MAXDEPTH`.
 - Kùzu 0.11.3 / LadybugDB 0.21.0, with a node filter `(r, n | WHERE …)`:
-  `WSHORTEST` in Kùzu ignores it and `SHORTEST` in Kùzu returns nothing;
-  LadybugDB applies it to the endpoints too in both modes, unlike plain `*`
-  (toy graph, 2026-10-06). A filter cannot reference a variable bound
-  outside the pattern ("Variable … is not in scope").
+  `WSHORTEST` in Kùzu ignores it and `SHORTEST` in Kùzu returns nothing
+  (LadybugDB issue #680, fixed in LadybugDB 0.19.0; Kùzu is archived), hence
+  Kùzu's removal. LadybugDB applies it to the endpoints too in both modes,
+  unlike plain `*` (toy graph, 2026-10-06). A filter cannot reference a
+  variable bound outside the pattern ("Variable … is not in scope"), but it
+  can hold an `EXISTS { MATCH (n)-… }` subquery reading other tables, in
+  every mode (2026-10-12).
+- LadybugDB's `WSHORTEST` runs one search per source node, and keeps every
+  path unless only `cost(path)` is read: `reachability_between_annotations`
+  on `covid_000250g` from `Gene(gp01)` (3,710 states) to `Gene(gp02)` filled
+  the buffer pool through `rels(path)`, and took 74 s with `cost(path)`
+  (SQLite: 39 ms).
+- LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
+  not `[]`, and an empty list's type is `SERIAL[]`, which `list_concat` will
+  not join with `INT64[]`: hence the `coalesce`/`CAST`s of
+  `reachability_between_annotations.lbug.cypher`.
+- Neo4j 5.26: a quantified path pattern's `WHERE` can hold an `EXISTS {…}`
+  subquery (2026-10-12). GDS 2.13 (`gds.graph.project`, Cypher aggregation)
+  takes integer node ids, which must be positive: the virtual source and
+  sink of `reachability_between_annotations_gds` get the ids above every
+  `States.id`. They exist only in the projection, never in the database;
+  `neo4j_prepare()` drops any projection left by a killed run. Dijkstra's
+  `CALL` is `OPTIONAL`, or a graph with no path would end the statement
+  before the projection is dropped.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
   only if the recursive step emits a key's row solely when it strictly

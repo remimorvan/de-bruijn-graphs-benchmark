@@ -1,6 +1,6 @@
 # de Bruijn graphs benchmark
 
-Measures how database engines (SQLite, DuckDB, Kùzu, LadybugDB, Neo4j,
+Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
 networkx/networkdisk) perform
 when querying the same de Bruijn graph.
 
@@ -8,7 +8,7 @@ when querying the same de Bruijn graph.
 
 Clone the repository and set up its worktrees and `venv` as described in the
 [root README](https://github.com/remimorvan/de-bruijn-graphs-benchmark).
-You also need `sqlite3`, `duckdb`, `kuzu`, `lbug` and `aria2c` on `PATH`,
+You also need `sqlite3`, `duckdb`, `lbug` and `aria2c` on `PATH`,
 and the venv activated (`source venv/bin/activate`).
 
 The other dependencies install into `tools/` (gitignored) with the scripts of
@@ -16,9 +16,11 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 
 ```bash
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
+./install/gds.sh        # Neo4j's Graph Data Science plugin
 ```
 
-`export_all.sh` needs `install/neo4j.sh` to have run.
+`export_all.sh` needs `install/neo4j.sh` to have run, and the benchmark's
+Neo4j queries `install/gds.sh`.
 
 ## Run
 

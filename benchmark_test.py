@@ -2,7 +2,7 @@
 """
 The test benchmark, for a laptop: runs the selected .sql/.cypher/.py queries
 of queries/ against graphs already exported into dbs/ ($DBG_DBS_DIR), on the
-selected engines among sqlite3, duckdb, kuzu, lbug, neo4j, networkdisk_signed,
+selected engines among sqlite3, duckdb, lbug, neo4j, networkdisk_signed,
 networkdisk_signed_ram, nx_sqlite_signed and nx_sqlite_signed_ram, and records
 timings, per-experiment row counts and output hashes, the queries as they were
 run, and cross-engine mismatches.

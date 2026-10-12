@@ -14,19 +14,30 @@ NETWORKDISK, NETWORKDISK_RAM, NX_SQLITE, NX_SQLITE_RAM = "disk", "ram", "nx_sqli
 PY_ENGINES = {PY_ENGINE: NETWORKDISK, PY_ENGINE_RAM: NETWORKDISK_RAM, NX_SQLITE_ENGINE: NX_SQLITE,
               NX_SQLITE_ENGINE_RAM: NX_SQLITE_RAM}
 NEO4J_ENGINE = "neo4j"
-ENGINE_RANK = {"sqlite3": 1, "duckdb": 2, "kuzu": 3, "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7,
+# Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
+# Its entries are commented out below.
+ENGINE_RANK = {"sqlite3": 1, "duckdb": 2,
+               # "kuzu": 3,
+               "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7,
                NX_SQLITE_ENGINE: 8, NX_SQLITE_ENGINE_RAM: 9}
-ALL_ENGINES = ("sqlite3", "duckdb", "kuzu", "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM, NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
+ALL_ENGINES = ("sqlite3", "duckdb",
+               # "kuzu",
+               "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM, NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
-CYPHER_ENGINES = ("kuzu", "lbug", NEO4J_ENGINE)
-KUZU_ENGINES = ("kuzu", "lbug")
+CYPHER_ENGINES = (
+    # "kuzu",
+    "lbug", NEO4J_ENGINE)
+KUZU_ENGINES = (
+    # "kuzu",
+    "lbug",)
 # the extension of each engine's database in dbs/
-ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb", "kuzu": ".kuzu", "lbug": ".lbug",
-                 NEO4J_ENGINE: ".neo4j"}
+ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb",
+                 # "kuzu": ".kuzu",
+                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j"}
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # query-file suffix (before .sql/.cypher) restricting it to the engines it names
-QUERY_SUFFIX = {**ENGINE_SUFFIX, "lbug": ".kuzu"}
+QUERY_SUFFIX = ENGINE_SUFFIX
 # The Neo4j server of each graph's neo4j block: its heap, page cache, and cap
 # on the memory Neo4j tracks for all running transactions (mostly heap).
 NEO4J_HEAP = "4g"
@@ -37,6 +48,6 @@ NEO4J_TIMEOUT_MARGIN_S = 60
 ENGINE_CMD = {
     "sqlite3": ["sqlite3", "-readonly"],
     "duckdb": ["duckdb", "-readonly"],
-    "kuzu": ["kuzu", "-r", "-m", "csv", "-s", "-b"],
+    # "kuzu": ["kuzu", "-r", "-m", "csv", "-s", "-b"],
     "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
 }

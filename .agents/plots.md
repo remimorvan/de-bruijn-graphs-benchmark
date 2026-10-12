@@ -45,7 +45,8 @@ than `databases.csv` are not meant to be plotted.
 case:
 `run-covid` and `run-chromosomes` together give a complete figure (all three
 failure bands, an `ERROR`, a `0 ms`, `cic`, and
-`reachability_between_annotations` with 3 instances, `INSTANCES`, on every
+`reachability_between_annotations` with 3 instances, `INSTANCES`, run by
+Neo4j as its `_gds` and `_all` variants (`VARIANTS`, the latter 20× slower), on every
 graph: two nearly equal, which merge, and one 10× slower, with timeouts that
 merge in the band, and an `ERROR` on one instance for lbug on chr 08);
 `wheat` is at k = 63, the others at 31; `run-overlap` triggers the duplicate
@@ -72,6 +73,13 @@ successful repetitions; `run-overlap` has no `repetition` column.
   there are at least 5 (`QUARTILES_FROM`, as in `utils/recording.py`), drawn under
   `--all` only, as a bar in the engine's colour behind the dot. Runs without a `repetition`
   column (before `--repeat`) have one row per experiment and load the same.
+- Neo4j's query variants are engines of their own (`series()`): a `neo4j`
+  row of query `<class>_gds[…]` or `<class>_all[…]` (`NEO4J_VARIANTS`) is
+  plotted as `neo4j_gds` ("Neo4j (GDS)", filled diamond) or `neo4j_all`
+  ("Neo4j (all paths)", hollow diamond) on the instance `<class>[…]`, so it
+  lines up with the other engines. `neo4j` and `neo4j_gds` share an offset,
+  never occurring in the same class. Kùzu is disabled: a run's `kuzu` rows
+  are reported as an unknown engine and not plotted.
 - An experiment is a (graph, engine, query): a class with parameters has one
   per parameter instance (the `query` column), merged into the graph's
   column, or each in its own column under `--all`. All columns have uniform
