@@ -98,6 +98,8 @@ has to lookup at the sequences, why are quite big.
 There is no such index in DuckDB because it wouldn't use it, and so
 it would only make the queries slower due to load time.
 
+\section*{Scratchpad: Graph Schemas \& Engines}
+
 \subsection*{Recursion Semantics in SQL}
 
 For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
@@ -190,3 +192,38 @@ it is easy to compute the set of all nodes that no do have (or have) a specific 
 we cannot use it inside a recursive operator. This witnesses the lack of compositionality of Cypher.
 
 The solution is to add annotations inside the Unitig node.
+
+\subsection{Reachability between annotations}
+
+This query is interesting for multiple reasons:
+(1) we want a shortest weighted path, (``smallest nb. of basepair'')
+(2) this path filters some nodes (``no exons in intermediate nodes'').
+
+For the first point, Neo4J has no built-in way to
+handle that, but the GDS plugin does (addref).
+In Kuzu/Lbug, \verb|WSHORTEST| computes shortest weighted paths.
+
+The second point (filter), Neo4j cannot use subqueries as
+a filter inside a recursive query. The information that we use
+for our filter must hence lie at the node level.
+It implies that annotations are duplicated between the $+$- and $-$-nodes. These annotations can be stored as `labels`.
+In Kuzu/Lbug, subqueries can be used as filters inside recursion:
+\begin{center}
+	\verb|-[e:To* WSHORTEST(w) (r, n | WHERE NOT EXISTS { MATCH (n)-[:Of]->(u:Unitigs)… blocked, not :LEFT/:RIGHT })]->|
+\end{center}
+It implies that we can avoid this data duplication by storing
+sequences and annotations in a separate table from the
+signed nodes.
+However, there is a bug in Kuzu when nesting filters and
+\verb|SHORTEST| paths. This was only fixed in a recent version
+of LBug, \url{https://github.com/LadybugDB/ladybug/issues/680}.
+$\to$ \textbf{We'll only benchmark LBug and not Kuzu.}
+
+\subparagraph*{Labels}
+
+Neo4J has index labels (each node can have an arbitrary nb of labels). That's not the case of Kuzu/LBug. So we're using these labels in Neo4j only.
+Since nodes are duplicated (two nodes per unitig because of signs), this adds some redundancy in the data. We cannot
+do better with Neo4j since it cannot use a subquery as a recursive filter.
+
+LBug does not have labels BUT has subqueries as recursive filters.
+\verb|-[e:To* WSHORTEST(w) (r, n | WHERE NOT EXISTS { MATCH (n)-[:Of]->(u:Unitigs)… blocked, not :LEFT/:RIGHT })]->|
