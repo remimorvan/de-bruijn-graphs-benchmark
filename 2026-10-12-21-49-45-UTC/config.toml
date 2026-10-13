@@ -1,0 +1,7 @@
+graphs = ["covid_000250g_k31_f1", "covid_001000g_k31_f1", "covid_004000g_k31_f1", "human_chr21_k31_f1"]
+classes = ["tips", "simple_bubbles", "reachability_between_annotations"]
+engines = ["sqlite3", "duckdb", "lbug", "neo4j", "nx_sqlite_signed"]
+timeout_min = 18
+repeat = 1
+faster = false
+evict = true

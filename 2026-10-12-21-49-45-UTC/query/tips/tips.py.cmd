@@ -1,0 +1,4 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/queries/tips/tips.py covid_000250g_k31_f1
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/queries/tips/tips.py covid_001000g_k31_f1
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/queries/tips/tips.py covid_004000g_k31_f1
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/queries/tips/tips.py human_chr21_k31_f1

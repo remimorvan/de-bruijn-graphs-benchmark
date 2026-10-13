@@ -1,0 +1,1 @@
+/Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/venv/bin/python /Users/rmorvan/research/de-bruijn-graphs-benchmark/code-graphdb-schema-change/queries/reachability_between_annotations/reachability_between_annotations.py human_chr21_k31_f1 ''"'"'Exon(exon-NM_058175.3-20)'"'"'' ''"'"'Exon(exon-NM_058175.3-21)'"'"'' ''"'"'Exon'"'"'' 1415338
