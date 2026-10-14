@@ -87,6 +87,10 @@ for rdf_file in $RDF_NT_DIR/*.nt; do
 
     # Create the database folder for this dataset
     db_folder="$VIRTUOSO_DATABASES_DIR/$file_name"
+    if [ -d $db_folder ]; then
+        echo "Virtuoso database $file_name exists. Skipping."
+        continue
+    fi
     mkdir -p "$db_folder"
     
     # Set container properties

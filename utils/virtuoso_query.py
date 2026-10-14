@@ -30,6 +30,8 @@ if __name__ == '__main__':
     # TODO use Rémi's format later on
     timestamp = time.strftime("%Y-%m-%d-%H-%M")
     for container in containers:
+        if "tiny" in container:
+            continue
         # Start the docker
         print("Starting docker container ", container)
         subprocess.run(['docker', 'start', container])
@@ -38,7 +40,7 @@ if __name__ == '__main__':
         # Execute the queries
         for query_name, docker_query_path in virtuoso_queries_name_to_docker_path.items():
             result_filename = f"/results/{timestamp}-{container}-{query_name}"
-            isql_command = f'isql -U dba -P {DOCKER_DBA_PASSWD} < {docker_query_path} > {result_filename}'
+            isql_command = f'isql -U dba -P {DOCKER_DBA_PASSWD} < {docker_query_path} > {result_filename} 2> {result_filename}.err'
             command = "docker exec " + container + " sh -c \"" +  isql_command +"\""
             print("COMMAND ", command)
             subprocess.run(command, shell=True)  # shell=True obligatoire pour la redirection
