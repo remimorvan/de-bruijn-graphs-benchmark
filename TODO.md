@@ -12,4 +12,3 @@
   - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.
 - For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations. (WIP)
 - networkx on SQLite without networkdisk: read the `.sqlite` export directly (its `edges` table has `leftsign`/`rightsign`, so signed states can be computed on the fly), through a minimal networkx-like interface (successors, predecessors, sequence, annotations and types, tagged nodes, degrees, `k`, RAM copy). No signed data graph, no JSON, data stored once; `sqlite3` and networkx on SQLite then share one file. To settle first: predecessors need an index on `edges(target, …)` (in the `.sqlite`, where the `sqlite3` engine may use it too, or in a separate file), and whether the NetworkDisk engines stay as a reference.
-- human_chr21 parameters aren't in the graph. Fix this shit.
