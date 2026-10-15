@@ -144,6 +144,10 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
     STATE.selected_engines = set(sel.engines)
     graphs, classes, specs = sel.graphs, sel.classes, [s for s in sel.specs if s.queryclass in sel.classes]
 
+    print("GRAPHS", graphs)
+    print("CLASSES", classes)
+    print("SPECS", specs)
+
     # Fail fast: read every class's shared params file once, up front, before
     # touching any graph -- a missing/malformed <output> declaration aborts
     # immediately rather than after hours of a partial run.

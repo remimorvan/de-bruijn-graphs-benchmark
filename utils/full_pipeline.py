@@ -230,6 +230,29 @@ def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
 # the exports export_all.sh moves from the vizitig data directory into dbs/
 MOVED_SUFFIXES = (".sqlite", ".duckdb", "_csv", "_parquet")
 
+# RDF export for Virtuoso
+def _export_rdf_simple(g: str) -> list[str]:
+    """Export SQLite database to simple format .nt file for Virtuoso."""
+    return [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"),
+            "--vizitig-db-name", g,
+            "--nt-output-dir", str(STATE.db_dir),
+            "--export-simple"]
+
+
+def _create_virtuoso_container(g: str) -> list[str]:
+    """Create Docker container and load RDF data for Virtuoso."""
+    return [str(PYTHON), str(CODE_DIR / "create_virtuoso_containers.py"), g,
+            "--rdf-dir", str(STATE.db_dir)]
+
+
+# Virtuoso database directory is separate from other dbs
+VIRTUOSO_DBS_DIR = CODE_DIR / "dbs" / "virtuoso_dbs"
+
+def _virtuoso_db(g: str) -> list[Path]:
+    """Virtuoso database directory for a graph."""
+    return [VIRTUOSO_DBS_DIR / g]
+
+
 # in the order export_all.sh runs them
 STAGES = (
     Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
@@ -245,6 +268,9 @@ STAGES = (
           _dbs(".lbug", ".lbug.wal")),
     Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
           _dbs(".neo4j")),
+    # Virtuoso: export RDF then create container
+    Stage("rdf", ("sqlite",), ("virtuoso",), _export_rdf_simple, _dbs("_simple.nt")),
+    Stage("virtuoso", ("rdf",), ("virtuoso",), _create_virtuoso_container, _virtuoso_db),
 )
 
 

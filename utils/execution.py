@@ -25,6 +25,7 @@ from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGI
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
+from utils.virtuoso_server import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
@@ -448,6 +449,66 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
 #     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
+def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+                query_text: str, qfile: str, combo: tuple[str, ...],
+                gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+    """Runs a .virtuoso.sparql query on the Virtuoso container."""
+    group_key = combo_group_key(combo)
+    record_query(queryclass, combo, qfile, query_text)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
+        return
+    container = STATE.virtuoso_container
+    if container is None:
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note="no Virtuoso container")
+        return
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    for repetition in range(1, STATE.repeat + 1):
+        # Prepare container: ensure running, clear query caches
+        note = virtuoso_prepare(dbname)
+        if note is not None:
+            kind = "error"
+            emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
+            log_error(dbname, engine, queryclass, label, note=note)
+            advance_progress()
+            break
+        
+        # Execute query through container's query method
+        kind, ms, err = "ok", None, None
+        peak_rss, peak_disk = None, None
+        
+        start = time.perf_counter()
+        result = container.query(query_text, timeout_s=STATE.timeout_s)
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        
+        if result.returncode == 0:
+            # Query succeeded - capture output
+            # Write output to raw_path for processing
+            raw_path.write_text(result.stdout)
+            kind = "ok"
+            ms = elapsed_ms
+        else:
+            # Check if it was a timeout
+            if "no answer within" in result.stderr:
+                kind = "timeout"
+            else:
+                kind = "error"
+                err = result.stderr
+            ms = None
+        
+        # Process the result
+        n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
+
+
 def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
              gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
     """Runs one query spec with one parameter combo on one of its engines,
@@ -458,6 +519,13 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
         run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
     #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    elif spec.qtype == "virtuoso.sparql":
+        text = spec.path.read_text()
+        if vals:
+            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                text = text.replace(ph, v)
+        run_virtuoso(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
+                     combo, gave_up)
     else:
         text = spec.path.read_text()
         if vals:
@@ -638,6 +706,84 @@ def neo4j_prepare(dbname: str) -> str | None:
     return None
 
 
+# --- Virtuoso server management -------------------------------------------------
+
+def virtuoso_failed(dbname: str, what: str, detail: str) -> str:
+    """Logs, once, a failure of the Virtuoso container on `dbname`, and returns the
+    note each query it leaves without a container gets."""
+    warn(f"! the Virtuoso container on {dbname} {what} (see errors.log)")
+    STATE.errlog.write(f"===== VIRTUOSO CONTAINER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
+    STATE.errlog.flush()
+    return f"no Virtuoso container: it {what} (see the VIRTUOSO CONTAINER entry above)"
+
+
+@contextmanager
+def virtuoso_container(dbname: str) -> Iterator[None]:
+    """Runs a container on dbs/virtuoso_dbs/<dbname> for the duration of the block, if
+    that database exists; a container that does not start leaves STATE.virtuoso_container None.
+    
+    Containers should be created beforehand using create_virtuoso_containers.py.
+    """
+    STATE.virtuoso_failure = ""
+    # Check for database directory (created by create_virtuoso_containers.py)
+    data_dir = VIRTUOSO_DATABASES_DIR / dbname
+    if not data_dir.is_dir():
+        yield
+        return
+    container_name = f"virtuoso_{dbname}"
+    container = VirtuosoContainer(data_dir, container_name=container_name)
+    try:
+        try:
+            container.start()
+            STATE.virtuoso_container = container
+        except VirtuosoError as exc:
+            STATE.virtuoso_failure = virtuoso_failed(dbname, "did not start", str(exc))
+        yield
+    finally:
+        STATE.virtuoso_container = None
+        container.close()
+
+
+def virtuoso_restart(dbname: str) -> None:
+    """Restarts the block's container, untimed, if it runs; one that does not
+    restart leaves STATE.virtuoso_container None."""
+    container = STATE.virtuoso_container
+    if container is None:
+        return
+    if not container.alive():
+        virtuoso_failed(dbname, "died, and was restarted", f"its log ended with:\n{container.log_tail()}")
+    try:
+        container.restart()
+    except VirtuosoError as exc:
+        STATE.virtuoso_container = None
+        STATE.virtuoso_failure = virtuoso_failed(dbname, "did not restart", str(exc))
+
+
+def virtuoso_prepare(dbname: str) -> str | None:
+    """Gets the block's container ready for a timed run, untimed: running
+    (restarted if it died), query caches cleared. None if ready, else the reason why not ready."""
+    container = STATE.virtuoso_container
+    if container is None:
+        return STATE.virtuoso_failure or "no Virtuoso container"
+    if not container.alive():
+        virtuoso_failed(dbname, "died, and was restarted", f"its log ended with:\n{container.log_tail()}")
+        try:
+            container.restart()
+        except VirtuosoError as exc:
+            STATE.virtuoso_container = None
+            STATE.virtuoso_failure = virtuoso_failed(dbname, "did not restart", str(exc))
+            return STATE.virtuoso_failure
+    # Clear Virtuoso query caches
+    cleared = container.query("DB.DBA.SPARQL.CLEAR_CACHE();")
+    if cleared.returncode != 0:
+        return f"could not clear the Virtuoso query caches: {cleared.stderr.strip()}"
+    # Force checkpoint to ensure caches are persisted as cleared
+    checkpoint = container.query("CHECKPOINT;")
+    if checkpoint.returncode != 0:
+        return f"CHECKPOINT failed: {checkpoint.stderr.strip()}"
+    return None
+
+
 # Rows of one graph, by (query class, combo): what print_section compares.
 Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
 
@@ -647,13 +793,15 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
     then combo order, adding the rows to `sections`. Each class starts cold:
-    on a restarted Neo4j server, then with the engine's data evicted."""
+    on a restarted Neo4j/Virtuoso server, then with the engine's data evicted."""
     engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
                     for queryclass in class_combos}
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
     if n_queries == 0:
         return
-    with neo4j_server(dbname) if engine == NEO4J_ENGINE else nullcontext():
+    with neo4j_server(dbname) if engine == NEO4J_ENGINE \
+         else (virtuoso_container(dbname) if engine == "virtuoso" \
+               else nullcontext()):
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
@@ -662,6 +810,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                 continue
             if engine == NEO4J_ENGINE and not fresh:
                 neo4j_restart(dbname)
+            elif engine == "virtuoso" and not fresh:
+                virtuoso_restart(dbname)
             fresh = False
             evict(engine, dbname)
             gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
