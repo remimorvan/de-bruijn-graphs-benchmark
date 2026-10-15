@@ -22,7 +22,7 @@ import textwrap
 import time
 from pathlib import Path
 
-from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME, NEO4J
+from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.engines import SIGNED_DATA_GRAPH_SUFFIX
 
 PROBE_TIMEOUT_S = 10
@@ -225,9 +225,11 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list
     else:
         lines.append(_kv("sqlite3", UNAVAILABLE))
     lines += duckdb_settings_lines(duckdb_file)
-    for engine in ("kuzu", "lbug"):
+    # for engine in ("kuzu", "lbug"):  # Kùzu, disabled
+    for engine in ("lbug",):
         lines.append(_kv(engine, _cypher_settings(engine)))
-        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable)")
+        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable;"
+                     " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     return lines
 
@@ -267,7 +269,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
         _tool_version("duckdb", "--version"),
-        _tool_version("kuzu", "--version"),
+        # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
     ]
@@ -283,16 +285,18 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
 
 
 def neo4j_lines() -> list[str]:
-    """Neo4j's server, the Java runtime it runs on, and its client's driver,
-    as install/neo4j.sh put them in tools/."""
+    """Neo4j's server, the Java runtime it runs on, its client's driver and
+    its GDS plugin, as install/neo4j.sh and install/gds.sh put them in tools/."""
     server = _cmd("env", f"JAVA_HOME={JAVA_HOME}", str(NEO4J), "version")
     java = _run(str(JAVA_HOME / "bin" / "java"), "-version")
     java_version = (java.stderr.splitlines()[0] if java is not None and java.returncode == 0
                     and java.stderr else None)
     driver = _cmd(str(CLIENT_PYTHON), "-c", "import neo4j; print(neo4j.__version__)")
+    gds = ", ".join(sorted(p.name for p in GDS.glob("*.jar")))
     return [_kv("neo4j", f"{server or UNAVAILABLE}   ({NEO4J.resolve()})"),
             _kv("java", f"{java_version or UNAVAILABLE}   ({JAVA_HOME.resolve()})"),
-            _kv("neo4j driver", f"{driver or UNAVAILABLE}   ({CLIENT_PYTHON})")]
+            _kv("neo4j driver", f"{driver or UNAVAILABLE}   ({CLIENT_PYTHON})"),
+            _kv("neo4j gds", f"{gds or UNAVAILABLE}   ({GDS.resolve()})")]
 
 
 def vizitig_lines(python: Path, probe: dict[str, str | None],
@@ -482,7 +486,7 @@ def _sqlite_layout(path: Path) -> str:
 
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb/.kuzu/.lbug/.neo4j and signed data graph, plus the
+    exported .sqlite/.duckdb/.lbug/.neo4j and signed data graph, plus the
     vizitig graph they are exported from. A timing means little without the
     size of what it ran against."""
     if not graphs:
@@ -492,11 +496,12 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
              _kv("vizitig dir", str(data_dir) if data_dir else UNAVAILABLE)]
     for graph in graphs:
         sqlite_file = db_dir / f"{graph}.sqlite"
-        info = (_cmd("sqlite3", "-readonly", str(sqlite_file), "SELECT k FROM graph_info;")
+        info = (_cmd("sqlite3", "-readonly", "-separator", "   2×nodes=", str(sqlite_file),
+                     "SELECT k, 2 * (SELECT COUNT(*) FROM nodes) FROM graph_info;")
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".kuzu", ".lbug", ".neo4j", SIGNED_DATA_GRAPH_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", SIGNED_DATA_GRAPH_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False

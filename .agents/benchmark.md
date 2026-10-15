@@ -74,10 +74,10 @@ order never shows in `time.csv`/`result.csv`.
   `duckdb -readonly dbs/<graph>.duckdb`, so a query that writes gets `ERROR`
   instead of altering the database every export derives from.
   `CREATE TEMP TABLE` still works.
-- `.cypher` runs as `kuzu -r -m csv -s -b dbs/<graph>.kuzu` and the same
-  with `lbug` on `dbs/<graph>.lbug`. The two need separate databases: Kùzu
-  0.11.3 and LadybugDB 0.21.0 each reject the other's (`KUZU` storage
-  version 39, `LBUG` version 47); they run the same query files. Both CLIs:
+- `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`. Kùzu, disabled
+  since 2026-10-12, ran the same files on `dbs/<graph>.kuzu`: Kùzu 0.11.3
+  and LadybugDB 0.21.0 each reject the other's database (`KUZU` storage
+  version 39, `LBUG` version 47). Both CLIs:
   - print a failed query's `Error: …` to stdout and exit 0, so an `ok` run
     whose stdout has a line starting `Error:` is recorded as `ERROR`, with
     that stdout in `errors.log`;
@@ -86,6 +86,15 @@ order never shows in `time.csv`/`result.csv`.
     `.cypher` file must hold exactly one statement;
   - print nothing for a file with no statement, which is recorded as
     `ERROR` too.
+
+  For a class whose `.params` has `:MAXDEPTH`, the runner puts
+  `CALL var_length_extend_max_depth=<value>;` before the query text, inside
+  the timed process (well under a millisecond). The CALL prints an empty
+  line before the header, which `summarize()` drops with the other blank
+  lines. `query/` records the query file's text, without the CALL. Before
+  a graph's engine blocks, untimed, `check_maxdepth()` compares each value
+  with 2 × COUNT(nodes) of the graph's `.sqlite`: a difference, or a missing
+  `.sqlite`, is printed in red and written to `errors.log` (`MAXDEPTH`).
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
   worktree on `PYTHONPATH` and `DBG_DBS_DIR` set to the run's `dbs/`. The four
   `.py` engines run the same script; the `GRAPH_BACKEND` env var makes
@@ -117,7 +126,8 @@ order never shows in `time.csv`/`result.csv`.
 - `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
   graph's neo4j block (`neo4j_server()` in `utils/execution.py`), untimed, and is
   restarted before each query class but the first (`neo4j_restart()`):
-  started on a free local port, read-only, without auth, heap and page cache
+  started on a free local port, read-only, without auth, with the GDS plugin
+  (`server.directories.plugins` = `tools/gds`, `gds.*` unrestricted), heap and page cache
   `NEO4J_HEAP`/`NEO4J_PAGECACHE`, `dbms.memory.transaction.total.max` =
   `NEO4J_TRANSACTIONS_MAX` (memory Neo4j tracks for all running
   transactions, mostly heap: a ceiling within the heap, not an extra pool),
@@ -128,7 +138,10 @@ order never shows in `time.csv`/`result.csv`.
   Before each run, untimed (`neo4j_prepare()`): restart the server if it
   died (its log tail in `errors.log`), terminate leftover user transactions
   (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
-  `CALL db.clearQueryCaches()`. Eviction runs after the server is (re)started (its
+  drop every GDS projection (`GDS_DROP_ALL`: a killed `_gds` query leaves its
+  projection, virtual nodes included; failing here, e.g. without GDS,
+  makes the run `ERROR`), `CALL db.clearQueryCaches()`. A `_gds` query's
+  time covers building its projection, which it drops itself. Eviction runs after the server is (re)started (its
   start reads part of the store); Neo4j's own page cache then still holds
   what the start read. No RSS/disk sampling for its runs (`execute(sample=False)`):
   the client's would mean nothing. A server that does not start (missing `tools/`, a database
@@ -230,7 +243,7 @@ Consequences:
 
 `OOM` and `DISKFULL` are recorded when
 the engine itself fails for lack of memory or disk: an error whose message
-matches `ENGINE_FAILURES` (Kùzu/LadybugDB's full buffer pool, DuckDB's
+matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
 `MemoryPoolOutOfMemoryError`/`OutOfMemoryError`), and `TIMEOUT` for Neo4j's
@@ -265,7 +278,8 @@ leading columns. `sha256` covers the whole output.
 
 `query/<class>/<params>/<file>` (no `<params>` level for a non-parametric
 class). `.sql` and `.cypher` are stored substituted, keeping any engine
-suffix; `<q>.kuzu.cypher` is the file both `kuzu` and `lbug` ran.
+suffix; in runs before 2026-10-12, `<q>.kuzu.cypher` is the file both `kuzu`
+and `lbug` ran.
 A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database. Skipped
 queries are recorded too.
 
@@ -277,7 +291,7 @@ method, the selected graphs, classes and engines), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
 `.duckdb` files since DuckDB derives the spill directory from the database;
-Kùzu and LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
+LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
 `spill_to_disk`, read in-memory, the buffer pool size not being queryable),
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
 graph's k and the size and build time of every file an engine reads). Every
@@ -309,11 +323,11 @@ first sqlite3 queries (with `--no-evict`, or no eviction method). The file
 is rewritten after each graph; when the run ends (completed, interrupted
 or crashed; not after a SIGKILL), the selected graphs not counted yet whose
 `.sqlite` exists are counted too. The counts are `count(*)` of `nodes`,
-`color_names`, `colors_by_line` and `annotations`, and the summed length of
-`sequences.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
+`color_names`, `colors` and `annotations`, and the summed length of
+`nodes.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
 for the six graphs of 2026-10-01); the CSV size is the bytes of
-`dbs/<graph>_csv/*.csv` except `colors.csv`, which holds the same colours as
-`colors_by_line.csv` in another layout. A graph whose counts fail
+`dbs/<graph>_csv/*.csv`, the signed graph's three files included since
+2026-10-12 (larger than in earlier runs for the same graph). A graph whose counts fail
 gets blank fields and a warning, never an abort.
 `plot_results/` reads this file, which is how a run's figures survive the
 removal of its `dbs/`.
@@ -355,7 +369,7 @@ after, since `RunState` read `$DBG_DBS_DIR` at import.
 `warm_up()` runs each selected engine's binaries once (`SELECT 1`, `RETURN
 1`, `import neo4j`, `java -version`, the venv importing networkdisk and
 vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
-would otherwise have warmed some engines' binaries (duckdb, kuzu, lbug,
+would otherwise have warmed some engines' binaries (duckdb, lbug,
 Neo4j) and not others (sqlite3's CLI, the client).
 
 `FullHooks.before_graph` copies the `.db` (only: `get_graph` never opens
@@ -363,7 +377,7 @@ Neo4j) and not others (sqlite3's CLI, the client).
 need, in `export_all.sh`'s order: `sqlite` and `csv` always
 (`databases.csv` and the plots need the CSV size), `signed graph`, `duckdb`
 (`export_parquet.sh`, which also writes the unused `_parquet/`), `move into
-dbs`, `kuzu`/`lbug` (`export_pg.sh <g> <engine>`), `neo4j`. The order is
+dbs`, `lbug` (`export_pg.sh <g> lbug`; `kuzu`, disabled), `neo4j`. The order is
 written twice, there and in `export_all.sh`. A failed stage's outputs are
 removed and the stages that need it are `SKIPPED`; the engines still run
 and record `ERROR` for a missing database. Then `sync`, a step of its own:

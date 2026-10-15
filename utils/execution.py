@@ -20,12 +20,12 @@ from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGINE, NEO4J_HEAP,
-                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES,
-                           SIGNED_DATA_GRAPH_SUFFIX)
+from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+                           NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX,
+                           PY_ENGINES, SIGNED_DATA_GRAPH_SUFFIX)
 from utils.environment import append_eviction_failure
-from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
-from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, GDS_DROP_ALL, Neo4jError, Neo4jServer
+from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 
@@ -333,6 +333,9 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    maxdepth = maxdepth_value(STATE.placeholders[queryclass], combo)
+    if engine in KUZU_ENGINES and maxdepth is not None:
+        exec_text = f"CALL var_length_extend_max_depth={maxdepth};\n" + exec_text
     for repetition in range(1, STATE.repeat + 1):
         if engine == NEO4J_ENGINE:
             note = neo4j_prepare(dbname)
@@ -597,8 +600,8 @@ def neo4j_restart(dbname: str) -> None:
 
 def neo4j_prepare(dbname: str) -> str | None:
     """Gets the block's server ready for a timed run, untimed: running
-    (restarted if it died), no transaction left, query caches cleared. None
-    if ready, else why not."""
+    (restarted if it died), no transaction left, no GDS projection left,
+    query caches cleared. None if ready, else why not."""
     server = STATE.neo4j_server
     if server is None:
         return STATE.neo4j_failure or "no Neo4j server"
@@ -612,6 +615,9 @@ def neo4j_prepare(dbname: str) -> str | None:
             return STATE.neo4j_failure
     if not server.end_transactions():
         return "transactions of earlier runs were still running on the Neo4j server"
+    dropped = server.query(GDS_DROP_ALL)
+    if dropped.returncode != 0:
+        return f"could not drop the GDS projections (install/gds.sh?): {dropped.stderr.strip()}"
     cleared = server.query("CALL db.clearQueryCaches()")
     if cleared.returncode != 0:
         return f"could not clear the Neo4j query caches: {cleared.stderr.strip()}"

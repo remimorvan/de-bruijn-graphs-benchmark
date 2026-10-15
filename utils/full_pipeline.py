@@ -184,7 +184,7 @@ def warm_up(engines: list[str]) -> None:
     commands: dict[str, list[tuple[list[str], str | None]]] = {
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
         "duckdb": [(["duckdb", ":memory:", "-c", "SELECT 1"], None)],
-        "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],
+        # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
         "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
         NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),
                        ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
@@ -239,8 +239,9 @@ STAGES = (
     Stage("duckdb", ("sqlite",), ("duckdb",), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
           _data(".duckdb", "_parquet")),
     Stage("move into dbs", (), None, None, _dbs(*MOVED_SUFFIXES)),
-    Stage("kuzu", ("csv", "move into dbs"), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
-          _dbs(".kuzu", ".kuzu.wal")),
+    # Kùzu, disabled
+    # Stage("kuzu", ("csv", "move into dbs"), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
+    #       _dbs(".kuzu", ".kuzu.wal")),
     Stage("lbug", ("csv", "move into dbs"), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
           _dbs(".lbug", ".lbug.wal")),
     Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],

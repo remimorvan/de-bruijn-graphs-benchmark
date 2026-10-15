@@ -2,21 +2,22 @@
 set -euo pipefail
 
 # ---
-# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the property graphs
-# dbs/<db_name>.kuzu and dbs/<db_name>.lbug.
-# Takes as input the name of the DBG, then optionally the one engine to build for (kuzu or lbug).
+# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the property graph
+# dbs/<db_name>.lbug (Kùzu, disabled: also dbs/<db_name>.kuzu).
+# Takes as input the name of the DBG, then optionally the one engine to build for (lbug).
 # ---
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
-	echo "Usage: $0 <db_name> [kuzu|lbug]" >&2
+	echo "Usage: $0 <db_name> [lbug]" >&2
 	exit 1
 fi
-ENGINES=(kuzu lbug)
+# ENGINES=(kuzu lbug)  # Kùzu, disabled
+ENGINES=(lbug)
 if [ $# -eq 2 ]; then
 	case "$2" in
-		kuzu|lbug) ENGINES=("$2") ;;
+		lbug) ENGINES=("$2") ;;
 		*)
-			echo "$0: unknown engine '$2' (kuzu or lbug)" >&2
+			echo "$0: unknown engine '$2' (lbug)" >&2
 			exit 1 ;;
 	esac
 fi

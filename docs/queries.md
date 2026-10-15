@@ -33,12 +33,13 @@ the same query, and the benchmark checks that they agree.
 |---|---|
 | `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
-| `<q>.cypher` | `kuzu`, `lbug` and `neo4j`, except the engines with their own file below |
-| `<q>.kuzu.cypher` | `kuzu` and `lbug` (same dialect), instead of `<q>.cypher` |
-| `<q>.neo4j.cypher` | `neo4j`, instead of `<q>.cypher` |
+| `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
+| `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `networkdisk_signed`, `networkdisk_signed_ram`, `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
 
-There is no `<q>.lbug.cypher`: such a file is not run, with a warning.
+Files with different names `<q>` all run, each as its own query: Neo4j runs
+`reachability_between_annotations` twice, with GDS's Dijkstra
+(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`).
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:
@@ -53,6 +54,10 @@ cic_k31_f1      0               1:10:1
 gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.
+
+`:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
+number of nodes of the graph. The benchmark warns about any other value, and
+sets LadybugDB's maximum recursion depth to it.
 
 Queries need no `ORDER BY`: outputs are sorted before being compared.
 To archive a class, move it to `queries/_archive/`.

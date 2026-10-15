@@ -3,17 +3,33 @@ COPY (
 		node AS "node:ID(Unitigs){id-type:long}",
 		sequence
 	FROM
-		read_csv(':DBNAME_csv/sequences.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/nodes.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/unitigs.csv' (HEADER);
 
 COPY (
 	SELECT
-		source AS ":START_ID(Unitigs)",
-		target AS ":END_ID(Unitigs)",
-		leftsign AS "leftsign:int",
-		rightsign AS "rightsign:int"
+		id AS "id:ID(States){id-type:long}",
+		node AS "node:long",
+		sign AS "sign:int"
 	FROM
-		read_csv(':DBNAME_csv/edges.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/states.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/states.csv' (HEADER);
+
+COPY (
+	SELECT
+		id AS ":START_ID(States)",
+		node AS ":END_ID(Unitigs)"
+	FROM
+		read_csv(':DBNAME_csv/state_unitigs.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+) TO ':OUT/of.csv' (HEADER);
+
+COPY (
+	SELECT
+		source AS ":START_ID(States)",
+		target AS ":END_ID(States)",
+		weight AS "weight:int"
+	FROM
+		read_csv(':DBNAME_csv/signed_edges.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/to.csv' (HEADER);
 
 COPY (
@@ -36,7 +52,7 @@ COPY (
 
 COPY (
 	SELECT
-		idx AS "id:ID(Colours){id-type:long}",
+		id AS "id:ID(Colours){id-type:long}",
 		name
 	FROM
 		read_csv(':DBNAME_csv/color_names.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
@@ -48,7 +64,7 @@ COPY (
 		colorid AS ":END_ID(Colours)",
 		abundance AS "abundance:int"
 	FROM
-		read_csv(':DBNAME_csv/colors_by_line.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
+		read_csv(':DBNAME_csv/colors.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/has_colour.csv' (HEADER);
 
 COPY (

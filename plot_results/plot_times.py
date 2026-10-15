@@ -37,12 +37,15 @@ INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
 BLUE, PINK, ORANGE, GREEN = "#2196F3", "#E91E63", "#F59200", "#4CAF50"
 
+# Kùzu, disabled: its entries are commented out below.
 ENGINES = [
     "sqlite3",
     "duckdb",
-    "kuzu",
+    # "kuzu",
     "lbug",
     "neo4j",
+    "neo4j_gds",
+    "neo4j_all",
     "networkdisk_signed",
     "networkdisk_signed_ram",
     "nx_sqlite_signed",
@@ -51,9 +54,11 @@ ENGINES = [
 ENGINE_NAMES = {
     "sqlite3": "SQLite",
     "duckdb": "DuckDB",
-    "kuzu": "Kùzu",
+    # "kuzu": "Kùzu",
     "lbug": "LadybugDB",
     "neo4j": "Neo4j",
+    "neo4j_gds": "Neo4j (GDS)",
+    "neo4j_all": "Neo4j (all paths)",
     "networkdisk_signed": "NetworkDisk",
     "networkdisk_signed_ram": "NetworkDisk (RAM)",
     "nx_sqlite_signed": "networkx on SQLite",
@@ -63,18 +68,33 @@ ENGINE_NAMES = {
 ENGINE_STYLE = {
     "sqlite3": (BLUE, "o", True),
     "duckdb": (BLUE, "o", False),
-    "kuzu": (PINK, "^", True),
+    # "kuzu": (PINK, "^", True),
     "lbug": (PINK, "^", False),
     "neo4j": (PINK, "D", True),
+    "neo4j_gds": (PINK, "D", True),
+    "neo4j_all": (PINK, "D", False),
     "networkdisk_signed": (ORANGE, "s", True),
     "networkdisk_signed_ram": (ORANGE, "s", False),
     "nx_sqlite_signed": (GREEN, "v", True),
     "nx_sqlite_signed_ram": (GREEN, "v", False),
 }
 # the engine legend's rows: the database engines, then the networkx-based ones
-LEGEND_ROWS = (ENGINES[:5], ENGINES[5:])
-# engine -> offset within its database's slot
-OFFSET = dict(zip(ENGINES, [-0.32, -0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24, 0.32]))
+LEGEND_ROWS = (ENGINES[:6], ENGINES[6:])
+# engine -> offset within its database's slot; neo4j and neo4j_gds never plot the same class
+OFFSET = {
+    "sqlite3": -0.32,
+    "duckdb": -0.24,
+    "lbug": -0.16,
+    "neo4j": -0.08,
+    "neo4j_gds": -0.08,
+    "neo4j_all": 0.0,
+    "networkdisk_signed": 0.08,
+    "networkdisk_signed_ram": 0.16,
+    "nx_sqlite_signed": 0.24,
+    "nx_sqlite_signed_ram": 0.32,
+}
+# Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
+NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j_all"}
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
@@ -237,6 +257,17 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
         sys.exit("plot_times: stopped")
 
 
+def series(engine: str, cls: str, query: str) -> tuple[str, str]:
+    """The plotted engine and query instance of a time.csv row: Neo4j's
+    `<class>_<variant>[…]` is its variant's engine on `<class>[…]`."""
+    if engine == "neo4j":
+        for suffix, variant in NEO4J_VARIANTS.items():
+            name = cls + suffix
+            if query == name or query.startswith(name + "["):
+                return variant, cls + query[len(name):]
+    return engine, query
+
+
 def load(runs: list[Path]) -> Data:
     results: dict[Key, Result] = {}
     instances: dict[tuple[str, str], set[str]] = {}
@@ -270,6 +301,7 @@ def load(runs: list[Path]) -> Data:
                     row["query"],
                     row["time (in ms)"],
                 )
+                engine, query = series(engine, cls, query)
                 if engine not in ENGINES:
                     unknown_engines.add(engine)
                     continue

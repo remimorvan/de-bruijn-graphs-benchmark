@@ -8,12 +8,16 @@ ATTACH ':DBNAME.duckdb' AS duckdb;
 
 USE duckdb;
 
-CREATE TABLE nodes (node INTEGER NOT NULL PRIMARY KEY);
+CREATE TABLE nodes (
+	node INTEGER NOT NULL PRIMARY KEY,
+	sequence VARCHAR NOT NULL
+);
 
 INSERT INTO
 	nodes
 SELECT
-	node
+	node,
+	sequence
 FROM
 	sqlite.nodes;
 
@@ -34,19 +38,6 @@ SELECT
 	rightsign
 FROM
 	sqlite.edges;
-
-CREATE TABLE sequences (
-	node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-	sequence VARCHAR NOT NULL
-);
-
-INSERT INTO
-	sequences
-SELECT
-	node,
-	sequence
-FROM
-	sqlite.sequences;
 
 CREATE TABLE annotation_names (
 	id INTEGER NOT NULL PRIMARY KEY,
@@ -89,56 +80,43 @@ FROM
 DROP TABLE annotations_staging;
 
 CREATE TABLE color_names (
-	idx INTEGER NOT NULL PRIMARY KEY,
+	id INTEGER NOT NULL PRIMARY KEY,
 	name VARCHAR NOT NULL UNIQUE
 );
 
 INSERT INTO
 	color_names
 SELECT
-	idx,
+	id,
 	name
 FROM
 	sqlite.color_names;
 
+CREATE TEMP TABLE colors_staging AS
+SELECT
+	node,
+	colorid,
+	abundance
+FROM
+	sqlite.colors;
+
 CREATE TABLE colors (
-	node INTEGER NOT NULL PRIMARY KEY REFERENCES nodes(node),
-	colors_array INTEGER[] NOT NULL
+	node INTEGER NOT NULL REFERENCES nodes(node),
+	colorid INTEGER NOT NULL REFERENCES color_names(id),
+	abundance INTEGER NOT NULL CHECK (abundance <> 0),
+	PRIMARY KEY (node, colorid)
 );
 
 INSERT INTO
 	colors
 SELECT
 	node,
-	CAST(colors_array AS INTEGER[])
-FROM
-	sqlite.colors;
-
-CREATE TEMP TABLE colors_by_line_staging AS
-SELECT
-	node,
 	colorid,
 	abundance
 FROM
-	sqlite.colors_by_line;
+	colors_staging;
 
-CREATE TABLE colors_by_line (
-	node INTEGER NOT NULL REFERENCES nodes(node),
-	colorid INTEGER NOT NULL REFERENCES color_names(idx),
-	abundance INTEGER NOT NULL CHECK (abundance <> 0),
-	PRIMARY KEY (node, colorid)
-);
-
-INSERT INTO
-	colors_by_line
-SELECT
-	node,
-	colorid,
-	abundance
-FROM
-	colors_by_line_staging;
-
-DROP TABLE colors_by_line_staging;
+DROP TABLE colors_staging;
 
 CREATE TABLE graph_info (
 	name VARCHAR NOT NULL PRIMARY KEY,
@@ -152,7 +130,5 @@ SELECT
 	k
 FROM
 	sqlite.graph_info;
-
-.read :VIEWS
 
 EXPORT DATABASE ':DBNAME_parquet' (FORMAT parquet);
