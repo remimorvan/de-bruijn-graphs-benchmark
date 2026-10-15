@@ -81,7 +81,7 @@ There are easy translations from one model to the other:
 We've decided not to benchmark the naive uses of the engines, but rather
 to try pushing each engine to the best of its abilities, withing the limit of our competence.
 For instance, some the topological queries we are interested in
-talk about \emph{unbounded reachability}, that Kuzu and LadybugDB are not able to 
+talk about \emph{unbounded reachability}, that Kùzu and LadybugDB are not able to 
 express---despite being graph engines..!
 We made it expressible by precomputing the diameter (or rather an upper bound of the diameter) of the graph, and using it to express the query "via" bounded recursion.
 Similarly, encoding the bidirected graphs as they come in graph engines imply
@@ -124,7 +124,7 @@ an upper bound on the number of iterations we'll need, at least
 for the queries we are interested in. (Not the 
 case for "all accessible nodes" but it is for 
 "all accessible nodes with their distance").
-This is also the case for Kuzu/LBug that only 
+This is also the case for Kùzu/LBug that only 
 supports bounded recursion (!!!!!).
 
 Right now, we're using the total number of nodes
@@ -149,7 +149,7 @@ and then filter-out the paths that do not satisfy the desired condition.
 This is because Cypher limits the nesting of property-testing
 inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of distinct edges, even if they are consecutive.
 Note however that Neo4j 5 is able to compare consecutive node values with
-\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \todo{addref} but this is no such syntax in Kuzu/LBug.
+\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \todo{addref} but this is no such syntax in Kùzu/LBug.
 Anyway, all engines cannot compare edge annotations.
 
 Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{Gheerbrantlibkinpeterfreundrogova2025GQL}, they cannot express constraints over consecutive
@@ -193,37 +193,54 @@ we cannot use it inside a recursive operator. This witnesses the lack of composi
 
 The solution is to add annotations inside the Unitig node.
 
-\subsection{Reachability between annotations}
+\todo{Update previous paragraph, I don't think it's 100\% true.}
+
+\subsection*{Reachability between annotations}
 
 This query is interesting for multiple reasons:
-(1) we want a shortest weighted path, (``smallest nb. of basepair'')
+(1) we want a shortest weighted path, (``smallest nb. of basepairs'')
 (2) this path filters some nodes (``no exons in intermediate nodes'').
 
-For the first point, Neo4J has no built-in way to
-handle that, but the GDS plugin does (addref).
-In Kuzu/Lbug, \verb|WSHORTEST| computes shortest weighted paths.
-
-The second point (filter), Neo4j cannot use subqueries as
-a filter inside a recursive query. The information that we use
-for our filter must hence lie at the node level.
-It implies that annotations are duplicated between the $+$- and $-$-nodes. These annotations can be stored as `labels`.
-In Kuzu/Lbug, subqueries can be used as filters inside recursion:
+\paragraph*{Neo4j.}
+For the first point (weighted shortest path), core Neo4j has no built-in way to
+handle that, but Neo4j's plugin APOC does (\texttt{apoc.algo.dijkstra}),
+see \url{https://neo4j.com/docs/cypher-manual/5/patterns/shortest-paths/}.
+For the second one (node filters), Neo4j allows the use of subqueries inside
+recursion:
 \begin{center}
-	\verb|-[e:To* WSHORTEST(w) (r, n | WHERE NOT EXISTS { MATCH (n)-[:Of]->(u:Unitigs)… blocked, not :LEFT/:RIGHT })]->|
+	(s) ((a)-[:To]->(b)
+		WHERE NOT EXISTS { (b)-[:Of]->(:Unitigs)-[:HasAnnotation]->(:Annotations {type: 'Gene'}) }
+		)* (x)-[:To]->(t)
 \end{center}
-It implies that we can avoid this data duplication by storing
-sequences and annotations in a separate table from the
-signed nodes.
-However, there is a bug in Kuzu when nesting filters and
+There is however no way of nesting that with the
+computation of a weighted shortest path, and \texttt{apoc.algo.dijkstra} 
+doesn't support node filters.
+However, the GDS plugin can handle both constraints at the same time.
+This plugin is however no longer a proper graph database query language
+but rather a graph algorithm library built on top of a graph database engine.
+
+\paragraph*{Kùzu/LBug.}
+In Kùzu/LBug, \verb|WSHORTEST| computes shortest weighted paths,
+and moreover, subqueries can be used as filters inside recursion:
+\begin{center}
+	\verb|(s:States)-[path:To* WSHORTEST(weight) 1..:MAXDEPTH (r, n | WHERE <CONDITION>)]->(t:States)|
+\end{center}
+The semantics of Kùzu is however broken when nesting filters and
 \verb|SHORTEST| paths. This was only fixed in a recent version
 of LBug, \url{https://github.com/LadybugDB/ladybug/issues/680}.
-$\to$ \textbf{We'll only benchmark LBug and not Kuzu.}
+This is why \textbf{we'll only benchmark LBug and not Kùzu.}
 
-\subparagraph*{Labels}
+\paragraph*{Conclusion.}
+We are left with two options:
+(1) use Neo4j's GDS (Graph Data Science) library,
+or (2) filter the graph, then compute all paths,
+and then only keep the weighted-shortest one.
+GDS works in memory, and the compute-and-filters manipulates
+a huge intermediate result, so we expect both not to scale.
 
-Neo4J has index labels (each node can have an arbitrary nb of labels). That's not the case of Kuzu/LBug. So we're using these labels in Neo4j only.
-Since nodes are duplicated (two nodes per unitig because of signs), this adds some redundancy in the data. We cannot
-do better with Neo4j since it cannot use a subquery as a recursive filter.
-
-LBug does not have labels BUT has subqueries as recursive filters.
-\verb|-[e:To* WSHORTEST(w) (r, n | WHERE NOT EXISTS { MATCH (n)-[:Of]->(u:Unitigs)… blocked, not :LEFT/:RIGHT })]->|
+\paragraph*{Note on GDS.}
+``We recommend allocating as much heap as possible
+while still providing sufficient page cache to load your data and support
+Cypher queries. In situations where you are memory constrained,
+allocating memory to heap is more important than page cache.'' from \url{https://go.neo4j.com/rs/710-RRC-335/images/Neo4j-Graph-Data-Science-Configuration-Guide-EN-US.pdf}
+Same source says ``GDS is memory-intensive''.
