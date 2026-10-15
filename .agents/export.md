@@ -38,12 +38,27 @@ Stages run in order, each consuming the previous one's output:
      3.8 s → 2.9 s with them; `reachability_between_annotations` keeps the
      table, and forcing the index there gains nothing, 2026-10-12). They
      apply to every SQLite query's plan.
-2. **`export_signed_data_graph.py`**: builds `<graph>_signed_data.graphdb`
-   from the vizitig `.db`: the signed graph (see `utils/signed_graph.py`),
-   whose states carry their node's data, plus `k` and the metadata names and
-   types. It is then moved into `dbs/` with the others. Needs a graph built with `--edge-annotation`. Its
-   extension is not `.db` because `vizitig.info.graphs_list()` globs `*.db`
-   in `~/.vizitig/data`, where it is built.
+2. **`export_signed_sqlite.py`**: builds `<graph>_signed.sqlite` from
+   `<graph>.sqlite` (`ATTACH`, read-only), for the `.py` engines: the signed
+   graph (see `utils/signed_graph.py`) as `signed_edges(source, target)`
+   between states `2·node + {0 '+', 1 '-'}` (as `states.csv`), plus copies of
+   `nodes`, `colors`, `color_names`, `annotations`, `annotation_names` and
+   `graph_info`; no occurrences. States are not stored: they are each node
+   × 2. Indexes, for `utils.vzgraph.SignedSqliteGraph`'s calls:
+   - `signed_edges` PK `(source, target)`, `WITHOUT ROWID`: successors,
+     out-degrees; index `signed_edges_target (target, source)`:
+     predecessors, in-degrees (`tips`, `simple_bubbles`);
+   - `annotations` PK `(node, annotation)`: a node's annotations (Dijkstra);
+     index `annotations_annotation (annotation, node)`: `tagged()`;
+   - `colors` PK `(node, colorid)`; `annotation_names.fullname` UNIQUE;
+   - `nodes_length (node, length(sequence))`, as in the `.sqlite`: no reader
+     call asks SQL for a length (queries take `len()` in Python), so it only
+     serves as a narrow covering index for node-id scans.
+   Then `ANALYZE` and compaction. The file is moved into `dbs/` with the
+   others; `benchmark_test.py` skips `*_signed.sqlite` when it globs graphs.
+   The NetworkDisk export it replaces, `export_signed_data_graph.py`
+   (`<graph>_signed_data.graphdb`, built from the vizitig `.db` by
+   `utils/signed_export.py`), is disabled but kept.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
    `sqlite_to_parquet.sql` creates typed tables with keys, and
    `EXPORT DATABASE` writes Parquet plus `schema.sql`. CSV has tables only,
@@ -182,7 +197,7 @@ so early chromosomes are read without decompressing the whole file.
 ## Compaction
 
 Every `build_graphs/` script ends with `compact_graph` (`common.sh`), and
-`export_sqlite.py` and `utils/signed_export.py` compact their output, all
+`export_sqlite.py` and `export_signed_sqlite.py` compact their output, all
 with `utils/compact.py`: 16 KiB pages and an in-place `VACUUM` (about twice
 the file's size in free space while it runs). A failure only warns and keeps
 the file uncompacted; the build log marks the step as failed, and

@@ -29,8 +29,8 @@ TARGETS=(
 	"$DBDIR/$DBNAME.sqlite"* "$DBDIR/$DBNAME.duckdb"* "$DBDIR/$DBNAME.kuzu"* "$DBDIR/$DBNAME.lbug"*
 	"$DBDIR/$DBNAME.neo4j" "$DBDIR/.$DBNAME.neo4j."*
 	"$DBDIR/${DBNAME}_csv" "$DBDIR/${DBNAME}_parquet"
-	"${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
-	"$DATA/${DBNAME}_signed.graphdb"* "$DATA/${DBNAME}_signed_data.graphdb"*
+	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
+	"${DATA:?}/${DBNAME:?}_signed.sqlite"* "$DATA/${DBNAME}_signed.graphdb"* "$DATA/${DBNAME}_signed_data.graphdb"*
 	"$DATA/$DBNAME.sqlite"* "$DATA/$DBNAME.duckdb"* "$DATA/${DBNAME}_csv" "$DATA/${DBNAME}_parquet"
 )
 

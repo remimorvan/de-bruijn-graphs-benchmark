@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
-from utils.engines import SIGNED_DATA_GRAPH_SUFFIX
+from utils.engines import SIGNED_SQLITE_SUFFIX
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -501,7 +501,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", SIGNED_DATA_GRAPH_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False

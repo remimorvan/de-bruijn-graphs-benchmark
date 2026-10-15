@@ -1,13 +1,17 @@
-"""Read-only graphs over vizitig's networkdisk files, queried with plain sqlite3.
+"""Read-only graphs over vizitig's networkdisk files and the signed graph's
+SQLite file, queried with plain sqlite3.
 
 VzDiGraph and VzGraph read a vizitig graph (`<name>.db`); VzSignedDiGraph
-reads a signed data graph built by export_dbs/export_signed_data_graph.py. They expose the
+reads a signed data graph built by export_dbs/export_signed_data_graph.py
+(NetworkDisk, disabled); SignedSqliteGraph reads `<name>_signed.sqlite`, built
+by export_dbs/export_signed_sqlite.py. They expose the
 read part of networkx's API (nodes, degree, adjacency) and answer each call
 with one SQL query, without loading the graph; to_networkx() copies it into
 memory.
 
-Node data keys are "sequence", "occurence", and for each metadata its id (an
-int, vizitig's offset), named by `metadata_names`. `drop` names the kinds of
+Node data keys are "sequence", "occurence" (none in SignedSqliteGraph), and
+for each metadata its id (an int: vizitig's offset, or SignedSqliteGraph's
+numbering), named by `metadata_names`. `drop` names the kinds of
 node data (NODE_DATA_KINDS) left out; to_networkx() also takes DATA_KINDS's
 edge kinds.
 """
@@ -540,3 +544,253 @@ class VzSignedDiGraph(_VzBase):
 
     def _data_node_condition(self) -> str:
         return f"name % {N_SIGNS} = {SIGN_CODE['+']}"
+
+
+# The states of every node, as rows (node, state) of a subquery.
+_STATES = (
+    f"(SELECT nodes.node, {N_SIGNS} * nodes.node + codes.code AS state FROM nodes CROSS JOIN ("
+    + " UNION ALL ".join(f"SELECT {code} AS code" for code in sorted(SIGN_CODE.values()))
+    + ") AS codes)"
+)
+
+
+class _SignedAdjacency(Mapping):
+    """state -> {neighbour: {}}, one SQL query per lookup."""
+
+    def __init__(self, graph: SignedSqliteGraph, neighbours_sql: str):
+        self._graph = graph
+        self._sql = neighbours_sql
+
+    def __getitem__(self, state: int) -> dict[int, dict[str, Any]]:
+        res: dict[int, dict[str, Any]] = {row[0]: {} for row in self._graph.conn.execute(self._sql, (state,))}
+        if not res and state not in self._graph:
+            raise KeyError(state)
+        return res
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self._graph)
+
+    def __len__(self) -> int:
+        return len(self._graph)
+
+
+class _SignedNodeView:
+    def __init__(self, graph: SignedSqliteGraph):
+        self._graph = graph
+
+    def __getitem__(self, state: int) -> dict[str | int, Any]:
+        g = self._graph
+        node = state // N_SIGNS if isinstance(state, int) else None
+        res: dict[str | int, Any] = {}
+        if "sequences" not in g.drop:
+            res.update(("sequence", row[0]) for row in g.conn.execute(
+                "SELECT sequence FROM nodes WHERE node = ?", (node,)))
+        if "colours" not in g.drop:
+            res.update((g._colour_metadata[c], a) for c, a in g.conn.execute(
+                "SELECT colorid, abundance FROM colors WHERE node = ?", (node,)))
+        if "annotations" not in g.drop:
+            res.update((g._annotation_metadata[a], True) for (a,) in g.conn.execute(
+                "SELECT annotation FROM annotations WHERE node = ?", (node,)))
+        if not res and state not in g:
+            raise KeyError(state)
+        return res
+
+    def __call__(
+        self, data: str | int | bool = False, default: Any = None
+    ) -> Iterator[Any]:
+        g = self._graph
+        if data is False:
+            return iter(g)
+        if data is True:
+            return ((s, self[s]) for s in g)
+        if data not in g.kept_keys(data):
+            return ((s, default) for s in g)
+        if data == "sequence":
+            rows = g.conn.execute(f"SELECT state, sequence FROM {_STATES} JOIN nodes USING (node)")
+            return ((s, v) for s, v in rows)
+        assert isinstance(data, int)
+        if g.metadata_types[data] == "Color":
+            rows = g.conn.execute(
+                f"SELECT state, colors.abundance FROM {_STATES} AS s"
+                " LEFT JOIN colors ON colors.node = s.node AND colors.colorid = ?",
+                (g._colorid[data],))
+            return ((s, default if v is None else v) for s, v in rows)
+        rows = g.conn.execute(
+            f"SELECT state, annotations.node FROM {_STATES} AS s"
+            " LEFT JOIN annotations ON annotations.node = s.node AND annotations.annotation = ?",
+            (g._annotation_id[data],))
+        return ((s, default if v is None else True) for s, v in rows)
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self._graph)
+
+    def __len__(self) -> int:
+        return len(self._graph)
+
+    def __contains__(self, state: object) -> bool:
+        return state in self._graph
+
+
+class SignedSqliteGraph:
+    """The signed graph of a .sqlite export, whose states carry their node's
+    data (see export_dbs/export_signed_sqlite.py), queried with plain sqlite3.
+    Metadata ids number the colours, then the annotations, each in id order."""
+
+    def __init__(self, path: Path | str, drop: Iterable[str] = ()):
+        self.path = Path(path)
+        self.drop = check_drop(drop, NODE_DATA_KINDS)
+        self.conn = connect(self.path)
+        self.nodes = _SignedNodeView(self)
+        self._succ = self._adj = _SignedAdjacency(self, "SELECT target FROM signed_edges WHERE source = ?")
+        self._pred = _SignedAdjacency(self, "SELECT source FROM signed_edges WHERE target = ?")
+
+    def close(self) -> None:
+        self.conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+    # --- the graph
+
+    def __contains__(self, state: object) -> bool:
+        return (
+            isinstance(state, int) and state >= 0
+            and self.conn.execute("SELECT 1 FROM nodes WHERE node = ?", (state // N_SIGNS,)).fetchone()
+            is not None
+        )
+
+    def __iter__(self) -> Iterator[int]:
+        return (row[0] for row in self.conn.execute(f"SELECT state FROM {_STATES}"))
+
+    def __len__(self) -> int:
+        return N_SIGNS * self.conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0]
+
+    def number_of_nodes(self) -> int:
+        return len(self)
+
+    def is_directed(self) -> bool:
+        return True
+
+    def is_multigraph(self) -> bool:
+        return False
+
+    def degree(self) -> Iterator[tuple[int, int]]:
+        """(state, degree) for every state, a self-loop counting twice."""
+        return iter(
+            self.conn.execute(
+                "SELECT state, (SELECT COUNT(*) FROM signed_edges WHERE source = state)"
+                f" + (SELECT COUNT(*) FROM signed_edges WHERE target = state) FROM {_STATES}"
+            )
+        )
+
+    def successors(self, state: int) -> Iterator[int]:
+        return iter(self._succ[state])
+
+    def predecessors(self, state: int) -> Iterator[int]:
+        return iter(self._pred[state])
+
+    neighbors = successors
+
+    # --- node data
+
+    def kept_keys(self, key: str | int) -> set[str | int]:
+        """{key} if data stored under `key` is kept, else the empty set."""
+        if key == "sequence":
+            return set() if "sequences" in self.drop else {key}
+        if not isinstance(key, int) or not 0 <= key < len(self.metadata_types):
+            return set()
+        kind = "colours" if self.metadata_types[key] == "Color" else "annotations"
+        return set() if kind in self.drop else {key}
+
+    # --- metadata
+
+    @cached_property
+    def k(self) -> int:
+        return self.conn.execute("SELECT k FROM graph_info").fetchone()[0]
+
+    @cached_property
+    def _colours(self) -> list[tuple[int, str]]:
+        """(colorid, name) in id order."""
+        return list(self.conn.execute("SELECT id, name FROM color_names ORDER BY id"))
+
+    @cached_property
+    def _annotations(self) -> list[tuple[int, str, str]]:
+        """(annotation id, type, fullname) in id order."""
+        return list(self.conn.execute("SELECT id, type, fullname FROM annotation_names ORDER BY id"))
+
+    @cached_property
+    def _colour_metadata(self) -> dict[int, int]:
+        """colorid -> metadata id."""
+        return {c: i for i, (c, _) in enumerate(self._colours)}
+
+    @cached_property
+    def _annotation_metadata(self) -> dict[int, int]:
+        """annotation id -> metadata id."""
+        return {a: len(self._colours) + i for i, (a, _, _) in enumerate(self._annotations)}
+
+    @cached_property
+    def _colorid(self) -> dict[int, int]:
+        """metadata id -> colorid."""
+        return {i: c for c, i in self._colour_metadata.items()}
+
+    @cached_property
+    def _annotation_id(self) -> dict[int, int]:
+        """metadata id -> annotation id."""
+        return {i: a for a, i in self._annotation_metadata.items()}
+
+    @cached_property
+    def metadata_names(self) -> list[str]:
+        """The metadata names, "Type(id)", by metadata id."""
+        return [f"Color({name})" for _, name in self._colours] + [f for _, _, f in self._annotations]
+
+    @cached_property
+    def metadata_types(self) -> list[str]:
+        return ["Color"] * len(self._colours) + [t for _, t, _ in self._annotations]
+
+    @cached_property
+    def metadata_ids(self) -> dict[str, int]:
+        ids = {name: i for i, name in enumerate(self.metadata_names)}
+        if len(ids) != len(self.metadata_names):
+            raise ValueError(f"{self.path}: duplicate metadata names")
+        return ids
+
+    def colour_ids(self) -> list[int]:
+        return list(range(len(self._colours)))
+
+    def tagged(self, metadata_id: int) -> list[int]:
+        """The nodes (not states) carrying metadata `metadata_id`."""
+        if metadata_id in self._colorid:
+            sql, key = "SELECT node FROM colors WHERE colorid = ?", self._colorid[metadata_id]
+        elif metadata_id in self._annotation_id:
+            sql, key = "SELECT node FROM annotations WHERE annotation = ?", self._annotation_id[metadata_id]
+        else:
+            return []
+        return [row[0] for row in self.conn.execute(sql, (key,))]
+
+    # --- copy into memory
+
+    def to_networkx(self, drop: Iterable[str] = ()) -> nx.DiGraph:
+        """The graph in memory, without the instance's and `drop`'s kinds;
+        both states of a node share one data dict. Its graph data is k."""
+        drop = self.drop | check_drop(drop, NODE_DATA_KINDS)
+        H: nx.DiGraph = nx.DiGraph()
+        H.add_nodes_from(self)
+        data: dict[int, dict[str | int, Any]] = {}
+        if "sequences" not in drop:
+            for node, sequence in self.conn.execute("SELECT node, sequence FROM nodes"):
+                data.setdefault(node, {})["sequence"] = sequence
+        if "colours" not in drop:
+            for node, c, a in self.conn.execute("SELECT node, colorid, abundance FROM colors"):
+                data.setdefault(node, {})[self._colour_metadata[c]] = a
+        if "annotations" not in drop:
+            for node, a in self.conn.execute("SELECT node, annotation FROM annotations"):
+                data.setdefault(node, {})[self._annotation_metadata[a]] = True
+        nodes: dict[int, dict[str | int, Any]] = H._node  # type: ignore[attr-defined]
+        for state in nodes:
+            nodes[state] = data.setdefault(state // N_SIGNS, {})
+        H.add_edges_from(self.conn.execute("SELECT source, target FROM signed_edges"))
+        H.graph["k"] = self.k
+        return H

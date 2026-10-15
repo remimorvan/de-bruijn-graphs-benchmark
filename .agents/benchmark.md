@@ -96,17 +96,17 @@ order never shows in `time.csv`/`result.csv`.
   with 2 × COUNT(nodes) of the graph's `.sqlite`: a difference, or a missing
   `.sqlite`, is printed in red and written to `errors.log` (`MAXDEPTH`).
 - `.py` runs as `venv/bin/python <query.py> <graph> <params…>`, with the code
-  worktree on `PYTHONPATH` and `DBG_DBS_DIR` set to the run's `dbs/`. The four
+  worktree on `PYTHONPATH` and `DBG_DBS_DIR` set to the run's `dbs/`. The two
   `.py` engines run the same script; the `GRAPH_BACKEND` env var makes
-  `utils/graph_backend.py` read the signed data graph through networkdisk
-  (`networkdisk_signed`: on disk; `networkdisk_signed_ram`: its
-  `copy_to_networkx()`) or through `utils.vzgraph.VzSignedDiGraph`
-  (`nx_sqlite_signed`: on disk; `nx_sqlite_signed_ram`: its `to_networkx()`,
-  without the query's `drop`).
-  Since the `.py` queries moved to the signed data graph, `networkdisk_signed`
-  and `networkdisk_signed_ram` run on another graph than in earlier runs
-  (`networkdisk_signed_ram` copies all of its data, on both states): their
-  times are not comparable with runs from before.
+  `utils/graph_backend.py` read `dbs/<graph>_signed.sqlite` through
+  `utils.vzgraph.SignedSqliteGraph` (`nx_sqlite_signed`: on disk;
+  `nx_sqlite_signed_ram`: its `to_networkx()`, without the query's `drop`).
+  The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`,
+  on `<graph>_signed_data.graphdb`) are disabled (2026-10-15).
+  Since that date the `nx_sqlite_signed*` engines read a plain SQLite file
+  (int edges and node tables, no JSON) instead of the networkdisk file: their
+  times are not comparable with runs from before. Outputs are unchanged
+  (checked on `covid_000250g_k31_f1`).
 - A held DuckDB lock (another `duckdb` session on the file) shows up as
   `ERROR`.
 - `neo4j` runs each query with its client,
@@ -184,7 +184,7 @@ method is chosen once, in `choose_eviction()`, before the run directory
 exists, and recorded as `cache eviction` in `environment.log`:
 
 - Linux: `posix_fadvise(DONTNEED)` on every file of `engine_data_files()`
-  (`dbs/<graph>.<ext>`, or `dbs/<graph>_signed_data.graphdb` for the `.py`
+  (`dbs/<graph>.<ext>`, or `dbs/<graph>_signed.sqlite` for the `.py`
   engines, plus `-wal`/`-shm`/`.wal` siblings; directories
   walked). No root needed. Advisory: the kernel keeps pages another process
   has mapped, so check with `fincore` on a new machine.
@@ -375,7 +375,8 @@ Neo4j) and not others (sqlite3's CLI, the client).
 `FullHooks.before_graph` copies the `.db` (only: `get_graph` never opens
 `index/`) or runs the build script, then the `STAGES` the selected engines
 need, in `export_all.sh`'s order: `sqlite` and `csv` always
-(`databases.csv` and the plots need the CSV size), `signed graph`, `duckdb`
+(`databases.csv` and the plots need the CSV size), `signed graph`
+(`export_signed_sqlite.py`, after `sqlite`), `duckdb`
 (`export_parquet.sh`, which also writes the unused `_parquet/`), `move into
 dbs`, `lbug` (`export_pg.sh <g> lbug`; `kuzu`, disabled), `neo4j`. The order is
 written twice, there and in `export_all.sh`. A failed stage's outputs are

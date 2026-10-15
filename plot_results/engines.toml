@@ -56,19 +56,20 @@ marker = "D"
 filled = false
 legend_row = 1
 
-[networkdisk_signed]
-name = "NetworkDisk"
-colour = "orange"
-marker = "s"
-filled = true
-legend_row = 2
-
-[networkdisk_signed_ram]
-name = "NetworkDisk (RAM)"
-colour = "orange"
-marker = "s"
-filled = false
-legend_row = 2
+# NetworkDisk, disabled
+# [networkdisk_signed]
+# name = "NetworkDisk"
+# colour = "orange"
+# marker = "s"
+# filled = true
+# legend_row = 2
+#
+# [networkdisk_signed_ram]
+# name = "NetworkDisk (RAM)"
+# colour = "orange"
+# marker = "s"
+# filled = false
+# legend_row = 2
 
 [nx_sqlite_signed]
 name = "networkx on SQLite"

@@ -8,8 +8,9 @@ import random
 from pathlib import Path
 
 TIMEOUT_MS = 600_000
-# Kùzu, disabled: its entries are commented out below.
-ENGINES = ["sqlite3", "duckdb", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram",
+# Kùzu and NetworkDisk, disabled: their entries are commented out below.
+ENGINES = ["sqlite3", "duckdb", "lbug", "neo4j",
+           # "networkdisk_signed", "networkdisk_signed_ram",
            "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
@@ -17,8 +18,8 @@ COST = {
     # "kuzu": (0.08, 9.0e-7, 4.0e-7),
     "lbug": (0.09, 1.1e-6, 4.5e-7),
     "neo4j": (0.35, 1.5e-6, 8.0e-7),
-    "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
-    "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
+    # "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
+    # "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
     "nx_sqlite_signed": (0.15, 2.0e-6, 3.0e-6),
     "nx_sqlite_signed_ram": (0.15, 3.0e-6, 4.0e-6),
 }
@@ -33,7 +34,7 @@ GRAPHS = {
 }
 SPECIAL = {
     ("covid_100000g_k31_f1", "sqlite3", "tips"): "DISKFULL",
-    ("wheat_chr3B_k63_f1", "networkdisk_signed_ram", "tips"): "OOM",
+    ("wheat_chr3B_k63_f1", "nx_sqlite_signed_ram", "tips"): "OOM",
     ("human_chr08_k31_f1", "lbug", "tips"): "ERROR",
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
     ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",

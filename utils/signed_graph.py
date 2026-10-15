@@ -8,8 +8,8 @@ so the bidirected paths from u are exactly the walks from (u, '+') and from
 just need their state keys collapsed back to node ids (collapse_* below).
 
 States are encoded as single ints (node * N_SIGNS + sign code) so the signed
-graph can be stored as a plain networkdisk graph (see
-export_dbs/export_signed_data_graph.py), like the original DBG.
+graph can be stored as a table of int edges (see
+export_dbs/export_signed_sqlite.py).
 """
 
 from collections.abc import Iterable

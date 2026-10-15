@@ -11,10 +11,11 @@ A graph is built once with vizitig, then exported by
 | `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
-| `networkdisk_signed` | `.py` queries (networkx algorithms), through networkdisk | `dbs/<graph>_signed_data.graphdb` |
-| `networkdisk_signed_ram` | the same `.py` queries | the same graph, first copied into memory by networkdisk |
-| `nx_sqlite_signed` ("networkx on SQLite") | the same `.py` queries, through a plain sqlite3 reader (`utils/vzgraph.py`) | the same graph |
+| `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read |
+
+The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`) and
+their export, `dbs/<graph>_signed_data.graphdb`, are disabled.
 
 The export also writes CSV (`dbs/<graph>_csv/`) and Parquet
 (`dbs/<graph>_parquet/`) files, which no engine queries.
@@ -69,7 +70,11 @@ queries' state ids.
 
 ## Signed graph
 
-The `.py` queries read `dbs/<graph>_signed_data.graphdb`, whose nodes carry
-the graph's node data, and the property graphs store it as `States`/`To`. Each node `u` becomes two nodes `(u,+)` and `(u,-)`, and
+The `.py` queries read `dbs/<graph>_signed.sqlite`, and the property graphs
+store it as `States`/`To`. Each node `u` becomes two nodes `(u,+)` and `(u,-)`, and
 each edge `u → v` with signs `(l, r)` becomes `(u,l) → (v,r)`. The bidirected
 paths from `u` are then the ordinary paths from `(u,+)` and `(u,-)`.
+
+`<graph>_signed.sqlite` holds `signed_edges(source, target)` between states,
+`2u` for `(u,+)` and `2u+1` for `(u,-)`, and the `.sqlite`'s `nodes`,
+`colors`, `color_names`, `annotations`, `annotation_names` and `graph_info`.

@@ -97,9 +97,9 @@ successful repetitions; `run-overlap` has no `repetition` column.
   row of query `<class>_gds[…]` or `<class>_all[…]` (`NEO4J_VARIANTS`) is
   plotted as `neo4j_gds` ("Neo4j (GDS)", filled diamond) or `neo4j_all`
   ("Neo4j (all paths)", hollow diamond) on the instance `<class>[…]`, so it
-  lines up with the other engines. Kùzu is disabled, commented out in
-  `engines.toml`: a run's `kuzu` rows are reported as an unknown engine and
-  not plotted.
+  lines up with the other engines. Kùzu and NetworkDisk are disabled,
+  commented out in `engines.toml`: a run's `kuzu` and `networkdisk_signed*`
+  rows are reported as unknown engines and not plotted.
 - An experiment is a (graph, engine, query): a class with parameters has one
   per parameter instance (the `query` column), merged into the graph's
   column, or each in its own column under `--all`. All columns have uniform

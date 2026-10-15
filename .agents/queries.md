@@ -30,20 +30,24 @@ semantics of each class are in `docs/queries.md`.
 
 - `.py` queries load one graph, `utils/graph_backend.py`'s
   `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph
-  (`dbs/<graph>_signed_data.graphdb`), whose two states of a node both carry
-  its data. Results over states are collapsed back to node ids with
+  (`dbs/<graph>_signed.sqlite`, read by `utils.vzgraph.SignedSqliteGraph`),
+  whose two states of a node both carry its data. Results over states are collapsed back to node ids with
   `decode_state` or `utils/signed_graph.py`'s `collapse_*`; a node's data is
   `H.nodes[node_states(n)[0]]`, and a node-level loop over `H.nodes(...)`
   keeps the `'+'` states.
-- Node data keys are `"sequence"`, `"occurence"` and, for a metadata, its
-  int id (vizitig's offset), named by `meta.metadata_names` and typed by
-  `meta.metadata_types` (`"Color"` for colours); `meta.tagged(id)` gives the
-  nodes carrying one, and `meta.k` the graph's k. `drop=` (kinds in
-  `utils.vzgraph.NODE_DATA_KINDS`) is what a query does not read: the
-  networkx-on-SQLite engines leave it out, the NetworkDisk ones ignore it.
+- Node data keys are `"sequence"` and, for a metadata, its int id, named by
+  `meta.metadata_names` (`"Type(id)"`, `"Color(<name>)"` for colours) and
+  typed by `meta.metadata_types` (`"Color"` for colours). Ids number the
+  colours (`color_names.id` order), then the annotations (`annotation_names.id`
+  order), so they differ from vizitig's offsets; a colour's value is its
+  abundance, an annotation's `True`. `meta.tagged(id)` gives the nodes
+  carrying one, and `meta.k` the graph's k. `drop=` (kinds in
+  `utils.vzgraph.NODE_DATA_KINDS`) is what a query does not read: both
+  engines leave it out. Occurrences are not stored; dropping
+  `"occurrences"` is accepted and does nothing.
 - The DBG's degree of a node is the sum of its two states' degrees in the
   signed graph (`tips`).
-- `nx_sqlite_signed` hands queries a `utils.vzgraph.VzSignedDiGraph`, which
+- `nx_sqlite_signed` hands queries a `utils.vzgraph.SignedSqliteGraph`, which
   has only part of networkx's read API: `nodes[n]`, `nodes(data=…)`,
   `degree()`, `successors`/`predecessors`, `_succ`/`_pred`/`_adj`, `in`,
   `len`, `tagged()`. No `adj`/`succ`/`pred`, `G[u]`, `edges`, `in_degree`, so

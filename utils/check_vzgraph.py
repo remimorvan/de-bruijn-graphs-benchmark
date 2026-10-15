@@ -1,6 +1,7 @@
-"""Checks utils/vzgraph.py, the signed data graph export and the compaction
-against vizitig/networkdisk, on one graph of $VIZITIG_DIR (read only; the
-export and a compacted copy go to a temporary directory, removed at the end).
+"""Checks utils/vzgraph.py, the signed graph export (from dbs/<graph>.sqlite)
+and the compaction against vizitig/networkdisk, on one graph of $VIZITIG_DIR
+(read only; the export and a compacted copy go to a temporary directory,
+removed at the end).
 
 Usage: python utils/check_vzgraph.py <graph>
 Meant for small graphs (cic_k31_f1, covid_000250g_k31_f1): it copies the whole
@@ -10,6 +11,7 @@ any fails.
 
 import itertools
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -21,9 +23,10 @@ import networkx as nx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils.compact import compact_sqlite
-from utils.signed_export import export_signed
+from utils.engines import SIGNED_SQLITE_SUFFIX
+from utils.run_state import CODE_DIR, db_dir
 from utils.signed_graph import decode_state, node_states, signed_edge
-from utils.vzgraph import DATA_KINDS, NODE_DATA_KINDS, VzDiGraph, VzSignedDiGraph, load_vz_graph
+from utils.vzgraph import DATA_KINDS, NODE_DATA_KINDS, SignedSqliteGraph, VzDiGraph, load_vz_graph
 
 from vizitig.info import get_graph  # type: ignore[import-untyped]
 from vizitig.paths import graph_path_name  # type: ignore[import-untyped]
@@ -122,28 +125,60 @@ def check_graph(name: str, path: Path, ref: Any) -> None:
     G.close()
 
 
-def check_signed(path: Path, ref: Any, tmp: Path) -> None:
-    out = tmp / "signed_data.graphdb"
-    export_signed(path, out)
+def check_signed(name: str, path: Path, ref: Any, tmp: Path) -> None:
+    sqlite = db_dir() / f"{name}.sqlite"
+    if not sqlite.exists():
+        print(f"skip  signed export: no {sqlite}", flush=True)
+        return
+    out = tmp / f"{name}{SIGNED_SQLITE_SUFFIX}"
+    subprocess.run([sys.executable, str(CODE_DIR / "export_dbs" / "export_signed_sqlite.py"), name,
+                    str(sqlite), str(out)], check=True)
     G = VzDiGraph(path)
-    H: Any = VzSignedDiGraph(out)
-    check("signed export: states", lambda: set(H) == {s for n in ref.nodes for s in node_states(n)})
-    check("signed export: edges", lambda: {(u, v) for u in H for v in H.successors(u)}
-          == {signed_edge(u, v, *d["sign"]) for u, v, d in ref.edges(data=True)})
-    check("signed export: data on both states", lambda: all(H.nodes[s] == ref.nodes[decode_state(s)[0]] for s in H))
-    check("signed export: k, metadata, tagged()", lambda: (H.k, H.metadata_names, H.metadata_types)
-          == (G.k, G.metadata_names, G.metadata_types)
-          and all(sorted(H.tagged(i)) == sorted(G.tagged(i)) for i in range(0, len(G.metadata_names),
-                                                                              max(1, len(G.metadata_names) // 50))))
+    H: Any = SignedSqliteGraph(out)
+    states = {s for n in ref.nodes for s in node_states(n)}
+    edges = {signed_edge(u, v, *d["sign"]) for u, v, d in ref.edges(data=True)}
+
+    def named(Hd: Any, data: dict) -> dict:
+        """Node data with metadata ids replaced by names."""
+        return {k if isinstance(k, str) else Hd.metadata_names[k]: v for k, v in data.items()}
+
+    def expected(node: int, drop: frozenset[str]) -> dict:
+        """The node's data in SignedSqliteGraph, by name: abundances as ints, annotations as True."""
+        res: dict = {}
+        for k, v in ref.nodes[node].items():
+            if k == "sequence" and "sequences" not in drop:
+                res[k] = v
+            elif isinstance(k, int) and kind(G, k) not in drop:
+                res[G.metadata_names[k]] = int(v) if kind(G, k) == "colours" else True
+        return res
+
+    check("signed export: states", lambda: set(H) == states and len(H) == len(states)
+          and -1 not in H and max(states) + 1 not in H)
+    check("signed export: successors, predecessors", lambda: {(u, v) for u in H for v in H.successors(u)} == edges
+          and {(u, v) for v in H for u in H.predecessors(v)} == edges)
+    check("signed export: degree()", lambda: dict(H.degree()) == {
+        s: sum(u == s for u, _ in edges) + sum(v == s for _, v in edges) for s in states})
+    check("signed export: k, metadata names and types", lambda: H.k == G.k
+          and dict(zip(H.metadata_names, H.metadata_types)) == dict(zip(G.metadata_names, G.metadata_types))
+          and len(H.metadata_names) == len(G.metadata_names) and len(H.metadata_ids) == len(H.metadata_names)
+          and H.colour_ids() == [i for i, t in enumerate(H.metadata_types) if t == "Color"])
+    sample = range(0, len(H.metadata_names), max(1, len(H.metadata_names) // 50))
+    check(f"signed export: tagged() ({len(sample)} metadata)", lambda: all(
+        sorted(H.tagged(i)) == sorted(G.tagged(G.metadata_ids[H.metadata_names[i]])) for i in sample))
+    check(f"signed export: nodes(data=id) ({len(sample)} metadata)", lambda: all(
+        dict(H.nodes(data=i, default=0)) == {s: named(H, H.nodes[s]).get(H.metadata_names[i], 0) for s in states}
+        for i in sample))
     check("signed export: 16 KiB pages, packed", lambda: pragma(out, "page_size") == 16384
           and pragma(out, "freelist_count") == 0)
 
     def signed_drop_ok(drop: frozenset[str]) -> bool:
-        Hd = VzSignedDiGraph(out, drop)
+        Hd = SignedSqliteGraph(out, drop)
         M = Hd.to_networkx()
-        ok = (all(Hd.nodes[s] == expected_data(Hd, ref, decode_state(s)[0], drop) for s in Hd)
-              and set(M.edges) == {(u, v) for u in Hd for v in Hd.successors(u)}
-              and all(M.nodes[node_states(n)[0]] == expected_data(Hd, ref, n, drop)
+        ok = (all(named(Hd, Hd.nodes[s]) == expected(decode_state(s)[0], drop) for s in states)
+              and dict(Hd.nodes(data="sequence")) == {
+                  s: None if "sequences" in drop else ref.nodes[decode_state(s)[0]]["sequence"] for s in states}
+              and set(M.edges) == edges
+              and all(named(Hd, M.nodes[node_states(n)[0]]) == expected(n, drop)
                       and M.nodes[node_states(n)[0]] is M.nodes[node_states(n)[1]] for n in ref.nodes))
         Hd.close()
         return ok
@@ -181,7 +216,7 @@ def main() -> None:
     check_graph(name, path, ref)
     with tempfile.TemporaryDirectory() as tmp:
         if ref.is_directed():
-            check_signed(path, ref, Path(tmp))
+            check_signed(name, path, ref, Path(tmp))
         check_compaction(path, Path(tmp))
     print(f"{len(FAILURES)} check(s) failed" if FAILURES else "all checks passed")
     sys.exit(1 if FAILURES else 0)

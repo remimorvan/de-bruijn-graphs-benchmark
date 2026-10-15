@@ -23,6 +23,14 @@ we implicitly use the bidirected path semantics.
 - **Reachability between annotations:**
 	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.
+- **Bicouloured bubbles:**
+	Identify if there exists two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
+	- both _s_ and _t_ have both the colours _:COLOR1_ and _:COLOR2_;
+	- every internal node of the first path from _s_ to _t_ has colour _:COLOR1_ but not _:COLOR2_;
+	- every internal node of the second path from _s_ to _t_ has colour _:COLOR2_ but not _:COLOR1_;
+
+	Returns four columns: _s_, _t_, the list of nodes
+	of the first path, and the list of nodes of the second path.
 
 ## Query files and engines
 
@@ -35,7 +43,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
-| `<q>.py` | `networkdisk_signed`, `networkdisk_signed_ram`, `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
+| `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
 
 Files with different names `<q>` all run, each as its own query: Neo4j runs
 `reachability_between_annotations` twice, with GDS's Dijkstra

@@ -1,28 +1,35 @@
 """The engines a benchmark run can time, and how each one is invoked."""
 
 
-# .py queries, on each graph's signed data graph (see graph_backend.py), read
-# through networkdisk or through a plain sqlite3 reader (utils/vzgraph.py),
-# on disk or copied into RAM first.
-PY_ENGINE = "networkdisk_signed"
-PY_ENGINE_RAM = "networkdisk_signed_ram"
+# .py queries, on each graph's signed graph (see graph_backend.py), read
+# through a plain sqlite3 reader (utils/vzgraph.py), on disk or copied into
+# RAM first.
+# NetworkDisk, disabled: the .py engines read <graph>_signed.sqlite, not a
+# networkdisk file. Its entries are commented out below.
+# PY_ENGINE = "networkdisk_signed"
+# PY_ENGINE_RAM = "networkdisk_signed_ram"
 NX_SQLITE_ENGINE = "nx_sqlite_signed"
 NX_SQLITE_ENGINE_RAM = "nx_sqlite_signed_ram"
 # values of the GRAPH_BACKEND env var graph_backend.py reads
-NETWORKDISK, NETWORKDISK_RAM, NX_SQLITE, NX_SQLITE_RAM = "disk", "ram", "nx_sqlite", "nx_sqlite_ram"
+# NETWORKDISK, NETWORKDISK_RAM = "disk", "ram"
+NX_SQLITE, NX_SQLITE_RAM = "nx_sqlite", "nx_sqlite_ram"
 # engine label -> its GRAPH_BACKEND
-PY_ENGINES = {PY_ENGINE: NETWORKDISK, PY_ENGINE_RAM: NETWORKDISK_RAM, NX_SQLITE_ENGINE: NX_SQLITE,
-              NX_SQLITE_ENGINE_RAM: NX_SQLITE_RAM}
+PY_ENGINES = {
+    # PY_ENGINE: NETWORKDISK, PY_ENGINE_RAM: NETWORKDISK_RAM,
+    NX_SQLITE_ENGINE: NX_SQLITE, NX_SQLITE_ENGINE_RAM: NX_SQLITE_RAM}
 NEO4J_ENGINE = "neo4j"
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
 ENGINE_RANK = {"sqlite3": 1, "duckdb": 2,
                # "kuzu": 3,
-               "lbug": 4, NEO4J_ENGINE: 5, PY_ENGINE: 6, PY_ENGINE_RAM: 7,
+               "lbug": 4, NEO4J_ENGINE: 5,
+               # PY_ENGINE: 6, PY_ENGINE_RAM: 7,
                NX_SQLITE_ENGINE: 8, NX_SQLITE_ENGINE_RAM: 9}
 ALL_ENGINES = ("sqlite3", "duckdb",
                # "kuzu",
-               "lbug", NEO4J_ENGINE, PY_ENGINE, PY_ENGINE_RAM, NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
+               "lbug", NEO4J_ENGINE,
+               # PY_ENGINE, PY_ENGINE_RAM,
+               NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = (
     # "kuzu",
@@ -34,8 +41,10 @@ KUZU_ENGINES = (
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j"}
-# the .py engines' graph in dbs/, built by export_dbs/export_signed_data_graph.py
+# NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
+# the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
+SIGNED_SQLITE_SUFFIX = "_signed.sqlite"
 # query-file suffix (before .sql/.cypher) restricting it to the engines it names
 QUERY_SUFFIX = ENGINE_SUFFIX
 # The Neo4j server of each graph's neo4j block: its heap, page cache, and cap

@@ -39,7 +39,7 @@ cleanup() {
 		       "${DATA:?}/${DBNAME:?}.duckdb" \
 		       "${DATA:?}/${DBNAME:?}_csv" \
 		       "${DATA:?}/${DBNAME:?}_parquet" \
-		       "${DATA:?}/${DBNAME:?}_signed_data.graphdb"*
+		       "${DATA:?}/${DBNAME:?}_signed.sqlite"*
 	fi
 }
 trap cleanup EXIT
@@ -59,8 +59,11 @@ created() {
 # Create dbs
 "$PYTHON" "$HERE/export_sqlite.py" "$DBNAME"
 created "${DBNAME}.sqlite"
-"$PYTHON" "$HERE/export_signed_data_graph.py" "$DBNAME"
-created "${DBNAME}_signed_data.graphdb"
+"$PYTHON" "$HERE/export_signed_sqlite.py" "$DBNAME"
+created "${DBNAME}_signed.sqlite"
+# NetworkDisk, disabled
+# "$PYTHON" "$HERE/export_signed_data_graph.py" "$DBNAME"
+# created "${DBNAME}_signed_data.graphdb"
 "$HERE/export_csv.sh" "$DBNAME"
 created "${DBNAME}_csv/"
 "$HERE/export_parquet.sh" "$DBNAME"
@@ -71,7 +74,7 @@ created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 # (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up the other graph's files.
 rm -rf "${DBDIR:?}/${DBNAME:?}."* "${DBDIR:?}/${DBNAME:?}_"*
 mv "${DATA:?}/${DBNAME:?}.sqlite" \
-   "${DATA:?}/${DBNAME:?}_signed_data.graphdb" \
+   "${DATA:?}/${DBNAME:?}_signed.sqlite" \
    "${DATA:?}/${DBNAME:?}.duckdb" \
    "${DATA:?}/${DBNAME:?}_csv" \
    "${DATA:?}/${DBNAME:?}_parquet" \

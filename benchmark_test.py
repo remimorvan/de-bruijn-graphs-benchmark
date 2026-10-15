@@ -2,8 +2,8 @@
 """
 The test benchmark, for a laptop: runs the selected .sql/.cypher/.py queries
 of queries/ against graphs already exported into dbs/ ($DBG_DBS_DIR), on the
-selected engines among sqlite3, duckdb, lbug, neo4j, networkdisk_signed,
-networkdisk_signed_ram, nx_sqlite_signed and nx_sqlite_signed_ram, and records
+selected engines among sqlite3, duckdb, lbug, neo4j, nx_sqlite_signed and
+nx_sqlite_signed_ram, and records
 timings, per-experiment row counts and output hashes, the queries as they were
 run, and cross-engine mismatches.
 Graphs, classes and engines are picked interactively, or read from a config
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from utils.config import ConfigError, load_config
 from utils.console import interactive_select
-from utils.engines import ALL_ENGINES
+from utils.engines import ALL_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.query_specs import discover_queries
 from utils.run import Selection, extract_valued_flag, parse_results_flags, run
 from utils.run_state import CODE_DIR as HERE, STATE
@@ -47,7 +47,8 @@ def _parse_positive_int(value: str, flag: str) -> int:
 
 
 def discover_graphs() -> list[str]:
-    return sorted(p.name[: -len(".sqlite")] for p in STATE.db_dir.glob("*.sqlite"))
+    return sorted(p.name[: -len(".sqlite")] for p in STATE.db_dir.glob("*.sqlite")
+                  if not p.name.endswith(SIGNED_SQLITE_SUFFIX))
 
 
 def main() -> None:

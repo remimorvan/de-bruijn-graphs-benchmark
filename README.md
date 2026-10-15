@@ -1,7 +1,7 @@
 # de Bruijn graphs benchmark
 
 Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
-networkx/networkdisk) perform
+networkx on SQLite) perform
 when querying the same de Bruijn graph.
 
 ## Install

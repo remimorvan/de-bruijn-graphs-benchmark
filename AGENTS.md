@@ -43,10 +43,10 @@ Inside `code/`:
   the benchmark, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
   server and `cypher-shell` on a graph's Neo4j export; and `neo4j_query.py`,
   the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python);
-  `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files (the
-  `nx_sqlite_signed*` engines), checked by `check_vzgraph.py`;
-  `signed_export.py`, the signed data graph export; `compact.py`, SQLite
-  compaction.
+  `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files and
+  on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
+  `check_vzgraph.py`; `signed_export.py`, the signed data graph export
+  (NetworkDisk, disabled); `compact.py`, SQLite compaction.
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.

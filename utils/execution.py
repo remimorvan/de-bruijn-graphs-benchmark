@@ -22,7 +22,7 @@ from typing import Iterator
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
                            NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX,
-                           PY_ENGINES, SIGNED_DATA_GRAPH_SUFFIX)
+                           PY_ENGINES, SIGNED_SQLITE_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, GDS_DROP_ALL, Neo4jError, Neo4jServer
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
@@ -465,7 +465,7 @@ SIDECAR_SUFFIXES = ("-wal", "-shm", ".wal")
 def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
-        mains = [STATE.db_dir / f"{dbname}{SIGNED_DATA_GRAPH_SUFFIX}"]
+        mains = [STATE.db_dir / f"{dbname}{SIGNED_SQLITE_SUFFIX}"]
     else:
         mains = [STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"]
     paths = [p.with_name(p.name + s) for p in mains for s in ("", *SIDECAR_SUFFIXES)]
