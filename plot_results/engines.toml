@@ -1,0 +1,85 @@
+# Engines plotted by plot_times.py, in legend order and left-to-right order
+# within a column; engines left out are not plotted.
+# colour: blue, pink, orange, green (the paper's palette) or any matplotlib colour.
+# marker: a matplotlib marker; filled: false draws it hollow.
+
+# distance between neighbouring engines in a column, in column widths
+offset_step = 0.08
+
+[sqlite3]
+name = "SQLite"
+colour = "blue"
+marker = "o"
+filled = true
+legend_row = 1
+
+[duckdb]
+name = "DuckDB"
+colour = "blue"
+marker = "o"
+filled = false
+legend_row = 1
+
+# Kùzu, disabled
+# [kuzu]
+# name = "Kùzu"
+# colour = "pink"
+# marker = "^"
+# filled = true
+# legend_row = 1
+
+[lbug]
+name = "LadybugDB"
+colour = "pink"
+marker = "^"
+filled = false
+legend_row = 1
+
+[neo4j]
+name = "Neo4j"
+colour = "pink"
+marker = "D"
+filled = true
+legend_row = 1
+
+[neo4j_gds]
+name = "Neo4j (GDS)"
+colour = "pink"
+marker = "D"
+filled = true
+legend_row = 1
+
+[neo4j_all]
+name = "Neo4j (all paths)"
+colour = "pink"
+marker = "D"
+filled = false
+legend_row = 1
+
+[networkdisk_signed]
+name = "NetworkDisk"
+colour = "orange"
+marker = "s"
+filled = true
+legend_row = 2
+
+[networkdisk_signed_ram]
+name = "NetworkDisk (RAM)"
+colour = "orange"
+marker = "s"
+filled = false
+legend_row = 2
+
+[nx_sqlite_signed]
+name = "networkx on SQLite"
+colour = "green"
+marker = "v"
+filled = true
+legend_row = 2
+
+[nx_sqlite_signed_ram]
+name = "networkx on SQLite (RAM)"
+colour = "green"
+marker = "v"
+filled = false
+legend_row = 2

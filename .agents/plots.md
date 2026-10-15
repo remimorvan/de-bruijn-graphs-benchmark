@@ -5,15 +5,16 @@ Read before changing `plot_results/`. The user-facing summary is the
 
 ## Running
 
-`plot_times.sh RUN_DIR... [-o OUT_DIR] [--all] [--dachshund]` creates `plot_results/venv` if it is
+`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), one panel per
 cluster, under the class name as a title in Linux Libertine Small Caps
 (10.5 pt, title-cased, left-aligned with the first panel, `TITLE_HEIGHT = 0.27`)
-and the engine legend (left-aligned with the title and panel; two rows,
-`LEGEND_ROWS`: the database engines, then the networkx-based ones, the
-panels moving down by `LEGEND_ROW_HEIGHT` when both are present),
+and the engine legend (left-aligned with the title and panel; one row per
+`legend_row` of `engines.toml`, now the database engines, then the
+networkx-based ones, the panels moving down by `LEGEND_ROW_HEIGHT` per row
+after the first),
 as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
@@ -31,6 +32,25 @@ not.
 
 `--all` gives each parameter instance its own column, with its Q1–Q3 bar.
 Both modes write to the same output directory.
+
+## Engines
+
+`engines.toml` (or `--engines FILE`), read before the runs, lists the engines
+to plot as TOML tables `[<engine>]`, each with `name` (legend label),
+`colour` (`blue`, `pink`, `orange`, `green` from `PALETTE`, or any matplotlib
+colour; the palette names win over matplotlib's), `marker` (a key of
+`Line2D.markers`), `filled` (false: hollow) and `legend_row` (≥ 1). An optional
+top-level `offset_step` (default `OFFSET_STEP`, 0.08) must come before the
+tables. A missing or unknown key, a wrong type, an invalid colour or marker
+is an error naming the engine; an engine in `time.csv` but not in the file
+is reported as unknown and not plotted.
+
+The file's order is the legend order, the drawing order, and the
+left-to-right order within a column. Offsets are per figure: the engines
+present in the class, in file order, `offset_step` apart, centred on the
+column; so an engine's position may differ between figures. Legend rows
+are the distinct `legend_row` values, in increasing order, keeping only the
+engines present.
 
 ## Inputs
 
@@ -77,9 +97,9 @@ successful repetitions; `run-overlap` has no `repetition` column.
   row of query `<class>_gds[…]` or `<class>_all[…]` (`NEO4J_VARIANTS`) is
   plotted as `neo4j_gds` ("Neo4j (GDS)", filled diamond) or `neo4j_all`
   ("Neo4j (all paths)", hollow diamond) on the instance `<class>[…]`, so it
-  lines up with the other engines. `neo4j` and `neo4j_gds` share an offset,
-  never occurring in the same class. Kùzu is disabled: a run's `kuzu` rows
-  are reported as an unknown engine and not plotted.
+  lines up with the other engines. Kùzu is disabled, commented out in
+  `engines.toml`: a run's `kuzu` rows are reported as an unknown engine and
+  not plotted.
 - An experiment is a (graph, engine, query): a class with parameters has one
   per parameter instance (the `query` column), merged into the graph's
   column, or each in its own column under `--all`. All columns have uniform
@@ -128,7 +148,7 @@ text is not selectable.
   `sigconf` + `pvldb.sty`; figures are saved without `bbox_inches="tight"`
   so they keep it, and `fit()` grows the margins to whatever the labels
   need.
-- Engine colours are the paper's `mBlue`, `mPink`, `mOrange`
+- Engine colours (in `engines.toml`) are the paper's `mBlue`, `mPink`, `mOrange`
   (`paper/header/palette.tex`), one per query language (SQL, Cypher, Python;
   user decision); within a family, the first engine is filled, the second
   hollow, and Neo4j, the third Cypher engine, a filled diamond.

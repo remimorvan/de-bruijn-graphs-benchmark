@@ -104,7 +104,9 @@ per query class, into `plot_results/out/` (`-o DIR` to change it):
 
 Each graph gets one column, its parameter instances merged; `--all` gives
 each instance its own column, with Q1–Q3 bars. `--dachshund` draws
-`plot_results/dachshund.png` behind the plots.
+`plot_results/dachshund.png` behind the plots. Which engines are plotted,
+and their names, colours and markers, come from `plot_results/engines.toml`
+(`--engines FILE` to use another file).
 
 To try it on invented runs, written by `plot_results/fake_runs.py`:
 
