@@ -1,14 +1,17 @@
 """
 Builds <db_name>.sqlite from the vizitig graph: copies `nodes`/`edges`, then
-derives `sequences`, `color_names`, `colors`, `colors_by_line`, `annotations`,
-`graph_info`, and the `degrees_total`/`degrees_color` views. See
-docs/engines.md for the column list.
+derives `sequences`, `color_names`, `colors`, `colors_by_line`,
+`annotation_names`, `annotations`, `graph_info`, and the
+`degrees_total`/`degrees_color` views. See docs/engines.md for the column list.
 """
 from pathlib import Path
 import sqlite3
 import sys
 from vizitig.info import get_graph  # type: ignore[import-untyped]
 from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils.compact import compact_sqlite
 
 if len(sys.argv) != 2:
     raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>")
@@ -31,15 +34,16 @@ colors = [(get_key_color(name), name) for name in colors_name]
 
 # Every other metadata type -- Exon, Gene, Transcript, CDS, ... -- is stored in
 # node_data exactly like a color, under its own key; only Color goes to
-# `colors`/`colors_by_line`. `annotations` carries the rest, one
-# (node, "Type(id)") row per annotated node.
+# `colors`/`colors_by_line`. `annotation_names` lists the rest, and
+# `annotations` holds one row per (node, annotation) pair.
 annotation_types = [t for t in graph.metadata.types_list if t != "Color"]
 
-annotations = [
-    (graph.schema.nodes.get("key").encode(meta), f"{meta.type}({meta.id})")
+# (fullname, type, name, key), in fullname order.
+annotations = sorted(
+    (f"{meta.type}({meta.id})", meta.type, str(meta.id), graph.schema.nodes.get("key").encode(meta))
     for annotation_type in annotation_types
     for meta in graph.metadata.get_all_by_type(annotation_type)
-]
+)
 
 
 # Create the SQLite database
@@ -135,19 +139,30 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     )
     # A graph annotated with `vizitig annotate` has one node_data row per
     # (node, annotation), keyed by the annotation's encoded key; the join
-    # replaces that key by the annotation's label. The key table is dropped
+    # replaces that key by the annotation's id. The key table is dropped
     # again: `annotations` is the exported form, keys are vizitig-internal.
-    cur.execute("CREATE TABLE annotation_keys (key INT PRIMARY KEY, annotation TEXT)")
-    cur.executemany("INSERT INTO annotation_keys VALUES (?, ?)", annotations)
+    # Annotations are numbered from 1, in `fullname` order.
+    cur.execute("""
+        CREATE TABLE annotation_names (
+            id INTEGER NOT NULL PRIMARY KEY,
+            type TEXT NOT NULL,
+            name TEXT NOT NULL,
+            fullname TEXT NOT NULL UNIQUE
+        )""")
+    cur.executemany("INSERT INTO annotation_names VALUES (?, ?, ?, ?)",
+                    [(i, t, n, f) for i, (f, t, n, _) in enumerate(annotations, start=1)])
+    cur.execute("CREATE TABLE annotation_keys (key INT PRIMARY KEY, id INT)")
+    cur.executemany("INSERT INTO annotation_keys VALUES (?, ?)",
+                    [(k, i) for i, (_, _, _, k) in enumerate(annotations, start=1)])
     cur.execute("""
         CREATE TABLE annotations (
             node INTEGER NOT NULL REFERENCES nodes(node),
-            annotation TEXT NOT NULL,
+            annotation INTEGER NOT NULL REFERENCES annotation_names(id),
             PRIMARY KEY (node, annotation)
         ) WITHOUT ROWID""")
     cur.execute("""
         INSERT INTO annotations
-            SELECT node_data.name, annotation_keys.annotation
+            SELECT node_data.name, annotation_keys.id
             FROM node_data
                 JOIN annotation_keys ON annotation_keys.key = node_data.key
     """)
@@ -169,3 +184,11 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.executescript((Path(__file__).parent/"templates"/"degrees_views.sql").read_text())
     db_connector.commit()
+db_connector.close()
+
+# Packs the file, with 16 KiB pages like the signed data graph: dropping
+# node_data above leaves its pages free. A failure only warns.
+try:
+    compact_sqlite(path_to_db)
+except (sqlite3.Error, OSError, ValueError) as e:
+    print(f"Warning: {path_to_db} is kept uncompacted: {e}", file=sys.stderr)

@@ -1,48 +1,51 @@
-"""Shared graph-loading helpers for .py queries.
+"""The graph of .py queries.
 
-The benchmark runs each .py query once per engine in {"networkdisk_signed",
-"networkdisk_signed_ram"}, controlled by the GRAPH_BACKEND env var: "disk"
-(default) queries the relevant graph in place; "ram" swaps in
-G.copy_to_networkx() first. Two graphs are available, both loaded through
-this module rather than vizitig.info/networkdisk directly:
+The benchmark runs each .py query once per engine in PY_ENGINES
+(utils/engines.py), which only sets the GRAPH_BACKEND env var. Every query
+reads the signed data graph of its graph (dbs/<name>_signed_data.graphdb,
+built by export_dbs/export_signed_data_graph.py): the signed graph (see
+signed_graph.py), whose states carry their node's data. Plain graph
+algorithms run on it directly implement bidirected-path semantics.
 
-- get_graph(name): the original DBG, as vizitig/networkdisk built it. Used
-  by queries with no path/reachability semantics (tips, bicolouration).
-- get_signed_graph(name): the signed graph of the same graph (see
-  signed_graph.py), built ahead of time by export_dbs/export_signed_graph.py.
-  Used by every reachability/bubbles query -- plain graph algorithms run
-  on it directly implement bidirected-path semantics; see signed_graph.py
-  for why, and collapse_min/collapse_nodes for turning its (node, sign)
-  state keys back into node ids.
+Node data keys are "sequence", "occurence", and for each metadata its id (an
+int), named by meta.metadata_names; `drop` names the kinds of data
+(utils.vzgraph.NODE_DATA_KINDS) a query does not read.
 """
 
 import os
+from collections.abc import Iterable
 from typing import Any
 
-import networkx as nx
-from networkdisk.sqlite import DiGraph
-from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
-from vizitig.info import get_graph as _get_graph  # type: ignore[import-untyped]
-
-from utils.signed_graph import SIGNED_GRAPH_NAME, signed_graph_filename
+from utils.engines import (NETWORKDISK, NETWORKDISK_RAM, NX_SQLITE, NX_SQLITE_RAM,
+                           SIGNED_DATA_GRAPH_SUFFIX)
+from utils.run_state import db_dir
+from utils.vzgraph import NODE_DATA_KINDS, SIGNED_DATA_GRAPH_NAME, VzSignedDiGraph, check_drop
 
 
-def get_graph(name: str) -> tuple[nx.DiGraph, Any]:
-    """Returns a pair of a nx.DiGraph and a vizitig.DiGraph.
-    The second one should only be used to retrieve metadata."""
-    G = _get_graph(name)
-    Gmeta = G
-    if os.environ.get("GRAPH_BACKEND", "disk") == "ram":
-        return (G.copy_to_networkx(), Gmeta)
-    return (G, Gmeta)
+def get_signed_data_graph(
+    name: str, drop: Iterable[str] = frozenset()
+) -> tuple[Any, VzSignedDiGraph]:
+    """The signed data graph of `name`, as GRAPH_BACKEND reads it, and a
+    VzSignedDiGraph of it for k and the metadata (names, types, tagged nodes).
 
+    - "disk": networkdisk's graph on the file;
+    - "ram": networkdisk's copy_to_networkx(), with all the data;
+    - "nx_sqlite": VzSignedDiGraph on the file, without `drop`;
+    - "nx_sqlite_ram": its in-memory copy, without `drop`.
+    """
+    drop = check_drop(drop, NODE_DATA_KINDS)
+    path = db_dir() / f"{name}{SIGNED_DATA_GRAPH_SUFFIX}"
+    if not path.exists():
+        raise FileNotFoundError(f"{path}: run export_dbs/export_signed_data_graph.py {name}")
+    backend = os.environ.get("GRAPH_BACKEND", NETWORKDISK)
+    if backend not in (NETWORKDISK, NETWORKDISK_RAM, NX_SQLITE, NX_SQLITE_RAM):
+        raise ValueError(f"unknown GRAPH_BACKEND {backend!r}")
+    meta = VzSignedDiGraph(path, drop)
+    if backend == NX_SQLITE:
+        return meta, meta
+    if backend == NX_SQLITE_RAM:
+        return meta.to_networkx(), meta
+    from networkdisk.sqlite import DiGraph
 
-def get_signed_graph(name: str) -> nx.DiGraph:
-    """Returns the signed graph for `name` (nodes are signed_graph-encoded
-    states, decodable with signed_graph.decode_state). Bidirected paths from
-    source start at either of signed_graph.node_states(source)."""
-    path = VIZITIG_DIR / "data" / signed_graph_filename(name)
-    H = DiGraph(db=str(path), name=SIGNED_GRAPH_NAME)
-    if os.environ.get("GRAPH_BACKEND", "disk") == "ram":
-        return H.copy_to_networkx()
-    return H
+    H = DiGraph(db=str(path), name=SIGNED_DATA_GRAPH_NAME)
+    return (H if backend == NETWORKDISK else H.copy_to_networkx()), meta

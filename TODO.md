@@ -1,9 +1,8 @@
-- Put AnnotationsName in a separate table : use an id In the table, also record the type of the annotation (id, type, name, fullname 'type(name)').
 - Deploy Grid500 (benchmark_g5k.oar, untested there)
   - check that the OAR script runs, that the checkpoint signal stops the run before the walltime, and the whole-node and NFS checks
   - check with `fincore` that the per-engine cache eviction (posix_fadvise) really empties the page cache, right after a fresh export too
 - Rework --max-ram-mb/--max-disk-mb enforcement, e.g. with cgroups (RSS polling sees only the process-group leader)
-- If disk is ever an issue in full mode (which builds and deletes the exports per graph): build each engine's export just before its block and delete it after (Neo4j's are ~6× Kùzu's). Exports depend on each other: vizitig graph → .sqlite; .sqlite → _signed.graphdb, _csv/, .duckdb (+ _parquet/); _csv/ → .kuzu, .lbug, .neo4j.
+- If disk is ever an issue in full mode (which builds and deletes the exports per graph): build each engine's export just before its block and delete it after (Neo4j's are ~6× Kùzu's). Exports depend on each other: vizitig graph → .sqlite, _signed_data.graphdb; .sqlite → _csv/, .duckdb (+ _parquet/); _csv/ → .kuzu, .lbug, .neo4j.
 - Give the other engines memory budgets, like Neo4j's (4 GB heap, 4 GB page cache).
 - Measure Neo4j's RAM and disk usage (its server's, not the client's).
 - Measure query compilation time in every engine, not only Neo4j's (25–140 ms per run there, with the plan cache cleared: .agents/benchmark.md).
@@ -14,3 +13,4 @@
 - For NetworkDisk RAM: consider only loading in RAM the parts that make sense? E.g. for tips: no need to load colours or annotations. (WIP)
 - Compute the graph diameter: it can help both SQLite (to bound recursion) and Kuzu/LadybugDB (to bound the recursions since these engines cannot express unbounded recursions).
 - Add a reachability query of the form (from Gene x to Gene x on a path seing at some point a node with no Gene x annotation and a Gene y annotation) where x and y are fixed. This is different from the reachability with annotations since here the constraint for the inner nodes is existential and not universal.
+- networkx on SQLite without networkdisk: read the `.sqlite` export directly (its `edges` table has `leftsign`/`rightsign`, so signed states can be computed on the fly), through a minimal networkx-like interface (successors, predecessors, sequence, annotations and types, tagged nodes, degrees, `k`, RAM copy). No signed data graph, no JSON, data stored once; `sqlite3` and networkx on SQLite then share one file. To settle first: predecessors need an index on `edges(target, …)` (in the `.sqlite`, where the `sqlite3` engine may use it too, or in a separate file), and whether the NetworkDisk engines stay as a reference.

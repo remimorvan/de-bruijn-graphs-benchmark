@@ -22,18 +22,22 @@ Stages run in order, each consuming the previous one's output:
    - `color_names.idx` numbers colours from 1 in vizitig's metadata order.
    - `colors_by_line` and `colors` come from `node_data` (text `value`, hence
      the `CAST`); `sequences` from `node_data` rows with `key = -1`.
-   - `annotations`: one `"Type(id)"` row per non-`Color` metadata of a node,
-     joining `node_data` against a key→label table from
-     `graph.metadata.get_all_by_type(...)`. Empty without `vizitig annotate`.
+   - `annotation_names`: one row per non-`Color` metadata, from
+     `graph.metadata.get_all_by_type(...)`: `type` and `name` are its
+     `type` and `id`, `fullname` is `"Type(id)"`, and ids number them from 1
+     in `fullname` order. `annotations`: one (node, id) row per such metadata
+     of a node, joining `node_data` against a key→id table. Both empty without
+     `vizitig annotate`.
    - `graph_info` from `graph.metadata.name`/`.k`. vizitig does not record
      the `-f` filter.
    - `degrees_total`/`degrees_color` are views, defined once in
      `templates/degrees_views.sql` and shared with DuckDB.
-2. **`export_signed_graph.py`**: builds `<graph>_signed.graphdb` (see
-   `utils/signed_graph.py`). It stays in `~/.vizitig/data`, not `dbs/`: `.py`
-   queries read it in place. Its extension is not `.db` because
-   `vizitig.info.graphs_list()` globs `*.db` there and would list it as a
-   graph (`signed_graph.SIGNED_GRAPH_SUFFIX`).
+2. **`export_signed_data_graph.py`**: builds `<graph>_signed_data.graphdb`
+   from the vizitig `.db`: the signed graph (see `utils/signed_graph.py`),
+   whose states carry their node's data, plus `k` and the metadata names and
+   types. It is then moved into `dbs/` with the others. Needs a graph built with `--edge-annotation`. Its
+   extension is not `.db` because `vizitig.info.graphs_list()` globs `*.db`
+   in `~/.vizitig/data`, where it is built.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
    `sqlite_to_parquet.sql` creates typed tables with keys, converts
    `colors_array` from JSON to `INTEGER[]`, recreates the views (`:VIEWS`,
@@ -54,7 +58,7 @@ Stages run in order, each consuming the previous one's output:
    - DuckDB rewrites the CSVs into `neo4j-admin`'s format
      (`templates/csv_to_neo4j.sql`): headers like `node:ID(Unitigs){id-type:long}`
      or `:START_ID(Unitigs)`, `id` for `color_names.idx`, one `Annotations`
-     node per distinct label. The CSV dialect is given, not sniffed (a
+     node per `annotation_names` row. The CSV dialect is given, not sniffed (a
      sample without quotes would break on a later quoted label). Values are
      read as text (`all_varchar`) and typed by the header, so ids, signs,
      `k` and `abundance` are integers, as in Kùzu. The originals keep their header line, which
@@ -71,7 +75,9 @@ Stages run in order, each consuming the previous one's output:
    - A server is started once (`utils/neo4j_server.py`), on a free local
      port, without auth, writable, to add a
      uniqueness constraint per key of the Kùzu schema (`Unitigs.node`,
-     `Annotations.annotation`, `Colours.id`, `GraphInfo.name`), then
+     `Annotations.id`, `Colours.id`, `GraphInfo.name`), plus one on
+     `Annotations.fullname`, as `annotation_names.fullname` is unique, and a
+     range index on `Annotations.type`, then
      stopped. `--schema` would do it during the import, but Community's
      record format rejects it ("Record format batch import does not support
      schema changes"). `bin/neo4j` execs a small Java launcher that runs
@@ -101,8 +107,9 @@ Stages run in order, each consuming the previous one's output:
    unchanged.
 
 Constraints are identical in SQLite and DuckDB: all columns `NOT NULL`; FKs
-to `nodes(node)` and `color_names(idx)` (declared in SQLite but not enforced,
-`PRAGMA foreign_keys` being off); `color_names.name` `UNIQUE`; `CHECK`s on
+to `nodes(node)`, `color_names(idx)` and `annotation_names(id)` (declared in
+SQLite but not enforced, `PRAGMA foreign_keys` being off);
+`color_names.name` and `annotation_names.fullname` `UNIQUE`; `CHECK`s on
 signs `IN (-1, 1)` and `abundance <> 0`. SQLite's composite-key tables are
 `WITHOUT ROWID`. `(source, target)` is a key because vizitig's `edges1` is
 `UNIQUE (source, target)`.
@@ -163,6 +170,27 @@ GenBank column 5 for `GCA_`), since record names differ across assemblies
 (`Chr1A`, `chr_1A`, `1A`, …). Extraction stops at the end of the record,
 so early chromosomes are read without decompressing the whole file.
 
+## Compaction
+
+Every `build_graphs/` script ends with `compact_graph` (`common.sh`), and
+`export_sqlite.py` and `utils/signed_export.py` compact their output, all
+with `utils/compact.py`: 16 KiB pages and an in-place `VACUUM` (about twice
+the file's size in free space while it runs). A failure only warns and keeps
+the file uncompacted; the build log marks the step as failed, and
+`environment.log` gives each SQLite file's page size and free pages.
+Uncompacted, chr21's `.sqlite` is ≈ 45 % waste (125 MiB of
+freelist left by dropping `node_data`, plus 8.5 % free in pages). Its
+`.db` is 11.6 % free space and its signed data graph 12.7 %, mostly in
+indexes filled row by row (~88 % full pages) and in the half-empty overflow
+pages of `index_node_data1_key_value`, whose long values spill out of 4 KiB
+pages. Compacted: ~1 % free, 671 → 598 MB and 979 → 864 MB, in seconds; no
+measurable change in warm-cache query times (NetworkDisk and networkx on SQLite);
+cold-cache times, and the `sqlite3` engine's (4 KiB → 16 KiB `.sqlite`), are
+unmeasured: `sqlite3` results from before this change ran on another layout.
+A later write (annotate, color) splits pages again. DuckDB's exports are
+already packed (1 % free blocks on chr21); Kùzu, LadybugDB and Neo4j have no
+measure of free space nor an in-place vacuum.
+
 ## Other scripts
 
 - `utils/shard_color.py` (`python -m utils.shard_color GRAPH FOLDER --shards
@@ -179,8 +207,9 @@ so early chromosomes are read without decompressing the whole file.
   `get_all_by_type` order, which is alphabetical by name, and
   `add_iterative_metadatas` sorts by name before assigning offsets.
 - `export_dbs/remove_dbs.sh <graph>` removes every export of a graph: its
-  databases in `dbs/`, its signed graph, and what a failed `export_all.sh`
-  left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
+  databases in `dbs/`, its signed graph from before the signed data graph
+  (`~/.vizitig/data/<graph>_signed.graphdb`), and what a failed
+  `export_all.sh` left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
   build log. Names are listed in full, not globbed on `<graph>_*`, so
   `g_old`'s exports survive removing `g`'s.
 - `export_dbs/sqlite_export.sh` dumps SQLite tables to CSV, with a hardcoded
@@ -200,9 +229,10 @@ Measured on `covid2k_k31_f1` (19 M `colors_by_line` rows):
 - DuckDB: inserting into a table with FKs straight from the SQLite scanner is
   ~3× slower than staging in a temp table first. A larger SQLite
   `cache_size` or `journal_mode = OFF` gained nothing.
-- Kùzu/LadybugDB's CSV reader rejects a newline inside a quoted field, even
-  with `parallel = false`, so it cannot load `annotations.csv` (see the
-  `\n` in UTR labels, `.agents/queries.md`). Loading from Parquet works.
+- Kùzu/LadybugDB's parallel CSV reader rejects a newline inside a quoted
+  field (the `\n` in UTR labels, `.agents/queries.md`), hence
+  `parallel = false` when loading `annotation_names.csv`, the only CSV with
+  labels (kuzu 0.11.3, lbug 0.21.0).
 
 `build_human_chr.sh 21` on an idle 8-core, 16 GB Mac (2026-09-30): 24 min.
 FASTA extraction 6.5 min (the `awk` reads each whole genome; `LC_ALL=C`

@@ -20,10 +20,28 @@ semantics of each class are in `docs/queries.md`.
 
 ## Query files
 
-- `.py` queries load their graph through `utils/graph_backend.py`:
-  `get_signed_graph()` for bidirected-path semantics, `get_graph()` for the
-  plain DBG. Results over the signed graph are collapsed back to node ids
-  with `utils/signed_graph.py`'s `collapse_*`.
+- `.py` queries load one graph, `utils/graph_backend.py`'s
+  `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph
+  (`dbs/<graph>_signed_data.graphdb`), whose two states of a node both carry
+  its data. Results over states are collapsed back to node ids with
+  `decode_state` or `utils/signed_graph.py`'s `collapse_*`; a node's data is
+  `H.nodes[node_states(n)[0]]`, and a node-level loop over `H.nodes(...)`
+  keeps the `'+'` states.
+- Node data keys are `"sequence"`, `"occurence"` and, for a metadata, its
+  int id (vizitig's offset), named by `meta.metadata_names` and typed by
+  `meta.metadata_types` (`"Color"` for colours); `meta.tagged(id)` gives the
+  nodes carrying one, and `meta.k` the graph's k. `drop=` (kinds in
+  `utils.vzgraph.NODE_DATA_KINDS`) is what a query does not read: the
+  networkx-on-SQLite engines leave it out, the NetworkDisk ones ignore it.
+- The DBG's degree of a node is the sum of its two states' degrees in the
+  signed graph (`tips`).
+- `nx_sqlite_signed` hands queries a `utils.vzgraph.VzSignedDiGraph`, which
+  has only part of networkx's read API: `nodes[n]`, `nodes(data=…)`,
+  `degree()`, `successors`/`predecessors`, `_succ`/`_pred`/`_adj`, `in`,
+  `len`, `tagged()`. No `adj`/`succ`/`pred`, `G[u]`, `edges`, `in_degree`, so
+  `nx.has_path`, `nx.single_source_shortest_path_length` or `nx.dfs_tree`
+  fail on it; `nodes(…)` is a one-shot iterator. A query needing more extends
+  `utils/vzgraph.py`, checked with `python utils/check_vzgraph.py <graph>`.
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
 - `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
@@ -53,11 +71,17 @@ semantics of each class are in `docs/queries.md`.
   improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
   favour of `UNION ALL`. SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
-- Under `GRAPH_BACKEND=ram`, `get_graph()`'s `copy_to_networkx()` carries
-  every node's data (colours, annotations, `sequence`, `occurence`) and
-  dominates any query using it: on `chr21_k31_f1`, 474 s for 605 k nodes,
-  against 33 s for the signed graph and ~2 s for the rest of
-  `simple_bubbles.py`.
+- vizitig's own decoding of node data keys runs one SQL query per distinct
+  metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
+  `copy_to_networkx()` on a vizitig graph took 474 s on `chr21_k31_f1`.
+  `utils/vzgraph.py` maps raw keys by arithmetic instead (`decode_key`).
+- networkdisk rebuilds and hashes its query objects in Python on every call
+  it has not cached. On `chr21_k31_f1` (warm OS cache, first access to each
+  node): `n in G` 0.47 ms, `G.nodes[n]["sequence"]` 1.8 ms,
+  `G.successors(n)` 2.7 ms, `dict(G.nodes[n])` 13.5 ms (one query per key),
+  against 16–25 µs with `utils/vzgraph.py` (29–547×). Asked again about the
+  same nodes, networkdisk answers from its cache: 3–20× only. Bulk calls
+  (`G.degree()`, `G.nodes(data=…)`, iterating edges) are one query each.
 - `Exon(transcript:X)` does not denote one exon. GFF exon lines have no
   `ID=`, so vizitig names them after their `Parent=` transcript, then merges
   all features sharing a `(type, id)` into one metadata spanning
@@ -73,6 +97,17 @@ semantics of each class are in `docs/queries.md`.
   attribute: on `chr21_k31_f1`, every `Five_prime_UTR`/`Three_prime_UTR`
   label (1,662 labels, 633,445 rows) is `Type(transcript:X\n)`. Every engine
   sees the same string.
+- In SQLite, `annotation IN (SELECT id …)` against the `(node, annotation)`
+  primary key becomes one key probe per listed id, not one range scan over
+  the node's rows: with integer annotation ids, the `:BLOCK` test of
+  `reachability_between_annotations` written this way was ~15% slower on
+  `covid_001000g_k31_f1` than the string prefix test. A correlated
+  `EXISTS (… annotation_names.id = annotations.annotation …)` keeps the
+  range scan.
+- `reachability_between_annotations` looks `:LEFT`/`:RIGHT` up inline, one
+  scalar subquery per use. Resolving them once in CTEs instead was no faster
+  in SQLite and 13–42% slower in DuckDB, `NOT MATERIALIZED` included
+  (`covid_001000g_k31_f1`, 2026-10-05).
 - `reachability_between_annotations`'s SQL enumerates walks, not states (a
   row is `(node, sign, length, iter)`), so on human graphs its cost explodes
   with the unblocked region reachable from `:LEFT`. On `chr21_k31_f1`

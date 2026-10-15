@@ -11,7 +11,9 @@ in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), one panel per
 cluster, under the class name as a title in Linux Libertine Small Caps
 (10.5 pt, title-cased, left-aligned with the first panel, `TITLE_HEIGHT = 0.27`)
-and the engine legend (left-aligned with the title and panel),
+and the engine legend (left-aligned with the title and panel; two rows,
+`LEGEND_ROWS`: the database engines, then the networkx-based ones, the
+panels moving down by `LEGEND_ROW_HEIGHT` when both are present),
 as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.

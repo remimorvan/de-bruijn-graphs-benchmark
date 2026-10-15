@@ -241,7 +241,7 @@ def write_result_csvs(run_dir: Path) -> None:
     on the way out whether the run finished or was stopped, so a run that
     ends early still keeps the measurements it had already taken."""
     ordered_rows = sorted(STATE.rows, key=lambda r: (r.queryclass, r.label, r.dbname,
-                                               ENGINE_RANK.get(r.engine, 9), r.repetition or 0))
+                                               ENGINE_RANK.get(r.engine, len(ENGINE_RANK) + 1), r.repetition or 0))
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["database", "engine", "query class", "query", "repetition", "time (in ms)",

@@ -1,12 +1,10 @@
-import re
 import sys
 from functools import cache
+from typing import Any
 
 import networkx as nx
-from vizitig.errors import MetaNotFound  # type: ignore[import-untyped]
-from vizitig.types import Metadata  # type: ignore[import-untyped]
 
-from utils.graph_backend import get_graph, get_signed_graph
+from utils.graph_backend import get_signed_data_graph
 from utils.signed_graph import decode_state, node_states
 
 if len(sys.argv) != 5:
@@ -15,22 +13,19 @@ if len(sys.argv) != 5:
     )
     sys.exit(1)
 
-H = get_signed_graph(sys.argv[1])
-(G, Gmeta) = get_graph(sys.argv[1])
-k = Gmeta.metadata.k
+(H, meta) = get_signed_data_graph(sys.argv[1], drop={"occurrences", "colours"})
+k = meta.k
 left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
 @cache
-def unitig(node: int) -> tuple[set[str], int]:
-    """Return the annotations of the inputnode, as "Type(id)" strings, and its sequence length."""
-    data = G.nodes[node]
-    labels: set[str] = {
-        f"{m.type}({m.id})"
-        for m in data
-        if isinstance(m, Metadata) and m.type != "Color"
-    }
-    return labels, len(data["sequence"])
+def unitig(node: int) -> tuple[set[str], set[str], int]:
+    """Return the annotations of the inputnode, as "Type(id)" strings, their types, and its sequence length."""
+    data: dict[Any, Any] = H.nodes[node_states(node)[0]]
+    metas = [m for m in data if isinstance(m, int) and meta.metadata_types[m] != "Color"]
+    labels: set[str] = {meta.metadata_names[m] for m in metas}
+    types: set[str] = {meta.metadata_types[m] for m in metas}
+    return labels, types, len(data["sequence"])
 
 
 def is_right(node: int) -> bool:
@@ -44,29 +39,22 @@ def weight(u: int, v: int, _) -> int | None:
     u, v = decode_state(u)[0], decode_state(v)[0]
     if is_right(u):
         return None
-    if not is_right(v) and any(label.startswith(block) for label in unitig(v)[0]):
+    if not is_right(v) and block in unitig(v)[1]:
         return None
-    return unitig(u)[1] - k + 1
+    return unitig(u)[2] - k + 1
 
 
 def tagged(label: str) -> list[int]:
     """The nodes annotated with label; none if no such annotation exists."""
-    match = re.fullmatch(r"(\w+)\((.*)\)", label)
-    try:
-        return (
-            list(Gmeta.find_all_nodes(Gmeta.metadata.get_metadata(*match.groups())))
-            if match
-            else []
-        )
-    except MetaNotFound:
-        return []
+    metadata_id = meta.metadata_ids.get(label)
+    return [] if metadata_id is None else meta.tagged(metadata_id)
 
 
 seeds = [s for node in tagged(left) for s in node_states(node)]
 dists = nx.multi_source_dijkstra_path_length(H, seeds, weight=weight) if seeds else {}
 # Length of a path ending in node: its distance from the seeds, plus the unitig node itself.
 lengths = [
-    d + unitig(node)[1]
+    d + unitig(node)[2]
     for s, d in dists.items()
     if is_right(node := decode_state(s)[0])
 ]

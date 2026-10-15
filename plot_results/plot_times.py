@@ -35,7 +35,7 @@ TEXT_WIDTH = 506.30 / 72.27
 
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
-BLUE, PINK, ORANGE = "#2196F3", "#E91E63", "#F59200"
+BLUE, PINK, ORANGE, GREEN = "#2196F3", "#E91E63", "#F59200", "#4CAF50"
 
 ENGINES = [
     "sqlite3",
@@ -45,6 +45,8 @@ ENGINES = [
     "neo4j",
     "networkdisk_signed",
     "networkdisk_signed_ram",
+    "nx_sqlite_signed",
+    "nx_sqlite_signed_ram",
 ]
 ENGINE_NAMES = {
     "sqlite3": "SQLite",
@@ -54,6 +56,8 @@ ENGINE_NAMES = {
     "neo4j": "Neo4j",
     "networkdisk_signed": "NetworkDisk",
     "networkdisk_signed_ram": "NetworkDisk (RAM)",
+    "nx_sqlite_signed": "networkx on SQLite",
+    "nx_sqlite_signed_ram": "networkx on SQLite (RAM)",
 }
 # engine -> (colour, marker, filled): one paper colour per family
 ENGINE_STYLE = {
@@ -64,9 +68,13 @@ ENGINE_STYLE = {
     "neo4j": (PINK, "D", True),
     "networkdisk_signed": (ORANGE, "s", True),
     "networkdisk_signed_ram": (ORANGE, "s", False),
+    "nx_sqlite_signed": (GREEN, "v", True),
+    "nx_sqlite_signed_ram": (GREEN, "v", False),
 }
+# the engine legend's rows: the database engines, then the networkx-based ones
+LEGEND_ROWS = (ENGINES[:5], ENGINES[5:])
 # engine -> offset within its database's slot
-OFFSET = dict(zip(ENGINES, [-0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24]))
+OFFSET = dict(zip(ENGINES, [-0.32, -0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24, 0.32]))
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
@@ -81,6 +89,7 @@ FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
+LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
@@ -564,6 +573,12 @@ def quartile_bar(ax: Axes, engine: str, x: float, timing: Timing) -> None:
     )
 
 
+def legend_rows(engines: set[str]) -> list[list[str]]:
+    """The legend's rows, keeping only `engines`; empty rows are dropped."""
+    rows = ([e for e in row if e in engines] for row in LEGEND_ROWS)
+    return [row for row in rows if row]
+
+
 def engine_handle(engine: str) -> Line2D:
     colour, marker, filled = ENGINE_STYLE[engine]
     return Line2D(
@@ -798,7 +813,8 @@ def figure(
     num_rows = len(rows_dbs)
 
     fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
-    top_m = 0.66 + TITLE_HEIGHT
+    legend = legend_rows({k[2] for k in times})
+    top_m = 0.66 + TITLE_HEIGHT + (len(legend) - 1) * LEGEND_ROW_HEIGHT
     bot_m = 0.3
     total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * ROW_GAP + bot_m
     fig.set_figheight(total_h)
@@ -1012,21 +1028,21 @@ def figure(
         fontfamily="Linux Libertine O SC",
         color=INK,
     )
-    present = [e for e in ENGINES if any(k[2] == e for k in times)]
-    fig.legend(
-        handles=[engine_handle(e) for e in present],
-        loc="upper left",
-        ncol=len(present),
-        bbox_to_anchor=(x0, 1.0),
-        bbox_transform=offset_copy(
-            fig.transFigure, fig=fig, y=-TITLE_HEIGHT, units="inches"
-        ),
-        borderaxespad=0.0,
-        borderpad=0.0,
-        columnspacing=1.6,
-        handlelength=0.5,
-        handletextpad=1,
-    )
+    for i, row in enumerate(legend):
+        fig.legend(
+            handles=[engine_handle(e) for e in row],
+            loc="upper left",
+            ncol=len(row),
+            bbox_to_anchor=(x0, 1.0),
+            bbox_transform=offset_copy(
+                fig.transFigure, fig=fig, y=-TITLE_HEIGHT - i * LEGEND_ROW_HEIGHT, units="inches"
+            ),
+            borderaxespad=0.0,
+            borderpad=0.0,
+            columnspacing=1.6,
+            handlelength=0.5,
+            handletextpad=1,
+        )
     if background is not None:
         draw_background(fig, background)
     return fig

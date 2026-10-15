@@ -9,19 +9,21 @@ unexpectedly yields "unavailable", never an exception -- recording the
 environment must not be able to abort a benchmark.
 """
 
+import contextlib
 import csv
 import fnmatch
 import json
 import os
 import platform
 import shutil
+import sqlite3
 import subprocess
 import textwrap
 import time
 from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME, NEO4J
-from utils.signed_graph import SIGNED_GRAPH_SUFFIX
+from utils.engines import SIGNED_DATA_GRAPH_SUFFIX
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -460,15 +462,28 @@ def load_lines() -> list[str]:
 # --- databases --------------------------------------------------------------
 
 def _vizitig_data_dir(probe: dict[str, str | None]) -> Path | None:
-    """~/.vizitig/data, as graph_backend.py resolves it."""
+    """~/.vizitig/data, where the vizitig graphs are."""
     out = probe.get("vizitig_dir")
     return Path(out) / "data" if out else None
 
 
+def _sqlite_layout(path: Path) -> str:
+    """The page size and free pages of a SQLite file (compacted or not); empty for other files."""
+    if path.is_dir() or path.suffix in (".duckdb", ".kuzu", ".lbug", ".neo4j"):
+        return ""
+    try:
+        with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+            page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+            free = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    except sqlite3.Error:
+        return ""
+    return f"   pages {page_size // 1024} KiB, {free} free"
+
+
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb/.kuzu/.lbug/.neo4j, plus the vizitig graph and the signed graph the
-    networkdisk engines query in place. A timing means little without the
+    exported .sqlite/.duckdb/.kuzu/.lbug/.neo4j and signed data graph, plus the
+    vizitig graph they are exported from. A timing means little without the
     size of what it ran against."""
     if not graphs:
         return [_kv("(none)", "no graph ran")]
@@ -480,16 +495,16 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
         info = (_cmd("sqlite3", "-readonly", str(sqlite_file), "SELECT k FROM graph_info;")
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
-        candidates = [(s, db_dir / f"{graph}{s}") for s in (".sqlite", ".duckdb", ".kuzu", ".lbug", ".neo4j")]
+        candidates = [(s, db_dir / f"{graph}{s}")
+                      for s in (".sqlite", ".duckdb", ".kuzu", ".lbug", ".neo4j", SIGNED_DATA_GRAPH_SUFFIX)]
         if data_dir is not None:
-            candidates += [(".db", data_dir / f"{graph}.db"),
-                           (SIGNED_GRAPH_SUFFIX, data_dir / f"{graph}{SIGNED_GRAPH_SUFFIX}")]
+            candidates += [(".db", data_dir / f"{graph}.db")]
         found = False
         for label, path in candidates:
             if path.exists():
                 found = True
                 lines.append(_kv(f"  {label}", f"{_human_bytes(file_size(path))}"
-                                                f"   built {_mtime(path)}"))
+                                                f"   built {_mtime(path)}{_sqlite_layout(path)}"))
         if not found:
             lines.append(_kv("  files", "none found"))
     return lines

@@ -21,13 +21,13 @@ from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGINE, NEO4J_HEAP,
-                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES)
+                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES,
+                           SIGNED_DATA_GRAPH_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
-from utils.signed_graph import signed_graph_filename
 
 
 # How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
@@ -370,8 +370,8 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     """Runs a .py query on one PY_ENGINES entry: the engines share the script
     and args, only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
-    # Only the environment differs between the two engines, so one command
-    # line covers both.
+    # Only the environment differs between the engines, so one command
+    # line covers them all.
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
     record_py(queryclass, combo, pyfile, cmd)
     if gave_up is not None and (queryname, engine, group_key) in gave_up:
@@ -383,7 +383,8 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
         return
     existing_pp = os.environ.get("PYTHONPATH", "")
     pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
-    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine]}
+    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine],
+           "DBG_DBS_DIR": str(STATE.db_dir)}
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     for repetition in range(1, STATE.repeat + 1):
@@ -458,14 +459,10 @@ SUDO_KEEPALIVE_S = 60
 SIDECAR_SUFFIXES = ("-wal", "-shm", ".wal")
 
 
-def vizitig_data_dir() -> Path:
-    return Path(os.environ.get("VIZITIG_DIR", "~/.vizitig")).expanduser() / "data"
-
-
 def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
-        mains = [vizitig_data_dir() / f"{dbname}.db", vizitig_data_dir() / signed_graph_filename(dbname)]
+        mains = [STATE.db_dir / f"{dbname}{SIGNED_DATA_GRAPH_SUFFIX}"]
     else:
         mains = [STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"]
     paths = [p.with_name(p.name + s) for p in mains for s in ("", *SIDECAR_SUFFIXES)]

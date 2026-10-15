@@ -48,9 +48,33 @@ SELECT
 FROM
 	sqlite.sequences;
 
+CREATE TABLE annotation_names (
+	id INTEGER NOT NULL PRIMARY KEY,
+	type VARCHAR NOT NULL,
+	name VARCHAR NOT NULL,
+	fullname VARCHAR NOT NULL UNIQUE
+);
+
+INSERT INTO
+	annotation_names
+SELECT
+	id,
+	type,
+	name,
+	fullname
+FROM
+	sqlite.annotation_names;
+
+CREATE TEMP TABLE annotations_staging AS
+SELECT
+	node,
+	annotation
+FROM
+	sqlite.annotations;
+
 CREATE TABLE annotations (
 	node INTEGER NOT NULL REFERENCES nodes(node),
-	annotation VARCHAR NOT NULL,
+	annotation INTEGER NOT NULL REFERENCES annotation_names(id),
 	PRIMARY KEY (node, annotation)
 );
 
@@ -60,7 +84,9 @@ SELECT
 	node,
 	annotation
 FROM
-	sqlite.annotations;
+	annotations_staging;
+
+DROP TABLE annotations_staging;
 
 CREATE TABLE color_names (
 	idx INTEGER NOT NULL PRIMARY KEY,

@@ -16,3 +16,4 @@ data/wheat/*
 plot_results/out/
 tools/
 virtuoso_results/
+**/tools

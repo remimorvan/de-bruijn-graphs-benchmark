@@ -21,7 +21,7 @@ we implicitly use the bidirected path semantics.
 	where $y < y'$ both have size $(2k-1)$.\
 	Returns all quadruplets $(x, z, y, y')$.
 - **Reachability between annotations:**
-	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type starts with _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
+	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.
 
 ## Query files and engines
@@ -36,7 +36,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.cypher` | `kuzu`, `lbug` and `neo4j`, except the engines with their own file below |
 | `<q>.kuzu.cypher` | `kuzu` and `lbug` (same dialect), instead of `<q>.cypher` |
 | `<q>.neo4j.cypher` | `neo4j`, instead of `<q>.cypher` |
-| `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
+| `<q>.py` | `networkdisk_signed`, `networkdisk_signed_ram`, `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
 
 There is no `<q>.lbug.cypher`: such a file is not run, with a warning.
 
