@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ---
 # Removes every database exported from a Vizitig graph (its only argument): those in dbs/,
-# its signed graph in ~/.vizitig/data, and any export a failed export_all.sh left there.
+# its older signed graph in ~/.vizitig/data, and any export a failed export_all.sh left there.
 # Keeps the Vizitig graph itself (~/.vizitig/data/<graph>.db and its index) and its build log.
 # ---
 
@@ -29,7 +29,8 @@ TARGETS=(
 	"$DBDIR/$DBNAME.sqlite"* "$DBDIR/$DBNAME.duckdb"* "$DBDIR/$DBNAME.kuzu"* "$DBDIR/$DBNAME.lbug"*
 	"$DBDIR/$DBNAME.neo4j" "$DBDIR/.$DBNAME.neo4j."*
 	"$DBDIR/${DBNAME}_csv" "$DBDIR/${DBNAME}_parquet"
-	"$DATA/${DBNAME}_signed.graphdb"*
+	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
+	"${DATA:?}/${DBNAME:?}_signed.sqlite"* "$DATA/${DBNAME}_signed.graphdb"* "$DATA/${DBNAME}_signed_data.graphdb"*
 	"$DATA/$DBNAME.sqlite"* "$DATA/$DBNAME.duckdb"* "$DATA/${DBNAME}_csv" "$DATA/${DBNAME}_parquet"
 )
 

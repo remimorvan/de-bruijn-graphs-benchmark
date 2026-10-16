@@ -22,6 +22,8 @@ esac
 # The benchmark reads its graphs from $DBG_DBS_DIR, by default dbs/ beside it.
 DBDIR="${DBG_DBS_DIR:-$HERE/../dbs}"
 DATA="${VIZITIG_DIR:-$HOME/.vizitig}/data"
+# The code worktree's venv, as in full mode (utils/full_pipeline.py)
+PYTHON="$HERE/../venv/bin/python"
 
 mkdir -p "$DBDIR"
 
@@ -37,7 +39,7 @@ cleanup() {
 		       "${DATA:?}/${DBNAME:?}.duckdb" \
 		       "${DATA:?}/${DBNAME:?}_csv" \
 		       "${DATA:?}/${DBNAME:?}_parquet" \
-		       "${DATA:?}/${DBNAME:?}_signed.graphdb"
+		       "${DATA:?}/${DBNAME:?}_signed.sqlite"*
 	fi
 }
 trap cleanup EXIT
@@ -55,12 +57,13 @@ created() {
 }
 
 # Create dbs
-python3 "$HERE/export_sqlite.py" "$DBNAME"
+"$PYTHON" "$HERE/export_sqlite.py" "$DBNAME"
 created "${DBNAME}.sqlite"
-# Builds the signed graph, which stays in
-# ~/.vizitig/data (like $DBNAME.db) rather than being moved into dbs/.
-python3 "$HERE/export_signed_graph.py" "$DBNAME"
-created "${DBNAME}_signed.graphdb"
+"$PYTHON" "$HERE/export_signed_sqlite.py" "$DBNAME"
+created "${DBNAME}_signed.sqlite"
+# NetworkDisk, disabled
+# "$PYTHON" "$HERE/export_signed_data_graph.py" "$DBNAME"
+# created "${DBNAME}_signed_data.graphdb"
 "$HERE/export_csv.sh" "$DBNAME"
 created "${DBNAME}_csv/"
 "$HERE/export_parquet.sh" "$DBNAME"
@@ -71,6 +74,7 @@ created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 # (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up the other graph's files.
 rm -rf "${DBDIR:?}/${DBNAME:?}."* "${DBDIR:?}/${DBNAME:?}_"*
 mv "${DATA:?}/${DBNAME:?}.sqlite" \
+   "${DATA:?}/${DBNAME:?}_signed.sqlite" \
    "${DATA:?}/${DBNAME:?}.duckdb" \
    "${DATA:?}/${DBNAME:?}_csv" \
    "${DATA:?}/${DBNAME:?}_parquet" \
@@ -79,7 +83,7 @@ SUCCESS=1
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"
-created "${DBNAME}.kuzu and ${DBNAME}.lbug"
+created "${DBNAME}.lbug"
 "$HERE/export_neo4j.sh" "$DBNAME"
 created "${DBNAME}.neo4j/"
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

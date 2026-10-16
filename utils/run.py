@@ -6,8 +6,10 @@ import os
 import shlex
 import shutil
 import signal
+import sqlite3
 import sys
 import time
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
@@ -19,10 +21,10 @@ from utils.engines import (ALL_ENGINES, NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEO
 from utils.environment import append_completion, append_interrupted, write_environment_log
 from utils.neo4j_server import orphaned_servers
 from utils.execution import Sections, choose_eviction, run_engine_block
-from utils.query_specs import (QuerySpec, combos_for_class, ordered_combos_for_faster, read_data_rows,
-                               read_faster_monotonic, read_output_types, read_placeholders)
-from utils.recording import (NO_OUTPUT_VALUES, database_sizes, print_run_dir, print_section, query_outcomes,
-                             write_databases_csv, write_result_csvs)
+from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, ordered_combos_for_faster,
+                               read_data_rows, read_faster_monotonic, read_output_types, read_placeholders)
+from utils.recording import (NO_OUTPUT_VALUES, database_sizes, log_error, print_run_dir, print_section,
+                             query_outcomes, write_databases_csv, write_result_csvs)
 from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
                                mark_run_dir, push_run_dir)
 from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, STATE
@@ -135,6 +137,28 @@ def handle_stop_signals() -> None:
 
 def run(sel: Selection, hooks: GraphHooks | None = None) -> None:
     _run(sel, hooks or GraphHooks())
+
+
+def check_maxdepth(dbname: str, class_combos: dict[str, list[tuple[str, ...]]]) -> None:
+    """Warns, on the console and in errors.log, about every `:MAXDEPTH` value
+    of the graph's combos other than 2 × |nodes|, the signed graph's order."""
+    classes = [c for c in class_combos if MAXDEPTH_PLACEHOLDER in STATE.placeholders[c]]
+    if not classes:
+        return
+    sqlite_file = STATE.db_dir / f"{dbname}.sqlite"
+    expected = None
+    if sqlite_file.exists():
+        with closing(sqlite3.connect(sqlite_file.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            expected = str(2 * db.execute("SELECT COUNT(*) FROM nodes").fetchone()[0])
+    for queryclass in classes:
+        values = {combo[STATE.placeholders[queryclass].index(MAXDEPTH_PLACEHOLDER)]
+                  for combo in class_combos[queryclass]}
+        for value in sorted(values - {expected}):
+            note = (f"{queryclass}.params: {MAXDEPTH_PLACEHOLDER}={value} for {dbname}, "
+                    + (f"expected 2 × |nodes| = {expected}" if expected is not None
+                       else f"not checked: {sqlite_file} not found"))
+            print(red(bold(f"⚠ {note}")))
+            log_error(dbname, "(all)", queryclass, MAXDEPTH_PLACEHOLDER, note=note, value="MAXDEPTH")
 
 
 def _run(sel: Selection, hooks: GraphHooks) -> None:
@@ -256,6 +280,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                         class_combos[queryclass] = (ordered_combos_for_faster(combos)
                                                     if faster and STATE.faster_monotonic[queryclass]
                                                     else sorted(combos))
+                    check_maxdepth(dbname, class_combos)
                     sections: Sections = {}
                     for engine in engines:
                         run_engine_block(dbname, engine, specs, class_combos, faster, sections)

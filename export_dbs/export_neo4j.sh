@@ -62,9 +62,10 @@ C="$WORK/csv"
 if ! "$NEO4J/neo4j-admin" database import full neo4j \
 	--max-off-heap-memory="$IMPORT_MEMORY" --report-file="$WORK/import.report" \
 	--multiline-fields=true \
-	--nodes=Unitigs="$C/unitigs.csv" --nodes=Annotations="$C/annotations.csv" \
+	--nodes=Unitigs="$C/unitigs.csv" --nodes=States="$C/states.csv" --nodes=Annotations="$C/annotations.csv" \
 	--nodes=Colours="$C/colours.csv" --nodes=GraphInfo="$C/graph_info.csv" \
-	--relationships=To="$C/to.csv" --relationships=HasAnnotation="$C/has_annotation.csv" \
+	--relationships=Of="$C/of.csv" --relationships=To="$C/to.csv" \
+	--relationships=HasAnnotation="$C/has_annotation.csv" \
 	--relationships=HasColour="$C/has_colour.csv" > "${WORK:?}/import.log" 2>&1; then
 	tail -30 "$WORK/import.log" >&2
 	cat "$WORK/import.report" >&2 2> /dev/null || true
@@ -75,7 +76,10 @@ rm -rf "${C:?}"
 
 cat > "${WORK:?}/constraints.cypher" <<EOF
 CREATE CONSTRAINT unitigs_node FOR (u:Unitigs) REQUIRE u.node IS UNIQUE;
-CREATE CONSTRAINT annotations_annotation FOR (a:Annotations) REQUIRE a.annotation IS UNIQUE;
+CREATE CONSTRAINT states_id FOR (s:States) REQUIRE s.id IS UNIQUE;
+CREATE CONSTRAINT annotations_id FOR (a:Annotations) REQUIRE a.id IS UNIQUE;
+CREATE CONSTRAINT annotations_fullname FOR (a:Annotations) REQUIRE a.fullname IS UNIQUE;
+CREATE INDEX annotations_type FOR (a:Annotations) ON (a.type);
 CREATE CONSTRAINT colours_id FOR (c:Colours) REQUIRE c.id IS UNIQUE;
 CREATE CONSTRAINT graphinfo_name FOR (g:GraphInfo) REQUIRE g.name IS UNIQUE;
 CALL db.awaitIndexes($INDEX_WAIT);

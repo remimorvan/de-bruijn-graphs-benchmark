@@ -19,13 +19,12 @@ from typing import Callable
 
 from utils.config import FullConfig
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import NEO4J_ENGINE, PY_ENGINES
+from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.environment import append_section, duckdb_settings_lines, file_size, graph_database_lines
 from utils.execution import ENGINE_FAILURES
 from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
-from utils.signed_graph import SIGNED_GRAPH_SUFFIX
 
 BUILD_DIR = CODE_DIR / "build_graphs"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -185,7 +184,7 @@ def warm_up(engines: list[str]) -> None:
     commands: dict[str, list[tuple[list[str], str | None]]] = {
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
         "duckdb": [(["duckdb", ":memory:", "-c", "SELECT 1"], None)],
-        "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],
+        # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
         "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
         NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),
                        ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
@@ -228,7 +227,7 @@ def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
 
 
 # the exports export_all.sh moves from the vizitig data directory into dbs/
-MOVED_SUFFIXES = (".sqlite", ".duckdb", "_csv", "_parquet")
+MOVED_SUFFIXES = (".sqlite", SIGNED_SQLITE_SUFFIX, ".duckdb", "_csv", "_parquet")
 
 # RDF export for Virtuoso
 def _export_rdf_simple(g: str) -> list[str]:
@@ -256,14 +255,20 @@ def _virtuoso_db(g: str) -> list[Path]:
 # in the order export_all.sh runs them
 STAGES = (
     Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
+    # NetworkDisk, disabled
+    # Stage("signed graph", (), tuple(PY_ENGINES),
+    #       lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_data_graph.py"), g],
+    #       _data(SIGNED_DATA_GRAPH_SUFFIX)),
     Stage("signed graph", ("sqlite",), tuple(PY_ENGINES),
-          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_graph.py"), g], _data(SIGNED_GRAPH_SUFFIX)),
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_sqlite.py"), g],
+          _data(SIGNED_SQLITE_SUFFIX)),
     Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], _data("_csv")),
     Stage("duckdb", ("sqlite",), ("duckdb",), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
           _data(".duckdb", "_parquet")),
-    Stage("move into dbs", ("sqlite",), None, None, _dbs(*MOVED_SUFFIXES)),
-    Stage("kuzu", ("csv", "move into dbs"), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
-          _dbs(".kuzu", ".kuzu.wal")),
+    Stage("move into dbs", (), None, None, _dbs(*MOVED_SUFFIXES)),
+    # Kùzu, disabled
+    # Stage("kuzu", ("csv", "move into dbs"), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
+    #       _dbs(".kuzu", ".kuzu.wal")),
     Stage("lbug", ("csv", "move into dbs"), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
           _dbs(".lbug", ".lbug.wal")),
     Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],

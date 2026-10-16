@@ -1,14 +1,14 @@
--- Parameters:	:LEFT, :RIGHT and :BLOCK
+-- Parameters:	:LEFT, :RIGHT, :BLOCK and :MAXDEPTH
 WITH RECURSIVE
 	reachable (node, sign, length, iter) AS (
 		SELECT
 			annotations.node,
 			signs.sign,
-			LENGTH(sequences.sequence),
+			LENGTH(nodes.sequence),
 			0
 		FROM
 			annotations
-			JOIN sequences ON sequences.node = annotations.node
+			JOIN nodes ON nodes.node = annotations.node
 			CROSS JOIN (
 				SELECT
 					1 AS sign
@@ -17,12 +17,19 @@ WITH RECURSIVE
 					-1
 			) AS signs
 		WHERE
-			annotations.annotation = :LEFT
+			annotations.annotation = (
+				SELECT
+					id
+				FROM
+					annotation_names
+				WHERE
+					fullname = :LEFT
+			)
 		UNION
 		SELECT
 			edges.target,
 			edges.rightsign,
-			reachable.length + LENGTH(sequences.sequence) - (
+			reachable.length + LENGTH(nodes.sequence) - (
 				SELECT
 					k
 				FROM
@@ -33,14 +40,9 @@ WITH RECURSIVE
 			reachable
 			JOIN edges ON reachable.node = edges.source
 			AND reachable.sign = edges.leftsign
-			JOIN sequences ON sequences.node = edges.target
+			JOIN nodes ON nodes.node = edges.target
 		WHERE
-			reachable.iter < (
-				SELECT
-					2 * COUNT(*)
-				FROM
-					nodes
-			)
+			reachable.iter < :MAXDEPTH
 			-- Paths that have not yet reached :RIGHT
 			AND NOT EXISTS (
 				SELECT
@@ -49,7 +51,14 @@ WITH RECURSIVE
 					annotations
 				WHERE
 					annotations.node = reachable.node
-					AND annotations.annotation = :RIGHT
+					AND annotations.annotation = (
+						SELECT
+							id
+						FROM
+							annotation_names
+						WHERE
+							fullname = :RIGHT
+					)
 			)
 			AND (
 				-- Paths that have reached :RIGHT
@@ -60,7 +69,14 @@ WITH RECURSIVE
 						annotations
 					WHERE
 						annotations.node = edges.target
-						AND annotations.annotation = :RIGHT
+						AND annotations.annotation = (
+							SELECT
+								id
+							FROM
+								annotation_names
+							WHERE
+								fullname = :RIGHT
+						)
 				)
 				-- Paths that have reached a non-blocked unitig
 				OR NOT EXISTS (
@@ -70,7 +86,15 @@ WITH RECURSIVE
 						annotations
 					WHERE
 						annotations.node = edges.target
-						AND SUBSTRING(annotations.annotation, 1, LENGTH(:BLOCK)) = :BLOCK
+						AND EXISTS (
+							SELECT
+								1
+							FROM
+								annotation_names
+							WHERE
+								annotation_names.id = annotations.annotation
+								AND annotation_names.type = :BLOCK
+						)
 				)
 			)
 	)
@@ -80,6 +104,13 @@ FROM
 	reachable
 	JOIN annotations ON annotations.node = reachable.node
 WHERE
-	annotations.annotation = :RIGHT
+	annotations.annotation = (
+		SELECT
+			id
+		FROM
+			annotation_names
+		WHERE
+			fullname = :RIGHT
+	)
 HAVING
 	COUNT(*) > 0;

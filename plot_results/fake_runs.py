@@ -2,20 +2,26 @@
 
 import argparse
 import csv
+import itertools
 import math
 import random
 from pathlib import Path
 
 TIMEOUT_MS = 600_000
-ENGINES = ["sqlite3", "duckdb", "kuzu", "lbug", "neo4j", "networkdisk_signed", "networkdisk_signed_ram"]
+# Kùzu and NetworkDisk, disabled: their entries are commented out below.
+ENGINES = ["sqlite3", "duckdb", "lbug", "neo4j",
+           # "networkdisk_signed", "networkdisk_signed_ram",
+           "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb": (0.04, 4.0e-7, 1.5e-7),
-    "kuzu": (0.08, 9.0e-7, 4.0e-7),
+    # "kuzu": (0.08, 9.0e-7, 4.0e-7),
     "lbug": (0.09, 1.1e-6, 4.5e-7),
     "neo4j": (0.35, 1.5e-6, 8.0e-7),
-    "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
-    "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
+    # "networkdisk_signed": (0.3, 2.5e-5, 4.0e-5),
+    # "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
+    "nx_sqlite_signed": (0.15, 2.0e-6, 3.0e-6),
+    "nx_sqlite_signed_ram": (0.15, 3.0e-6, 4.0e-6),
 }
 GRAPHS = {
     **{f"covid_{g:06d}g_k31_f1": (int(8e3 * g**0.6), g) for g in (10, 100, 1_000, 10_000, 100_000)},
@@ -28,7 +34,7 @@ GRAPHS = {
 }
 SPECIAL = {
     ("covid_100000g_k31_f1", "sqlite3", "tips"): "DISKFULL",
-    ("wheat_chr3B_k63_f1", "networkdisk_signed_ram", "tips"): "OOM",
+    ("wheat_chr3B_k63_f1", "nx_sqlite_signed_ram", "tips"): "OOM",
     ("human_chr08_k31_f1", "lbug", "tips"): "ERROR",
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
     ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",
@@ -41,6 +47,8 @@ INSTANCES = {
         "reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0,
     },
 }
+# (engine, query class) -> its query variants, `<class><suffix>`, and their factor on the class's time
+VARIANTS = {("neo4j", "reachability_between_annotations"): {"_gds": 1.0, "_all": 20.0}}
 RUNS = {
     "run-covid": [g for g in GRAPHS if g.startswith("covid") and g.endswith("k31_f1")] + ["cic_k31_f1"],
     "run-chromosomes": [g for g in GRAPHS if g.startswith(("human", "wheat"))],
@@ -92,10 +100,12 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                     typical = t * 1000 * math.exp(rng.gauss(0, 0.1))
                     draws = [math.exp(rng.gauss(0, REPETITION_SPREAD)) if repeats > 1 else 1
                              for _ in range(repeats)]
-                    for query, factor in INSTANCES.get(cls, {cls: 1.0}).items():
+                    for (query, factor), (suffix, variant) in itertools.product(
+                            INSTANCES.get(cls, {cls: 1.0}).items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
+                        query = cls + suffix + query[len(cls):]
                         special = SPECIAL.get((g, e, query), "")
                         for repetition, draw in enumerate(draws, 1):
-                            ms = typical * factor * draw
+                            ms = typical * factor * variant * draw
                             if special == "0" or (special and repetition == min(3, repeats)):
                                 value = special
                             elif special:

@@ -21,8 +21,16 @@ we implicitly use the bidirected path semantics.
 	where $y < y'$ both have size $(2k-1)$.\
 	Returns all quadruplets $(x, z, y, y')$.
 - **Reachability between annotations:**
-	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type starts with _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
+	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.
+- **Bicouloured bubbles:**
+	Identify if there exists two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
+	- both _s_ and _t_ have both the colours _:COLOR1_ and _:COLOR2_;
+	- every internal node of the first path from _s_ to _t_ has colour _:COLOR1_ but not _:COLOR2_;
+	- every internal node of the second path from _s_ to _t_ has colour _:COLOR2_ but not _:COLOR1_;
+
+	Returns four columns: _s_, _t_, the list of nodes
+	of the first path, and the list of nodes of the second path.
 
 ## Query files and engines
 
@@ -33,12 +41,13 @@ the same query, and the benchmark checks that they agree.
 |---|---|
 | `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
-| `<q>.cypher` | `kuzu`, `lbug` and `neo4j`, except the engines with their own file below |
-| `<q>.kuzu.cypher` | `kuzu` and `lbug` (same dialect), instead of `<q>.cypher` |
-| `<q>.neo4j.cypher` | `neo4j`, instead of `<q>.cypher` |
-| `<q>.py` | `networkdisk_signed` and `networkdisk_signed_ram` |
+| `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
+| `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
+| `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
 
-There is no `<q>.lbug.cypher`: such a file is not run, with a warning.
+Files with different names `<q>` all run, each as its own query: Neo4j runs
+`reachability_between_annotations` twice, with GDS's Dijkstra
+(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`).
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:
@@ -53,6 +62,10 @@ cic_k31_f1      0               1:10:1
 gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.
+
+`:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
+number of nodes of the graph. The benchmark warns about any other value, and
+sets LadybugDB's maximum recursion depth to it.
 
 Queries need no `ORDER BY`: outputs are sorted before being compared.
 To archive a class, move it to `queries/_archive/`.

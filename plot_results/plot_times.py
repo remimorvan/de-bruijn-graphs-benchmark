@@ -11,9 +11,11 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NoReturn
 
 import matplotlib
 
@@ -23,6 +25,7 @@ import numpy as np
 from fontTools.ttLib import TTFont
 from matplotlib import font_manager, patheffects
 from matplotlib.axes import Axes
+from matplotlib.colors import is_color_like
 from matplotlib.figure import Figure
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
@@ -35,38 +38,12 @@ TEXT_WIDTH = 506.30 / 72.27
 
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
-BLUE, PINK, ORANGE = "#2196F3", "#E91E63", "#F59200"
-
-ENGINES = [
-    "sqlite3",
-    "duckdb",
-    "kuzu",
-    "lbug",
-    "neo4j",
-    "networkdisk_signed",
-    "networkdisk_signed_ram",
-]
-ENGINE_NAMES = {
-    "sqlite3": "SQLite",
-    "duckdb": "DuckDB",
-    "kuzu": "Kùzu",
-    "lbug": "LadybugDB",
-    "neo4j": "Neo4j",
-    "networkdisk_signed": "NetworkDisk",
-    "networkdisk_signed_ram": "NetworkDisk (RAM)",
-}
-# engine -> (colour, marker, filled): one paper colour per family
-ENGINE_STYLE = {
-    "sqlite3": (BLUE, "o", True),
-    "duckdb": (BLUE, "o", False),
-    "kuzu": (PINK, "^", True),
-    "lbug": (PINK, "^", False),
-    "neo4j": (PINK, "D", True),
-    "networkdisk_signed": (ORANGE, "s", True),
-    "networkdisk_signed_ram": (ORANGE, "s", False),
-}
-# engine -> offset within its database's slot
-OFFSET = dict(zip(ENGINES, [-0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24]))
+BLUE, PINK, ORANGE, GREEN = "#2196F3", "#E91E63", "#F59200", "#4CAF50"
+PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN}
+ENGINES_FILE = HERE / "engines.toml"
+OFFSET_STEP = 0.08
+# Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
+NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j"}
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
@@ -81,6 +58,7 @@ FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
+LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
@@ -134,6 +112,25 @@ class Database:
     sizes: Sizes
     k: int
     f: int
+
+
+@dataclass(frozen=True)
+class Style:
+    """How an engine is drawn: its legend name and row, and its marker."""
+
+    name: str
+    colour: str
+    marker: str
+    filled: bool
+    legend_row: int
+
+
+@dataclass(frozen=True)
+class Engines:
+    """The engines to plot, in order, and the distance between neighbours in a column."""
+
+    styles: dict[str, Style]
+    offset_step: float
 
 
 @dataclass
@@ -190,6 +187,70 @@ def read_sizes(run: Path) -> dict[str, Sizes]:
     return sizes
 
 
+def read_engines(path: Path) -> Engines:
+    def fail(message: str) -> NoReturn:
+        sys.exit(f"plot_times: {path}: {message}")
+
+    try:
+        doc = tomllib.loads(path.read_text())
+    except OSError as e:
+        fail(e.strerror or str(e))
+    except tomllib.TOMLDecodeError as e:
+        fail(str(e))
+    offset_step = doc.pop("offset_step", OFFSET_STEP)
+    if (
+        isinstance(offset_step, bool)
+        or not isinstance(offset_step, (int, float))
+        or offset_step <= 0
+    ):
+        fail(f"offset_step must be a positive number, not {offset_step!r}")
+    types = {
+        "name": str,
+        "colour": str,
+        "marker": str,
+        "filled": bool,
+        "legend_row": int,
+    }
+    styles = {}
+    for engine, entry in doc.items():
+        if not isinstance(entry, dict):
+            fail(f"unknown key {engine} (an engine is a table, [{engine}])")
+        missing = [k for k in types if k not in entry]
+        unknown = [k for k in entry if k not in types]
+        if missing or unknown:
+            fail(
+                f"[{engine}] "
+                + "; ".join(
+                    f"{what}: {', '.join(keys)}"
+                    for what, keys in (("missing", missing), ("unknown", unknown))
+                    if keys
+                )
+            )
+        for key, t in types.items():
+            value = entry[key]
+            if not isinstance(value, t) or (t is int and isinstance(value, bool)):
+                fail(f"[{engine}] {key} must be a {t.__name__}, not {value!r}")
+        colour = (
+            PALETTE[entry["colour"]] if entry["colour"] in PALETTE else entry["colour"]
+        )
+        if not is_color_like(colour):
+            fail(
+                f"[{engine}] colour {entry['colour']!r} is neither {', '.join(PALETTE)} nor a matplotlib colour"
+            )
+        if entry["marker"] not in Line2D.markers:
+            fail(f"[{engine}] marker {entry['marker']!r} is not a matplotlib marker")
+        if entry["legend_row"] < 1:
+            fail(
+                f"[{engine}] legend_row must be at least 1, not {entry['legend_row']}"
+            )
+        styles[engine] = Style(
+            entry["name"], colour, entry["marker"], entry["filled"], entry["legend_row"]
+        )
+    if not styles:
+        fail("no engines")
+    return Engines(styles, float(offset_step))
+
+
 def parse_database(name: str, sizes: Sizes) -> Database | None:
     graph = GRAPH_NAME.fullmatch(name)
     if graph is None:
@@ -228,7 +289,18 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
         sys.exit("plot_times: stopped")
 
 
-def load(runs: list[Path]) -> Data:
+def series(engine: str, cls: str, query: str) -> tuple[str, str]:
+    """The plotted engine and query instance of a time.csv row: Neo4j's
+    `<class>_<variant>[…]` is its variant's engine on `<class>[…]`."""
+    if engine == "neo4j":
+        for suffix, variant in NEO4J_VARIANTS.items():
+            name = cls + suffix
+            if query == name or query.startswith(name + "["):
+                return variant, cls + query[len(name):]
+    return engine, query
+
+
+def load(runs: list[Path], engines: Engines) -> Data:
     results: dict[Key, Result] = {}
     instances: dict[tuple[str, str], set[str]] = {}
     seen: dict[Key, list[Path]] = {}
@@ -261,7 +333,8 @@ def load(runs: list[Path]) -> Data:
                     row["query"],
                     row["time (in ms)"],
                 )
-                if engine not in ENGINES:
+                engine, query = series(engine, cls, query)
+                if engine not in engines.styles:
                     unknown_engines.add(engine)
                     continue
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
@@ -534,29 +607,28 @@ def draw_time_axis(
         ax.axhline(b, color="white", lw=1.0, zorder=0.5, path_effects=[])
 
 
-def dot(ax: Axes, engine: str, x: float, y: float) -> None:
-    colour, marker, filled = ENGINE_STYLE[engine]
+def dot(ax: Axes, style: Style, x: float, y: float) -> None:
     ax.plot(
         [x],
         [y],
         ls="none",
-        marker=marker,
+        marker=style.marker,
         ms=3.1,
-        mfc=colour if filled else "white",
-        mec=colour,
+        mfc=style.colour if style.filled else "white",
+        mec=style.colour,
         mew=0.9,
         zorder=3,
         clip_on=False,
     )
 
 
-def quartile_bar(ax: Axes, engine: str, x: float, timing: Timing) -> None:
+def quartile_bar(ax: Axes, style: Style, x: float, timing: Timing) -> None:
     if timing.q1 is None or timing.q3 is None:
         return
     ax.plot(
         [x, x],
         [timing.q1, timing.q3],
-        color=ENGINE_STYLE[engine][0],
+        color=style.colour,
         lw=0.7,
         solid_capstyle="butt",
         zorder=2.5,
@@ -564,18 +636,25 @@ def quartile_bar(ax: Axes, engine: str, x: float, timing: Timing) -> None:
     )
 
 
-def engine_handle(engine: str) -> Line2D:
-    colour, marker, filled = ENGINE_STYLE[engine]
+def legend_rows(styles: dict[str, Style], engines: list[str]) -> list[list[str]]:
+    """The legend's rows of `engines`, in order of legend_row; empty rows are dropped."""
+    rows: dict[int, list[str]] = {}
+    for e in engines:
+        rows.setdefault(styles[e].legend_row, []).append(e)
+    return [rows[r] for r in sorted(rows)]
+
+
+def engine_handle(style: Style) -> Line2D:
     return Line2D(
         [],
         [],
         ls="none",
-        marker=marker,
+        marker=style.marker,
         ms=3.6,
-        mfc=colour if filled else "white",
-        mec=colour,
+        mfc=style.colour if style.filled else "white",
+        mec=style.colour,
         mew=0.9,
-        label=ENGINE_NAMES[engine],
+        label=style.name,
     )
 
 
@@ -782,10 +861,17 @@ def figure(
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
+    engines: Engines,
     background: np.ndarray | None,
     all_columns: bool = False,
 ) -> Figure:
     scale = time_scale(list(times.values()), timeout_s, all_columns)
+    styles = engines.styles
+    present = [e for e in styles if e in {k[2] for k in times}]
+    offset = {
+        e: (i - (len(present) - 1) / 2) * engines.offset_step
+        for i, e in enumerate(present)
+    }
     all_queries = {
         d.name: sorted({q for db, q, _ in times if db == d.name}) for d in dbs
     }
@@ -798,7 +884,8 @@ def figure(
     num_rows = len(rows_dbs)
 
     fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
-    top_m = 0.66 + TITLE_HEIGHT
+    legend = legend_rows(styles, present)
+    top_m = 0.66 + TITLE_HEIGHT + (len(legend) - 1) * LEGEND_ROW_HEIGHT
     bot_m = 0.3
     total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * ROW_GAP + bot_m
     fig.set_figheight(total_h)
@@ -891,7 +978,7 @@ def figure(
 
             below = ax.get_xaxis_transform()
             for x, d, qs in columns[cluster]:
-                for engine in ENGINES:
+                for engine in present:
                     res_list = [
                         times[(d.name, q, engine)]
                         for q in qs
@@ -899,12 +986,12 @@ def figure(
                     ]
                     if not res_list:
                         continue
-                    ex = x + OFFSET[engine]
-                    colour, _, _ = ENGINE_STYLE[engine]
+                    ex = x + offset[engine]
+                    style = styles[engine]
                     if all_columns:
                         for r in res_list:
                             if isinstance(r, Timing):
-                                quartile_bar(ax, engine, ex, r)
+                                quartile_bar(ax, style, ex, r)
                     merged = merge_overlapping_positions(
                         [scale.position(r) for r in res_list], scale
                     )
@@ -913,21 +1000,21 @@ def figure(
                         ax.plot(
                             [ex, ex],
                             [min(merged_ys), max(merged_ys)],
-                            color=colour,
+                            color=style.colour,
                             lw=0.8,
                             solid_capstyle="round",
                             zorder=2.0,
                             clip_on=False,
                         )
                     for y, count in merged:
-                        dot(ax, engine, ex, y)
+                        dot(ax, style, ex, y)
                         if count > 1:
                             ax.annotate(
                                 str(count),
                                 xy=(ex, y),
                                 xytext=(1.2, 0.8),
                                 textcoords="offset points",
-                                color=colour,
+                                color=style.colour,
                                 fontfamily=["Linux Biolinum O", "sans-serif"],
                                 fontsize=4.8,
                                 ha="left",
@@ -1012,21 +1099,21 @@ def figure(
         fontfamily="Linux Libertine O SC",
         color=INK,
     )
-    present = [e for e in ENGINES if any(k[2] == e for k in times)]
-    fig.legend(
-        handles=[engine_handle(e) for e in present],
-        loc="upper left",
-        ncol=len(present),
-        bbox_to_anchor=(x0, 1.0),
-        bbox_transform=offset_copy(
-            fig.transFigure, fig=fig, y=-TITLE_HEIGHT, units="inches"
-        ),
-        borderaxespad=0.0,
-        borderpad=0.0,
-        columnspacing=1.6,
-        handlelength=0.5,
-        handletextpad=1,
-    )
+    for i, row in enumerate(legend):
+        fig.legend(
+            handles=[engine_handle(styles[e]) for e in row],
+            loc="upper left",
+            ncol=len(row),
+            bbox_to_anchor=(x0, 1.0),
+            bbox_transform=offset_copy(
+                fig.transFigure, fig=fig, y=-TITLE_HEIGHT - i * LEGEND_ROW_HEIGHT, units="inches"
+            ),
+            borderaxespad=0.0,
+            borderpad=0.0,
+            columnspacing=1.6,
+            handlelength=0.5,
+            handletextpad=1,
+        )
     if background is not None:
         draw_background(fig, background)
     return fig
@@ -1048,6 +1135,13 @@ def main() -> None:
         help="where to write the PDFs and PNGs (default: %(default)s)",
     )
     parser.add_argument(
+        "--engines",
+        type=Path,
+        default=ENGINES_FILE,
+        metavar="FILE",
+        help="which engines to plot, and how (default: %(default)s)",
+    )
+    parser.add_argument(
         "--all",
         action="store_true",
         help="draw each query parameter in its own column (default: compact single column per graph with merged points)",
@@ -1058,7 +1152,8 @@ def main() -> None:
         help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it",
     )
     args = parser.parse_args()
-    data = load(args.runs)
+    engines = read_engines(args.engines)
+    data = load(args.runs, engines)
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -1067,7 +1162,9 @@ def main() -> None:
         dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
         if not args.all:
             note_partial_columns(cls, times, data.instances)
-        fig = figure(cls, times, dbs, data.timeout_s, background, all_columns=args.all)
+        fig = figure(
+            cls, times, dbs, data.timeout_s, engines, background, all_columns=args.all
+        )
         pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)

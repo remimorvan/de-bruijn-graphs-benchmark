@@ -1,14 +1,14 @@
 # de Bruijn graphs benchmark
 
-Measures how database engines (SQLite, DuckDB, Kùzu, LadybugDB, Neo4j,
-networkx/networkdisk) perform
+Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
+networkx on SQLite) perform
 when querying the same de Bruijn graph.
 
 ## Install
 
 Clone the repository and set up its worktrees and `venv` as described in the
 [root README](https://github.com/remimorvan/de-bruijn-graphs-benchmark).
-You also need `sqlite3`, `duckdb`, `kuzu`, `lbug` and `aria2c` on `PATH`,
+You also need `sqlite3`, `duckdb`, `lbug` and `aria2c` on `PATH`,
 and the venv activated (`source venv/bin/activate`).
 
 The other dependencies install into `tools/` (gitignored) with the scripts of
@@ -16,9 +16,11 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 
 ```bash
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
+./install/gds.sh        # Neo4j's Graph Data Science plugin
 ```
 
-`export_all.sh` needs `install/neo4j.sh` to have run.
+`export_all.sh` needs `install/neo4j.sh` to have run, and the benchmark's
+Neo4j queries `install/gds.sh`.
 
 ## Run
 
@@ -28,6 +30,11 @@ Build a graph (into `~/.vizitig/data`), then export it into `dbs/`:
 ./build_graphs/build_cic.sh              # graph cic_k31_f1: CIC gene, 31-mers
 ./export_dbs/export_all.sh cic_k31_f1
 ```
+
+Export a graph with `export_all.sh` only, never one of its stages
+(`export_sqlite.py`, `export_csv.sh`, …) on its own: every export of a graph
+must come from the same run, so that all engines query the same data. The
+full benchmark runs the same stages, in the same order.
 
 Human chromosomes: the first build downloads 2.5 GB into `data/human/`.
 
@@ -97,7 +104,9 @@ per query class, into `plot_results/out/` (`-o DIR` to change it):
 
 Each graph gets one column, its parameter instances merged; `--all` gives
 each instance its own column, with Q1–Q3 bars. `--dachshund` draws
-`plot_results/dachshund.png` behind the plots.
+`plot_results/dachshund.png` behind the plots. Which engines are plotted,
+and their names, colours and markers, come from `plot_results/engines.toml`
+(`--engines FILE` to use another file).
 
 To try it on invented runs, written by `plot_results/fake_runs.py`:
 

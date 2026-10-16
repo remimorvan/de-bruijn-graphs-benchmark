@@ -20,16 +20,16 @@ from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, NEO4J_ENGINE, NEO4J_HEAP,
-                           NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX, PY_ENGINES)
+from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+                           NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX,
+                           PY_ENGINES, SIGNED_SQLITE_SUFFIX)
 from utils.environment import append_eviction_failure
-from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer
-from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
+from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
 from utils.virtuoso_server import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
-from utils.signed_graph import signed_graph_filename
 
 
 # How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
@@ -365,6 +365,9 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    maxdepth = maxdepth_value(STATE.placeholders[queryclass], combo)
+    if engine in KUZU_ENGINES and maxdepth is not None:
+        exec_text = f"CALL var_length_extend_max_depth={maxdepth};\n" + exec_text
     for repetition in range(1, STATE.repeat + 1):
         if engine == NEO4J_ENGINE:
             note = neo4j_prepare(dbname)
@@ -402,8 +405,8 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     """Runs a .py query on one PY_ENGINES entry: the engines share the script
     and args, only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
     group_key = combo_group_key(combo)
-    # Only the environment differs between the two engines, so one command
-    # line covers both.
+    # Only the environment differs between the engines, so one command
+    # line covers them all.
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
     record_py(queryclass, combo, pyfile, cmd)
     if gave_up is not None and (queryname, engine, group_key) in gave_up:
@@ -415,7 +418,8 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
         return
     existing_pp = os.environ.get("PYTHONPATH", "")
     pythonpath = str(HERE) + (os.pathsep + existing_pp if existing_pp else "")
-    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine]}
+    env = {**os.environ, "PYTHONPATH": pythonpath, "GRAPH_BACKEND": PY_ENGINES[engine],
+           "DBG_DBS_DIR": str(STATE.db_dir)}
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     for repetition in range(1, STATE.repeat + 1):
@@ -557,14 +561,10 @@ SUDO_KEEPALIVE_S = 60
 SIDECAR_SUFFIXES = ("-wal", "-shm", ".wal")
 
 
-def vizitig_data_dir() -> Path:
-    return Path(os.environ.get("VIZITIG_DIR", "~/.vizitig")).expanduser() / "data"
-
-
 def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
-        mains = [vizitig_data_dir() / f"{dbname}.db", vizitig_data_dir() / signed_graph_filename(dbname)]
+        mains = [STATE.db_dir / f"{dbname}{SIGNED_SQLITE_SUFFIX}"]
     elif engine == "virtuoso":
         # Virtuoso uses a directory, not a file with extension
         virtuoso_dir = STATE.db_dir / VIRTUOSO_DATABASES_DIR / dbname
@@ -703,8 +703,8 @@ def neo4j_restart(dbname: str) -> None:
 
 def neo4j_prepare(dbname: str) -> str | None:
     """Gets the block's server ready for a timed run, untimed: running
-    (restarted if it died), no transaction left, query caches cleared. None
-    if ready, else why not."""
+    (restarted if it died), no transaction left, no GDS projection left,
+    query caches cleared. None if ready, else why not."""
     server = STATE.neo4j_server
     if server is None:
         return STATE.neo4j_failure or "no Neo4j server"
@@ -718,6 +718,9 @@ def neo4j_prepare(dbname: str) -> str | None:
             return STATE.neo4j_failure
     if not server.end_transactions():
         return "transactions of earlier runs were still running on the Neo4j server"
+    dropped = server.query(GDS_DROP_ALL)
+    if dropped.returncode != 0:
+        return f"could not drop the GDS projections (install/gds.sh?): {dropped.stderr.strip()}"
     cleared = server.query("CALL db.clearQueryCaches()")
     if cleared.returncode != 0:
         return f"could not clear the Neo4j query caches: {cleared.stderr.strip()}"
