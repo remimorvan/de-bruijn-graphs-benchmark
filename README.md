@@ -99,7 +99,7 @@ To build graphs on a Grid'5000 node and keep them in `~/.vizitig/data`
 (for `source = "export"`):
 
 ```bash
-oarsub -S "./build_graphs/build_g5k.oar configs/example_build.toml"
+oarsub -S "./build_graphs/build_g5k.oar configs/build_full.toml"
 ```
 
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)

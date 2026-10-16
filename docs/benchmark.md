@@ -78,12 +78,19 @@ builds the graphs of the config, one by one, on a node's local disk, and
 moves each one's vizitig graph (its `.db`, not its index) and build log into
 `~/.vizitig/data/`, for later `source = "export"` runs. A graph already there
 is skipped; a failed build does not stop the next ones. Config, e.g.
-`configs/example_build.toml`:
+`configs/build_full.toml`:
 
 ```toml
 graphs = [["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]
 vizitig_dir = "~/.vizitig"           # optional: where the graphs go
 local_root = "/tmp/dbg-build-{job}"  # optional; {job}: the OAR job id
+```
+
+To test it first on small graphs, in a 30-minute job (options given to
+`oarsub` override the script's `#OAR` lines):
+
+```
+oarsub -l host=1,walltime=0:30:00 --checkpoint 180 -S "./build_graphs/build_g5k.oar configs/build_test.toml"
 ```
 
 ## Config file
