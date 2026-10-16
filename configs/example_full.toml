@@ -4,7 +4,7 @@ graphs = ["covid_001000g_k31_f1", "human_chr21_k31_f1"]
 classes = ["tips", "simple_bubbles"]
 engines = ["sqlite3", "duckdb", "lbug", "neo4j", "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 timeout_min = 10
-repeat = 5
+repeat = 3
 faster = false
 evict = true
 
