@@ -405,6 +405,12 @@ checkpoint signal (SIGUSR2, `--checkpoint 600`: 10 minutes before the
 walltime, per the Grid'5000 docs) reaches Python, which treats it as Ctrl-C.
 Without a terminal, an interrupted run is kept and committed.
 
+`benchmark_g5k.oar` turns on Kwollect's node monitoring
+(`#OAR -t monitor=prom_.*default_metrics`; not automatic on Abaca's p3
+queue): its agent runs on the node throughout, timed queries included. The
+load is the same for every engine, but times are not comparable with runs
+made without it.
+
 Not yet checked on Grid'5000: the OAR script, the checkpoint signal, the
 whole-node check, the `/proc/mounts` check, and eviction right after a fresh
 export (`fincore`).
