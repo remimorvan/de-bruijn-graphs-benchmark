@@ -43,7 +43,7 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN}
 ENGINES_FILE = HERE / "engines.toml"
 OFFSET_STEP = 0.08
 # Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
-NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j_all"}
+NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j"}
 
 CLUSTERS = ["covid", "human", "wheat"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}

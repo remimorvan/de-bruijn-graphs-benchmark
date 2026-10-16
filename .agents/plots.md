@@ -93,13 +93,14 @@ successful repetitions; `run-overlap` has no `repetition` column.
   there are at least 5 (`QUARTILES_FROM`, as in `utils/recording.py`), drawn under
   `--all` only, as a bar in the engine's colour behind the dot. Runs without a `repetition`
   column (before `--repeat`) have one row per experiment and load the same.
-- Neo4j's query variants are engines of their own (`series()`): a `neo4j`
+- Neo4j's query variants are mapped to engines (`series()`): a `neo4j`
   row of query `<class>_gds[…]` or `<class>_all[…]` (`NEO4J_VARIANTS`) is
-  plotted as `neo4j_gds` ("Neo4j (GDS)", filled diamond) or `neo4j_all`
-  ("Neo4j (all paths)", hollow diamond) on the instance `<class>[…]`, so it
-  lines up with the other engines. Kùzu and NetworkDisk are disabled,
-  commented out in `engines.toml`: a run's `kuzu` and `networkdisk_signed*`
-  rows are reported as unknown engines and not plotted.
+  plotted as `neo4j_gds` ("GDS/Neo4j", an engine of its own) or as `neo4j`
+  itself ("Neo4j", the engine of the classes without variants) on the
+  instance `<class>[…]`, so it lines up with the other engines. Kùzu and
+  NetworkDisk are disabled, commented out in `engines.toml`: a run's `kuzu`
+  and `networkdisk_signed*` rows are reported as unknown engines and not
+  plotted.
 - An experiment is a (graph, engine, query): a class with parameters has one
   per parameter instance (the `query` column), merged into the graph's
   column, or each in its own column under `--all`. All columns have uniform
