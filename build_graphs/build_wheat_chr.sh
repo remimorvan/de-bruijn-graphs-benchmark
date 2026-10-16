@@ -6,6 +6,7 @@ set -euo pipefail
 # of $ASSEMBLIES, one colour each, Chinese Spring (IWGSC CS RefSeq v2.1) first,
 # and annotates the Chinese Spring copy with its GFF exons.
 # Takes as input the chromosome: 1A to 7D.
+# With --name, only prints the graph's name.
 # Downloads into data/wheat/ the files it lacks, and checks the MD5 of the FASTA files and the GFF.
 # The graph, wheat_chr<id>_k31_f1, is stored in ~/.vizitig/data as a SQLite database.
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
@@ -20,8 +21,14 @@ ASSEMBLIES=(
 	"Fielder GCA_907166925.1_wheat_cv_fielder_v1_assembly 17da80296f4257831777909261ea37d4"
 )
 
+NAME_ONLY=false
+if [ "${1:-}" = --name ]; then
+	NAME_ONLY=true
+	shift
+fi
+
 if [ $# -ne 1 ]; then
-	echo "Usage: $0 <id>   (1A to 7D)" >&2
+	echo "Usage: $0 [--name] <id>   (1A to 7D)" >&2
 	exit 1
 fi
 
@@ -37,6 +44,10 @@ if ! [[ "$ID" =~ ^[1-7][ABD]$ ]]; then
 	exit 1
 fi
 GRAPH="wheat_chr${ID}_k31_f1"
+if $NAME_ONLY; then
+	echo "$GRAPH"
+	exit 0
+fi
 
 DEST="${VIZITIG_DIR:-$HOME/.vizitig}"
 LOG="$DEST/data/.$GRAPH.log"

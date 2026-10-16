@@ -38,7 +38,8 @@ and Neo4j's server is restarted.
 ## Full mode
 
 On a Grid'5000 frontend, once: `./install/all.sh`, and for `source = "export"`
-the vizitig graphs in `~/.vizitig/data/`. Then:
+the vizitig graphs in `~/.vizitig/data/` (copied there, or built by
+[`build_g5k.oar`](#building-graphs-on-grid5000)). Then:
 
 ```
 oarsub -S "./benchmark_g5k.oar configs/<config>.toml"
@@ -67,6 +68,24 @@ network filesystems are refused). OAR stops
 it 10 minutes before the walltime, as Ctrl-C would: the results so far are
 kept and committed.
 
+## Building graphs on Grid'5000
+
+```
+oarsub -S "./build_graphs/build_g5k.oar configs/<config>.toml"
+```
+
+builds the graphs of the config, one by one, on a node's local disk, and
+moves each one's vizitig graph (its `.db`, not its index) and build log into
+`~/.vizitig/data/`, for later `source = "export"` runs. A graph already there
+is skipped; a failed build does not stop the next ones. Config, e.g.
+`configs/example_build.toml`:
+
+```toml
+graphs = [["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]
+vizitig_dir = "~/.vizitig"           # optional: where the graphs go
+local_root = "/tmp/dbg-build-{job}"  # optional; {job}: the OAR job id
+```
+
 ## Config file
 
 TOML, e.g. `configs/example_full.toml`:
@@ -85,6 +104,12 @@ source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
 ```
+
+`graphs` lists graph names, or builds: `[script, [arg, ...]]` is one graph
+per argument, built by `build_graphs/<script> <arg>`, and `[script]` one
+graph built without argument, e.g.
+`[["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]`. With
+`source = "build"` it lists builds only, with `source = "export"` names only.
 
 The file is copied into the run directory as `config.toml`.
 

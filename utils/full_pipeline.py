@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from utils.config import FullConfig
+from utils.config import Build, FullConfig
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
 from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.environment import append_section, duckdb_settings_lines, file_size, graph_database_lines
@@ -26,7 +26,6 @@ from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
 
-BUILD_DIR = CODE_DIR / "build_graphs"
 EXPORT_DIR = CODE_DIR / "export_dbs"
 # disk filesystems whose files posix_fadvise(DONTNEED) drops from the page cache
 LOCAL_FILESYSTEMS = ("ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs")
@@ -94,25 +93,6 @@ def local_root_problem(root: Path) -> str | None:
     if kind is not None and kind not in LOCAL_FILESYSTEMS:
         return (f"{root} is on a {kind} filesystem, not on a local disk "
                 f"({', '.join(LOCAL_FILESYSTEMS)}); set local_root in the config")
-    return None
-
-
-# graph name -> build script and its argument
-BUILD_SCRIPTS: list[tuple[re.Pattern[str], str, Callable[[re.Match[str]], list[str]]]] = [
-    (re.compile(r"cic_k31_f1"), "build_cic.sh", lambda m: []),
-    (re.compile(r"human_chr(0[1-9]|1\d|2[0-2]|X|Y)_k31_f1"), "build_human_chr.sh",
-     lambda m: [m[1].lstrip("0")]),
-    (re.compile(r"covid_(?!000000)(\d{6})g_k31_f1"), "build_covid_pangenome.sh", lambda m: [str(int(m[1]))]),
-    (re.compile(r"wheat_chr([1-7][ABD])_k31_f1"), "build_wheat_chr.sh", lambda m: [m[1]]),
-]
-
-
-def build_command(graph: str) -> list[str] | None:
-    """The build_graphs/ command that builds `graph`, None if no script does."""
-    for pattern, script, args in BUILD_SCRIPTS:
-        match = pattern.fullmatch(graph)
-        if match:
-            return [str(BUILD_DIR / script), *args(match)]
     return None
 
 
@@ -271,7 +251,7 @@ def _group_alive(proc: subprocess.Popen) -> bool:
     return True
 
 
-def _stop(proc: subprocess.Popen) -> None:
+def stop_group(proc: subprocess.Popen) -> None:
     """Stops a step's whole process group, leader and children alike: SIGTERM,
     then SIGKILL if any is left after STOP_GRACE_S (or on a second Ctrl-C)."""
     try:
@@ -301,8 +281,8 @@ def failure_status(returncode: int, log: str) -> str:
 class FullHooks(GraphHooks):
     """Copies or builds each graph, exports it, and deletes it after its engine blocks."""
 
-    def __init__(self, full: FullConfig, root: LocalRoot, engines: list[str]) -> None:
-        self.full, self.root, self.engines = full, root, engines
+    def __init__(self, full: FullConfig, root: LocalRoot, engines: list[str], builds: dict[str, Build]) -> None:
+        self.full, self.root, self.engines, self.builds = full, root, engines, builds
         self.rows: list[BuildRow] = []
         self.run_dir = Path()
         self.duckdb_settings_logged = False
@@ -346,7 +326,7 @@ class FullHooks(GraphHooks):
             try:
                 proc.wait()
             except BaseException:
-                _stop(proc)
+                stop_group(proc)
                 self._record(graph, step, (time.perf_counter() - start) * 1000, "INTERRUPTED", None, log)
                 raise
         ms = (time.perf_counter() - start) * 1000
@@ -388,10 +368,8 @@ class FullHooks(GraphHooks):
             done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, db), [db])
             self._copy_build_log(graph, self.full.vizitig_dir)
             return done
-        cmd = build_command(graph)
-        assert cmd is not None
         try:
-            return self._run_step(graph, "build vizitig graph", cmd, [db])
+            return self._run_step(graph, "build vizitig graph", self.builds[graph].command(), [db])
         finally:
             self._copy_build_log(graph, self.root.vizitig_dir)
 

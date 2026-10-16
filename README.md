@@ -95,6 +95,13 @@ exports each graph of a config file on its local disk, then deletes it:
 oarsub -S "./benchmark_g5k.oar configs/example_full.toml"
 ```
 
+To build graphs on a Grid'5000 node and keep them in `~/.vizitig/data`
+(for `source = "export"`):
+
+```bash
+oarsub -S "./build_graphs/build_g5k.oar configs/example_build.toml"
+```
+
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)
 per query class, into `plot_results/out/` (`-o DIR` to change it):
 

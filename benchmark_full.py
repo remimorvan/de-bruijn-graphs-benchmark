@@ -21,8 +21,8 @@ from typing import NoReturn
 
 from utils.config import ConfigError, load_config
 from utils.console import bold, dim, format_bytes
-from utils.full_pipeline import (FullHooks, LocalRoot, build_command, local_root_path, local_root_problem,
-                                 selected_stages, warm_up, whole_node_problem)
+from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
+                                 warm_up, whole_node_problem)
 from utils.query_specs import discover_queries
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE
@@ -56,11 +56,7 @@ def main() -> None:
     unknown = [c for c in config.classes or [] if c not in all_classes]
     if unknown:
         fail(f"unknown query classes: {', '.join(unknown)}")
-    if full.source == "build":
-        unbuildable = [g for g in config.graphs if build_command(g) is None]
-        if unbuildable:
-            fail(f"no build script builds {', '.join(unbuildable)}")
-    else:
+    if full.source == "export":
         missing = [g for g in config.graphs if not (full.vizitig_dir / "data" / f"{g}.db").is_file()]
         if missing:
             fail(f"no vizitig graph in {full.vizitig_dir / 'data'} for {', '.join(missing)}")
@@ -92,7 +88,7 @@ def main() -> None:
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],
                       storage=[("local root", root.root)], config=config.path, count_before_engines=True),
-            FullHooks(full, root, config.engines))
+            FullHooks(full, root, config.engines, config.builds))
     finally:
         root.destroy()
 

@@ -351,8 +351,8 @@ A full run's directory is named `<timestamp>-oar<OAR_JOB_ID>` inside an OAR
 job, so that jobs started in the same second do not collide.
 
 `benchmark_full.py` checks everything it can before creating anything: the
-config, the classes, that each graph has a build script (`build_command`,
-from its name) or a `.db` to copy, the whole node (`whole_node_problem`: in
+config (`load_config` resolves each build's graph name with its script's
+`--name`), the classes, that each graph to copy has a `.db`, the whole node (`whole_node_problem`: in
 an OAR job, one host in `OAR_NODEFILE`, CPU affinity covering every CPU;
 hyperthreads make `OAR_NODEFILE`'s line count differ from `os.cpu_count()`,
 so it is not compared), and the local root (absent or empty; on a
