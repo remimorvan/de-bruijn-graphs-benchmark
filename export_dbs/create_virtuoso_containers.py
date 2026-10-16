@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 
 # Default paths relative to the code directory
-CODE_DIR = Path(__file__).resolve().parent
+CODE_DIR = Path(__file__).resolve().parent.parent
 DBA_PASSWORD = "passwd"
 DOCKER_WAIT_TIME = 15
 STOP_WAIT_TIME = 10
@@ -79,14 +79,12 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
     container_name = f"virtuoso_{db_name}"
     
     # Determine the RDF file path
-    # Try both <db_name>.nt and <db_name>_simple.nt (for full pipeline)
+    # Try both <db_name>.nt (for full pipeline)
     if rdf_nt_file is None:
         rdf_nt_file = effective_rdf_dir / f"{db_name}.nt"
-        if not rdf_nt_file.exists():
-            rdf_nt_file = effective_rdf_dir / f"{db_name}_simple.nt"
-    
+
     if not rdf_nt_file.exists():
-        raise VirtuosoError(f"RDF file not found: {rdf_nt_file}. Expected {db_name}.nt or {db_name}_simple.nt")
+        raise VirtuosoError(f"RDF file not found: {rdf_nt_file}. Expected {db_name}.nt")
     
     # Create database directory
     db_folder = effective_db_dir / db_name

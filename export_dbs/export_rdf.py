@@ -219,36 +219,22 @@ def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
                     iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
 
 
-def process_db (db_name: str, path_to_db: Path, output_dir: Path,
-                simple_format: bool, colour_edges_format: bool) -> None:
-    """Writes an .nt to the given output directory."""
-    if not simple_format and not colour_edges_format:
-        return
+def process_db(db_name: str, path_to_db: Path, output_dir: Path) -> None:
+    """Writes an .nt file to the given output directory."""
     with sqlite3.connect(Path(path_to_db)) as db_connector:
         cur = db_connector.cursor()
-
-        if simple_format:
-            output_nt_path : Path = output_dir / f"{db_name}_simple.nt"
-            export_no_colour_edges(cur, output_nt_path)
-
-        if colour_edges_format:
-            output_nt_path : Path = output_dir / f"{db_name}_with_colour_edges.nt"
-            export_with_colour_edges(cur, output_nt_path)
+        output_nt_path: Path = output_dir / f"{db_name}.nt"
+        export_no_colour_edges(cur, output_nt_path)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export RDF from an sqlite database.")
     parser.add_argument("--vizitig-db-name", type=str,
-                        help="The name of a vizitig database to be used as source."
-                             "If not present, considers an empty list of colours "
-                             "and the database given by --db-path (useful for testing).")
+                        help="The name of a vizitig database to be used as source.")
     parser.add_argument("--db-path", type=str,
                         help="The sqlite database file used as source when --vizitig-db-name is not present.")
     parser.add_argument("--nt-output-dir", type=str, required=True,
                         help="The directory where result .nt files are written. Directory must exist.")
-
-    parser.add_argument("--export-simple", action="store_true", help="Export the simple format.")
-    parser.add_argument("--export-with-colour-edges", action="store_true", help="Export the format with colour edges.")
     args = parser.parse_args()
 
     output_dir = Path(args.nt_output_dir)
@@ -260,9 +246,6 @@ def main() -> None:
     if vizitig_db_name and db_path or not vizitig_db_name and not db_path:
         raise ValueError(f"Exactly one of the arguments --vizitig-db-name or --db-path must be present.")
 
-    export_simple = args.export_simple
-    export_with_colours = args.export_with_colour_edges
-
     if vizitig_db_name is None:
         db_path = Path(db_path)
     else:
@@ -271,7 +254,7 @@ def main() -> None:
     if not db_path.exists():
         raise ValueError(f"Database file {db_path} does not exist.")
 
-    process_db(db_path.stem, db_path, output_dir, export_simple, export_with_colours)
+    process_db(db_path.stem, db_path, output_dir)
 
 
 if __name__ == '__main__':

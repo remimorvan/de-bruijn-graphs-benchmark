@@ -1,6 +1,9 @@
 SPARQL
 PREFIX bm: <http://bioseqdbbench/>
-SELECT ?unitig WHERE {
-  ?unitig bm:successor ?object .
+SELECT ?unitig
+WHERE {
+    ?port :unitig ?unitig .
+    ?port :successor ?x .
 }
-GROUP BY ?unitig HAVING (COUNT(?object) = 1);
+GROUP BY ?unitig
+HAVING (COUNT(?x) = 1);

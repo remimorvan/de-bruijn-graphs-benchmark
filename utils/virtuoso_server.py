@@ -115,8 +115,14 @@ class VirtuosoContainer:
         """Starts the container and waits until Virtuoso is ready; raises
         VirtuosoError if it does not start or answer."""
         self._ensure_container_created()
-        
-        # Start the container
+
+        # TODO this should not happen, see in which situation it happens
+        # Check if already running - docker start fails if already up
+        if self._container_running():
+            return
+
+
+            # Start the container
         try:
             subprocess.run(
                 ["docker", "start", self.container_name],
@@ -132,7 +138,7 @@ class VirtuosoContainer:
         while time.monotonic() < deadline:
             if self._container_running():
                 # Test with a simple query
-                test_result = self.query("SELECT 1")
+                test_result = self.query("SELECT 1;", timeout_s=5)
                 if test_result.returncode == 0:
                     return  # Ready
             time.sleep(1)
@@ -162,7 +168,7 @@ class VirtuosoContainer:
         except (subprocess.SubprocessError, OSError):
             return "(could not retrieve logs)"
 
-    def query(self, sparql: str, timeout_s: float = 60) -> subprocess.CompletedProcess[str]:
+    def query(self, sparql: str,  query_name : str = "", timeout_s: float = 60) -> subprocess.CompletedProcess[str]:
         """Runs `sparql` by writing it to a temp file in the virtuoso_queries directory,
         then executing isql in the container reading from that file.
         
@@ -177,15 +183,22 @@ class VirtuosoContainer:
         # The container has /queries mounted from the host, so this file
         # will be available inside the container at /queries/<filename>
         query_filename = queries_dir / f"temp_{uuid.uuid4().hex}.sparql"
-        
+
+        if query_name:
+            timestamp = time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
+            result_filename = f"/results/{timestamp}-{self.container_name}-{query_name}"
+        else:
+            result_filename = "/dev/null"
+
         try:
             query_filename.write_text(sparql)
-            
+
             # Build docker exec command: isql reads query from the file via stdin redirect
             # Inside container: /queries maps to host's VIRTUOSO_QUERIES_DIR
             container_query_path = f"/queries/{query_filename.name}"
-            isql_cmd = f"docker exec {self.container_name} sh -c isql -U dba -P {DBA_PASSWORD} < {container_query_path}"
-            
+            isql_cmd = (f"docker exec {self.container_name} sh -c "
+                        f"\"isql -U dba -P {DBA_PASSWORD} < {container_query_path} > {result_filename}\"")
+
             try:
                 return subprocess.run(
                     isql_cmd,

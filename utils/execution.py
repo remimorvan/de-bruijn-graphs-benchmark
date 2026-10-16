@@ -85,6 +85,13 @@ def py_line_to_csv_row(line: str) -> str:
 def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
     if queryclass == "tips":
         return unmake_unitig_node(line)
+    elif queryclass == "simple_bubbles":
+        elts = line.split()
+        if len(elts) != 4:
+            raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
+        return ", ".join(map(unmake_unitig_node, elts))
+    elif queryclass == "reachability_between_annotations":
+        return "not supported"
     raise ValueError(f"Unsupported query class {queryclass}")
 
 
@@ -151,6 +158,13 @@ def save_result(kind: str, raw_path: Path, qtype: str,
     (TIMEOUT/ERROR/SKIPPED)."""
     try:
         if kind == "ok":
+            # TODO for debugging
+            debug_dir = Path("/tmp/debug/")
+            debug_dir.mkdir(parents=True, exist_ok=True)
+            debug_path = debug_dir / raw_path.name
+            shutil.copyfile(raw_path, debug_path)
+            # TODO end for debugging
+
             text = raw_path.read_text() if raw_path.exists() else ""
             return summarize(text, qtype, queryclass)
         return None, None, None
@@ -480,7 +494,7 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
         peak_rss, peak_disk = None, None
         
         start = time.perf_counter()
-        result = container.query(query_text, timeout_s=STATE.timeout_s)
+        result = container.query(query_text, timeout_s=STATE.timeout_s, query_name=queryname)
         elapsed_ms = (time.perf_counter() - start) * 1000
         
         if result.returncode == 0:
@@ -551,6 +565,10 @@ def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
         mains = [vizitig_data_dir() / f"{dbname}.db", vizitig_data_dir() / signed_graph_filename(dbname)]
+    elif engine == "virtuoso":
+        # Virtuoso uses a directory, not a file with extension
+        virtuoso_dir = STATE.db_dir / VIRTUOSO_DATABASES_DIR / dbname
+        return [virtuoso_dir] if virtuoso_dir.is_dir() else []
     else:
         mains = [STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"]
     paths = [p.with_name(p.name + s) for p in mains for s in ("", *SIDECAR_SUFFIXES)]
