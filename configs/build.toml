@@ -1,6 +1,12 @@
 # Graphs build_graphs/build_g5k.oar builds: [script] or [script, [arg, ...]],
 # one graph per argument, scripts of build_graphs/.
-graphs = [["build_cic.sh"], ["build_human_chr.sh", ["21"]], ["build_covid_pangenome.sh", ["250", "1000"]]]
+graphs = [
+	["build_human_chr.sh",
+		["21", "13", "8", "1"]],
+	["build_covid_pangenome.sh",
+		["250", "1000", "4000", "8000", "16000"]
+	]
+]
 # Where the built graphs go (optional).
 vizitig_dir = "~/.vizitig"
 # On the node's local disk (optional); {job} is the OAR job id.
