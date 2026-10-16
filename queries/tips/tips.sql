@@ -1,6 +1,9 @@
 SELECT
-	node
+	nodes.node
 FROM
-	degrees_total
-WHERE
-	degrees_total.total = 1;
+	nodes
+	LEFT JOIN edges ON edges.source = nodes.node
+GROUP BY
+	nodes.node
+HAVING
+	COUNT(edges.target) = 1;

@@ -42,7 +42,11 @@ Inside `code/`:
   `neo4j_server.py`, a Neo4j server on a data directory (used by
   the benchmark, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
   server and `cypher-shell` on a graph's Neo4j export; and `neo4j_query.py`,
-  the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python).
+  the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python);
+  `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files and
+  on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
+  `check_vzgraph.py`; `signed_export.py`, the signed data graph export
+  (NetworkDisk, disabled); `compact.py`, SQLite compaction.
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.
@@ -71,8 +75,8 @@ There is no build system, linter or test suite.
 | you are changing | read first |
 |---|---|
 | `benchmark_*.py`, `benchmark_g5k.oar`, the `utils/` modules listed in `.agents/benchmark.md` | `.agents/benchmark.md` |
-| `build_graphs/`, `export_dbs/`, `utils/shard_color.py`, the schema | `.agents/export.md` |
-| `queries/`, `utils/graph_backend.py`, `utils/signed_graph.py` | `.agents/queries.md`, `docs/queries.md` |
+| `build_graphs/`, `export_dbs/`, `utils/shard_color.py`, `utils/compact.py`, the schema | `.agents/export.md` |
+| `queries/`, `utils/graph_backend.py`, `utils/signed_graph.py`, `utils/vzgraph.py`, `utils/signed_export.py` | `.agents/queries.md`, `docs/queries.md` |
 | `plot_results/` | `.agents/plots.md` |
 | `install/` | `.agents/install.md` |
 

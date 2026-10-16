@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Neo4j server on one data directory (a graph's export, dbs/<graph>.neo4j/),
-run from tools/ (install/neo4j.sh), with its configuration, logs and run files
-in a temporary work directory.
+run from tools/ (install/neo4j.sh) with the GDS plugin (install/gds.sh), with
+its configuration, logs and run files in a temporary work directory.
 
 As a module: `with Neo4jServer(data_dir) as server:` starts it, waits until it
 answers, and stops it on leaving the block, exception or Ctrl-C included.
@@ -29,12 +29,16 @@ CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
 NEO4J = TOOLS / "neo4j" / "bin" / "neo4j"
 JAVA_HOME = TOOLS / "java"
+GDS = TOOLS / "gds"
 CLIENT_PYTHON = TOOLS / "neo4j-venv" / "bin" / "python"
 CLIENT = CODE / "utils" / "neo4j_query.py"
 
 # user transactions, as opposed to the SHOW TRANSACTIONS listing them
 USER_TRANSACTIONS = ("SHOW TRANSACTIONS YIELD transactionId AS id, currentQuery "
                      "WHERE NOT currentQuery STARTS WITH 'SHOW TRANSACTIONS'")
+# drops every GDS projection, and with them the virtual nodes the queries add to theirs
+GDS_DROP_ALL = ("CALL gds.graph.list() YIELD graphName "
+                "CALL gds.graph.drop(graphName, false) YIELD graphName AS dropped RETURN count(dropped)")
 
 
 class Neo4jError(Exception):
@@ -117,6 +121,8 @@ class Neo4jServer:
             "server.memory.heap.initial_size": self.heap,
             "server.memory.heap.max_size": self.heap,
             "server.memory.pagecache.size": self.pagecache,
+            "server.directories.plugins": str(GDS),
+            "dbms.security.procedures.unrestricted": "gds.*",
         }
         if self.http_port is not None:
             settings["server.http.listen_address"] = f":{self.http_port}"

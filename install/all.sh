@@ -49,17 +49,22 @@ echo
 echo "=== 3/7 DuckDB ==="
 "$HERE/duckdb.sh"
 
-echo
-echo "=== 4/7 Kùzu ==="
-"$HERE/kuzu.sh"
+# Kùzu, disabled
+# echo
+# echo "=== Kùzu ==="
+# "$HERE/kuzu.sh"
 
 echo
-echo "=== 5/7 LadybugDB ==="
+echo "=== 4/7 LadybugDB ==="
 "$HERE/lbug.sh"
 
 echo
-echo "=== 6/7 Neo4j Community, Java & Driver ==="
+echo "=== 5/7 Neo4j Community, Java & Driver ==="
 "$HERE/neo4j.sh"
+
+echo
+echo "=== 6/7 Neo4j Graph Data Science ==="
+"$HERE/gds.sh"
 
 echo
 echo "=== 7/7 Python Virtual Environment ==="
@@ -75,10 +80,11 @@ echo "Versions:"
 echo "  aria2c:    $("$BIN_DIR/aria2c" --version | head -1)"
 echo "  sqlite3:   $("$BIN_DIR/sqlite3" --version | cut -d' ' -f1,2)"
 echo "  duckdb:    $("$BIN_DIR/duckdb" --version 2>&1 | tail -1)"
-echo "  kuzu:      $("$BIN_DIR/kuzu" --version 2>&1 | head -1)"
+# echo "  kuzu:      $("$BIN_DIR/kuzu" --version 2>&1 | head -1)"  # Kùzu, disabled
 echo "  lbug:      $("$BIN_DIR/lbug" --version 2>&1 | head -1)"
 echo "  java:      $(JAVA_HOME="$TOOLS/java" "$TOOLS/java/bin/java" -version 2>&1 | head -1)"
 echo "  neo4j:     $(JAVA_HOME="$TOOLS/java" "$TOOLS/neo4j/bin/neo4j" version)"
+echo "  gds:       $(ls "$TOOLS/gds/")"
 echo "  python:    $("$CODE_DIR/venv/bin/python" --version)"
 echo "  vizitig:   $("$CODE_DIR/venv/bin/python" -c "import importlib.metadata; print(importlib.metadata.version('vizitig'))")"
 echo "=========================================================="

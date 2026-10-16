@@ -14,26 +14,59 @@ semantics of each class are in `docs/queries.md`.
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
+- `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in LadybugDB
+  files, `iter < :MAXDEPTH` in SQLite ones. Its value must be 2 × |nodes|
+  (the signed graph's order; no smaller bound is known to be valid, see the
+  paper's scratchpad): the runner checks it per graph against the `.sqlite`
+  and warns loudly otherwise, then runs the given value anyway. Before a
+  LadybugDB query of such a class it runs
+  `CALL var_length_extend_max_depth=<value>;`, without which a bound above 30
+  is an error. A `.py` query receives the value as an argument like any other.
 - Substitution into `.sql` is plain text (`sql.replace`); the `:NAME` sigil
   only keeps SQL formatters from mangling placeholders. Values never reach an
   engine as bound parameters.
 
 ## Query files
 
-- `.py` queries load their graph through `utils/graph_backend.py`:
-  `get_signed_graph()` for bidirected-path semantics, `get_graph()` for the
-  plain DBG. Results over the signed graph are collapsed back to node ids
-  with `utils/signed_graph.py`'s `collapse_*`.
+- `.py` queries load one graph, `utils/graph_backend.py`'s
+  `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph
+  (`dbs/<graph>_signed.sqlite`, read by `utils.vzgraph.SignedSqliteGraph`),
+  whose two states of a node both carry its data. Results over states are collapsed back to node ids with
+  `decode_state` or `utils/signed_graph.py`'s `collapse_*`; a node's data is
+  `H.nodes[node_states(n)[0]]`, and a node-level loop over `H.nodes(...)`
+  keeps the `'+'` states.
+- Node data keys are `"sequence"` and, for a metadata, its int id, named by
+  `meta.metadata_names` (`"Type(id)"`, `"Color(<name>)"` for colours) and
+  typed by `meta.metadata_types` (`"Color"` for colours). Ids number the
+  colours (`color_names.id` order), then the annotations (`annotation_names.id`
+  order), so they differ from vizitig's offsets; a colour's value is its
+  abundance, an annotation's `True`. `meta.tagged(id)` gives the nodes
+  carrying one, and `meta.k` the graph's k. `drop=` (kinds in
+  `utils.vzgraph.NODE_DATA_KINDS`) is what a query does not read: both
+  engines leave it out. Occurrences are not stored; dropping
+  `"occurrences"` is accepted and does nothing.
+- The DBG's degree of a node is the sum of its two states' degrees in the
+  signed graph (`tips`).
+- `nx_sqlite_signed` hands queries a `utils.vzgraph.SignedSqliteGraph`, which
+  has only part of networkx's read API: `nodes[n]`, `nodes(data=…)`,
+  `degree()`, `successors`/`predecessors`, `_succ`/`_pred`/`_adj`, `in`,
+  `len`, `tagged()`. No `adj`/`succ`/`pred`, `G[u]`, `edges`, `in_degree`, so
+  `nx.has_path`, `nx.single_source_shortest_path_length` or `nx.dfs_tree`
+  fail on it; `nodes(…)` is a one-shot iterator. A query needing more extends
+  `utils/vzgraph.py`, checked with `python utils/check_vzgraph.py <graph>`.
 - SQL mirrors the signed graph by seeding recursion with both
   `(:SOURCE, 1)` and `(:SOURCE, -1)`.
-- `colors_array` differs between SQLite (JSON) and DuckDB (`INTEGER[]`), so
-  a query on it needs `<q>.sqlite.sql` and `<q>.duckdb.sql`.
-- A file naming its engine (`<q>.sqlite.sql`, `<q>.kuzu.cypher`, …) takes
+- A file naming its engine (`<q>.sqlite.sql`, `<q>.lbug.cypher`, …) takes
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
-- `<q>.kuzu.cypher` is both `kuzu`'s and `lbug`'s file (`QUERY_SUFFIX`);
-  a `<q>.lbug.cypher` is not run, with a warning.
+- Kùzu is disabled (2026-10-12; see the gotchas). `<q>.kuzu.cypher` used to be
+  both Kùzu's and LadybugDB's file; a leftover one now runs on `lbug` and
+  `neo4j` as a generic `.cypher` query named `<q>.kuzu`.
+- Several files of a class may run on one engine under different names, e.g.
+  `<q>_gds.neo4j.cypher` and `<q>_all.neo4j.cypher`: each is its own query,
+  compared with the others like any engine's; `plot_results/` draws Neo4j's
+  `_gds`/`_all` as engines of their own.
 - `.sparql` files are not run by the benchmark.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
@@ -46,18 +79,50 @@ semantics of each class are in `docs/queries.md`.
 - Kùzu/LadybugDB: an unbound `$param` raises nothing, and a `WHERE` on it
   matched every row (0.11.3). A recursive pattern with no upper bound
   (`-[:E*]->`, also under `SHORTEST`) silently stops at
-  `var_length_extend_max_depth`, 30 by default.
+  `var_length_extend_max_depth`, 30 by default, and an explicit bound above
+  it is a binder error: use `*1..:MAXDEPTH`.
+- Kùzu 0.11.3 / LadybugDB 0.21.0, with a node filter `(r, n | WHERE …)`:
+  `WSHORTEST` in Kùzu ignores it and `SHORTEST` in Kùzu returns nothing
+  (LadybugDB issue #680, fixed in LadybugDB 0.19.0; Kùzu is archived), hence
+  Kùzu's removal. LadybugDB applies it to the endpoints too in both modes,
+  unlike plain `*` (toy graph, 2026-10-06). A filter cannot reference a
+  variable bound outside the pattern ("Variable … is not in scope"), but it
+  can hold an `EXISTS { MATCH (n)-… }` subquery reading other tables, in
+  every mode (2026-10-12).
+- LadybugDB's `WSHORTEST` runs one search per source node, and keeps every
+  path unless only `cost(path)` is read: `reachability_between_annotations`
+  on `covid_000250g` from `Gene(gp01)` (3,710 states) to `Gene(gp02)` filled
+  the buffer pool through `rels(path)`, and took 74 s with `cost(path)`
+  (SQLite: 39 ms).
+- LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
+  not `[]`, and an empty list's type is `SERIAL[]`, which `list_concat` will
+  not join with `INT64[]`: hence the `coalesce`/`CAST`s of
+  `reachability_between_annotations.lbug.cypher`.
+- Neo4j 5.26: a quantified path pattern's `WHERE` can hold an `EXISTS {…}`
+  subquery (2026-10-12). GDS 2.13 (`gds.graph.project`, Cypher aggregation)
+  takes integer node ids, which must be positive: the virtual source and
+  sink of `reachability_between_annotations_gds` get the ids above every
+  `States.id`. They exist only in the projection, never in the database;
+  `neo4j_prepare()` drops any projection left by a killed run. Dijkstra's
+  `CALL` is `OPTIONAL`, or a graph with no path would end the statement
+  before the projection is dropped.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
   only if the recursive step emits a key's row solely when it strictly
   improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
   favour of `UNION ALL`. SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
-- Under `GRAPH_BACKEND=ram`, `get_graph()`'s `copy_to_networkx()` carries
-  every node's data (colours, annotations, `sequence`, `occurence`) and
-  dominates any query using it: on `chr21_k31_f1`, 474 s for 605 k nodes,
-  against 33 s for the signed graph and ~2 s for the rest of
-  `simple_bubbles.py`.
+- vizitig's own decoding of node data keys runs one SQL query per distinct
+  metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
+  `copy_to_networkx()` on a vizitig graph took 474 s on `chr21_k31_f1`.
+  `utils/vzgraph.py` maps raw keys by arithmetic instead (`decode_key`).
+- networkdisk rebuilds and hashes its query objects in Python on every call
+  it has not cached. On `chr21_k31_f1` (warm OS cache, first access to each
+  node): `n in G` 0.47 ms, `G.nodes[n]["sequence"]` 1.8 ms,
+  `G.successors(n)` 2.7 ms, `dict(G.nodes[n])` 13.5 ms (one query per key),
+  against 16–25 µs with `utils/vzgraph.py` (29–547×). Asked again about the
+  same nodes, networkdisk answers from its cache: 3–20× only. Bulk calls
+  (`G.degree()`, `G.nodes(data=…)`, iterating edges) are one query each.
 - `Exon(transcript:X)` does not denote one exon. GFF exon lines have no
   `ID=`, so vizitig names them after their `Parent=` transcript, then merges
   all features sharing a `(type, id)` into one metadata spanning
@@ -73,6 +138,17 @@ semantics of each class are in `docs/queries.md`.
   attribute: on `chr21_k31_f1`, every `Five_prime_UTR`/`Three_prime_UTR`
   label (1,662 labels, 633,445 rows) is `Type(transcript:X\n)`. Every engine
   sees the same string.
+- In SQLite, `annotation IN (SELECT id …)` against the `(node, annotation)`
+  primary key becomes one key probe per listed id, not one range scan over
+  the node's rows: with integer annotation ids, the `:BLOCK` test of
+  `reachability_between_annotations` written this way was ~15% slower on
+  `covid_001000g_k31_f1` than the string prefix test. A correlated
+  `EXISTS (… annotation_names.id = annotations.annotation …)` keeps the
+  range scan.
+- `reachability_between_annotations` looks `:LEFT`/`:RIGHT` up inline, one
+  scalar subquery per use. Resolving them once in CTEs instead was no faster
+  in SQLite and 13–42% slower in DuckDB, `NOT MATERIALIZED` included
+  (`covid_001000g_k31_f1`, 2026-10-05).
 - `reachability_between_annotations`'s SQL enumerates walks, not states (a
   row is `(node, sign, length, iter)`), so on human graphs its cost explodes
   with the unblocked region reachable from `:LEFT`. On `chr21_k31_f1`

@@ -8,8 +8,8 @@ so the bidirected paths from u are exactly the walks from (u, '+') and from
 just need their state keys collapsed back to node ids (collapse_* below).
 
 States are encoded as single ints (node * N_SIGNS + sign code) so the signed
-graph can be stored as a plain networkdisk graph (see
-export_dbs/export_signed_graph.py), like the original DBG.
+graph can be stored as a table of int edges (see
+export_dbs/export_signed_sqlite.py).
 """
 
 from collections.abc import Iterable
@@ -18,18 +18,6 @@ SIGNS = ("+", "-")
 SIGN_CODE = {"+": 0, "-": 1}
 CODE_SIGN = {code: sign for sign, code in SIGN_CODE.items()}
 N_SIGNS = len(SIGN_CODE)
-
-SIGNED_GRAPH_NAME = "signed_graph"
-
-# Deliberately not "*.db": ~/.vizitig/data is also where vizitig's own graphs
-# live, and vizitig.info.graphs_list() enumerates graphs there by globbing
-# "*.db" -- a signed-graph file ending in .db would show up as a bogus graph
-# in `vizitig info` and friends.
-SIGNED_GRAPH_SUFFIX = "_signed.graphdb"
-
-
-def signed_graph_filename(name: str) -> str:
-    return f"{name}{SIGNED_GRAPH_SUFFIX}"
 
 
 def encode_state(node: int, sign: str) -> int:
