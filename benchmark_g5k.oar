@@ -2,6 +2,7 @@
 #OAR -n dbg-benchmark
 #OAR -l host=1,walltime=12:00:00
 #OAR --checkpoint 600
+#OAR -t monitor=prom_.*default_metrics
 set -euo pipefail
 
 # ---

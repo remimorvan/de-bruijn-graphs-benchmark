@@ -93,6 +93,13 @@ To test it first on small graphs, in a 30-minute job (options given to
 oarsub -l host=1,walltime=0:30:00 --checkpoint 180 -S "./build_graphs/build_g5k.oar configs/build_test.toml"
 ```
 
+The job records the node's metrics (CPU, memory, disk, network, with
+Kwollect); fetch them, from a frontend, with:
+
+```
+curl 'https://api.grid5000.fr/stable/sites/<site>/metrics?job_id=<job id>'
+```
+
 ## Config file
 
 TOML, e.g. `configs/example_full.toml`:
