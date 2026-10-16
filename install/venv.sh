@@ -58,7 +58,7 @@ echo "Checking Python benchmark dependencies in $VENV..."
 
 # Install benchmark python dependencies
 "$VENV/bin/pip" install -q \
-	"vizitig>=1.2" \
+	"vizitig @ git+https://gitlab.inria.fr/vizisoft/vizitig.git@c9ae844f1e87ea7d75a91bdb911ddda246878f53" \
 	"vizibridge>=0.6.2" \
 	"networkdisk>=1.1.9" \
 	"networkx>=2.8" \

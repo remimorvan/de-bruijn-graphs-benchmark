@@ -58,7 +58,7 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
   and `all.sh` no longer runs it.
 - `lbug.sh`: official LadybugDB CLI 0.21.0 from `LadybugDB/ladybug`.
 - `venv.sh`: sets up the main benchmark virtual environment at `code/venv`
-  (Python ≥ 3.11), installing `vizitig>=1.2`, `vizibridge>=0.6.2`,
+  (Python ≥ 3.11), installing vizitig at commit `c9ae844` (from gitlab.inria.fr), `vizibridge>=0.6.2`,
   `networkdisk>=1.1.9`, `networkx>=2.8`, `mypy>=1.14`, and `types-networkx`.
   If base Python tools are missing on Grid'5000, attempts `sudo-g5k apt install`.
 - `all.sh`: runs all installer scripts in dependency order, ensures base tools
