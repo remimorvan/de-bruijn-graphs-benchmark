@@ -1,29 +1,57 @@
 # Running the benchmark
 
-Two commands run the same queries the same way:
+## Final measurements, on Grid'5000
 
-- `benchmark_test.py`, for testing on a laptop, on graphs already exported
-  into `dbs/`;
-- `benchmark_full.py`, for the final measurements on a whole Grid'5000 node,
-  launched by `benchmark_g5k.oar`: it builds what it queries, graph by graph,
-  on the node's local disk.
+From the `code` worktree, on a Grid'5000 frontend:
 
-## Test mode
+1. Once: `./install/all.sh`, which installs the engines into `tools/`.
+2. Check that the graphs are in `~/.vizitig/data/` (`ls ~/.vizitig/data/*.db.gz`);
+   build the missing ones with [`build_g5k.oar`](#building-graphs-on-grid5000).
+3. Submit one job per graph:
+
+   ```
+   oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+   ```
+
+Each job reserves one whole node for at most 16 h (more with
+`oarsub -l host=1,walltime=24:00:00 -S "…"`), runs every query class on every
+engine for that graph, with the settings of `configs/benchmark_full.toml`
+(see [Config file](#config-file)), and commits and pushes the results on the
+`results` branch. Graphs listed after the config run one after the other in
+the same job. Add `--no-commit` after the graphs for a throwaway run.
+
+Follow the jobs with `oarstat -u`; a job's console output is in
+`OAR.dbg-benchmark.<job id>.stdout`, in the `code` worktree.
+
+## Tests, on a laptop
+
+On graphs exported into `dbs/` (`./export_dbs/export_all.sh <graph>`):
+
+```
+./benchmark_test.py 1 --no-commit
+./benchmark_test.py --config configs/example_full.toml covid_001000g_k31_f1 --no-commit
+```
+
+The first asks which graphs, query classes and engines to run, with a
+1-minute timeout; the second reads them from a [config file](#config-file)
+and the command line.
+
+## What a run does
+
+Every selected query class in `queries/` (except `_`-prefixed directories)
+runs against every selected graph, on the selected [engines](engines.md).
+Graph by graph, each engine runs all its queries before the next engine
+starts, and each query class starts cold: the engine's data files are first
+dropped from the operating system's cache (on macOS with `sudo purge`, which
+asks for your password once per run), and Neo4j's server is restarted.
+
+### `benchmark_test.py`
 
 ```
 ./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
                     [--results-dir DIR]
-./benchmark_test.py --config FILE [--no-commit] [--results-dir DIR]
+./benchmark_test.py --config FILE GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR]
 ```
-
-It asks to pick the graphs, query classes and engines to run (or reads them from
-a [config file](#config-file)), then runs every selected query class in
-`queries/` (except `_`-prefixed directories) against every selected graph in
-`dbs/`, on the selected [engines](engines.md). Graph by graph, each engine runs
-all its queries before the next engine starts, and each query class starts
-cold: the engine's data files are first dropped from the operating system's
-cache (on macOS with `sudo purge`, which asks for your password once per run),
-and Neo4j's server is restarted.
 
 | flag | effect |
 |---|---|
@@ -31,28 +59,20 @@ and Neo4j's server is restarted.
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--no-evict` | don't empty the cache before each query class, so queries may start warm |
 | `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--config FILE` | read the graphs, classes, engines and the four settings above from `FILE` |
+| `--config FILE` | read the classes, engines and the four settings above from `FILE`; the graphs follow it |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 
-## Full mode
+### `benchmark_full.py`
 
-On a Grid'5000 frontend, once: `./install/all.sh`, and for `source = "export"`
-the vizitig graphs in `~/.vizitig/data/` (copied there, or built by
-[`build_g5k.oar`](#building-graphs-on-grid5000)). Then:
+`benchmark_g5k.oar CONFIG GRAPH ...` runs
+`benchmark_full.py CONFIG GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR] [--not-whole-node]`.
+For each graph, on the node's local disk (`local_root`), it:
 
-```
-oarsub -S "./benchmark_g5k.oar configs/<config>.toml"
-```
-
-`benchmark_g5k.oar` reserves one whole node (12 h by default: override with
-`oarsub -l host=1,walltime=…`) and runs
-`benchmark_full.py CONFIG [--no-commit] [--results-dir DIR] [--not-whole-node]`.
-For each graph of the config, on the local disk (`local_root`), it:
-
-1. copies the vizitig graph from `~/.vizitig/data/` (`source = "export"`), or
-   builds it with `build_graphs/` (`source = "build"`, inputs read from
-   `data/`, downloaded beforehand);
+1. copies the vizitig graph from `~/.vizitig/data/` (`source = "export"`):
+   its `<graph>.db.gz`, then decompressed, or else its `<graph>.db` (a graph
+   with both is refused); or builds it with `build_graphs/`
+   (`source = "build"`, inputs read from `data/`, downloaded beforehand);
 2. exports what the selected engines read (always the SQLite and CSV exports,
    which `databases.csv` reads);
 3. runs every engine, as in test mode;
@@ -64,20 +84,20 @@ rows. A failed copy or build skips the graph.
 
 It refuses to start outside an OAR job holding one whole node (unless
 `--not-whole-node`), or on a local root that is not on a local disk (tmpfs and
-network filesystems are refused). OAR stops
-it 10 minutes before the walltime, as Ctrl-C would: the results so far are
-kept and committed.
+network filesystems are refused). OAR stops it 10 minutes before the
+walltime, as Ctrl-C would: the results so far are kept and committed.
 
 ## Building graphs on Grid'5000
 
 ```
-oarsub -S "./build_graphs/build_g5k.oar configs/<config>.toml"
+oarsub -S "./build_graphs/build_g5k.oar configs/build_full.toml"
 ```
 
 builds the graphs of the config, one by one, on a node's local disk, and
-moves each one's vizitig graph (its `.db`, not its index) and build log into
-`~/.vizitig/data/`, for later `source = "export"` runs. A graph already there
-is skipped; a failed build does not stop the next ones. Config, e.g.
+moves each one's vizitig graph (its `.db`, compressed into a `.db.gz`, not
+its index) and build log into `~/.vizitig/data/`, for later
+`source = "export"` runs. A graph already there (`.db` or `.db.gz`) is
+skipped; a failed build does not stop the next ones. Config, e.g.
 `configs/build_full.toml`:
 
 ```toml
@@ -93,8 +113,8 @@ To test it first on small graphs, in a 30-minute job (options given to
 oarsub -l host=1,walltime=0:30:00 --checkpoint 180 -S "./build_graphs/build_g5k.oar configs/build_test.toml"
 ```
 
-The job records the node's metrics (CPU, memory, disk, network, with
-Kwollect); fetch them, from a frontend, with:
+Build and benchmark jobs record the node's metrics (CPU, memory, disk,
+network, with Kwollect); fetch them, from a frontend, with:
 
 ```
 curl 'https://api.grid5000.fr/stable/sites/<site>/metrics?job_id=<job id>'
@@ -105,7 +125,6 @@ curl 'https://api.grid5000.fr/stable/sites/<site>/metrics?job_id=<job id>'
 TOML, e.g. `configs/example_full.toml`:
 
 ```toml
-graphs = ["covid_001000g_k31_f1"]
 classes = ["tips"]            # optional: all classes
 engines = ["sqlite3", "neo4j"]  # optional: all engines
 timeout_min = 10
@@ -119,13 +138,15 @@ vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
 ```
 
-`graphs` lists graph names, or builds: `[script, [arg, ...]]` is one graph
-per argument, built by `build_graphs/<script> <arg>`, and `[script]` one
+The graphs, by vizitig name, are given on the command line after the config.
+Only a `source = "build"` config lists its graphs itself, as builds, and
+takes none on the command line: `graphs = [[script, [arg, ...]], ...]`, one
+graph per argument, built by `build_graphs/<script> <arg>`, and `[script]` one
 graph built without argument, e.g.
-`[["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]`. With
-`source = "build"` it lists builds only, with `source = "export"` names only.
+`graphs = [["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]`.
 
-The file is copied into the run directory as `config.toml`.
+The file is copied into the run directory as `config.toml`, with a first line
+`# graphs: …` naming the command line's graphs.
 
 ## Output
 
@@ -145,7 +166,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `build.csv` | full mode: per graph and step (copy or build, each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `build.csv` | full mode: per graph and step (copy or build, decompress, each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `build_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `build.csv` are rewritten after

@@ -146,11 +146,12 @@ def _read(path: Path) -> dict[str, Any]:
         raise ConfigError(f"{path}: {exc}") from exc
 
 
-def load_config(path: Path) -> Config:
-    """Reads and checks `path`; raises ConfigError on anything unknown or ill-typed."""
+def load_config(path: Path, cli_graphs: list[str]) -> Config:
+    """Reads and checks `path`, run on `cli_graphs` (the command line's graphs);
+    raises ConfigError on anything unknown or ill-typed."""
     where = str(path)
     table = _read(path)
-    graphs, builds = _graphs(_take(table, "graphs", list, where, required=True), where)
+    graphs_value = _take(table, "graphs", list, where)
     classes = _strings(_take(table, "classes", list, where), "classes", where)
     engines = _strings(_take(table, "engines", list, where), "engines", where)
     unknown = [e for e in engines or [] if e not in ALL_ENGINES]
@@ -173,14 +174,29 @@ def load_config(path: Path) -> Config:
         local_root = _take(full_table, "local_root", str, sub, default=DEFAULT_LOCAL_ROOT)
         if full_table:
             raise ConfigError(f"{sub}: unknown keys {', '.join(full_table)}")
-        if source == "build" and len(builds) != len(graphs):
-            raise ConfigError(f"{where}: with source = \"build\", every 'graphs' entry is "
-                              "[script] or [script, [arg, ...]]")
-        if source == "export" and builds:
-            raise ConfigError(f"{where}: with source = \"export\", every 'graphs' entry is a graph name")
         full = FullConfig(source, vizitig_dir, local_root)
     if table:
         raise ConfigError(f"{where}: unknown keys {', '.join(table)}")
+    if full is not None and full.source == "build":
+        if cli_graphs:
+            raise ConfigError(f"{where}: with source = \"build\", the graphs come from its 'graphs', "
+                              "not from the command line")
+        if graphs_value is None:
+            raise ConfigError(f"{where}: with source = \"build\", 'graphs' lists the builds")
+        graphs, builds = _graphs(graphs_value, where)
+        if len(builds) != len(graphs):
+            raise ConfigError(f"{where}: with source = \"build\", every 'graphs' entry is "
+                              "[script] or [script, [arg, ...]]")
+    else:
+        if graphs_value is not None:
+            raise ConfigError(f"{where}: 'graphs' is only for source = \"build\"; "
+                              "give the graphs on the command line")
+        if not cli_graphs:
+            raise ConfigError("no graph given on the command line")
+        twice = sorted({g for g in cli_graphs if cli_graphs.count(g) > 1})
+        if twice:
+            raise ConfigError(f"the command line lists {', '.join(twice)} twice")
+        graphs, builds = list(cli_graphs), {}
     return Config(path=path, graphs=graphs, builds=builds, classes=classes,
                   engines=[e for e in ALL_ENGINES if engines is None or e in engines],
                   timeout_min=timeout_min, repeat=repeat, faster=faster, evict=evict, full=full)

@@ -37,6 +37,11 @@ if [ ${#MISSING[@]} -gt 0 ]; then
 	exit 1
 fi
 
+if ! command -v pigz > /dev/null; then
+	echo "$0: missing pigz, which (de)compresses the vizitig graphs" >&2
+	exit 1
+fi
+
 export PATH="$TOOLS/bin:$CODE/venv/bin:$PATH"
 cd "$CODE"
 exec "$CODE/venv/bin/python" "$HERE/build_g5k.py" "$CONFIG"

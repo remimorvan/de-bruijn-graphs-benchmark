@@ -36,9 +36,12 @@ writes the same places wherever it is launched. The exports are read from
 vizitig graphs from `$VIZITIG_DIR` (default `~/.vizitig`); full mode sets
 both. `--results-dir DIR` (resolved against the cwd, created if missing)
 moves only one run's output. A leftover positional argument is rejected,
-not ignored. With `--config`, the measuring flags (`timeout_min`,
-`--repeat`, `--faster`, `--no-evict`) are rejected too: a run is described
-by its file alone.
+not ignored; with `--config`, every positional argument is a graph name (a
+stray `timeout_min` fails as an unknown graph). With `--config`, the
+measuring flags (`--repeat`, `--faster`, `--no-evict`) are rejected too: a
+run is described by its file and the graphs on its command line, which
+`run()` notes as a `# graphs: …` first line of the run's `config.toml` (a
+`graphs = …` line would make the copy a config `load_config` refuses).
 
 ## Loop order
 
@@ -352,7 +355,7 @@ job, so that jobs started in the same second do not collide.
 
 `benchmark_full.py` checks everything it can before creating anything: the
 config (`load_config` resolves each build's graph name with its script's
-`--name`), the classes, that each graph to copy has a `.db`, the whole node (`whole_node_problem`: in
+`--name`), the classes, that each graph to copy has a `.db.gz` or a `.db`, not both (`vizitig_sources`), the whole node (`whole_node_problem`: in
 an OAR job, one host in `OAR_NODEFILE`, CPU affinity covering every CPU;
 hyperthreads make `OAR_NODEFILE`'s line count differ from `os.cpu_count()`,
 so it is not compared), and the local root (absent or empty; on a
@@ -372,8 +375,9 @@ vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
 would otherwise have warmed some engines' binaries (duckdb, lbug,
 Neo4j) and not others (sqlite3's CLI, the client).
 
-`FullHooks.before_graph` copies the `.db` (only: `get_graph` never opens
-`index/`) or runs the build script, then the `STAGES` the selected engines
+`FullHooks.before_graph` copies the `.db.gz` and decompresses it with
+`pigz -d` (a `decompress vizitig graph` step), or copies the `.db` (only:
+`get_graph` never opens `index/`), or runs the build script, then the `STAGES` the selected engines
 need, in `export_all.sh`'s order: `sqlite` and `csv` always
 (`databases.csv` and the plots need the CSV size), `signed graph`
 (`export_signed_sqlite.py`, after `sqlite`), `duckdb`

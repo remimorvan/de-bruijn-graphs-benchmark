@@ -76,6 +76,12 @@ def filesystem_type(path: Path) -> str | None:
     return kind
 
 
+def vizitig_sources(vizitig_dir: Path, graph: str) -> list[Path]:
+    """The files of `graph` that full mode may copy from `vizitig_dir`: its .db.gz, then its .db, if present."""
+    data = vizitig_dir / "data"
+    return [p for p in (data / f"{graph}.db.gz", data / f"{graph}.db") if p.is_file()]
+
+
 def local_root_path(template: str) -> Path:
     """The local root a config names, "{job}" being $OAR_JOB_ID (or local-<pid> outside OAR)."""
     job = os.environ.get("OAR_JOB_ID") or f"local-{os.getpid()}"
@@ -364,8 +370,18 @@ class FullHooks(GraphHooks):
     def _get_graph(self, graph: str) -> bool:
         db = self.root.vizitig_data / f"{graph}.db"
         if self.full.source == "export":
-            source = self.full.vizitig_dir / "data" / f"{graph}.db"
-            done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, db), [db])
+            sources = vizitig_sources(self.full.vizitig_dir, graph)
+            source = sources[0] if sources else self.full.vizitig_dir / "data" / f"{graph}.db"
+            if source.name.endswith(".gz"):
+                gz = self.root.vizitig_data / source.name
+                done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, gz), [gz])
+                if done:
+                    # pigz -d replaces the .db.gz by the .db
+                    done = self._run_step(graph, "decompress vizitig graph", ["pigz", "-d", str(gz)], [db])
+                else:
+                    self._record(graph, "decompress vizitig graph", None, "SKIPPED", None)
+            else:
+                done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, db), [db])
             self._copy_build_log(graph, self.full.vizitig_dir)
             return done
         try:

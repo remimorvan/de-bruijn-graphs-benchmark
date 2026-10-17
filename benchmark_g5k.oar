@@ -1,6 +1,6 @@
 #! /bin/bash
 #OAR -n dbg-benchmark
-#OAR -l host=1,walltime=12:00:00
+#OAR -l host=1,walltime=16:00:00
 #OAR --checkpoint 600
 #OAR -t monitor=prom_.*default_metrics
 set -euo pipefail
@@ -8,7 +8,7 @@ set -euo pipefail
 # ---
 # Runs the full benchmark (benchmark_full.py) on one whole Grid'5000 node.
 # Usage, from the code worktree on a frontend:
-#   oarsub -S "./benchmark_g5k.oar configs/<config>.toml [--no-commit]"
+#   oarsub -S "./benchmark_g5k.oar configs/<config>.toml GRAPH [GRAPH ...] [--no-commit]"
 # The #OAR lines above are defaults; options given to oarsub override them,
 # e.g. oarsub -l host=1,walltime=48:00:00 -p "cluster='gros'" -S "...".
 # OAR sends SIGUSR2 600 s before the walltime; the run then stops as on Ctrl-C.
@@ -16,7 +16,7 @@ set -euo pipefail
 # ---
 
 if [ $# -lt 1 ]; then
-	echo "Usage: oarsub -S \"$0 <config.toml> [benchmark_full.py options]\"" >&2
+	echo "Usage: oarsub -S \"$0 <config.toml> [GRAPH ...] [benchmark_full.py options]\"" >&2
 	exit 1
 fi
 
@@ -34,6 +34,11 @@ for path in "$TOOLS/bin/sqlite3" "$TOOLS/bin/duckdb" "$TOOLS/bin/lbug" \
 done
 if [ ${#MISSING[@]} -gt 0 ]; then
 	echo "$0: missing ${MISSING[*]}; run install/all.sh on a frontend" >&2
+	exit 1
+fi
+
+if ! command -v pigz > /dev/null; then
+	echo "$0: missing pigz, which (de)compresses the vizitig graphs" >&2
 	exit 1
 fi
 

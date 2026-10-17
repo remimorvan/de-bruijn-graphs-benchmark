@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 Builds the vizitig graphs of a config file one after the other, on the
-node's local disk (local_root), and moves each one's .db and .<graph>.log
-into <vizitig_dir>/data (default ~/.vizitig/data), leaving its k-mer index
-behind. A graph already there is skipped. Launched by build_g5k.oar.
+node's local disk (local_root), and moves each one's .db, compressed into a
+.db.gz, and .<graph>.log into <vizitig_dir>/data (default ~/.vizitig/data),
+leaving its k-mer index behind. A graph already there (.db or .db.gz) is
+skipped. Launched by build_g5k.oar.
 
 Usage: build_g5k.py CONFIG
 
@@ -27,7 +28,8 @@ USAGE = "Usage: build_g5k.py CONFIG"
 
 
 def build(b: Build, root: Path, dest: Path) -> bool:
-    """Builds `b` in `root`, then moves its .db, if built, and its log into `dest`; whether it was built."""
+    """Builds `b` in `root`, then moves its .db, if built, compressed into a .db.gz, and its log into `dest`;
+    whether it was built."""
     vizitig_dir, tmp = root / "vizitig", root / "tmp"
     (vizitig_dir / "data").mkdir(parents=True)
     tmp.mkdir()
@@ -46,10 +48,14 @@ def build(b: Build, root: Path, dest: Path) -> bool:
     if log.is_file():
         shutil.copyfile(log, dest / log.name)
     if built:
-        part = dest / f"{b.graph}.db.part"
+        gz = db.with_name(f"{db.name}.gz")
+        if subprocess.run(["pigz", str(db)], stdin=subprocess.DEVNULL).returncode:
+            print(red(f"{b.graph}: pigz failed on {db}"), flush=True)
+            return False
+        part = dest / f"{gz.name}.part"
         try:
-            shutil.copyfile(db, part)
-            part.rename(dest / db.name)
+            shutil.copyfile(gz, part)
+            part.rename(dest / gz.name)
         finally:
             part.unlink(missing_ok=True)
     return built
@@ -73,7 +79,7 @@ def main() -> None:
     outcomes: list[tuple[str, str]] = []
     todo = []
     for b in config.builds:
-        if (dest / f"{b.graph}.db").exists():
+        if (dest / f"{b.graph}.db").exists() or (dest / f"{b.graph}.db.gz").exists():
             outcomes.append((b.graph, yellow(f"skipped: already in {dest}")))
         else:
             todo.append(b)

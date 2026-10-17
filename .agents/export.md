@@ -171,9 +171,12 @@ arguments (`utils/config.py`'s `Build`), never by parsing graph names.
 
 `build_g5k.py` (launched by `build_g5k.oar`) runs each build with
 `VIZITIG_DIR`, `TMPDIR` and `VIZITIG_TMP_DIR` in a local root, as full mode
-does, then copies the `.db` into `<vizitig_dir>/data` as `<graph>.db.part`
-and renames it, so a stopped copy never leaves a `.db` that full mode's
-`source = "export"` would take as complete. The k-mer index is needed only
+does, then compresses the `.db` with `pigz` on the local root and copies
+the `.db.gz` into `<vizitig_dir>/data` as `<graph>.db.gz.part` and renames
+it, so a stopped copy never leaves a `.db.gz` that full mode's
+`source = "export"` would take as complete. Graphs are stored compressed
+because the 12 `.db` files (134 GB, 2026-10-18) put the Nancy NFS home over
+its 97.7 GB quota. The k-mer index is needed only
 by the build itself (colouring and `annotate` read it), so it stays behind.
 The `.<graph>.log` is copied even when the build fails.
 
