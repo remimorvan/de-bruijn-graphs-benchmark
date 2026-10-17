@@ -1,10 +1,15 @@
 """Where a finished or stopped run goes: the results worktree, the commit and
 push of its directory, and the suffix and question of a run that ended early."""
 
+import fcntl
 import os
+import random
 import shutil
 import subprocess
 import sys
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from utils.console import bold, dim, green, yellow
@@ -18,6 +23,13 @@ RESULTS_BRANCH = "results"
 # A push that outlives this is treated as failed rather than left to hang a
 # finished run.
 PUSH_TIMEOUT_S = 120
+# Concurrent jobs share one results worktree, whose index git locks per
+# command: a command finding it locked is retried, after 1 to 5 s, this many times.
+LOCK_ATTEMPTS = 10
+# A push rejected because origin/results moved on is rebased and retried this many times.
+PUSH_ATTEMPTS = 3
+# Runs sharing a results worktree commit and push one at a time; a run waits this long for its turn.
+RUNS_LOCK_WAIT_S = 1800
 
 
 def _git_failure(proc: subprocess.CompletedProcess[str]) -> str:
@@ -38,6 +50,43 @@ def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[
                               timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _git_locked(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str] | None:
+    """Runs git like _git, retried while another process holds the worktree's index lock."""
+    for _ in range(LOCK_ATTEMPTS - 1):
+        proc = _git(*args, timeout=timeout)
+        if proc is None or proc.returncode == 0 or "index.lock" not in proc.stderr:
+            return proc
+        time.sleep(random.uniform(1, 5))
+    return _git(*args, timeout=timeout)
+
+
+@contextmanager
+def _runs_lock(worktree: Path) -> Iterator[None]:
+    """Holds the lock that makes the runs sharing `worktree` (concurrent OAR jobs, on several
+    NFS clients) commit and push one at a time. Past RUNS_LOCK_WAIT_S, goes on without it."""
+    git_dir = _git("-C", str(worktree), "rev-parse", "--absolute-git-dir")
+    if git_dir is None or git_dir.returncode != 0:
+        yield
+        return
+    try:
+        lock = open(Path(git_dir.stdout.strip()) / "benchmark-runs.lock", "a")
+    except OSError:
+        yield
+        return
+    with lock:
+        deadline = time.monotonic() + RUNS_LOCK_WAIT_S
+        while True:
+            try:
+                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    print(yellow(f"! results worktree still locked after {RUNS_LOCK_WAIT_S} s; going on"))
+                    break
+                time.sleep(random.uniform(1, 5))
+        yield
 
 
 def _checked_out_branch(path: Path) -> str | None:
@@ -107,14 +156,19 @@ def commit_run_dir(run_dir: Path, interrupted: bool = False) -> bool:
         print(yellow(f"! results not committed: {worktree}{os.sep} is not a "
                       f"{RESULTS_BRANCH} worktree"))
         return False
-    added = _git("-C", str(worktree), "add", "-f", "--", run_dir.name)
+    with _runs_lock(worktree):
+        return _commit(worktree, run_dir, interrupted)
+
+
+def _commit(worktree: Path, run_dir: Path, interrupted: bool) -> bool:
+    added = _git_locked("-C", str(worktree), "add", "-f", "--", run_dir.name)
     if added is None or added.returncode != 0:
         detail = _git_failure(added) if added is not None else "git could not be run"
         print(yellow(f"! results not committed: {detail}"))
         return False
     message = (f"benchmark results {run_dir.name} (autocommit"
                + (", interrupted)" if interrupted else ")"))
-    committed = _git("-C", str(worktree), "commit", "-m", message, "--", run_dir.name)
+    committed = _git_locked("-C", str(worktree), "commit", "-m", message, "--", run_dir.name)
     if committed is None or committed.returncode != 0:
         detail = _git_failure(committed) if committed is not None else "git could not be run"
         print(yellow(f"! results not committed: {detail}"))
@@ -135,8 +189,23 @@ def push_run_dir(run_dir: Path) -> None:
     if origin is None or origin.returncode != 0:
         print(dim("! results not pushed: no 'origin' remote"))
         return
-    pushed = _git("-C", str(worktree), "push", "-u", "origin", RESULTS_BRANCH,
-                  timeout=PUSH_TIMEOUT_S)
+    with _runs_lock(worktree):
+        _push(worktree)
+
+
+def _push(worktree: Path) -> None:
+    for _ in range(PUSH_ATTEMPTS - 1):
+        pushed = _git("-C", str(worktree), "push", "-u", "origin", RESULTS_BRANCH, timeout=PUSH_TIMEOUT_S)
+        if pushed is None or pushed.returncode == 0 or "rejected" not in pushed.stderr:
+            break
+        # Each run commits only its own directory, so rebasing onto origin's new runs never conflicts.
+        pulled = _git_locked("-C", str(worktree), "pull", "--rebase", "origin", RESULTS_BRANCH,
+                             timeout=PUSH_TIMEOUT_S)
+        if pulled is None or pulled.returncode != 0:
+            _git("-C", str(worktree), "rebase", "--abort")
+            break
+    else:
+        pushed = _git("-C", str(worktree), "push", "-u", "origin", RESULTS_BRANCH, timeout=PUSH_TIMEOUT_S)
     if pushed is None:
         print(yellow(f"! results not pushed: git push failed or exceeded {PUSH_TIMEOUT_S}s"))
         return

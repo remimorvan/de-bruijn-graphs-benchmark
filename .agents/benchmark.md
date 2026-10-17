@@ -431,5 +431,14 @@ alone and the commit skipped.
 A finished run commits only its own directory, as
 `benchmark results <timestamp> (autocommit)` (`, interrupted` when stopped),
 then runs `git push -u origin results`: never forced, never interactive
-(`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), two-minute timeout. A
-rejected push is reported and left alone. Git failures never fail the run.
+(`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), two-minute timeout. Full
+runs of one campaign share the NFS home's results worktree, so each run
+commits, then pushes, under an exclusive `fcntl` lock on
+`<git dir>/benchmark-runs.lock` (`_runs_lock`; waits up to 30 min, then goes
+on): 12 jobs committing at once without it gave 11 `index.lock` failures
+(2026-10-18), and a `pull --rebase` racing another job's commit could lose
+it. A push rejected because `origin/results` moved on (a run pushed from
+elsewhere) is `pull --rebase`d and retried, twice; the rebase cannot
+conflict, each run adding only its own directory. `git add`/`commit` are
+also retried on `index.lock` held by anything else. Git failures never fail
+the run.
