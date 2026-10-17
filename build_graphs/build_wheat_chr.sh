@@ -5,7 +5,7 @@ set -euo pipefail
 # Builds the de Bruijn graph (DBG) of one bread wheat chromosome in every cultivar
 # of $ASSEMBLIES, one colour each, Chinese Spring (IWGSC CS RefSeq v2.1) first,
 # and annotates the Chinese Spring copy with its GFF exons.
-# Takes as input the chromosome: 1A to 7D.
+# Takes as input a chromosome [1-7][ABD].
 # With --name, only prints the graph's name.
 # Downloads into data/wheat/ the files it lacks, and checks the MD5 of the FASTA files and the GFF.
 # The graph, wheat_chr<id>_k31_f1, is stored in ~/.vizitig/data as a SQLite database.

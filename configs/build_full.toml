@@ -2,9 +2,12 @@
 # one graph per argument, scripts of build_graphs/.
 graphs = [
 	["build_human_chr.sh",
-		["21", "13", "8", "1"]],
+		["21", "13", "1"]],
 	["build_covid_pangenome.sh",
 		["256", "1024", "4096", "16384", "32768"]
+	],
+	["build_wheat_chr.sh",
+		["1A", "2D", "3B"]
 	]
 ]
 # Where the built graphs go (optional).
