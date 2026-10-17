@@ -70,9 +70,10 @@ asks for your password once per run), and Neo4j's server is restarted.
 For each graph, on the node's local disk (`local_root`), it:
 
 1. copies the vizitig graph from `~/.vizitig/data/` (`source = "export"`):
-   its `<graph>.db.gz`, then decompressed, or else its `<graph>.db` (a graph
-   with both is refused); or builds it with `build_graphs/`
-   (`source = "build"`, inputs read from `data/`, downloaded beforehand);
+   its `<graph>.db.gz`, decompressed straight onto the local disk, or else
+   its `<graph>.db` (a graph with both is refused); or builds it with
+   `build_graphs/` (`source = "build"`, inputs read from `data/`, downloaded
+   beforehand);
 2. exports what the selected engines read (always the SQLite and CSV exports,
    which `databases.csv` reads);
 3. runs every engine, as in test mode;
@@ -166,7 +167,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `build.csv` | full mode: per graph and step (copy or build, decompress, each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `build.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `build_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `build.csv` are rewritten after

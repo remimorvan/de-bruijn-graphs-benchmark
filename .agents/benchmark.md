@@ -375,8 +375,9 @@ vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
 would otherwise have warmed some engines' binaries (duckdb, lbug,
 Neo4j) and not others (sqlite3's CLI, the client).
 
-`FullHooks.before_graph` copies the `.db.gz` and decompresses it with
-`pigz -d` (a `decompress vizitig graph` step), or copies the `.db` (only:
+`FullHooks.before_graph` decompresses the `.db.gz` from NFS straight into
+the local `.db` (`pigz -dc`, one `copy and decompress vizitig graph` step:
+no compressed copy on the local disk), or copies the `.db` (only:
 `get_graph` never opens `index/`), or runs the build script, then the `STAGES` the selected engines
 need, in `export_all.sh`'s order: `sqlite` and `csv` always
 (`databases.csv` and the plots need the CSV size), `signed graph`

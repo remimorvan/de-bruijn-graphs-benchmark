@@ -373,13 +373,11 @@ class FullHooks(GraphHooks):
             sources = vizitig_sources(self.full.vizitig_dir, graph)
             source = sources[0] if sources else self.full.vizitig_dir / "data" / f"{graph}.db"
             if source.name.endswith(".gz"):
-                gz = self.root.vizitig_data / source.name
-                done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, gz), [gz])
-                if done:
-                    # pigz -d replaces the .db.gz by the .db
-                    done = self._run_step(graph, "decompress vizitig graph", ["pigz", "-d", str(gz)], [db])
-                else:
-                    self._record(graph, "decompress vizitig graph", None, "SKIPPED", None)
+                # decompressed straight from vizitig_dir onto the local disk
+                done = self._run_step(graph, "copy and decompress vizitig graph",
+                                      ["sh", "-c", 'pigz -dc "$1" > "$2"', "sh", str(source), str(db)], [db])
+                if not done:
+                    self.root.remove(db)
             else:
                 done = self._timed(graph, "copy vizitig graph", lambda: shutil.copyfile(source, db), [db])
             self._copy_build_log(graph, self.full.vizitig_dir)
