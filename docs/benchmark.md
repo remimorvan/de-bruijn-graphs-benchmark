@@ -13,7 +13,15 @@ From the `code` worktree, on a Grid'5000 frontend:
    oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
    ```
 
-Each job reserves one whole node for at most 16 h (more with
+   or one job for each graph in `~/.vizitig/data/`:
+
+   ```bash
+   for f in ~/.vizitig/data/*.db.gz; do
+   	oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml $(basename "$f" .db.gz)"
+   done
+   ```
+
+Each job reserves one whole grappe node for at most 16 h (more with
 `oarsub -l host=1,walltime=24:00:00 -S "…"`), runs every query class on every
 engine for that graph, with the settings of `configs/benchmark_full.toml`
 (see [Config file](#config-file)), and commits and pushes the results on the
