@@ -1,0 +1,15 @@
+===== OOM | wheat_chr3B_k31_f1 | lbug | simple_bubbles | simple_bubbles =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | wheat_chr3B_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-XM_044493508.1-6)','Exon(exon-XM_044493508.1-7)','Exon',79197738] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+
+===== OOM | wheat_chr3B_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_044493508.1-6)','Exon(exon-XM_044493508.1-7)','Exon',79197738] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+
+===== OOM | wheat_chr3B_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-XR_006432879.1-9)','Exon(exon-XM_044489862.1-1)','Exon',79197738] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+
+===== OOM | wheat_chr3B_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XR_006432879.1-9)','Exon(exon-XM_044489862.1-1)','Exon',79197738] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+
