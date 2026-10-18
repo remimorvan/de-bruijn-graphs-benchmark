@@ -1,0 +1,11 @@
+database,step,time (in ms),status,size (bytes)
+wheat_chr2D_k31_f1,copy and decompress vizitig graph,48946,ok,15219834880
+wheat_chr2D_k31_f1,sqlite,240295,ok,3285008384
+wheat_chr2D_k31_f1,signed graph,150932,ok,4012244992
+wheat_chr2D_k31_f1,csv,89958,ok,6201395674
+wheat_chr2D_k31_f1,duckdb,561320,ok,12113561183
+wheat_chr2D_k31_f1,move into dbs,0,ok,25612210233
+wheat_chr2D_k31_f1,lbug,56187,ok,6531846144
+wheat_chr2D_k31_f1,neo4j,202747,ok,17296042079
+wheat_chr2D_k31_f1,sync,8,ok,0
+wheat_chr2D_k31_f1,delete,1040,ok,

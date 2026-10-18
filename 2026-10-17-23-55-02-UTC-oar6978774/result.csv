@@ -1,0 +1,27 @@
+database,engine,query class,query,repetition,rows,sha256
+wheat_chr2D_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,,
+wheat_chr2D_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,,
+wheat_chr2D_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,1,9c6a23859ddfb05c7c06c6d278915a644ba00eb44722c64c3e8a6e3bb7b4d16b
+wheat_chr2D_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,1,9c6a23859ddfb05c7c06c6d278915a644ba00eb44722c64c3e8a6e3bb7b4d16b
+wheat_chr2D_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,1,9c6a23859ddfb05c7c06c6d278915a644ba00eb44722c64c3e8a6e3bb7b4d16b
+wheat_chr2D_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,1,5bd6fd656f2414b6aae8006e4ad0069eb816475032b7c27c44793420aa8cbed0
+wheat_chr2D_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,,
+wheat_chr2D_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,,
+wheat_chr2D_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348]",1,,
+wheat_chr2D_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,lbug,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,neo4j,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,nx_sqlite_signed,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,nx_sqlite_signed_ram,simple_bubbles,simple_bubbles,1,309296,306a179e53e1171573c2052decf86afd1a68e8489502b4e91216c4a01cad70b8
+wheat_chr2D_k31_f1,sqlite3,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
+wheat_chr2D_k31_f1,duckdb,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
+wheat_chr2D_k31_f1,lbug,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
+wheat_chr2D_k31_f1,neo4j,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
+wheat_chr2D_k31_f1,nx_sqlite_signed,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
+wheat_chr2D_k31_f1,nx_sqlite_signed_ram,tips,tips,1,3452,9f099b53a099569786bbedd3be862f7b103274b6b1af6022e59a763b0c59257c
