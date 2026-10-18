@@ -1,0 +1,27 @@
+database,engine,query class,query,repetition,time (in ms),max ram (MB),max disk (MB)
+covid_032768g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,TIMEOUT,12,4394
+covid_032768g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,5830,1019,0
+covid_032768g_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,ERROR,,
+covid_032768g_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,2258,93,0
+covid_032768g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,1857,226,0
+covid_032768g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,TIMEOUT,12,4674
+covid_032768g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,52084,983,0
+covid_032768g_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,ERROR,,
+covid_032768g_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,3042,106,0
+covid_032768g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,2158,238,0
+covid_032768g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,TIMEOUT,,
+covid_032768g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,TIMEOUT,,
+covid_032768g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858]",1,5947,,
+covid_032768g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858]",1,1938,,
+covid_032768g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,204,6,0
+covid_032768g_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,251,48,0
+covid_032768g_k31_f1,lbug,simple_bubbles,simple_bubbles,1,ERROR,,
+covid_032768g_k31_f1,neo4j,simple_bubbles,simple_bubbles,1,5969,,
+covid_032768g_k31_f1,nx_sqlite_signed,simple_bubbles,simple_bubbles,1,756,60,0
+covid_032768g_k31_f1,nx_sqlite_signed_ram,simple_bubbles,simple_bubbles,1,1305,194,1
+covid_032768g_k31_f1,sqlite3,tips,tips,1,50,,
+covid_032768g_k31_f1,duckdb,tips,tips,1,201,48,0
+covid_032768g_k31_f1,lbug,tips,tips,1,ERROR,,
+covid_032768g_k31_f1,neo4j,tips,tips,1,2960,,
+covid_032768g_k31_f1,nx_sqlite_signed,tips,tips,1,433,34,0
+covid_032768g_k31_f1,nx_sqlite_signed_ram,tips,tips,1,985,153,0

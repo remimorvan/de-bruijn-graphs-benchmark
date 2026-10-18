@@ -1,0 +1,21 @@
+===== BUILD KILLED | covid_032768g_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-17-23-55-00-UTC-oar6978769/build_logs/covid_032768g_k31_f1/lbug.log)
+tput: unknown terminal "unknown"
+tput: unknown terminal "unknown"
+tput: unknown terminal "unknown"
+tput: unknown terminal "unknown"
+tput: unknown terminal "unknown"
+tput: unknown terminal "unknown"
+
+===== ERROR | covid_032768g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',139858] =====
+db file not found: /tmp/dbg-bench-6978769/dbs/covid_032768g_k31_f1.lbug
+
+===== ERROR | covid_032768g_k31_f1 | lbug | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',139858] =====
+db file not found: /tmp/dbg-bench-6978769/dbs/covid_032768g_k31_f1.lbug
+
+===== ERROR | covid_032768g_k31_f1 | lbug | simple_bubbles | simple_bubbles =====
+db file not found: /tmp/dbg-bench-6978769/dbs/covid_032768g_k31_f1.lbug
+
+===== ERROR | covid_032768g_k31_f1 | lbug | tips | tips =====
+db file not found: /tmp/dbg-bench-6978769/dbs/covid_032768g_k31_f1.lbug
+
