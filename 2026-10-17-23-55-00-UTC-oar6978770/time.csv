@@ -1,0 +1,27 @@
+database,engine,query class,query,repetition,time (in ms),max ram (MB),max disk (MB)
+human_chr01_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,452,6,0
+human_chr01_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,1456,2322,0
+human_chr01_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,5023,1413,0
+human_chr01_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,502,130,0
+human_chr01_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,101441,8086,0
+human_chr01_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,TIMEOUT,10,2422
+human_chr01_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,361079,4825,0
+human_chr01_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,305938,1544,0
+human_chr01_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,242026,3707,0
+human_chr01_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,201161,11219,0
+human_chr01_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,1436,,
+human_chr01_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,TIMEOUT,,
+human_chr01_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Exon(exon-NM_001350785.1-7)','Exon(exon-NM_001350785.1-8)','Exon',7564054]",1,125163,,
+human_chr01_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Exon(exon-XR_921908.2-6)','Exon(exon-XM_047416510.1-78)','Exon',7564054]",1,70247,,
+human_chr01_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,14713,13,12
+human_chr01_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,1565,1757,9
+human_chr01_k31_f1,lbug,simple_bubbles,simple_bubbles,1,12298,17689,0
+human_chr01_k31_f1,neo4j,simple_bubbles,simple_bubbles,1,118558,,
+human_chr01_k31_f1,nx_sqlite_signed,simple_bubbles,simple_bubbles,1,13452,322,13
+human_chr01_k31_f1,nx_sqlite_signed_ram,simple_bubbles,simple_bubbles,1,85488,7429,13
+human_chr01_k31_f1,sqlite3,tips,tips,1,2189,6,0
+human_chr01_k31_f1,duckdb,tips,tips,1,204,208,0
+human_chr01_k31_f1,lbug,tips,tips,1,3774,1698,0
+human_chr01_k31_f1,neo4j,tips,tips,1,46754,,
+human_chr01_k31_f1,nx_sqlite_signed,tips,tips,1,13944,308,0
+human_chr01_k31_f1,nx_sqlite_signed_ram,tips,tips,1,85586,6504,0
