@@ -29,7 +29,7 @@ LOCK_ATTEMPTS = 10
 # A push rejected because origin/results moved on is rebased and retried this many times.
 PUSH_ATTEMPTS = 3
 # Runs sharing a results worktree commit and push one at a time; a run waits this long for its turn.
-RUNS_LOCK_WAIT_S = 1800
+RUNS_LOCK_WAIT_S = 300
 
 
 def _git_failure(proc: subprocess.CompletedProcess[str]) -> str:
