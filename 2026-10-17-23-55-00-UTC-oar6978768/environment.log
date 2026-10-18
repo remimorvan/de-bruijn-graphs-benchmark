@@ -1,0 +1,146 @@
+[run]
+started       2026-10-17T23:55:01Z
+command       /home/remorvan/de-bruijn-graphs-benchmark/code/benchmark_full.py /home/remorvan/de-bruijn-graphs-benchmark/code/configs/benchmark_full.toml covid_016384g_k31_f1
+cwd           /home/remorvan/de-bruijn-graphs-benchmark/code
+config        /home/remorvan/de-bruijn-graphs-benchmark/code/configs/benchmark_full.toml
+timeout       1800000 ms
+--repeat      1
+cache eviction  per file (posix_fadvise DONTNEED)
+db dir        /tmp/dbg-bench-6978768/dbs
+queries dir   /home/remorvan/de-bruijn-graphs-benchmark/code/queries
+run dir       /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-17-23-55-00-UTC-oar6978768
+--faster      off
+--no-commit   off
+--results-dir off
+mode          full, graphs copied from /home/remorvan/.vizitig
+local root    /tmp/dbg-bench-6978768
+export stages sqlite, signed graph, csv, duckdb, move into dbs, lbug, neo4j
+whole node    checked
+graphs        covid_016384g_k31_f1
+classes       reachability_between_annotations, simple_bubbles, tips
+engines       sqlite3, duckdb, lbug, neo4j, nx_sqlite_signed, nx_sqlite_signed_ram
+
+[benchmark repo]
+path          /home/remorvan/de-bruijn-graphs-benchmark/code
+branch        code
+commit        db3ed7c521442f33b0fd79a86b2d6fbc23914a6a 2026-10-18T01:48:21+02:00 results: concurrent runs commit and push one at a time
+tree          DIRTY (23 untracked)
+  untracked   OAR.dbg-benchmark.6978764.stderr
+  untracked   OAR.dbg-benchmark.6978764.stdout
+  untracked   OAR.dbg-benchmark.6978765.stderr
+  untracked   OAR.dbg-benchmark.6978765.stdout
+  untracked   OAR.dbg-benchmark.6978766.stderr
+  untracked   OAR.dbg-benchmark.6978766.stdout
+  untracked   OAR.dbg-benchmark.6978767.stderr
+  untracked   OAR.dbg-benchmark.6978767.stdout
+  untracked   OAR.dbg-benchmark.6978768.stderr
+  untracked   OAR.dbg-benchmark.6978768.stdout
+  untracked   OAR.dbg-benchmark.6978769.stderr
+  untracked   OAR.dbg-benchmark.6978769.stdout
+  untracked   OAR.dbg-benchmark.6978770.stderr
+  untracked   OAR.dbg-benchmark.6978770.stdout
+  untracked   OAR.dbg-benchmark.6978771.stderr
+  untracked   OAR.dbg-benchmark.6978771.stdout
+  untracked   OAR.dbg-benchmark.6978772.stderr
+  untracked   OAR.dbg-benchmark.6978772.stdout
+  untracked   OAR.dbg-benchmark.6978773.stderr
+  untracked   OAR.dbg-benchmark.6978773.stdout
+  untracked   OAR.dbg-benchmark.6978774.stderr
+  untracked   OAR.dbg-benchmark.6978774.stdout
+  untracked   history.txt
+
+[engines]
+sqlite3       3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (64-bit)   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/bin/sqlite3)
+duckdb        v1.5.5 (Variegata) d8cdaa33fd   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/bin/duckdb)
+lbug          Lbug 0.21.0   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/bin/lbug)
+neo4j         neo4j 5.26.31   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/bin/neo4j)
+java          openjdk version "21.0.12.1" 2026-08-18 LTS   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/jdk-21.0.12.1+1)
+neo4j driver  6.3.1   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/neo4j-venv/bin/python)
+neo4j gds     neo4j-graph-data-science-2.13.13.jar   (/home/remorvan/de-bruijn-graphs-benchmark/code/tools/gds-2.13.13)
+python        3.13.5   (/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       58 compile options:
+              ATOMIC_INTRINSICS=1 COMPILER=gcc-13.3.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=-2000
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=-1 DEFAULT_MMAP_SIZE=0
+              DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20 DEFAULT_RECURSIVE_TRIGGERS
+              DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2 DEFAULT_WAL_AUTOCHECKPOINT=1000
+              DEFAULT_WAL_SYNCHRONOUS=2 DEFAULT_WORKER_THREADS=0 DIRECT_OVERFLOW_READ DQS=0
+              ENABLE_BYTECODE_VTAB ENABLE_CARRAY ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB
+              ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3 ENABLE_FTS4 ENABLE_FTS5 ENABLE_GEOPOLY
+              ENABLE_MATH_FUNCTIONS ENABLE_OFFSET_SQL_FUNC ENABLE_PERCENTILE ENABLE_PREUPDATE_HOOK
+              ENABLE_RTREE ENABLE_SESSION ENABLE_STMTVTAB ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION HAVE_ISNAN MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10
+              MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500 MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000
+              MAX_FUNCTION_ARG=1000 MAX_LENGTH=1000000000 MAX_LIKE_PATTERN_LENGTH=50000
+              MAX_MMAP_SIZE=0x7fff0000 MAX_PAGE_COUNT=0xfffffffe MAX_PAGE_SIZE=65536
+              MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000 MAX_VARIABLE_NUMBER=32766
+              MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_PTHREADS STRICT_SUBTYPE SYSTEM_MALLOC
+              TEMP_STORE=1 THREADSAFE=1
+duckdb        memory_limit=74.3 GiB   threads=80   temp_directory=.tmp
+              (in-memory: no .duckdb among the graphs)
+lbug          threads=80   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable; a class with :MAXDEPTH sets var_length_extend_max_depth to it first)
+neo4j         heap=4g   pagecache=4g   dbms.memory.transaction.total.max=3584m   db.transaction.timeout=1860s   read-only   (one server per graph, restarted before each query class, untimed; query caches cleared before each run)
+
+[vizitig]
+pip           vizitig==1.2
+path          /home/remorvan/de-bruijn-graphs-benchmark/code/venv/lib/python3.13/site-packages
+install       pip-installed, version 1.2
+
+[machine]
+hostname      grappe-7.nancy.grid5000.fr
+uname -a      Linux grappe-7.nancy.grid5000.fr 6.12.111+deb13-amd64 #1+g5k1 SMP PREEMPT_DYNAMIC Wed Sep 30 15:42:48 CEST 2026 x86_64 GNU/Linux
+os            Debian GNU/Linux 13 (trixie)
+arch          x86_64
+cpu           Intel(R) Xeon(R) Gold 5218R CPU @ 2.10GHz
+cores         80 logical
+ram           92.9 GB
+
+[storage]
+db dir        /tmp/dbg-bench-6978768/dbs
+  device      /dev/sda5 on /tmp
+  media       SSD
+  space       355.8 GB free of 374.9 GB
+run dir       /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-17-23-55-00-UTC-oar6978768
+  device      nfs:/export/home/remorvan on /home/remorvan
+  media       network (remote filesystem)
+  space       7.6 TB free of 34.9 TB
+local root    /tmp/dbg-bench-6978768
+  device      /dev/sda5 on /tmp
+  media       SSD
+  space       355.8 GB free of 374.9 GB
+
+[load]
+power         unavailable
+load avg      0.18 0.07 0.02 (1/5/15 min)
+
+[databases]
+(per graph)   in the [databases: <graph>] sections below, once exported
+
+[packages]
+venv          /home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python
+pip freeze    37 packages, in pip.log
+
+[databases: covid_016384g_k31_f1]
+db dir        /tmp/dbg-bench-6978768/dbs
+vizitig dir   /tmp/dbg-bench-6978768/vizitig/data
+covid_016384g_k31_f1   k=31   2×nodes=109066
+  .sqlite     4.1 GB   built 2026-10-18T00:12:56Z   pages 16 KiB, 0 free
+  .duckdb     11.3 GB   built 2026-10-18T00:34:08Z
+  .lbug       3.3 GB   built 2026-10-18T00:36:42Z
+  .neo4j      25.8 GB   built 2026-10-18T00:40:01Z
+  _signed.sqlite  4.1 GB   built 2026-10-18T00:15:51Z   pages 16 KiB, 0 free
+  .db         16.1 GB   built 2026-10-17T23:55:59Z   pages 16 KiB, 0 free
+
+[duckdb settings]
+duckdb        memory_limit=74.3 GiB   threads=80   temp_directory=/tmp/dbg-bench-6978768/dbs/covid_016384g_k31_f1.duckdb.tmp
+              (as read from covid_016384g_k31_f1.duckdb)
+
+[completed]
+finished      2026-10-18T03:43:07Z
+duration      3h 48m 5s
+experiments   26 (20 produced output, 6 TIMEOUT)
+mismatches    0
