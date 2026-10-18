@@ -1,0 +1,14 @@
+# graphs: human_chr21_k31_f1
+# Query classes and engines: all of them, left out. Graphs: on the command line.
+timeout_min = 30
+repeat = 1
+faster = false
+evict = true
+
+# Only read by benchmark_full.py.
+[full]
+# "export": copy each vizitig graph from vizitig_dir; "build": build it with build_graphs/.
+source = "export"
+vizitig_dir = "~/.vizitig"
+# On the node's local disk; {job} is the OAR job id.
+local_root = "/tmp/dbg-bench-{job}"

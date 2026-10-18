@@ -1,0 +1,11 @@
+database,step,time (in ms),status,size (bytes)
+human_chr21_k31_f1,copy and decompress vizitig graph,2142,ok,598278144
+human_chr21_k31_f1,sqlite,11679,ok,141131776
+human_chr21_k31_f1,signed graph,5691,ok,170278912
+human_chr21_k31_f1,csv,3558,ok,216853077
+human_chr21_k31_f1,duckdb,19547,ok,524541059
+human_chr21_k31_f1,move into dbs,0,ok,1052804824
+human_chr21_k31_f1,lbug,3825,ok,253403136
+human_chr21_k31_f1,neo4j,48506,ok,633743455
+human_chr21_k31_f1,sync,5,ok,0
+human_chr21_k31_f1,delete,114,ok,
