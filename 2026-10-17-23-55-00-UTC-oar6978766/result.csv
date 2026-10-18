@@ -1,0 +1,27 @@
+database,engine,query class,query,repetition,rows,sha256
+covid_004096g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,1,c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+covid_004096g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,1,c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+covid_004096g_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,,
+covid_004096g_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,1,c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+covid_004096g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,1,c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+covid_004096g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,,
+covid_004096g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,1,d33797563d6d9e11c5fbcb857977c54c4a86c5ef2f6e31eb19136f867c9d1767
+covid_004096g_k31_f1,lbug,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,,
+covid_004096g_k31_f1,nx_sqlite_signed,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,1,d33797563d6d9e11c5fbcb857977c54c4a86c5ef2f6e31eb19136f867c9d1767
+covid_004096g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,1,d33797563d6d9e11c5fbcb857977c54c4a86c5ef2f6e31eb19136f867c9d1767
+covid_004096g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,,
+covid_004096g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,,
+covid_004096g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',59136]",1,1,c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+covid_004096g_k31_f1,neo4j,reachability_between_annotations,"reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',59136]",1,1,d33797563d6d9e11c5fbcb857977c54c4a86c5ef2f6e31eb19136f867c9d1767
+covid_004096g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,lbug,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,neo4j,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,nx_sqlite_signed,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,nx_sqlite_signed_ram,simple_bubbles,simple_bubbles,1,2672,e981088c739d81b64397cf4ee523af95168dd0780f2a7c138aef43c7d7dcdd88
+covid_004096g_k31_f1,sqlite3,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
+covid_004096g_k31_f1,duckdb,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
+covid_004096g_k31_f1,lbug,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
+covid_004096g_k31_f1,neo4j,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
+covid_004096g_k31_f1,nx_sqlite_signed,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
+covid_004096g_k31_f1,nx_sqlite_signed_ram,tips,tips,1,69,03cc5a101c900457d557a017568e0718bde89e5245acddad4ba8db91dbacc34d
