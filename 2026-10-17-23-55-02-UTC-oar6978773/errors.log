@@ -1,0 +1,9 @@
+===== OOM | wheat_chr1A_k31_f1 | lbug | simple_bubbles | simple_bubbles =====
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | wheat_chr1A_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_044479029.1-15)','Exon(exon-XM_044464900.1-8)','Exon',50072984] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+
+===== OOM | wheat_chr1A_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XR_006427151.1-6)','Exon(exon-XR_006427151.1-7)','Exon',50072984] =====
+Error: Neo.TransientError.General.OutOfMemoryError: Java heap space
+

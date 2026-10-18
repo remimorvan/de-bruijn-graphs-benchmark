@@ -1,0 +1,10 @@
+Command:    build_wheat_chr.sh 1A
+Started:    2026-10-17 13:35:21 CEST
+Cores:      80
+Download:   2m 49s
+MD5 check:  0m 24s
+Extraction: 0m 13s
+Build:      126m 37s
+Annotation: 5m 11s
+Compaction: 3m 31s
+Finished:   2026-10-17 15:54:07 CEST
