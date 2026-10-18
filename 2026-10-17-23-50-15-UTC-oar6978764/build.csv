@@ -1,0 +1,11 @@
+database,step,time (in ms),status,size (bytes)
+covid_000256g_k31_f1,copy and decompress vizitig graph,166,ok,35962880
+covid_000256g_k31_f1,sqlite,3267,ok,9584640
+covid_000256g_k31_f1,signed graph,447,ok,9814016
+covid_000256g_k31_f1,csv,664,ok,9526147
+covid_000256g_k31_f1,duckdb,2093,ok,34363130
+covid_000256g_k31_f1,move into dbs,0,ok,63287933
+covid_000256g_k31_f1,lbug,755,ok,13901824
+covid_000256g_k31_f1,neo4j,44012,ok,64727135
+covid_000256g_k31_f1,sync,5,ok,0
+covid_000256g_k31_f1,delete,8,ok,
