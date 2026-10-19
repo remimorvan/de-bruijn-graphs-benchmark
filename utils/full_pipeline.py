@@ -2,7 +2,7 @@
 that it has a whole node and a local disk, the warm-up of the engines, and,
 for each graph, getting its vizitig graph (copied or built), exporting what
 the selected engines read, and deleting it all afterwards, each step timed
-in build.csv."""
+in export.csv."""
 
 import csv
 import os
@@ -277,7 +277,7 @@ def stop_group(proc: subprocess.Popen) -> None:
 
 
 def failure_status(returncode: int, log: str) -> str:
-    """build.csv status of a step that exited with `returncode`, its output being `log`."""
+    """export.csv status of a step that exited with `returncode`, its output being `log`."""
     for failure, pattern in ENGINE_FAILURES:
         if failure in ("oom", "diskfull") and pattern.search(log):
             return failure.upper()
@@ -298,7 +298,7 @@ class FullHooks(GraphHooks):
 
     def start(self, run_dir: Path) -> None:
         self.run_dir = run_dir
-        (run_dir / "build_logs").mkdir(exist_ok=True)
+        (run_dir / "export_logs").mkdir(exist_ok=True)
 
     def _record(self, graph: str, step: str, ms: float | None, status: str, size: int | None,
                 log: Path | None = None) -> None:
@@ -320,8 +320,8 @@ class FullHooks(GraphHooks):
         sys.stdout.flush()
 
     def _run_step(self, graph: str, step: str, cmd: list[str], outputs: list[Path]) -> bool:
-        """Runs one step's command, its output logged in build_logs/<graph>/; records it."""
-        log = self.run_dir / "build_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
+        """Runs one step's command, its output logged in export_logs/<graph>/; records it."""
+        log = self.run_dir / "export_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
         log.parent.mkdir(parents=True, exist_ok=True)
         start = time.perf_counter()
         with open(log, "wb") as out:
@@ -366,7 +366,7 @@ class FullHooks(GraphHooks):
     def _copy_build_log(self, graph: str, source: Path) -> None:
         log = source / "data" / f".{graph}.log"
         if log.exists():
-            dest = self.run_dir / "build_logs" / graph / "vizitig_build.log"
+            dest = self.run_dir / "export_logs" / graph / "vizitig_build.log"
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(log, dest)
 
@@ -442,7 +442,7 @@ class FullHooks(GraphHooks):
         self._timed(dbname, "delete", self.root.empty, [])
 
     def write(self, run_dir: Path) -> None:
-        with open(run_dir / "build.csv", "w", newline="") as f:
+        with open(run_dir / "export.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
             writer.writerow(["database", "step", "time (in ms)", "status", "size (bytes)"])
             for r in self.rows:

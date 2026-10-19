@@ -87,7 +87,7 @@ For each graph, on the node's local disk (`local_root`), it:
 3. runs every engine, as in test mode;
 4. deletes it all.
 
-Each of these steps is timed in `build.csv`. A failed export skips only the
+Each of these steps is timed in `export.csv`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
 database are not run, and get that export's status (`OOM`, `DISKFULL` or
 `ERROR`). A failed copy or build skips the graph.
@@ -176,10 +176,10 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `build.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
-| `build_logs/` | full mode: the output of each step, and the vizitig build's own log |
+| `export.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
-`time.csv`, `result.csv`, `databases.csv` and `build.csv` are rewritten after
+`time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after
 each graph. Outputs themselves are not stored: two engines agree when the
 hashes of their sorted outputs agree. The console shows one progress bar per
 engine and graph; once all engines are done with a graph, it prints, for

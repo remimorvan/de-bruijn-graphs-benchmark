@@ -54,7 +54,7 @@ collected per (class, combo). An interrupt mid-graph prints nothing for that
 graph; its rows still reach the CSVs. Around each graph, `run.run()` calls
 the `GraphHooks` (nothing in test mode; full mode's `FullHooks`):
 `before_graph` (may skip the graph), then `after_graph` in a `finally`, then
-rewrites `time.csv`/`result.csv`/`databases.csv` (and `build.csv`). An engine with no query to run on the
+rewrites `time.csv`/`result.csv`/`databases.csv` (and `export.csv`). An engine with no query to run on the
 graph gets no block. Meanwhile `Progress` redraws one line per block in
 place (`\r`, on a terminal only: `USE_COLOR`), the name on the left and the
 bar, count (padded to the total's width) and clock right-aligned: the bar
@@ -393,7 +393,7 @@ does not drop dirty pages, and writeback would overlap the first queries.
 outside it); `benchmark_full.py` removes it in a `finally`, however the run ends.
 
 Each step's command runs in its own session, its output in
-`build_logs/<graph>/<step>.log`; a stopped step's group gets SIGTERM, then
+`export_logs/<graph>/<step>.log`; a stopped step's group gets SIGTERM, then
 SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
 `Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
 session, outside the group, and only `neo4j_server.py` (in the group) can
