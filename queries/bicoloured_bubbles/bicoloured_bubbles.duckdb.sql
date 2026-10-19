@@ -96,7 +96,10 @@ WITH RECURSIVE
 				extensionright.source,
 				extensionright.leftsign,
 				1,
-				list_append (bidirectional_search.nodelist, extensionright.source)
+				CASE
+					WHEN list_contains (bidirectional_search.nodelist, extensionright.source) THEN bidirectional_search.nodelist
+					ELSE list_append (bidirectional_search.nodelist, extensionright.source)
+				END
 			FROM
 				bidirectional_search
 				JOIN edges AS extensionright ON extensionright.target = bidirectional_search.rightnode
@@ -135,7 +138,10 @@ WITH RECURSIVE
 				bidirectional_search.rightnode,
 				bidirectional_search.rightsign,
 				0,
-				list_append (bidirectional_search.nodelist, extensionleft.target)
+				CASE
+					WHEN list_contains (bidirectional_search.nodelist, extensionleft.target) THEN bidirectional_search.nodelist
+					ELSE list_append (bidirectional_search.nodelist, extensionleft.target)
+				END
 			FROM
 				bidirectional_search
 				JOIN edges AS extensionleft ON extensionleft.source = bidirectional_search.leftnode
@@ -162,46 +168,42 @@ WITH RECURSIVE
 				)
 		)
 	),
-	-- Pairs of signed nodes having both coloured paths
-	separating_pairs (sourcenode, targetnode) AS (
-		SELECT DISTINCT
-			sourcenode,
-			targetnode
+	-- Complete paths
+	paths AS (
+		SELECT
+			*
 		FROM
 			bidirectional_search
 		WHERE
 			leftnode = rightnode
 			AND leftsign = rightsign
-		GROUP BY
-			sourcenode,
-			sourcesign,
-			targetnode,
-			targetsign
-		HAVING
-			COUNT(DISTINCT colorid) >= 2
 	)
 	-- Output
 SELECT
-	separating_pairs.sourcenode,
-	separating_pairs.targetnode,
-	bfs1.nodelist,
-	bfs2.nodelist
+	paths.sourcenode,
+	paths.targetnode,
+	color_names.name AS colorname,
+	paths.nodelist
 FROM
-	separating_pairs
-	JOIN bidirectional_search AS bfs1 ON (
-		bfs1.sourcenode = separating_pairs.sourcenode
-		AND bfs1.targetnode = separating_pairs.targetnode
-	)
-	JOIN bidirectional_search AS bfs2 ON (
-		bfs2.sourcenode = separating_pairs.sourcenode
-		AND bfs2.targetnode = separating_pairs.targetnode
-		AND bfs2.sourcesign = bfs1.sourcesign
-		AND bfs2.targetsign = bfs1.targetsign
-		AND bfs2.colorid > bfs1.colorid
-	)
+	paths
+	JOIN color_names ON color_names.id = paths.colorid
 WHERE
-	(
-		LENGTH(bfs1.nodelist) > 2
-		OR LENGTH(bfs2.nodelist) > 2
+	paths.sourcenode < paths.targetnode
+	AND EXISTS (
+		SELECT
+			1
+		FROM
+			paths AS otherpaths
+		WHERE
+			otherpaths.sourcenode = paths.sourcenode
+			AND otherpaths.sourcesign = paths.sourcesign
+			AND otherpaths.targetnode = paths.targetnode
+			AND otherpaths.targetsign = paths.targetsign
+			AND otherpaths.colorid <> paths.colorid
+			AND (
+				LENGTH(paths.nodelist) > 2
+				OR LENGTH(otherpaths.nodelist) > 2
+			)
 	)
-	AND separating_pairs.sourcenode < separating_pairs.targetnode;
+ORDER BY
+	(sourcenode, targetnode);
