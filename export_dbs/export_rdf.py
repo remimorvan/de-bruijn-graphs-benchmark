@@ -27,15 +27,13 @@ When the edges are not annotated, the Unitig node also plays the role of an unit
 It only takes a :UnitigPort property, its :unitig property points to itself, and has no sign.
 
 sh:Unitig {
-  a :Unitig ;                         # iter_sequence_rdftype_triples (table sequences)
-  :sequence STR ;                     # iter_sequence_rdftype_triples (table sequences)
+  a :Unitig ;                         # iter_sequence_rdftype_triples (table nodes)
+  :sequence STR ;                     # iter_sequence_rdftype_triples (table nodes)
   :annotation str * ;                 # iter_annotations (table annotations)
-  :colour {                           # iter_colour_triples (table colors_by_line)
-    :colour sh:Colour ;               # iter_colour_triples (table colors_by_line)
-    :abundance int ;                  # iter_colour_triples (table colors_by_line)
-    :degree int                       # iter_colour_degree_triples (table degrees_color)
+  :colour {                           # iter_colour_triples (table colors)
+    :colour sh:Colour ;               # iter_colour_triples (table colors)
+    :abundance int ;                  # iter_colour_triples (table colors)
   } *
-  :totalDegree int                    # iter_total_degree_triples (table degrees_total)
 }
 
 sh:UnitigPort {
@@ -65,7 +63,7 @@ def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> I
 
 def iter_colours (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     """Constructs the colour nodes and their names from table color_names"""
-    for row in cur.execute("SELECT idx, name FROM color_names"):
+    for row in cur.execute("SELECT id, name FROM color_names"):
         colour_node = make_colour_node(row[0])
         yield (f'<{colour_node}> '
                f'<{RDF_TYPE}> '
@@ -112,7 +110,7 @@ def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]
 
 def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
     """Constructs the sequence triples from the sequences table, and also adds the rdf:type triples for unitigs"""
-    for row in cur.execute("SELECT node, sequence FROM sequences"):
+    for row in cur.execute("SELECT node, sequence FROM nodes"):
         subject = make_unitig_node(row[0])
         yield f'<{subject}> <{SEQUENCE_PRED_IRI}> "{row[1]}" .'
         yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}> .'
@@ -121,23 +119,23 @@ def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[
 def iter_colour_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
     """Constructs the colour and abundance triples of unitigs from table colors_by_line"""
 
-    for row in cur.execute("SELECT node, colorid, abundance FROM colors_by_line"):
+    for row in cur.execute("SELECT node, colorid, abundance FROM colors"):
         colour_reif_node = make_colour_reif_blank_node(row[0], row[1])
         yield f'<{make_unitig_node(row[0])}> <{COLOUR_PRED_IRI}> <{colour_reif_node}> .'
         yield f'{colour_reif_node} <{COLOUR_PRED_IRI}> <{make_colour_node(row[1])}> .'
         yield f'{colour_reif_node} <{ABUNDANCE_PRED_IRI}> {row[2]} .'
 
 
-def iter_colour_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
-    """Iterates over the colour degree triples from table degrees_color"""
-    for row in cur.execute("SELECT node, colorid, degree FROM degrees_color"):
-        yield f'<{make_colour_reif_blank_node(row[0], row[1])}> <{DEGREE_PRED_IRI}> {row[2]} .'
+#def iter_colour_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+#    """Iterates over the colour degree triples from table degrees_color"""
+#    for row in cur.execute("SELECT node, colorid, degree FROM degrees_color"):
+#        yield f'<{make_colour_reif_blank_node(row[0], row[1])}> <{DEGREE_PRED_IRI}> {row[2]} .'
 
 
-def iter_total_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
-    """Iterates over the total degree triples from table degrees_total"""
-    for row in cur.execute("SELECT node, total FROM degrees_total"):
-        yield f'<{make_unitig_node(row[0])}> <{TOTALDEGREE_PRED_IRI}> {row[1]} .'
+#def iter_total_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+#    """Iterates over the total degree triples from table degrees_total"""
+#    for row in cur.execute("SELECT node, total FROM degrees_total"):
+#        yield f'<{make_unitig_node(row[0])}> <{TOTALDEGREE_PRED_IRI}> {row[1]} .'
 
 
 def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
@@ -208,14 +206,14 @@ def _export (cur: Cursor, output_nt_path: Path,
 def export_no_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     _export(cur, output_nt_path,
             [iter_graph_info, iter_colours, iter_successor_triples, iter_sequence_rdftype_triples,
-                    iter_colour_triples, iter_colour_degree_triples, iter_total_degree_triples, iter_annotations])
+                    iter_colour_triples, iter_annotations])
 
 
 def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     raise ValueError("Not implemented")
-    _export(cur, output_nt_path,
-            [iter_graph_info, iter_sequence_rdftype_triples, iter_successor_triples,
-                    iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
+    #_export(cur, output_nt_path,
+    #        [iter_graph_info, iter_sequence_rdftype_triples, iter_successor_triples,
+    #                iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
 
 
 def process_db(db_name: str, path_to_db: Path, output_dir: Path) -> None:

@@ -81,6 +81,7 @@ def py_line_to_csv_row(line: str) -> str:
     csv.writer(buf, lineterminator="").writerow(row)
     return buf.getvalue()
 
+
 # TODO may need to take more than the query class as parameter
 def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
     if queryclass == "tips":
@@ -89,7 +90,7 @@ def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
         elts = line.split()
         if len(elts) != 4:
             raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
-        return ", ".join(map(unmake_unitig_node, elts))
+        return ",".join(map(unmake_unitig_node, elts))
     elif queryclass == "reachability_between_annotations":
         return "not supported"
     raise ValueError(f"Unsupported query class {queryclass}")
@@ -154,6 +155,17 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
 
     rows.sort(key=lambda r: row_sort_key(r, output_types))
+
+    # TODO debug code to be removed
+    from pathlib import Path
+    import uuid
+    debug_dir = Path("/tmp/debug/sorted")
+    debug_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = debug_dir / f"{uuid.uuid4().hex}_{queryclass}.csv"
+    if rows:
+        csv_path.write_text("\n".join(rows) + "\n")
+    # TODO end debug code
+
     sha = _sha256_rows(rows)
     # digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
     digest = sha
