@@ -32,14 +32,29 @@ WITH RECURSIVE
 		SELECT
 			-1
 	),
+	alltwocolors (id) AS (
+		SELECT
+			color_names.id
+		FROM
+			(
+				SELECT
+					:COLORTOP AS colorname
+				UNION
+				SELECT
+					:COLORDOWN
+			)
+			JOIN color_names ON color_names.name = colorname
+	),
 	-- Computes bidirected paths (using a bidirectional BFS):
 	-- (source, _) ->* (leftnode, leftsign) 
 	-- (rightnode, rightsign) ->* (target, _)
 	-- where source and target have both colors, and other nodes in the path
 	-- have color `colorid` but not the other color.
 	bidirectional_search (
-		source,
-		target,
+		sourcenode,
+		sourcesign,
+		targetnode,
+		targetsign,
 		colorid,
 		leftnode,
 		leftsign,
@@ -49,8 +64,10 @@ WITH RECURSIVE
 	) AS (
 		SELECT
 			bn1.node,
+			s1.sign,
 			bn2.node,
-			alltwocolors.colorid,
+			s2.sign,
+			alltwocolors.id,
 			bn1.node,
 			s1.sign,
 			bn2.node,
@@ -59,22 +76,18 @@ WITH RECURSIVE
 		FROM
 			bicoloured_nodes AS bn1
 			JOIN bicoloured_nodes AS bn2 ON bn1.node <> bn2.node
-			CROSS JOIN (
-				SELECT
-					:COLORTOP AS colorid
-				UNION
-				SELECT
-					:COLORDOWN
-			) AS alltwocolors
+			CROSS JOIN alltwocolors
 			CROSS JOIN allsigns AS s1
 			CROSS JOIN allsigns AS s2
-		UNION ALL
+		UNION
 		(
 			-- Extend on the right if last extension was on the left
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
-				bidirectional_search.source,
-				bidirectional_search.target,
+				bidirectional_search.sourcenode,
+				bidirectional_search.sourcesign,
+				bidirectional_search.targetnode,
+				bidirectional_search.targetsign,
 				bidirectional_search.colorid,
 				bidirectional_search.leftnode,
 				bidirectional_search.leftsign,
@@ -85,6 +98,8 @@ WITH RECURSIVE
 				bidirectional_search
 				JOIN edges AS extensionright ON extensionright.target = bidirectional_search.rightnode
 				AND bidirectional_search.rightsign = extensionright.rightsign
+				JOIN filtered_colors ON filtered_colors.node = extensionright.source
+				AND filtered_colors.colorid = bidirectional_search.colorid
 			WHERE
 				bidirectional_search.lastextension = 0
 				AND (
@@ -94,18 +109,23 @@ WITH RECURSIVE
 						FROM
 							bicoloured_nodes
 					)
-					OR extensionright.source = bidirectional_search.source
+					OR (
+						extensionright.source = bidirectional_search.sourcenode
+						AND extensionright.leftsign = bidirectional_search.sourcesign
+					)
 				)
 				AND (
 					bidirectional_search.leftnode <> bidirectional_search.rightnode
 					OR bidirectional_search.leftsign <> bidirectional_search.rightsign
 				)
-			UNION ALL
+			UNION
 			-- Extend on the left if last extension was on the right
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
-				bidirectional_search.source,
-				bidirectional_search.target,
+				bidirectional_search.sourcenode,
+				bidirectional_search.sourcesign,
+				bidirectional_search.targetnode,
+				bidirectional_search.targetsign,
 				bidirectional_search.colorid,
 				extensionleft.target,
 				extensionleft.rightsign,
@@ -116,6 +136,8 @@ WITH RECURSIVE
 				bidirectional_search
 				JOIN edges AS extensionleft ON extensionleft.source = bidirectional_search.leftnode
 				AND bidirectional_search.leftsign = extensionleft.leftsign
+				JOIN filtered_colors ON filtered_colors.node = extensionleft.target
+				AND filtered_colors.colorid = bidirectional_search.colorid
 			WHERE
 				bidirectional_search.lastextension = 1
 				AND (
@@ -125,7 +147,10 @@ WITH RECURSIVE
 						FROM
 							bicoloured_nodes
 					)
-					OR extensionleft.target = bidirectional_search.target
+					OR (
+						extensionleft.target = bidirectional_search.targetnode
+						AND extensionleft.rightsign = bidirectional_search.targetsign
+					)
 				)
 				AND (
 					bidirectional_search.leftnode <> bidirectional_search.rightnode
@@ -134,15 +159,24 @@ WITH RECURSIVE
 		)
 	)
 SELECT
-	source,
-	target
+	sourcenode,
+	targetnode
 FROM
 	bidirectional_search
 WHERE
 	leftnode = rightnode
 	AND leftsign = rightsign
+	AND sourcenode < targetnode
 GROUP BY
+	sourcenode,
+	sourcesign,
+	targetnode,
+	targetsign
+HAVING
+	COUNT(DISTINCT colorid) >= 2
+EXCEPT
+SELECT
 	source,
 	target
-HAVING
-	COUNT(colorid) >= 2;
+FROM
+	edges;
