@@ -3,9 +3,9 @@ PREFIX : <http://bioseqdbbench/>
 
 SELECT ?uleft ?uright ?dist
 WHERE {
-    ?uleft :annotation "Exon(transcript:ENST05315201658)" .
+    ?uleft :annotation ":LEFT" .
     ?s :unitig ?uleft .
-    ?uright :annotation "Exon(transcript:ENST05315017394)" .
+    ?uright :annotation ":RIGHT" .
     ?o :unitig ?uright .
     {
         SELECT ?s ?o
@@ -13,7 +13,7 @@ WHERE {
             { ?s :successor ?o . }
             FILTER NOT EXISTS { ?umid :annotation ?a . ?o :unitig ?umid . FILTER (strstarts(?a, "Exon")) }
         }
-    } OPTION(TRANSITIVE, t_min(1),
+    } OPTION(TRANSITIVE, t_min(1), t_max(:MAXDEPTH),
              T_STEP('step_no') as ?dist,
              T_IN(?s), T_OUT(?o),
              T_SHORTEST_ONLY, T_DIRECTION 3)

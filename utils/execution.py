@@ -564,7 +564,9 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
         text = spec.path.read_text()
         if vals:
             for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                text = text.replace(ph, v)
+                v1 = v.replace("'", "")
+                v1 = v1.replace('"', '\\"')
+                text = text.replace(ph, v1)
         run_virtuoso(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
                      combo, gave_up)
     else:
