@@ -61,7 +61,8 @@ WITH RECURSIVE
 		rightnode,
 		rightsign,
 		lastextension, -- 0 if last extension was on the left, 1 if on the right
-		nodelist,
+		leftlist,
+		rightlist,
 	) AS (
 		SELECT
 			bn1.node,
@@ -74,7 +75,8 @@ WITH RECURSIVE
 			bn2.node,
 			s2.sign,
 			1,
-			[bn1.node, bn2.node]
+			[bn1.node],
+			[bn2.node]
 		FROM
 			bicoloured_nodes AS bn1
 			JOIN bicoloured_nodes AS bn2 ON bn1.node <> bn2.node
@@ -96,9 +98,10 @@ WITH RECURSIVE
 				extensionright.source,
 				extensionright.leftsign,
 				1,
+				bidirectional_search.leftlist,
 				CASE
-					WHEN list_contains (bidirectional_search.nodelist, extensionright.source) THEN bidirectional_search.nodelist
-					ELSE list_append (bidirectional_search.nodelist, extensionright.source)
+					WHEN list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, extensionright.source) THEN bidirectional_search.rightlist
+					ELSE list_append (bidirectional_search.rightlist, extensionright.source)
 				END
 			FROM
 				bidirectional_search
@@ -139,9 +142,10 @@ WITH RECURSIVE
 				bidirectional_search.rightsign,
 				0,
 				CASE
-					WHEN list_contains (bidirectional_search.nodelist, extensionleft.target) THEN bidirectional_search.nodelist
-					ELSE list_append (bidirectional_search.nodelist, extensionleft.target)
-				END
+					WHEN list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, extensionleft.target) THEN bidirectional_search.leftlist
+					ELSE list_append (bidirectional_search.leftlist, extensionleft.target)
+				END,
+				bidirectional_search.rightlist
 			FROM
 				bidirectional_search
 				JOIN edges AS extensionleft ON extensionleft.source = bidirectional_search.leftnode
@@ -171,7 +175,8 @@ WITH RECURSIVE
 	-- Complete paths
 	paths AS (
 		SELECT
-			*
+			*,
+			leftlist || list_reverse (rightlist) AS nodelist
 		FROM
 			bidirectional_search
 		WHERE
