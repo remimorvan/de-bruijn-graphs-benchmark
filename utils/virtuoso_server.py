@@ -196,9 +196,16 @@ class VirtuosoContainer:
             # Build docker exec command: isql reads query from the file via stdin redirect
             # Inside container: /queries maps to host's VIRTUOSO_QUERIES_DIR
             container_query_path = f"/queries/{query_filename.name}"
-            isql_cmd = (f"docker exec {self.container_name} sh -c "
-                        f"\"isql -U dba -P {DBA_PASSWORD} < {container_query_path} > {result_filename}\"")
 
+            # isql_cmd = (f"docker exec {self.container_name} sh -c "
+            #            f"\"isql -U dba -P {DBA_PASSWORD} < {container_query_path} > {result_filename}\"")
+
+            isql_cmd = (f'docker exec {self.container_name} '
+                        f'isql -U dba -P {DBA_PASSWORD} '
+                        f'exec="{sparql}"')
+
+            # TODO debug
+            # print("QUERY\n", isql_cmd)
             try:
                 return subprocess.run(
                     isql_cmd,

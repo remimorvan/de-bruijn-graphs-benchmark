@@ -133,14 +133,24 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         rows = rows[1:]
     elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
-    elif qtype == "virtuoso.sparql":   # TODO need to use it
-        rows = rows[0:-3]  # Remove the Rows -- time lines
+    elif qtype == "virtuoso.sparql":
+        # TODO debug
+        # print("ROWS 1\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
+        rows = rows[0:-1]  # Remove the Rows -- time lines
         rows = [line.strip() for line in rows]
         pattern = re.compile(r'_+')
         idx_separator_line = next((i for i, line in enumerate(rows) if pattern.fullmatch(line)), -1)
-        if idx_separator_line != -1:   # TODO error otherwise
-            rows = rows[idx_separator_line+2:]
+        if idx_separator_line != -1:
+            rows = rows[idx_separator_line+1:]
+        else:
+            # TODO debug
+            print("QUERY", queryclass)
+            print("ROWS\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
+            raise ValueError("not implemented")
+
         # Now only the actual result lines are in rows
+        # TODO debug
+        # print("ROWS 2\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
         rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
 
     rows.sort(key=lambda r: row_sort_key(r, output_types))
@@ -500,22 +510,23 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
         start = time.perf_counter()
         result = container.query(query_text, timeout_s=STATE.timeout_s, query_name=queryname)
         elapsed_ms = (time.perf_counter() - start) * 1000
-        
-        if result.returncode == 0:
-            # Query succeeded - capture output
-            # Write output to raw_path for processing
+
+        # Virtuoso's isql tool always sends returncode 0.
+        # To distinguish between error and ok we need to parse stderr
+        if "no answer within" in result.stderr:
+            # Timeout
+            kind = "timeout"
+            ms = None
+        elif "*** Error" in result.stderr or result.returncode != 0:
+            # Virtuoso error or problem with docker
+            kind = "error"
+            err = result.stderr
+            ms = None
+        else:
             raw_path.write_text(result.stdout)
             kind = "ok"
             ms = elapsed_ms
-        else:
-            # Check if it was a timeout
-            if "no answer within" in result.stderr:
-                kind = "timeout"
-            else:
-                kind = "error"
-                err = result.stderr
-            ms = None
-        
+
         # Process the result
         n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
@@ -638,6 +649,7 @@ def evict(engine: str, dbname: str) -> None:
             for f in files:
                 try:
                     fd = os.open(f, os.O_RDONLY)
+                    # TODO Je ne sais pas si l'optimisation système marche pour virtuoso avec docker
                     try:
                         os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
                     finally:

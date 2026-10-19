@@ -18,6 +18,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Tuple
 
 # Default paths relative to the code directory
 CODE_DIR = Path(__file__).resolve().parent.parent
@@ -44,7 +45,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
                                rdf_nt_dir: Path | None = None, 
                                db_dir: Path | None = None,
                                results_dir: Path | None = None,
-                               queries_dir: Path | None = None) -> str:
+                               queries_dir: Path | None = None) -> Tuple[str, bool]:
     """Creates a Virtuoso Docker container for a dataset and loads RDF data.
     
     This function:
@@ -65,7 +66,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         queries_dir: Directory for queries (default: VIRTUOSO_QUERIES_DIR)
         
     Returns:
-        The container name (virtuoso_{db_name})
+        The container name (virtuoso_{db_name}) and whether created (true) or already existing (false)
         
     Raises:
         VirtuosoError: If any step fails
@@ -103,29 +104,38 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         )
         if result.returncode == 0:
             print(f"Container {container_name} already exists. Skipping.")
-            return container_name
+            return container_name, False
     except (subprocess.SubprocessError, OSError):
         pass
     
     print(f"Creating container {container_name} for dataset {db_name}...")
-    
+
     # Create the Docker container
     try:
-        subprocess.run(
-            [
-                "docker", "create", "--name", container_name,
-                "--env", f"DBA_PASSWORD={DBA_PASSWORD}",
-                "--publish", "1111:1111",
-                "--publish", "8890:8890",
-                "-v", f"{db_folder}:/database",
-                "-v", f"{effective_queries_dir}:/queries",
-                "-v", f"{effective_results_dir}:/results",
-                DOCKER_IMAGE
-            ],
-            capture_output=True,
-            timeout=30,
-            check=True
-        )
+        docker_command = (f"docker create --name {container_name} "
+                          f"--env DBA_PASSWORD={DBA_PASSWORD} "
+                          f"--publish 1111:1111 "
+                          f"--publish 8890:8890 "
+                          f"-v {db_folder}:/database "
+                          f"-v {effective_queries_dir}:/queries "
+                          f"-v {effective_results_dir}:/results "
+                          f"{DOCKER_IMAGE}")
+        print(docker_command)
+        subprocess.run(docker_command, shell=True, check=True, timeout=30, capture_output=True)
+#        subprocess.run(
+#            [
+#                "docker", "create", "--name", container_name,
+#                "--env", f"DBA_PASSWORD={DBA_PASSWORD}",
+#                "--publish", "1111:1111",
+#                "--publish", "8890:8890",
+#                "-v", f"{db_folder}:/database",
+#                "-v", f"{effective_queries_dir}:/queries",
+#                "-v", f"{effective_results_dir}:/results",
+#                DOCKER_IMAGE
+#            ],
+#            timeout=30,
+#            check=True
+#        )
         print(f"  Container {container_name} created.")
     except subprocess.SubprocessError as exc:
         raise VirtuosoError(f"Failed to create container {container_name}: {exc.stderr.decode()}")
@@ -179,7 +189,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
                 ],
                 capture_output=True,
                 text=True,
-                timeout=120
+                timeout=1200
             )
             if result.returncode != 0:
                 subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
@@ -236,11 +246,11 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
     except subprocess.SubprocessError:
         pass  # Ignore stop failures, container might already be stopped
     
-    return container_name
+    return container_name, True
 
 
 def create_all_containers(rdf_dir: Path | None = None, db_dir: Path | None = None,
-                         results_dir: Path | None = None, queries_dir: Path | None = None) -> list[str]:
+                         results_dir: Path | None = None, queries_dir: Path | None = None) -> Tuple[list[str],list[str]]:
     """Creates containers for all .nt files in the RDF directory.
     
     Args:
@@ -250,7 +260,7 @@ def create_all_containers(rdf_dir: Path | None = None, db_dir: Path | None = Non
         queries_dir: Directory for queries
         
     Returns:
-        List of created container names
+        List of created container names / List of already existing container names
     """
     effective_rdf_dir = rdf_dir if rdf_dir is not None else RDF_NT_DIR
     
@@ -258,11 +268,12 @@ def create_all_containers(rdf_dir: Path | None = None, db_dir: Path | None = Non
         raise VirtuosoError(f"RDF directory not found: {effective_rdf_dir}")
     
     created = []
+    existing = []
     for rdf_file in sorted(effective_rdf_dir.glob("*.nt")):
         db_name = rdf_file.stem
         print(f"\nProcessing {db_name}...")
         try:
-            container_name = create_and_load_container(
+            container_name, was_created = create_and_load_container(
                 db_name,
                 rdf_nt_file=rdf_file,
                 rdf_nt_dir=None,  # Use the provided rdf_file directly
@@ -270,11 +281,14 @@ def create_all_containers(rdf_dir: Path | None = None, db_dir: Path | None = Non
                 results_dir=results_dir,
                 queries_dir=queries_dir
             )
-            created.append(container_name)
+            if was_created:
+                created.append(container_name)
+            else:
+                existing.append(container_name)
         except VirtuosoError as e:
             print(f"  Error: {e}")
     
-    return created
+    return created, existing
 
 
 def main() -> None:
@@ -296,7 +310,7 @@ def main() -> None:
     try:
         if args.db_name:
             # Create a single container
-            container_name = create_and_load_container(
+            container_name, created = create_and_load_container(
                 args.db_name,
                 rdf_nt_file=None,  # Will look in rdf_dir
                 rdf_nt_dir=args.rdf_dir,
@@ -304,10 +318,13 @@ def main() -> None:
                 results_dir=args.results_dir,
                 queries_dir=args.queries_dir
             )
-            print(f"\nSuccessfully created container: {container_name}")
+            if created:
+                print(f"\nSuccessfully created container: {container_name}")
+            else:
+                print("f\nContainer {container_name} already exists. Not created.")
         else:
             # Create all containers
-            created = create_all_containers(
+            created, existing = create_all_containers(
                 rdf_dir=args.rdf_dir,
                 db_dir=args.db_dir,
                 results_dir=args.results_dir,
@@ -315,7 +332,9 @@ def main() -> None:
             )
             if created:
                 print(f"\nSuccessfully created containers: {', '.join(created)}")
-            else:
+            if existing:
+                print(f"\nContainers non created because already existing: {', '.join(existing)}")
+            if not created and not existing:
                 print("No containers were created.")
     except VirtuosoError as e:
         print(f"Error: {e}", file=sys.stderr)

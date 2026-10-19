@@ -16,5 +16,5 @@ WHERE {
     ?secondpath :sequence ?secseq .
 
     :GraphInfo :k ?k .
-    FILTER (STRLEN(?fstseq) = 2 * ?k + 1 && STRLEN(?secseq) = 2 * ?k + 1 && ?firstpath < ?secondpath)
+    FILTER (STRLEN(?fstseq) - 1 = 2 * ?k && STRLEN(?secseq) - 1 = 2 * ?k && ?firstpath < ?secondpath)
 };

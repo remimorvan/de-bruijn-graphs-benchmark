@@ -1,9 +1,11 @@
 SPARQL
-PREFIX bm: <http://bioseqdbbench/>
-SELECT ?unitig
+PREFIX : <http://bioseqdbbench/>
+
+SELECT  ?unitig
 WHERE {
-    ?port :unitig ?unitig .
-    ?port :successor ?x .
+    ?port_u :unitig ?unitig .
+    ?port_n :unitig ?neigh .
+    { ?port_u :successor ?port_n } UNION { ?port_n :successor ?port_u }
 }
-GROUP BY ?unitig
-HAVING (COUNT(?x) = 1);
+GROUP BY (?unitig)
+HAVING (COUNT (DISTINCT ?neigh) = 1);

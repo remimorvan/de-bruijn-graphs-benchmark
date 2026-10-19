@@ -1,7 +1,3 @@
-# TODO is this the right place for this script ?
-
-
-
 BASE_IRI = "http://bioseqdbbench/"
 COLOUR_CLASS = BASE_IRI + "Colour"
 UNITIG_CLASS = BASE_IRI + "Unitig"

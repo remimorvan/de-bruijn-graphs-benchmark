@@ -16,7 +16,6 @@ sys.path.append(str(Path(__file__).parent.parent))
 from utils.rdf_to_from_raw_data import *
 
 # TODO : should go in docs/engines.md
-# TODO : annotations not yet exported
 # TODO : les noeuds sans séquence ne seront pas exportés, mais je ne pense pas que ce soit un problème
 """
 Creates RDF De Bruijn graph by querying SQLite representation of such graph.
@@ -168,22 +167,22 @@ def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
 
 
 
-# TODO not updated yet
-def iter_colour_triples_with_colour_edges (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
 
-    raise ValueError("Not implemented")
-    def query(col):
-        return (f'SELECT edges.source, edges.target FROM edges '
-                f'JOIN colors c1 ON c1.name = edges.source AND c1."{col}" >= 1 '
-                f'JOIN colors c2 ON c2.name = edges.target AND c2."{col}" >= 1')
+#def iter_colour_triples_with_colour_edges (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
 
-    for col in colours_names:
-        colour_pred = make_colour_node(col)
-        q = query(col)
-        for row in cur.execute(q):
-            src_node = make_unitig_node(row[0])
-            tgt_node = make_unitig_node(row[1])
-            yield f'<{src_node}> <{colour_pred}> <{tgt_node}> .'
+#    raise ValueError("Not implemented")
+#    def query(col):
+#        return (f'SELECT edges.source, edges.target FROM edges '
+#                f'JOIN colors c1 ON c1.name = edges.source AND c1."{col}" >= 1 '
+#                f'JOIN colors c2 ON c2.name = edges.target AND c2."{col}" >= 1')
+
+#    for col in colours_names:
+#        colour_pred = make_colour_node(col)
+#        q = query(col)
+#        for row in cur.execute(q):
+#            src_node = make_unitig_node(row[0])
+#            tgt_node = make_unitig_node(row[1])
+#            yield f'<{src_node}> <{colour_pred}> <{tgt_node}> .'
 
 
 #def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
