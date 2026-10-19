@@ -60,7 +60,8 @@ WITH RECURSIVE
 		leftsign,
 		rightnode,
 		rightsign,
-		lastextension -- 0 if last extension was on the left, 1 if on the right
+		lastextension, -- 0 if last extension was on the left, 1 if on the right
+		nodelist,
 	) AS (
 		SELECT
 			bn1.node,
@@ -72,7 +73,8 @@ WITH RECURSIVE
 			s1.sign,
 			bn2.node,
 			s2.sign,
-			1
+			1,
+			[bn1.node, bn2.node]
 		FROM
 			bicoloured_nodes AS bn1
 			JOIN bicoloured_nodes AS bn2 ON bn1.node <> bn2.node
@@ -93,7 +95,8 @@ WITH RECURSIVE
 				bidirectional_search.leftsign,
 				extensionright.source,
 				extensionright.leftsign,
-				1
+				1,
+				list_append (bidirectional_search.nodelist, extensionright.source)
 			FROM
 				bidirectional_search
 				JOIN edges AS extensionright ON extensionright.target = bidirectional_search.rightnode
@@ -131,7 +134,8 @@ WITH RECURSIVE
 				extensionleft.rightsign,
 				bidirectional_search.rightnode,
 				bidirectional_search.rightsign,
-				0
+				0,
+				list_append (bidirectional_search.nodelist, extensionleft.target)
 			FROM
 				bidirectional_search
 				JOIN edges AS extensionleft ON extensionleft.source = bidirectional_search.leftnode
@@ -157,26 +161,47 @@ WITH RECURSIVE
 					OR bidirectional_search.leftsign <> bidirectional_search.rightsign
 				)
 		)
+	),
+	-- Pairs of signed nodes having both coloured paths
+	separating_pairs (sourcenode, targetnode) AS (
+		SELECT DISTINCT
+			sourcenode,
+			targetnode
+		FROM
+			bidirectional_search
+		WHERE
+			leftnode = rightnode
+			AND leftsign = rightsign
+		GROUP BY
+			sourcenode,
+			sourcesign,
+			targetnode,
+			targetsign
+		HAVING
+			COUNT(DISTINCT colorid) >= 2
 	)
+	-- Output
 SELECT
-	sourcenode,
-	targetnode
+	separating_pairs.sourcenode,
+	separating_pairs.targetnode,
+	bfs1.nodelist,
+	bfs2.nodelist
 FROM
-	bidirectional_search
+	separating_pairs
+	JOIN bidirectional_search AS bfs1 ON (
+		bfs1.sourcenode = separating_pairs.sourcenode
+		AND bfs1.targetnode = separating_pairs.targetnode
+	)
+	JOIN bidirectional_search AS bfs2 ON (
+		bfs2.sourcenode = separating_pairs.sourcenode
+		AND bfs2.targetnode = separating_pairs.targetnode
+		AND bfs2.sourcesign = bfs1.sourcesign
+		AND bfs2.targetsign = bfs1.targetsign
+		AND bfs2.colorid > bfs1.colorid
+	)
 WHERE
-	leftnode = rightnode
-	AND leftsign = rightsign
-	AND sourcenode < targetnode
-GROUP BY
-	sourcenode,
-	sourcesign,
-	targetnode,
-	targetsign
-HAVING
-	COUNT(DISTINCT colorid) >= 2
-EXCEPT
-SELECT
-	source,
-	target
-FROM
-	edges;
+	(
+		LENGTH(bfs1.nodelist) > 2
+		OR LENGTH(bfs2.nodelist) > 2
+	)
+	AND separating_pairs.sourcenode < separating_pairs.targetnode;
