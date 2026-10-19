@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
 The full benchmark, for a whole cluster node (Grid'5000, launched by
-benchmark_g5k.oar): runs the queries of the config file's classes on its
-graphs and engines, like benchmark_test.py, but builds what it queries.
+benchmark_g5k.oar): runs the queries of the config file's classes and
+engines on the graphs given after it, like benchmark_test.py, but builds
+what it queries.
 Graph by graph, on the node's local disk: copies the vizitig graph from
-~/.vizitig (source = "export") or builds it (source = "build"), exports
+~/.vizitig, decompressing a .db.gz (source = "export") or builds it (source = "build"), exports
 what the selected engines read, runs every engine, then deletes it all.
 Each of those steps is timed in build.csv.
 
-Usage: benchmark_full.py CONFIG [--no-commit] [--results-dir DIR] [--not-whole-node]
+Usage: benchmark_full.py CONFIG [GRAPH ...] [--no-commit] [--results-dir DIR] [--not-whole-node]
 
 Config format and output: docs/benchmark.md; internals: .agents/benchmark.md.
 """
@@ -21,13 +22,13 @@ from typing import NoReturn
 
 from utils.config import ConfigError, load_config
 from utils.console import bold, dim, format_bytes
-from utils.full_pipeline import (FullHooks, LocalRoot, build_command, local_root_path, local_root_problem,
-                                 selected_stages, warm_up, whole_node_problem)
+from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
+                                 vizitig_sources, warm_up, whole_node_problem)
 from utils.query_specs import discover_queries
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE
 
-USAGE = "Usage: benchmark_full.py CONFIG [--no-commit] [--results-dir DIR] [--not-whole-node]"
+USAGE = "Usage: benchmark_full.py CONFIG [GRAPH ...] [--no-commit] [--results-dir DIR] [--not-whole-node]"
 
 
 def fail(message: str) -> NoReturn:
@@ -41,11 +42,11 @@ def main() -> None:
         run_dir = run_dir.with_name(f"{run_dir.name}-oar{os.environ['OAR_JOB_ID']}")
     not_whole_node = "--not-whole-node" in argv
     argv = [a for a in argv if a != "--not-whole-node"]
-    if len(argv) != 2 or argv[1].startswith("-"):
+    if len(argv) < 2 or any(a.startswith("-") for a in argv[1:]):
         print(USAGE, file=sys.stderr)
         sys.exit(2)
     try:
-        config = load_config(Path(argv[1]))
+        config = load_config(Path(argv[1]), argv[2:])
     except ConfigError as exc:
         fail(str(exc))
     full = config.full
@@ -56,14 +57,14 @@ def main() -> None:
     unknown = [c for c in config.classes or [] if c not in all_classes]
     if unknown:
         fail(f"unknown query classes: {', '.join(unknown)}")
-    if full.source == "build":
-        unbuildable = [g for g in config.graphs if build_command(g) is None]
-        if unbuildable:
-            fail(f"no build script builds {', '.join(unbuildable)}")
-    else:
-        missing = [g for g in config.graphs if not (full.vizitig_dir / "data" / f"{g}.db").is_file()]
+    if full.source == "export":
+        sources = {g: vizitig_sources(full.vizitig_dir, g) for g in config.graphs}
+        missing = [g for g, found in sources.items() if not found]
         if missing:
             fail(f"no vizitig graph in {full.vizitig_dir / 'data'} for {', '.join(missing)}")
+        both = [g for g, found in sources.items() if len(found) > 1]
+        if both:
+            fail(f"both a .db and a .db.gz in {full.vizitig_dir / 'data'} for {', '.join(both)}; keep one")
     if not not_whole_node:
         problem = whole_node_problem()
         if problem is not None:
@@ -92,7 +93,7 @@ def main() -> None:
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],
                       storage=[("local root", root.root)], config=config.path, count_before_engines=True),
-            FullHooks(full, root, config.engines))
+            FullHooks(full, root, config.engines, config.builds))
     finally:
         root.destroy()
 

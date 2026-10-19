@@ -216,7 +216,9 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                  "the same second; its scratch files and CSVs would be overwritten")
     STATE.scratch_dir.mkdir(parents=True, exist_ok=True)
     if sel.config is not None:
-        shutil.copyfile(sel.config, run_dir / "config.toml")
+        text = sel.config.read_text()
+        text = f"# graphs: {' '.join(sel.graphs)}\n" + text
+        (run_dir / "config.toml").write_text(text)
     env_log = STATE.env_log = run_dir / "environment.log"
     engines = [e for e in ALL_ENGINES if e in STATE.selected_engines]
     dirty = write_environment_log(

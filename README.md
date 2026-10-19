@@ -88,11 +88,19 @@ Run the queries against the graphs in `dbs/`, picked interactively, with a
 Results go to `../results/<YYYY-MM-DD-HH-MM-SS-UTC>/` and are committed and
 pushed to the `results` branch. Add `--no-commit` for a throwaway run.
 
-The final measurements run on a whole Grid'5000 node, which builds and
-exports each graph of a config file on its local disk, then deletes it:
+The final measurements run on Grid'5000, one job (a whole node) per graph,
+which copies the graph to the node's local disk, exports it, runs every
+engine on it, then deletes it (details: `docs/benchmark.md`):
 
 ```bash
-oarsub -S "./benchmark_g5k.oar configs/example_full.toml"
+oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+```
+
+To build graphs on a Grid'5000 node and keep them in `~/.vizitig/data`
+(for `source = "export"`):
+
+```bash
+oarsub -S "./build_graphs/build_g5k.oar configs/build_full.toml"
 ```
 
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)

@@ -1,0 +1,47 @@
+#! /bin/bash
+#OAR -n dbg-build
+#OAR -l host=1,walltime=12:00:00
+#OAR -p grappe
+#OAR --checkpoint 600
+#OAR -t monitor=prom_.*default_metrics
+set -euo pipefail
+
+# ---
+# Builds the vizitig graphs of a config file (build_g5k.py) on one Grid'5000
+# node's local disk, and moves them into ~/.vizitig/data.
+# Usage, from the code worktree on a frontend:
+#   oarsub -S "./build_graphs/build_g5k.oar configs/<config>.toml"
+# The #OAR lines above are defaults; options given to oarsub override them.
+# OAR sends SIGUSR2 600 s before the walltime; the running build is then stopped.
+# Needs install/all.sh to have run on a frontend.
+# ---
+
+if [ $# -ne 1 ]; then
+	echo "Usage: oarsub -S \"$0 <config.toml>\"" >&2
+	exit 1
+fi
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CODE="$(cd "$HERE/.." && pwd)"
+CONFIG="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+TOOLS="$CODE/tools"
+
+MISSING=()
+for path in "$TOOLS/bin/aria2c" "$CODE/venv/bin/python" "$CODE/venv/bin/vizitig"; do
+	if [ ! -x "$path" ]; then
+		MISSING+=("$path")
+	fi
+done
+if [ ${#MISSING[@]} -gt 0 ]; then
+	echo "$0: missing ${MISSING[*]}; run install/all.sh on a frontend" >&2
+	exit 1
+fi
+
+if ! command -v pigz > /dev/null; then
+	echo "$0: missing pigz, which (de)compresses the vizitig graphs" >&2
+	exit 1
+fi
+
+export PATH="$TOOLS/bin:$CODE/venv/bin:$PATH"
+cd "$CODE"
+exec "$CODE/venv/bin/python" "$HERE/build_g5k.py" "$CONFIG"

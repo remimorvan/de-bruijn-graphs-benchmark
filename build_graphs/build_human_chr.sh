@@ -7,6 +7,7 @@ set -euo pipefail
 # each, then annotates the GRCh38 copy with its GFF gene and exon lines.
 # HG002 has chrX in its maternal haplotype only, and chrY in its paternal one only.
 # Takes as input the chromosome: 1 to 22, X or Y.
+# With --name, only prints the graph's name.
 # Downloads into data/human/ the files it lacks, and checks their MD5.
 # The graph, human_chr<id>_k31_f1 with <id> padded to two digits, is stored in ~/.vizitig/data as a SQLite database.
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
@@ -14,8 +15,14 @@ set -euo pipefail
 
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
 
+NAME_ONLY=false
+if [ "${1:-}" = --name ]; then
+	NAME_ONLY=true
+	shift
+fi
+
 if [ $# -ne 1 ]; then
-	echo "Usage: $0 <id>   (1 to 22, X or Y)" >&2
+	echo "Usage: $0 [--name] <id>   (1 to 22, X or Y)" >&2
 	exit 1
 fi
 
@@ -40,6 +47,10 @@ case "$ID" in
 	[1-9]) GRAPH="human_chr0${ID}_k31_f1" ;;
 	*) GRAPH="human_${CHR}_k31_f1" ;;
 esac
+if $NAME_ONLY; then
+	echo "$GRAPH"
+	exit 0
+fi
 
 DEST="${VIZITIG_DIR:-$HOME/.vizitig}"
 LOG="$DEST/data/.$GRAPH.log"

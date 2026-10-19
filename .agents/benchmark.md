@@ -36,9 +36,12 @@ writes the same places wherever it is launched. The exports are read from
 vizitig graphs from `$VIZITIG_DIR` (default `~/.vizitig`); full mode sets
 both. `--results-dir DIR` (resolved against the cwd, created if missing)
 moves only one run's output. A leftover positional argument is rejected,
-not ignored. With `--config`, the measuring flags (`timeout_min`,
-`--repeat`, `--faster`, `--no-evict`) are rejected too: a run is described
-by its file alone.
+not ignored; with `--config`, every positional argument is a graph name (a
+stray `timeout_min` fails as an unknown graph). With `--config`, the
+measuring flags (`--repeat`, `--faster`, `--no-evict`) are rejected too: a
+run is described by its file and the graphs on its command line, which
+`run()` notes as a `# graphs: …` first line of the run's `config.toml` (a
+`graphs = …` line would make the copy a config `load_config` refuses).
 
 ## Loop order
 
@@ -351,8 +354,8 @@ A full run's directory is named `<timestamp>-oar<OAR_JOB_ID>` inside an OAR
 job, so that jobs started in the same second do not collide.
 
 `benchmark_full.py` checks everything it can before creating anything: the
-config, the classes, that each graph has a build script (`build_command`,
-from its name) or a `.db` to copy, the whole node (`whole_node_problem`: in
+config (`load_config` resolves each build's graph name with its script's
+`--name`), the classes, that each graph to copy has a `.db.gz` or a `.db`, not both (`vizitig_sources`), the whole node (`whole_node_problem`: in
 an OAR job, one host in `OAR_NODEFILE`, CPU affinity covering every CPU;
 hyperthreads make `OAR_NODEFILE`'s line count differ from `os.cpu_count()`,
 so it is not compared), and the local root (absent or empty; on a
@@ -372,8 +375,10 @@ vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
 would otherwise have warmed some engines' binaries (duckdb, lbug,
 Neo4j) and not others (sqlite3's CLI, the client).
 
-`FullHooks.before_graph` copies the `.db` (only: `get_graph` never opens
-`index/`) or runs the build script, then the `STAGES` the selected engines
+`FullHooks.before_graph` decompresses the `.db.gz` from NFS straight into
+the local `.db` (`pigz -dc`, one `copy and decompress vizitig graph` step:
+no compressed copy on the local disk), or copies the `.db` (only:
+`get_graph` never opens `index/`), or runs the build script, then the `STAGES` the selected engines
 need, in `export_all.sh`'s order: `sqlite` and `csv` always
 (`databases.csv` and the plots need the CSV size), `signed graph`
 (`export_signed_sqlite.py`, after `sqlite`), `duckdb`
@@ -405,6 +410,12 @@ checkpoint signal (SIGUSR2, `--checkpoint 600`: 10 minutes before the
 walltime, per the Grid'5000 docs) reaches Python, which treats it as Ctrl-C.
 Without a terminal, an interrupted run is kept and committed.
 
+`benchmark_g5k.oar` turns on Kwollect's node monitoring
+(`#OAR -t monitor=prom_.*default_metrics`; not automatic on Abaca's p3
+queue): its agent runs on the node throughout, timed queries included. The
+load is the same for every engine, but times are not comparable with runs
+made without it.
+
 Not yet checked on Grid'5000: the OAR script, the checkpoint signal, the
 whole-node check, the `/proc/mounts` check, and eviction right after a fresh
 export (`fincore`).
@@ -420,5 +431,14 @@ alone and the commit skipped.
 A finished run commits only its own directory, as
 `benchmark results <timestamp> (autocommit)` (`, interrupted` when stopped),
 then runs `git push -u origin results`: never forced, never interactive
-(`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), two-minute timeout. A
-rejected push is reported and left alone. Git failures never fail the run.
+(`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), two-minute timeout. Full
+runs of one campaign share the NFS home's results worktree, so each run
+commits, then pushes, under an exclusive `fcntl` lock on
+`<git dir>/benchmark-runs.lock` (`_runs_lock`; waits up to 5 min, then goes
+on, well within OAR's 10-minute checkpoint margin): 12 jobs committing at once without it gave 11 `index.lock` failures
+(2026-10-18), and a `pull --rebase` racing another job's commit could lose
+it. A push rejected because `origin/results` moved on (a run pushed from
+elsewhere) is `pull --rebase`d and retried, twice; the rebase cannot
+conflict, each run adding only its own directory. `git add`/`commit` are
+also retried on `index.lock` held by anything else. Git failures never fail
+the run.

@@ -24,7 +24,8 @@ The repository is four worktrees of four unrelated branches:
 Inside `code/`:
 
 - `build_graphs/`: builds vizitig graphs into `~/.vizitig/data`. Graph names
-  are `<data>_k<kmer>_f<filter>`.
+  are `<data>_k<kmer>_f<filter>`. `build_g5k.oar` builds them on a
+  Grid'5000 node's local disk, then moves them into `~/.vizitig/data`.
 - `export_dbs/`: exports a vizitig graph into `dbs/`.
 - `dbs/` (gitignored): the exports; `benchmark_test.py` runs on the
   `dbs/*.sqlite` graphs.
