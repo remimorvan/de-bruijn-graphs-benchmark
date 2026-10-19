@@ -398,10 +398,17 @@ SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
 `Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
 session, outside the group, and only `neo4j_server.py` (in the group) can
 stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status: `OOM`/`DISKFULL` when the log matches
-`ENGINE_FAILURES`, `KILLED` for a SIGKILL without message (likely the OOM
-killer), else `ERROR`, with the log's tail in `errors.log` (`BUILD`
-header). `utils/neo4j_server.py`'s command line stops its server on SIGTERM,
-so an export stopped mid-way does not leave one running.
+`ENGINE_FAILURES`, `OOM` too for a SIGKILL without message (on a whole
+node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
+took the node down to 3.4 GiB free on 2026-10-18), else `ERROR`, with the
+log's tail in `errors.log` (`BUILD` header). An engine whose database such
+a failure left missing (its stage in `ENGINE_STAGE`, through `SKIPPED`
+stages to the one that failed, or `move into dbs`) is in
+`STATE.lost_exports` (cleared for the graph at each `before_graph`):
+`run_spec` gives each of its queries that status, unrun (blank
+`repetition`), and its block logs one `errors.log` entry and neither starts
+Neo4j nor evicts. `utils/neo4j_server.py`'s command line stops its server
+on SIGTERM, so an export stopped mid-way does not leave one running.
 
 `benchmark_full.py` turns SIGTERM, SIGHUP and SIGUSR2 into `KeyboardInterrupt`
 from its first line (`run.handle_stop_signals()`), so the local root is removed even when stopped during the

@@ -88,8 +88,9 @@ For each graph, on the node's local disk (`local_root`), it:
 4. deletes it all.
 
 Each of these steps is timed in `build.csv`. A failed export skips only the
-exports built from it; the engines that lose their database get `ERROR`
-rows. A failed copy or build skips the graph.
+exports built from it; the queries of the engines that lose their
+database are not run, and get that export's status (`OOM`, `DISKFULL` or
+`ERROR`). A failed copy or build skips the graph.
 
 It refuses to start outside an OAR job holding one whole node (unless
 `--not-whole-node`), or on a local root that is not on a local disk (tmpfs and
@@ -166,7 +167,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for `SKIPPED`): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk (blank for `neo4j`) |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run: `SKIPPED`, or its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk (blank for `neo4j`) |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |
@@ -175,7 +176,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `build.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, `DISKFULL`, `KILLED`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `build.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `build_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `build.csv` are rewritten after
