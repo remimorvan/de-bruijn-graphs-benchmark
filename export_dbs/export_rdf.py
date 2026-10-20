@@ -29,7 +29,7 @@ It only takes a :UnitigPort property, its :unitig property points to itself, and
 sh:Unitig {
   a :Unitig ;                         # iter_sequence_rdftype_triples (table nodes)
   :sequence STR ;                     # iter_sequence_rdftype_triples (table nodes)
-  :annotation str * ;                 # iter_annotations (table annotations)
+  :annotation sh:Annotation * ;       # iter_annotation_triples (table annotations)               
   :colour {                           # iter_colour_triples (table colors)
     :colour sh:Colour ;               # iter_colour_triples (table colors)
     :abundance int ;                  # iter_colour_triples (table colors)
@@ -52,7 +52,12 @@ sh:Colour {
   :name xsd:str                       # iter_colours (table color_names)
 }
 
-
+sh:Annotation {                       
+  a :Annotation                       # iter_annotations (table annotation_names) 
+  :type STR;                          # iter_annotations (table annotation_names) 
+  :name STR;                          # iter_annotations (table annotation_names) 
+  :fullname STR;                      # iter_annotations (table annotation_names) 
+}
 """
 
 def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
@@ -140,9 +145,18 @@ def iter_colour_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
 
 def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
     """Iterates over the unitig annotations from table annotations"""
-    for row in cur.execute("SELECT node, annotation FROM annotations"):
-        yield f'<{make_unitig_node(row[0])}> <{ANNOTATION_PRED_IRI}> "{row[1]}" .'
+    for row in cur.execute("SELECT id, type, name, fullname FROM annotation_names"):
+        annotation_node = make_annotation_node(row[0])
+        yield f'<{annotation_node}> <{RDF_TYPE}> <{ANNOTATION_CLASS}> .'
+        yield f'<{annotation_node}> <{ANNOTATION_TYPE_PRED_IRI}> "{row[1]}" .'
+        yield f'<{annotation_node}> <{ANNOTATION_NAME_PRED_IRI}> "{row[2]}" .'
+        yield f'<{annotation_node}> <{ANNOTATION_FULLNAME_PRED_IRI}> "{row[3]}" .'
 
+
+def iter_annotation_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+    """Iterates over the unitig annotations from table annotations"""
+    for row in cur.execute("SELECT node, annotation FROM annotations"):
+        yield f'<{make_unitig_node(row[0])}> <{ANNOTATION_PRED_IRI}> <{make_annotation_node(row[1])}> .'
 
 #def iter_sign_triples (cur: Cursor, colours_names=None, created_ports=None) -> Iterator[str]:
 #    """Reifies each annotated edge (leftsign/rightsign both non-NULL) as a
@@ -205,8 +219,9 @@ def _export (cur: Cursor, output_nt_path: Path,
 
 def export_no_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     _export(cur, output_nt_path,
-            [iter_graph_info, iter_colours, iter_successor_triples, iter_sequence_rdftype_triples,
-                    iter_colour_triples, iter_annotations])
+            [iter_graph_info, iter_colours, iter_annotations,
+                    iter_successor_triples, iter_sequence_rdftype_triples,
+                    iter_colour_triples, iter_annotation_triples])
 
 
 def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:

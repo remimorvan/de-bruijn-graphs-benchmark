@@ -1,5 +1,6 @@
 BASE_IRI = "http://bioseqdbbench/"
 COLOUR_CLASS = BASE_IRI + "Colour"
+ANNOTATION_CLASS = BASE_IRI + "Annotation"
 UNITIG_CLASS = BASE_IRI + "Unitig"
 UNITIG_PORT_CLASS = BASE_IRI + "UnitigPort"
 GRAPH_INFO_IRI = BASE_IRI + "GraphInfo"
@@ -8,6 +9,7 @@ RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 UNITIG_NODE_PREFIX = BASE_IRI + "unitig_"
 UNITIG_PORT_NODE_PREFIX = BASE_IRI + "unitig_port_"
 COLOUR_NODE_PREFIX = BASE_IRI + "colour_"
+ANNOTATION_NODE_PREFIX = BASE_IRI + "annotation_"
 
 DESCRIPTION_PRED_IRI = BASE_IRI + "description"
 OFFSET_PRED_IRI = BASE_IRI + "offset"
@@ -16,6 +18,9 @@ UNITIG_PRED_IRI = BASE_IRI + "unitig"
 PORT_SIGN_PRED_IRI = BASE_IRI + "portSign"
 COLOUR_PRED_IRI = BASE_IRI + "colour"
 ANNOTATION_PRED_IRI = BASE_IRI + "annotation"
+ANNOTATION_TYPE_PRED_IRI = BASE_IRI + "annotationType"
+ANNOTATION_NAME_PRED_IRI = BASE_IRI + "annotationName"
+ANNOTATION_FULLNAME_PRED_IRI = BASE_IRI + "annotationFullname"
 SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
 ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
 TOTALDEGREE_PRED_IRI = BASE_IRI + "totalDegree"
@@ -52,14 +57,18 @@ def make_port_node(node_id: str, sign: bool) -> str:
     else:
         return f'{UNITIG_PORT_NODE_PREFIX}{node_id}_{"pos" if sign else "neg"}'
 
+def make_colour_node(colour_idx: int) -> str:
+    """A colour node from a colour id"""
+    return f'{COLOUR_NODE_PREFIX}{colour_idx}'
+
 
 def make_colour_reif_blank_node(node_id: str, colour_idx: int) -> str:
     return f'_:colour_{node_id}_{colour_idx}'
 
 
-def make_colour_node(colour_idx: int) -> str:
-    """A colour node from a colour id"""
-    return f'{COLOUR_NODE_PREFIX}{colour_idx}'
+def make_annotation_node(annotation_id: int) -> str:
+    """An annotation node from an annotation id"""
+    return f'{ANNOTATION_NODE_PREFIX}{annotation_id}'
 
 
 def unmake_colour_node(colour_node_str) -> str:
