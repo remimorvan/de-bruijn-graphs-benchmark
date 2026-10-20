@@ -1,0 +1,15 @@
+\documentclass[class=amsart, 9pt, border=1pt]{standalone}
+\input{preamble}
+\begin{document}
+% compacted de Bruijn graph of the 5-mers of the reads AUGGCAAUUAAC and UGGCAGUUAACG
+\begin{digraph}[node distance=12pt and 30pt, every label/.append style={font=\scriptsize\ttfamily}]
+	\node[vertex, label=left:AUGGCA] (AUGGCA) {};
+	\node[vertex, above right=of AUGGCA, label=above:GGCAAUUAA] (GGCAAUUAA) {};
+	\node[vertex, below right=of AUGGCA, label=below:GGCAGUUAA] (GGCAGUUAA) {};
+	\node[vertex, below right=of GGCAAUUAA, label=right:UUAACG] (UUAACG) {};
+	\draw[edge] (AUGGCA) -- (GGCAAUUAA);
+	\draw[edge] (AUGGCA) -- (GGCAGUUAA);
+	\draw[edge] (GGCAAUUAA) -- (UUAACG);
+	\draw[edge] (GGCAGUUAA) -- (UUAACG);
+\end{digraph}
+\end{document}

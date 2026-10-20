@@ -11,6 +11,7 @@
 
 \newrobustcmd\N{\mathbb{N}} % natural numbers
 \newrobustcmd\Np{\N_{>0}} % strictly positive nat. numbers
+\newrobustcmd\Npp{\N_{>1}}
 \knowledgenewrobustcmd\intInt[1]{\cmdkl{\lBrack} #1 \cmdkl{\rBrack}} % interval of integers
 \usepackage{bbm}
 
@@ -20,6 +21,11 @@
 
 \knowledgenewrobustcmd\pset[1]{\cmdkl{\mathfrak{P}(#1)}} % powerset
 \knowledgenewrobustcmd\psetp[1]{\cmdkl{\mathfrak{P}_+(#1)}} % strict powerset
+
+\knowledgenewrobustcmd\alphabet{\cmdkl{\mathbb{A}}}
+\knowledgenewrobustcmd\reads{\cmdkl{\textrm{Reads}}}
+\knowledgenewrobustcmd\first[1][k-1]{\mathop{\cmdkl{\textrm{first}_{#1}}}}
+\knowledgenewrobustcmd\last[1][k-1]{\mathop{\cmdkl{\textrm{last}_{#1}}}}
 
 % ---
 % Bidirected graphs

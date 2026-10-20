@@ -1,0 +1,36 @@
+\documentclass[class=amsart, 9pt, border=1pt]{standalone}
+\input{preamble}
+\begin{document}
+% de Bruijn graph of the 5-mers of the reads AUGGCAAUUAAC and UGGCAGUUAACG
+% `node distance` sized for the figure to fit a column
+\begin{digraph}[node distance=12pt and 20pt, every label/.append style={font=\scriptsize\ttfamily}]
+	\node[vertex, label=below:AUGGC] (AUGGC) {};
+	\node[vertex, right=28pt of AUGGC, label=below left:UGGCA] (UGGCA) {};
+	\node[vertex, above right=of UGGCA, label=above:GGCAA] (GGCAA) {};
+	\node[vertex, right=of GGCAA, label=above:GCAAU] (GCAAU) {};
+	\node[vertex, right=of GCAAU, label=above:CAAUU] (CAAUU) {};
+	\node[vertex, right=of CAAUU, label=above:AAUUA] (AAUUA) {};
+	\node[vertex, right=of AAUUA, label=above:AUUAA] (AUUAA) {};
+	\node[vertex, below right=of UGGCA, label=below:GGCAG] (GGCAG) {};
+	\node[vertex, right=of GGCAG, label=below:GCAGU] (GCAGU) {};
+	\node[vertex, right=of GCAGU, label=below:CAGUU] (CAGUU) {};
+	\node[vertex, right=of CAGUU, label=below:AGUUA] (AGUUA) {};
+	\node[vertex, right=of AGUUA, label=below:GUUAA] (GUUAA) {};
+	\node[vertex, below right=of AUUAA, label=below right:UUAAC] (UUAAC) {};
+	\node[vertex, right=28pt of UUAAC, label=below:UAACG] (UAACG) {};
+	\draw[edge] (AUGGC) -- (UGGCA);
+	\draw[edge] (UGGCA) -- (GGCAA);
+	\draw[edge] (GGCAA) -- (GCAAU);
+	\draw[edge] (GCAAU) -- (CAAUU);
+	\draw[edge] (CAAUU) -- (AAUUA);
+	\draw[edge] (AAUUA) -- (AUUAA);
+	\draw[edge] (AUUAA) -- (UUAAC);
+	\draw[edge] (UGGCA) -- (GGCAG);
+	\draw[edge] (GGCAG) -- (GCAGU);
+	\draw[edge] (GCAGU) -- (CAGUU);
+	\draw[edge] (CAGUU) -- (AGUUA);
+	\draw[edge] (AGUUA) -- (GUUAA);
+	\draw[edge] (GUUAA) -- (UUAAC);
+	\draw[edge] (UUAAC) -- (UAACG);
+\end{digraph}
+\end{document}

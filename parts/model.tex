@@ -1,0 +1,67 @@
+\section{The Model: Bidirected de Bruijn Graphs}
+\label{sec:model}
+
+\subsection{Motivation: from Sequencing Reads to Graphs}
+
+RNA sequencing produces \emph{reads}, namely a set \AP$\intro*\reads$ of variable-length non-empty words $u \in \alphabet^+$ over the alphabet \AP$\intro*\alphabet \defeq \{A,U,G,C\}$---or $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA. These words are called \AP""reads"",
+and represent contiguous subwords of the RNA sequence that has been sequenced, except that these "reads" can actually contain errors---letters can be incorrect, added or deleted.
+Reconstructing the exact original RNA sequence from these reads
+is called \emph{assembly}, and is actually far from trivial \todo{@Bastien: please help: I want to justify why we work on graphs instead of the exact RNA sequence}.
+
+A suitable way of representing this set of "reads" is "via" the "de Bruijn graph", that is built as follows.
+Given $k \in \Npp$, we associate to each "read" $u$ a set of \AP""$k$-mers"",
+consisting of all contiguous subwords of $u$ of length $k$.
+The set of \reintro{$k$-mers} of a set of "reads" is then the union of
+all the "$k$-mers" of the reads it contains.
+Given $u \in \alphabet^+$ of size at least $k$, we define \AP$\intro*\first(u)$ (resp. \AP$\intro*\last(u)$) to be the subwords of $u$ consisting
+of its first (resp. last) $k-1$ letters.
+
+In the rest of this paper, we assume that $k \in \Npp$ is fixed.
+The \AP""de Bruijn graph""---or \reintro{DBG} for short---of a set $\reads$ of "reads", of parameter $k$, is then defined as the directed graph whose set of
+vertices is all the "$k$-mers" of $\reads$, whose edges are all pairs $\tup{u,v}$
+"st" $\last(u) = \first(v)$.
+Nodes of the graph are moreover annotated by a "$k$-mer".
+
+\begin{figure}
+	\centering
+	\includegraphics{figs/example-dbg}
+	\caption{"de Bruijn graph" of the set of two reads
+	\texttt{AUGGCAAUUAAC} and \texttt{UGGCAGUUAACG} for $k=5$.}
+	\label{fig:example-dbg}
+\end{figure}
+Note that, by definition, the "de Bruijn graph" of the
+set of all $k$-mers of a word $u$ is, provided that
+no $k$-mer is repeated inside $u$, a directed path.
+Branching inside the "DBG" hence corresponds to
+diverging information among the "reads".
+See \Cref{fig:example-dbg} for a small example of a "DBG" over a set of two "reads"\\
+\indent\hspace{2em}\texttt{AUGGCAAUUAAC}, and\\
+\indent\hspace{2em}\hphantom{\texttt{X}}\texttt{UGGCAGUUAACG}.
+
+\begin{figure}
+	\centering
+	\includegraphics{figs/example-compacted-dbg}
+	\caption{"Compacted de Bruijn graph" of the set of two reads
+	\texttt{AUGGCAAUUAAC} and \texttt{UGGCAGUUAACG} for $k=5$.}
+	\label{fig:example-compacted-dbg}
+\end{figure}
+We will explain how biological variations translate in the topology
+of the graph in \todo{addref sec:queries}. Observe for now that the first
+step of the construction of the graph,
+namely decomposing each "read" into a set of "$k$-mers"
+produces long \AP""non-branching paths"", that is paths
+$u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$
+and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
+To condense the information carried by these paths,
+we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
+from the "de Bruijn graph" by replacing maximal "non-branching paths" by a single node $\tilde u$, annotated by a word over $\alphabet$ of size at least $k$,
+obtained by \emph{compacting} the "$k$-mers". This sequence is called
+a \AP""unitig"", and is a word over $\alphabet$
+of size at least $k$. We provide a formal definition in \todo{addref},
+and the "compacted" version of the DBG of \Cref{fig:example-dbg}
+is depicted in \Cref{fig:example-compacted-dbg}.
+These "compacted@@DBG" still have the property that there is an edge from the $u$-"unitig" 
+and the $v$-"unitig" whenever $\last(u) = \first(v)$.
+
+\subsection{Bidirected Graphs}
+

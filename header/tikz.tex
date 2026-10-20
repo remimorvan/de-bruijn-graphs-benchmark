@@ -66,13 +66,92 @@
 % tikzpicture drawing a directed graph with `vertex` nodes and `edge` arcs
 \newenvironment{digraph}[1][]{\begin{tikzpicture}[digraph, #1]}{\end{tikzpicture}}
 % ---
+% Bidirected graphs
+% ---
+% a vertex is a rectangle with its $-$ side west and its $+$ side east;
+% anchors `inner west`/`inner east` lie at fraction `bubble inset` of its width in from either side, where flat bubbles end
+\makeatletter
+\pgfkeys{/tikz/bubble inset/.initial=.4}
+\pgfdeclareshape{bivertex}{
+	\inheritsavedanchors[from=rectangle]
+	\inheritanchorborder[from=rectangle]
+	\inheritbackgroundpath[from=rectangle]
+	\inheritanchor[from=rectangle]{center}
+	\inheritanchor[from=rectangle]{north}
+	\inheritanchor[from=rectangle]{south}
+	\inheritanchor[from=rectangle]{east}
+	\inheritanchor[from=rectangle]{west}
+	\inheritanchor[from=rectangle]{north east}
+	\inheritanchor[from=rectangle]{north west}
+	\inheritanchor[from=rectangle]{south east}
+	\inheritanchor[from=rectangle]{south west}
+	\savedmacro\bivertex@inset{\edef\bivertex@inset{\pgfkeysvalueof{/tikz/bubble inset}}}
+	\anchor{inner east}{\bivertex@inner{1-\bivertex@inset}}
+	\anchor{inner west}{\bivertex@inner{\bivertex@inset}}
+}
+% point of the horizontal midline at fraction #1 of the width from the west side
+\def\bivertex@inner#1{%
+	\pgfmathsetmacro\bivertex@t{#1}%
+	\southwest\pgf@xa=\pgf@x\pgf@ya=\pgf@y
+	\northeast
+	\pgf@y=.5\pgf@y\advance\pgf@y by .5\pgf@ya
+	\advance\pgf@x by -\pgf@xa\pgf@x=\bivertex@t\pgf@x\advance\pgf@x by \pgf@xa}
+% curve to leaving side #2 of its start at angle #1 and entering side #4 of its target from angle #3
+\let\bivertex@curve@path\tikz@to@curve@path
+\def\bivertex@sides#1#2#3#4{%
+	\def\tikz@to@curve@path{%
+		\pgfextra{\tikz@to@modify\tikztostart{#2}\tikz@to@modify\tikztotarget{#4}}%
+		(\tikztostart) \bivertex@curve@path}%
+	\pgfkeysalso{/tikz/out=#1, /tikz/in=#3}}
+\makeatother
+\tikzset{
+	bivertex width/.initial=10.5pt,
+	bivertex height/.initial=2.6pt,
+	% `north east of=x`, …: diagonally next to `x`, at `diagonal x distance` and `diagonal y distance` instead of `node distance`
+	diagonal x distance/.initial=26pt,
+	diagonal y distance/.initial=20pt,
+	north east of/.style={above right=\pgfkeysvalueof{/tikz/diagonal y distance} and \pgfkeysvalueof{/tikz/diagonal x distance} of #1},
+	north west of/.style={above left=\pgfkeysvalueof{/tikz/diagonal y distance} and \pgfkeysvalueof{/tikz/diagonal x distance} of #1},
+	south east of/.style={below right=\pgfkeysvalueof{/tikz/diagonal y distance} and \pgfkeysvalueof{/tikz/diagonal x distance} of #1},
+	south west of/.style={below left=\pgfkeysvalueof{/tikz/diagonal y distance} and \pgfkeysvalueof{/tikz/diagonal x distance} of #1},
+	bivertex/.style={
+		shape=bivertex,
+		draw=mBlack,
+		line width=.8pt,
+		rounded corners=1pt,
+		inner sep=0pt,
+		minimum width=\pgfkeysvalueof{/tikz/bivertex width},
+		minimum height=\pgfkeysvalueof{/tikz/bivertex height},
+		label distance=0pt
+	},
+	biedge/.style={
+		draw=mBlack,
+		line width=.8pt
+	},
+	% `to[xy]` joins side x of its start to side y of its target, `p` for $+$ and `m` for $-$
+	pp/.code={\csname bivertex@sides\endcsname{0}{east}{0}{east}},
+	pm/.code={\csname bivertex@sides\endcsname{0}{east}{180}{west}},
+	mp/.code={\csname bivertex@sides\endcsname{180}{west}{0}{east}},
+	mm/.code={\csname bivertex@sides\endcsname{180}{west}{180}{west}},
+	pp loop/.style={pp, out=30, in=-30, min distance=5mm},
+	mm loop/.style={mm, out=150, in=-150, min distance=5mm},
+	% from the $+$ side over the vertex to its $-$ side
+	pm loop/.style={to path={
+		(\tikztostart.east) .. controls +(7pt, 0) and +(7pt, 0) .. ([yshift=5pt]\tikztostart.north)
+		.. controls +(-7pt, 0) and +(-7pt, 0) .. (\tikztostart.west) \tikztonodes}}
+}
+% tikzpicture drawing a bidirected graph with `bivertex` nodes and `biedge` edges
+\newenvironment{bidigraph}[1][]{\begin{tikzpicture}[digraph, node distance=28pt, #1]}{\end{tikzpicture}}
+% ---
 % Bubbles
 % ---
 % `\bubble[options]{colour}{path}`: highlights the subgraph drawn by `path`, of half-width `inner sep`,
 % with inner corners rounded to `corner radius`; shapes are computed by `tools/bubbles.py` (see `figs/src/.latexmkrc`)
+% with `flat ends`, the ends of `path` are cut square and the outer corners are rounded too
 \usepackage{pdftexcmds}
 \makeatletter
-\tikzset{corner radius/.store in=\bubble@radius, corner radius=1.75pt}
+\newif\ifbubble@flat
+\tikzset{corner radius/.store in=\bubble@radius, corner radius=1.75pt, flat ends/.code={\bubble@flattrue}}
 \newcount\bubble@count
 \newwrite\bubble@out
 % opens the recorded paths and reads the computed shapes, at the first `\bubble` of the document
@@ -110,7 +189,7 @@
 		\bubble@pathtext
 		\pgfmathsetmacro\bubble@hw{\pgfkeysvalueof{/pgf/inner xsep}}%
 		\pgfmathsetmacro\bubble@r{\bubble@radius}%
-		\edef\bubble@line{\the\bubble@count\space\bubble@hw\space\bubble@r\space 0.6 \bubble@text}%
+		\edef\bubble@line{\the\bubble@count\space\bubble@hw\space\bubble@r\space 0.6 \ifbubble@flat flat \fi\bubble@text}%
 		\immediate\write\bubble@out{\bubble@line}%
 		\edef\bubble@md5{\pdf@mdfivesum{\bubble@line}}%
 		\edef\bubble@known{\ifcsname bubble@md5@\the\bubble@count\endcsname\csname bubble@md5@\the\bubble@count\endcsname\fi}%
