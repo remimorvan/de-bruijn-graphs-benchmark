@@ -2,7 +2,7 @@
 that it has a whole node and a local disk, the warm-up of the engines, and,
 for each graph, getting its vizitig graph (copied or built), exporting what
 the selected engines read, and deleting it all afterwards, each step timed
-in export.csv."""
+in build.csv."""
 
 import csv
 import os
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from utils.config import Build, FullConfig
+from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
 from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.environment import append_section, duckdb_settings_lines, file_size, graph_database_lines
@@ -26,12 +26,15 @@ from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
 
+BUILD_DIR = CODE_DIR / "build_graphs"
 EXPORT_DIR = CODE_DIR / "export_dbs"
 # disk filesystems whose files posix_fadvise(DONTNEED) drops from the page cache
 LOCAL_FILESYSTEMS = ("ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs")
 # seconds a stopped step gets to clean up after SIGTERM, before SIGKILL
 STOP_GRACE_S = 150
 LOG_TAIL_LINES = 30
+# build.csv status of a step killed by SIGKILL with no message, likely by the OOM killer
+KILLED = "KILLED"
 
 
 # --- checks before the run -----------------------------------------------------
@@ -97,6 +100,25 @@ def local_root_problem(root: Path) -> str | None:
     if kind is not None and kind not in LOCAL_FILESYSTEMS:
         return (f"{root} is on a {kind} filesystem, not on a local disk "
                 f"({', '.join(LOCAL_FILESYSTEMS)}); set local_root in the config")
+    return None
+
+
+# graph name -> build script and its argument
+BUILD_SCRIPTS: list[tuple[re.Pattern[str], str, Callable[[re.Match[str]], list[str]]]] = [
+    (re.compile(r"cic_k31_f1"), "build_cic.sh", lambda m: []),
+    (re.compile(r"human_chr(0[1-9]|1\d|2[0-2]|X|Y)_k31_f1"), "build_human_chr.sh",
+     lambda m: [m[1].lstrip("0")]),
+    (re.compile(r"covid_(?!000000)(\d{6})g_k31_f1"), "build_covid_pangenome.sh", lambda m: [str(int(m[1]))]),
+    (re.compile(r"wheat_chr([1-7][ABD])_k31_f1"), "build_wheat_chr.sh", lambda m: [m[1]]),
+]
+
+
+def build_command(graph: str) -> list[str] | None:
+    """The build_graphs/ command that builds `graph`, None if no script does."""
+    for pattern, script, args in BUILD_SCRIPTS:
+        match = pattern.fullmatch(graph)
+        if match:
+            return [str(BUILD_DIR / script), *args(match)]
     return None
 
 
@@ -213,10 +235,37 @@ def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
 # the exports export_all.sh moves from the vizitig data directory into dbs/
 MOVED_SUFFIXES = (".sqlite", SIGNED_SQLITE_SUFFIX, ".duckdb", "_csv", "_parquet")
 
+# TODO @Rémi (begin) functions to create the virtuoso databases
+# RDF export for Virtuoso
+def _export_rdf_simple(g: str) -> list[str]:
+    """Export SQLite database to simple format .nt file for Virtuoso."""
+    return [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"),
+            "--vizitig-db-name", g,
+            "--nt-output-dir", str(STATE.db_dir),
+            "--export-simple"]
+
+
+def _create_virtuoso_container(g: str) -> list[str]:
+    """Create Docker container and load RDF data for Virtuoso."""
+    return [str(PYTHON), str(CODE_DIR / "create_virtuoso_containers.py"), g,
+            "--rdf-dir", str(STATE.db_dir)]
+
+
+# Virtuoso database directory is separate from other dbs
+VIRTUOSO_DBS_DIR = CODE_DIR / "dbs" / "virtuoso_dbs"
+
+def _virtuoso_db(g: str) -> list[Path]:
+    """Virtuoso database directory for a graph."""
+    return [VIRTUOSO_DBS_DIR / g]
+# TODO @Rémi (end) functions to create the virtuoso databases
+
 # the export stage that makes each engine's database
 ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
+                "virtuoso": "vrituoso.sqlite",
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
+# TODO @Rémi : need to add the virtuoso engine here
+#   engine name "virtuoso", extension of query files "virtuoso.sparql"
 # in the order export_all.sh runs them
 STAGES = (
     Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
@@ -238,6 +287,10 @@ STAGES = (
           _dbs(".lbug", ".lbug.wal")),
     Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
           _dbs(".neo4j")),
+    #TODO @Rémi type error below wrt previous version. See why
+    # Virtuoso: export RDF then create container
+    Stage("rdf", ("sqlite",), ("virtuoso",), _export_rdf_simple, _dbs(".nt")),
+    Stage("virtuoso", ("rdf",), ("virtuoso",), _create_virtuoso_container, _virtuoso_db),
 )
 
 

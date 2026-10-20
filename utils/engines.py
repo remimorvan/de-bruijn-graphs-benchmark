@@ -24,12 +24,14 @@ ENGINE_RANK = {"sqlite3": 1, "duckdb": 2,
                # "kuzu": 3,
                "lbug": 4, NEO4J_ENGINE: 5,
                # PY_ENGINE: 6, PY_ENGINE_RAM: 7,
-               NX_SQLITE_ENGINE: 8, NX_SQLITE_ENGINE_RAM: 9}
+               NX_SQLITE_ENGINE: 8, NX_SQLITE_ENGINE_RAM: 9,
+               "virtuoso" : 10}
 ALL_ENGINES = ("sqlite3", "duckdb",
                # "kuzu",
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
-               NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM)
+               NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
+               "virtuoso")
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = (
     # "kuzu",
@@ -38,9 +40,10 @@ KUZU_ENGINES = (
     # "kuzu",
     "lbug",)
 # the extension of each engine's database in dbs/
+RDF_VIRTUOSO_ENGINE = ("virtuoso",)
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb",
                  # "kuzu": ".kuzu",
-                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j"}
+                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso.sparql"}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py

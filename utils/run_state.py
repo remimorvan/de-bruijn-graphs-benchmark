@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from utils.console import Progress
     from utils.neo4j_server import Neo4jServer
     from utils.recording import Row
+    from utils.virtuoso_server import VirtuosoContainer  # Add this line
 
 CODE_DIR = Path(__file__).resolve().parent.parent  # code worktree root
 PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + networkx
@@ -20,6 +21,7 @@ PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + network
 # one, not a directory inside it.
 RESULTS_DIR = CODE_DIR.parent / "results"
 QUERIESDIR = CODE_DIR / "queries"
+DBS_DIR = CODE_DIR / "dbs"
 
 
 def db_dir() -> Path:
@@ -60,6 +62,10 @@ class RunState:
     # start (neo4j_failure then says why).
     neo4j_server: "Neo4jServer | None" = None
     neo4j_failure: str = ""
+    # The container of the running virtuoso block, None outside it or if it did not
+    # start (virtuoso_failure then says why).
+    virtuoso_container: "VirtuosoContainer | None" = None
+    virtuoso_failure: str = ""
 
 
 STATE = RunState()
