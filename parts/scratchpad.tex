@@ -105,8 +105,8 @@ it would only make the queries slower due to load time.
 For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
 access $f^n(x_0)$ at step $n+1$ and not $\bigcup_{k=0}^n f^k(x_0)$. This is \textbf{bad}.
 
-Example: you want to query "all nodes reachable from node $x$, together with their (minimal) 
-distance from $x$". Because of the recursion semantics, it requires computing a fixpoint/recursive 
+Example: you want to query ``all nodes reachable from node $x$, together with their (minimal) 
+distance from $x$''. Because of the recursion semantics, it requires computing a fixpoint/recursive 
 CTE computing pairs $\tup{\text{nodes}, \text{distance}}$ for all $\text{distance} \leq \text{total nb. of nodes}$. This last requirement is directly caused by the recursion semantics, and is necessary to ensure termination.
 Hence, the query $\tup{\text{nodes}, \text{distance}}$ 
 runs in \textbf{quadratic} time (\todo{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
@@ -122,8 +122,8 @@ Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
 The recursion semantics of SQLite requires knowing
 an upper bound on the number of iterations we'll need, at least 
 for the queries we are interested in. (Not the 
-case for "all accessible nodes" but it is for 
-"all accessible nodes with their distance").
+case for ``all accessible nodes'' but it is for 
+``all accessible nodes with their distance'').
 This is also the case for Kùzu/LBug that only 
 supports bounded recursion (!!!!!).
 
