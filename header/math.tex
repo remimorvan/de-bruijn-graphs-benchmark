@@ -19,20 +19,17 @@
   #1 \cmdkl{\raisebox{-.1em}{$\vert$}{}_{#2}}
 }}
 
-\knowledgenewrobustcmd\pset[1]{\cmdkl{\mathfrak{P}(#1)}} % powerset
-\knowledgenewrobustcmd\psetp[1]{\cmdkl{\mathfrak{P}_+(#1)}} % strict powerset
+\knowledgenewrobustcmd\pset[1]{\cmdkl{\wp(#1)}} % powerset
+\knowledgenewrobustcmd\psetp[1]{\cmdkl{\wp_+(#1)}} % strict powerset
 
 \knowledgenewrobustcmd\alphabet{\cmdkl{\mathbb{A}}}
+\knowledgerenewmathcommand\k{\cmdkl{k}} % parameter of de Bruijn graphs; math mode only, \k stays the ogonek accent in text
 \knowledgenewrobustcmd\contigs{\cmdkl{\textsf{Contigs}}}
-\knowledgenewrobustcmd\first[1][k-1]{\mathop{\cmdkl{\textsf{first}_{#1}}}}
-\knowledgenewrobustcmd\last[1][k-1]{\mathop{\cmdkl{\textsf{last}_{#1}}}}
+\knowledgenewrobustcmd\first[1][\k-1]{\mathop{\cmdkl{\textsf{first}_{#1}}}}
+\knowledgenewrobustcmd\last[1][\k-1]{\mathop{\cmdkl{\textsf{last}_{#1}}}}
 \knowledgenewrobustcmd\rc[1]{\cmdkl{\overline{#1}}} % reverse complement
 \knowledgenewrobustcmd\rcs[1]{\cmdkl{\overline{#1}}} % reverse complement of signs
 
-\knowledgenewrobustcmd\nodes[1]{\cmdkl{V}^{\smash{#1}}}
-\knowledgenewrobustcmd\edges[1]{\cmdkl{E}^{\smash{#1}}}
-\knowledgenewrobustcmd\colour{\mathop{\cmdkl{\textsf{colour}}}}
-\knowledgenewrobustcmd\annot{\mathop{\cmdkl{\textsf{annot}}}}
 
 % ---
 % Bidirected graphs
@@ -40,3 +37,20 @@
 
 \knowledgenewrobustcmd\edge[1]{\mathrel{\cmdkl{\smashxrightarrow{\ensuremath{#1}}}}} % edge-annotated arrow
 \knowledgenewrobustcmd\bipath[1]{\mathrel{\cmdkl{\smashxrightsquigarrow{\ensuremath{#1}}}}} % path-annotated squiggly arrow
+
+\knowledgenewrobustcmd\nodes[1]{\cmdkl{V(#1)}}
+\knowledgenewrobustcmd\edges[1]{\cmdkl{E(#1)}}
+\knowledgenewrobustcmd\colour{\mathop{\cmdkl{\textsf{colour}}}}
+\knowledgenewrobustcmd\annot{\mathop{\cmdkl{\textsf{annot}}}}
+\knowledgenewrobustcmd\block{\mathop{\cmdkl{B}}}
+
+% --- 
+% Queries
+% ---
+
+\newrobustcmd\NULL{\textsf{NULL}}
+
+\knowledgenewrobustcmd\queryRBA{\cmdkl{\textsf{Reach}}}
+\knowledgenewrobustcmd\querySB{\cmdkl{\textsf{SmplBubbles}}}
+\knowledgenewrobustcmd\queryCP{\cmdkl{\textsf{ClrdPath}}}
+\knowledgenewrobustcmd\queryBB{\cmdkl{\textsf{BiclrdBubbles}}}

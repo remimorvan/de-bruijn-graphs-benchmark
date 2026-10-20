@@ -16,8 +16,8 @@
  | contig
 
 \knowledge{notion}
- | $k$-mers
- | $k$-mer
+ | $\k$-mers
+ | $\k$-mer
 
 \knowledge{notion}
  | unitig
@@ -31,9 +31,12 @@
 
 \knowledge{notion}
  | colours
+ | colour
+ | coloured
 
 \knowledge{notion}
  | annotations
+ | annotated
 
 \knowledge{notion}
  | non-branching path
@@ -63,6 +66,13 @@
  | bidirected path
  | bidirected paths
  | Bidirected paths
+
+\knowledge{notion}
+ | $(d,d')$-coloured path
+
+\knowledge{notion}
+ | basepair length
+ | basepair\_length
 
 %
 % DBG

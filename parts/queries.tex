@@ -1,0 +1,106 @@
+\section{Queries}
+\label{sec:queries}
+
+Throughout this section, we fix a "coloured bidirected graph" $\+G = \tup{\nodes{\+G}, \edges{\+G}, \colour, \annot}$.
+
+\subsection{Reachability Between Annotations}
+
+The \AP""reachability between annotations query"", also called \reintro{constrained reachability},
+over $\+G$,
+is the query parametrised by two annotations $a_{\textsf{src}}$, $a_{\textsf{tgt}}$ and a subset \AP$\intro*\block$
+of the set $A$ of "annotations", which asks whether there is a
+"bidirected path" from a node "annotated" with $a_{\textsf{src}}$ to a node "annotated" with $a_{\textsf{tgt}}$,
+"st" no internal node is "annotated" by an element of $\block$. We hence refer to
+annotations of $\block$ as \AP""blocking annotations"".
+When such paths exist, the query actually asks for the minimal "basepair length" of these paths.
+
+Formally, we denote by \AP$\queryRBA$ this query, whose semantics is defined as follows:
+\[
+	\begin{aligned}
+		& \lBrack \intro*\queryRBA \rBrack^{\+G}_{a_{\textsf{src}},a_{\textsf{tgt}},\block} \defeq \min{\bigl\{} \\
+		& \quad \text{"basepair\_length"}(\rho) \;\big\vert\;
+			\rho = (u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n) \in \+G, \\
+		& \quad n \geq 0,\; a_{\textsf{src}} \in \annot(u_0),\; a_{\textsf{tgt}} \in \annot(u_n),\;\text{and} \\
+		& \quad \forall i \in \lBrack 1,n-1\rBrack,\; \annot(u_i) \cap \block = \emptyset
+		\bigr\},
+	\end{aligned}
+\]
+with the convention that $\min{\emptyset} \defeq \emptyset$. The semantics of this query is always an element of $\N\cup\set{\emptyset}$.
+
+\subsection{Simple Bubbles}
+
+The ""simple bubble query"" over $\+G$ asks for all quadruples of nodes $\tup{u, w, v, v'}$ such that there are "bidirected paths"
+\[
+u \edge{rs} v \edge{st} w
+\;\text{and}\;
+u \edge{rs'} v' \edge{s't} w
+\]
+where $|v| = |v'| = 2\k-1$.
+Because this query is symmetric in $u$ and $w$ (resp. $v$ and $v'$),
+to avoid repetitions in the output, we add the restriction that $u \preccurlyeq w$ and
+$v \prec v'$, where $\preccurlyeq$ is some arbitrary total order on the nodes, $\prec$ is its strict part, and $\preccurlyeq$
+parametrises the query. In practice, nodes have ids in our databases and $\preccurlyeq$ is the order on these ids, so the query has no parameter.
+
+Formally, given a total order $\preccurlyeq$, we define \AP$\querySB$ as follows:
+\[
+	\begin{aligned}
+		& \lBrack \intro*\querySB \rBrack^{\+G}_{\preccurlyeq} \defeq \bigl\{ \\
+		& \quad \tup{u, w, v, v'} \in \nodes{\+G}^4 \;\big\vert\; \exists r, s, s', t \in \set{+,-}, \\
+		& \quad (u \edge{rs} v \edge{st} w) \in \+G,\,
+		(u \edge{rs'} v' \edge{s't} w) \in \+G, \\
+		& \quad u \preccurlyeq w,\; v \prec v',\; \text{and } |v| = |v'| = 2\k-1
+		\bigr\}.
+	\end{aligned}
+\]
+The semantics of this query is always a set of quadruples of nodes of $\+G$.
+
+\remi{@Bastien-Camille: This corresponds to a single-base mutation.}
+
+\subsection{Bicoloured Bubbles}
+
+Given two "colours" $c \neq c' \in C$, a \AP""bicoloured bubble"" in $\+G$ consists of
+two nodes $u$ and $v$ (called source and target) and two internally node-disjoint "bidirected paths" "st":
+\begin{itemize}
+	\item both paths start at the source and end at the target,
+	\item the source and target both have "colours" $c$ and $c'$,
+	\item the internal nodes of the first path all have "colour" $c$, but none of them has colour $c'$,
+	\item the internal nodes of the second path all have "colour" $c'$, but none of them has colour $c$,
+	\item at least one of the two paths is not a single "edge@bidirected edge", and
+	\item the "left sign" and "right sign" of both "bidirected paths" coincide.
+\end{itemize}
+
+Notice that, for two fixed nodes $u$ and $v$,
+if $\rho_1, \hdots, \rho_p$ denote all $c$-coloured non-trivial paths from $u$ to $v$
+whose internal nodes are not $c'$-coloured,
+and if $\rho'_1, \hdots, \rho'_{p'}$ denote all $c'$-coloured non-trivial paths from $u$ to $v$ whose internal nodes are not $c$-coloured, then every pair $\tup{\rho_i, \rho'_j}$ defines a "bicoloured bubble", provided that their signs match.
+This essentially follows from the fact that $c \neq c'$ implies that a $c$-coloured
+path whose internal nodes are not $c'$-coloured is necessarily internally node-disjoint
+with any $c'$-coloured path.
+Hence, the number of such bubbles could be quadratic in the number of such paths.
+Rather than outputting the set of all bubbles, our query therefore returns
+both endpoints $u$ and $v$, a colour $d \in \set{c,c'}$, and
+a $d$-coloured path whose internal nodes are not $\bar d$-coloured (where $\bar d$ is "st" $\set{d, \bar d} = \set{c, c'}$).
+Moreover, as we did for the "simple bubble query", to avoid repetitions in the output, we add the restriction that $u \prec v$, where $\prec$ is the strict part of some arbitrary total order $\preccurlyeq$ on the nodes---in practice, the order on their ids.
+
+Without the requirement that at least one of the paths is not a single "edge@bidirected edge", every pair of nodes linked by a "bidirected edge"
+and having both colours would be part of the output.
+
+Formally, given "colours" $d \neq d'$, a "bidirected path"
+\[
+	\rho = (u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n)
+\]
+is a \AP""$(d,d')$-coloured path"" if $n \geq 1$, $d \in \colour(u_i)$ for every $i \in \lBrack 0, n\rBrack$,
+and $d' \not\in \colour(u_i)$ for every $i \in \lBrack 1, n-1\rBrack$.
+Given "colours" $c \neq c'$ and a total order $\preccurlyeq$ of the nodes,
+we then define the ""bicoloured bubble query"" as
+\[
+	\begin{aligned}
+		& \lBrack \intro*\queryBB \rBrack^{\+G}_{c,c',\preccurlyeq} \defeq \bigl\{ \\
+		& \quad \tup{u_0, u_n, d, \set{u_0, \hdots, u_n}} \;\big\vert\; d \in \set{c, c'},\; u_0 \prec u_n, \\
+		& \quad \rho = (u_0 \edge{s_1t_1} \cdots \edge{s_nt_n} u_n) \text{ is a "$(d,\bar d)$-coloured path@$(d,d')$-coloured path"}, \\
+		& \quad \exists \rho' = (u'_0 \edge{s'_1t'_1} \cdots \edge{s'_mt'_m} u'_m) \text{ a "$(\bar d,d)$-coloured path@$(d,d')$-coloured path"}, \\
+		& \quad u'_0 = u_0,\; u'_m = u_n,\; s'_1 = s_1,\; t'_m = t_n, \\
+		& \quad \text{and } n \geq 2 \text{ or } m \geq 2
+		\bigr\}.
+	\end{aligned}
+\]
