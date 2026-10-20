@@ -16,7 +16,6 @@ sys.path.append(str(Path(__file__).parent.parent))
 from utils.rdf_to_from_raw_data import *
 
 # TODO : should go in docs/engines.md
-# TODO : les noeuds sans séquence ne seront pas exportés, mais je ne pense pas que ce soit un problème
 """
 Creates RDF De Bruijn graph by querying SQLite representation of such graph.
 

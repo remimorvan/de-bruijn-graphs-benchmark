@@ -83,7 +83,6 @@ def py_line_to_csv_row(line: str) -> str:
     return buf.getvalue()
 
 
-# TODO may need to take more than the query class as parameter
 def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
     if queryclass == "tips":
         return unmake_unitig_node(line)
@@ -136,8 +135,6 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
     elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
     elif qtype == "virtuoso.sparql":
-        # TODO debug
-        # print("ROWS 1\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
         rows = rows[0:-1]  # Remove the Rows -- time lines
         rows = [line.strip() for line in rows]
         pattern = re.compile(r'_+')
@@ -145,26 +142,26 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         if idx_separator_line != -1:
             rows = rows[idx_separator_line+1:]
         else:
+            raise ValueError("Unexpected result format")
             # TODO debug
-            print("QUERY", queryclass)
-            print("ROWS\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
-            raise ValueError("not implemented")
+            # print("QUERY", queryclass)
+            # print("ROWS\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
+            # raise ValueError("not implemented")
 
         # Now only the actual result lines are in rows
-        # TODO debug
-        # print("ROWS 2\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
         rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
 
     rows.sort(key=lambda r: row_sort_key(r, output_types))
 
-    # TODO debug code to be removed
+    # TODO debug code to be removed: writes the sorted CSV files for debuggining only if the debug dir exists
     from pathlib import Path
     import uuid
     debug_dir = Path("/tmp/debug/sorted")
-    debug_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = debug_dir / f"{uuid.uuid4().hex}_{queryclass}.csv"
-    if rows:
-        csv_path.write_text("\n".join(rows) + "\n")
+    if debug_dir.exists():
+        debug_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = debug_dir / f"{uuid.uuid4().hex}_{queryclass}.csv"
+        if rows:
+            csv_path.write_text("\n".join(rows) + "\n")
     # TODO end debug code
 
     sha = _sha256_rows(rows)
@@ -181,11 +178,12 @@ def save_result(kind: str, raw_path: Path, qtype: str,
     (TIMEOUT/ERROR/SKIPPED)."""
     try:
         if kind == "ok":
-            # TODO for debugging
-            debug_dir = Path("/tmp/debug/")
-            debug_dir.mkdir(parents=True, exist_ok=True)
-            debug_path = debug_dir / raw_path.name
-            shutil.copyfile(raw_path, debug_path)
+            # TODO for debugging, to be removed. Writes the query results only if the debug dir exists
+            debug_dir = Path("/tmp/debug/raw")
+            if debug_dir.exists():
+                debug_dir.mkdir(parents=True, exist_ok=True)
+                debug_path = debug_dir / raw_path.name
+                shutil.copyfile(raw_path, debug_path)
             # TODO end for debugging
 
             text = raw_path.read_text() if raw_path.exists() else ""
