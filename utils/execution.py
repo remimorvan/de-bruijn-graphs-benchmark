@@ -458,6 +458,10 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
     appending to STATE.rows (via emit, inside run_cli/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
+    lost = STATE.lost_exports.get((dbname, engine))
+    if lost is not None:
+        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost[1], repetition=None)
+        return
     if spec.qtype == "py":
         run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
@@ -656,17 +660,23 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
     if n_queries == 0:
         return
-    with neo4j_server(dbname) if engine == NEO4J_ENGINE else nullcontext():
+    lost = (dbname, engine) in STATE.lost_exports
+    if lost:
+        stage, status = STATE.lost_exports[(dbname, engine)]
+        log_error(dbname, engine, "(all)", "(all)", value=status,
+                  note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
+    with neo4j_server(dbname) if engine == NEO4J_ENGINE and not lost else nullcontext():
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
         for queryclass, combos in class_combos.items():
             if not combos or not engine_specs[queryclass]:
                 continue
-            if engine == NEO4J_ENGINE and not fresh:
+            if engine == NEO4J_ENGINE and not fresh and not lost:
                 neo4j_restart(dbname)
             fresh = False
-            evict(engine, dbname)
+            if not lost:
+                evict(engine, dbname)
             gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
                 set() if faster and STATE.faster_monotonic[queryclass] else None)
             for combo in combos:

@@ -7,7 +7,7 @@ what it queries.
 Graph by graph, on the node's local disk: copies the vizitig graph from
 ~/.vizitig, decompressing a .db.gz (source = "export") or builds it (source = "build"), exports
 what the selected engines read, runs every engine, then deletes it all.
-Each of those steps is timed in build.csv.
+Each of those steps is timed in export.csv.
 
 Usage: benchmark_full.py CONFIG [GRAPH ...] [--no-commit] [--results-dir DIR] [--not-whole-node]
 

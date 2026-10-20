@@ -2,7 +2,7 @@
 that it has a whole node and a local disk, the warm-up of the engines, and,
 for each graph, getting its vizitig graph (copied or built), exporting what
 the selected engines read, and deleting it all afterwards, each step timed
-in build.csv."""
+in export.csv."""
 
 import csv
 import os
@@ -32,8 +32,6 @@ LOCAL_FILESYSTEMS = ("ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs")
 # seconds a stopped step gets to clean up after SIGTERM, before SIGKILL
 STOP_GRACE_S = 150
 LOG_TAIL_LINES = 30
-# build.csv status of a step killed by SIGKILL with no message, likely by the OOM killer
-KILLED = "KILLED"
 
 
 # --- checks before the run -----------------------------------------------------
@@ -215,6 +213,10 @@ def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
 # the exports export_all.sh moves from the vizitig data directory into dbs/
 MOVED_SUFFIXES = (".sqlite", SIGNED_SQLITE_SUFFIX, ".duckdb", "_csv", "_parquet")
 
+# the export stage that makes each engine's database
+ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
+                **{engine: "signed graph" for engine in PY_ENGINES}}
+
 # in the order export_all.sh runs them
 STAGES = (
     Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
@@ -275,12 +277,13 @@ def stop_group(proc: subprocess.Popen) -> None:
 
 
 def failure_status(returncode: int, log: str) -> str:
-    """build.csv status of a step that exited with `returncode`, its output being `log`."""
+    """export.csv status of a step that exited with `returncode`, its output being `log`."""
     for failure, pattern in ENGINE_FAILURES:
         if failure in ("oom", "diskfull") and pattern.search(log):
             return failure.upper()
+    # on a whole node held by the run, a SIGKILL with no message comes from the OOM killer
     if returncode in (-signal.SIGKILL, 128 + signal.SIGKILL):
-        return KILLED
+        return "OOM"
     return "ERROR"
 
 
@@ -295,7 +298,7 @@ class FullHooks(GraphHooks):
 
     def start(self, run_dir: Path) -> None:
         self.run_dir = run_dir
-        (run_dir / "build_logs").mkdir(exist_ok=True)
+        (run_dir / "export_logs").mkdir(exist_ok=True)
 
     def _record(self, graph: str, step: str, ms: float | None, status: str, size: int | None,
                 log: Path | None = None) -> None:
@@ -317,8 +320,8 @@ class FullHooks(GraphHooks):
         sys.stdout.flush()
 
     def _run_step(self, graph: str, step: str, cmd: list[str], outputs: list[Path]) -> bool:
-        """Runs one step's command, its output logged in build_logs/<graph>/; records it."""
-        log = self.run_dir / "build_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
+        """Runs one step's command, its output logged in export_logs/<graph>/; records it."""
+        log = self.run_dir / "export_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
         log.parent.mkdir(parents=True, exist_ok=True)
         start = time.perf_counter()
         with open(log, "wb") as out:
@@ -363,7 +366,7 @@ class FullHooks(GraphHooks):
     def _copy_build_log(self, graph: str, source: Path) -> None:
         log = source / "data" / f".{graph}.log"
         if log.exists():
-            dest = self.run_dir / "build_logs" / graph / "vizitig_build.log"
+            dest = self.run_dir / "export_logs" / graph / "vizitig_build.log"
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(log, dest)
 
@@ -397,12 +400,18 @@ class FullHooks(GraphHooks):
         if not self._get_graph(dbname):
             print(yellow(f"! {dbname} skipped: no vizitig graph (see errors.log)"))
             return False
+        for key in [k for k in STATE.lost_exports if k[0] == dbname]:
+            del STATE.lost_exports[key]
         done: set[str] = set()
+        # stage that did not succeed -> (the failed stage behind it, that stage's status)
+        failed: dict[str, tuple[str, str]] = {}
         for stage in STAGES:
             if stage.engines is not None and not any(e in self.engines for e in stage.engines):
                 continue
-            if any(need not in done for need in stage.needs):
+            missing = [need for need in stage.needs if need not in done]
+            if missing:
                 self._record(dbname, stage.name, None, "SKIPPED", None)
+                failed[stage.name] = failed.get(missing[0], (missing[0], "ERROR"))
                 continue
             outputs = stage.outputs(self.root, dbname)
             if stage.command is None:
@@ -412,8 +421,13 @@ class FullHooks(GraphHooks):
             if ok:
                 done.add(stage.name)
             else:
+                failed[stage.name] = (stage.name, self.rows[-1].status)
                 for path in outputs:
                     self.root.remove(path)
+        for engine in self.engines:
+            cause = failed.get(ENGINE_STAGE.get(engine, "")) or failed.get("move into dbs")
+            if cause is not None:
+                STATE.lost_exports[(dbname, engine)] = cause
         self._run_step(dbname, "sync", ["sync"], [])
         append_section(STATE.env_log, f"databases: {dbname}",
                        graph_database_lines(self.root.dbs, dbname, self.root.vizitig_dir))
@@ -428,7 +442,7 @@ class FullHooks(GraphHooks):
         self._timed(dbname, "delete", self.root.empty, [])
 
     def write(self, run_dir: Path) -> None:
-        with open(run_dir / "build.csv", "w", newline="") as f:
+        with open(run_dir / "export.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
             writer.writerow(["database", "step", "time (in ms)", "status", "size (bytes)"])
             for r in self.rows:
