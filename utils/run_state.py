@@ -55,6 +55,9 @@ class RunState:
     eviction_note: str = ""
     # The engine block running, redrawn by execute() while a query runs.
     progress: "Progress | None" = None
+    # (graph, engine) -> (export stage, its status) for an engine whose database
+    # a failed export left missing: its queries get that status, unrun.
+    lost_exports: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
     # The server of the running neo4j block, None outside it or if it did not
     # start (neo4j_failure then says why).
     neo4j_server: "Neo4jServer | None" = None

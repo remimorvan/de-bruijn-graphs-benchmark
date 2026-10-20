@@ -1,0 +1,11 @@
+# Graphs build_graphs/build_g5k.oar builds: [script] or [script, [arg, ...]],
+# one graph per argument, scripts of build_graphs/.
+graphs = [
+	["build_covid_pangenome.sh",
+		["100", "300"]
+	]
+]
+# Where the built graphs go (optional).
+vizitig_dir = "~/.vizitig"
+# On the node's local disk (optional); {job} is the OAR job id.
+local_root = "/tmp/dbg-build-{job}"

@@ -6,6 +6,7 @@ set -euo pipefail
 # Wuhan-Hu-1 reference, then the first n - 1 genomes of data/covid/genomes.tsv.gz,
 # and annotates the reference with its GFF features (all but `region`).
 # Takes as input n: 1 to 999999. Criteria for the genomes: data/covid/INFO.md.
+# With --name, only prints the graph's name.
 # Downloads into data/covid/ the files it lacks, and checks their MD5.
 # The graph, covid_<n>g_k31_f1 with <n> padded to six digits, is stored in ~/.vizitig/data as a SQLite database.
 # The times of its steps, and the error if it fails, go to ~/.vizitig/data/.<graph>.log.
@@ -13,8 +14,14 @@ set -euo pipefail
 
 source "$(cd "$(dirname "$0")" && pwd)/common.sh"
 
+NAME_ONLY=false
+if [ "${1:-}" = --name ]; then
+	NAME_ONLY=true
+	shift
+fi
+
 if [ $# -ne 1 ]; then
-	echo "Usage: $0 <n>   (1 to 999999)" >&2
+	echo "Usage: $0 [--name] <n>   (1 to 999999)" >&2
 	exit 1
 fi
 
@@ -32,6 +39,10 @@ if ! [[ "$N" =~ ^[1-9][0-9]{0,5}$ ]]; then
 	exit 1
 fi
 GRAPH="covid_$(printf '%06d' "$N")g_k31_f1"
+if $NAME_ONLY; then
+	echo "$GRAPH"
+	exit 0
+fi
 if [ -e "$DEST/data/$GRAPH.db" ] || [ -e "$DEST/index/$GRAPH" ]; then
 	echo "$0: $GRAPH already exists in $DEST" >&2
 	exit 1

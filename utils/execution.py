@@ -27,6 +27,7 @@ from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
 from utils.virtuoso_server import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
+from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
@@ -514,11 +515,11 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
             log_error(dbname, engine, queryclass, label, note=note)
             advance_progress()
             break
-        
+
         # Execute query through container's query method
         kind, ms, err = "ok", None, None
         peak_rss, peak_disk = None, None
-        
+
         start = time.perf_counter()
         result = container.query(query_text, timeout_s=STATE.timeout_s, query_name=queryname)
         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -556,6 +557,10 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
     appending to STATE.rows (via emit, inside run_cli/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
+    lost = STATE.lost_exports.get((dbname, engine))
+    if lost is not None:
+        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost[1], repetition=None)
+        return
     if spec.qtype == "py":
         run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
@@ -768,7 +773,7 @@ def virtuoso_failed(dbname: str, what: str, detail: str) -> str:
 def virtuoso_container(dbname: str) -> Iterator[None]:
     """Runs a container on dbs/virtuoso_dbs/<dbname> for the duration of the block, if
     that database exists; a container that does not start leaves STATE.virtuoso_container None.
-    
+
     Containers should be created beforehand using create_virtuoso_containers.py.
     """
     STATE.virtuoso_failure = ""
@@ -846,21 +851,29 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
     if n_queries == 0:
         return
-    with neo4j_server(dbname) if engine == NEO4J_ENGINE \
-         else (virtuoso_container(dbname) if engine == "virtuoso" \
-               else nullcontext()):
+    lost = (dbname, engine) in STATE.lost_exports
+    if lost:
+        stage, status = STATE.lost_exports[(dbname, engine)]
+        log_error(dbname, engine, "(all)", "(all)", value=status,
+                  note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
+    # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
+    #      Maybe that condition applies also to virtuoso
+    with neo4j_server(dbname) if engine == NEO4J_ENGINE and not lost else \
+            virtuoso_container(dbname) if engine == "virtuoso" else nullcontext():
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
         for queryclass, combos in class_combos.items():
             if not combos or not engine_specs[queryclass]:
                 continue
-            if engine == NEO4J_ENGINE and not fresh:
+            if engine == NEO4J_ENGINE and not fresh and not lost:
                 neo4j_restart(dbname)
+            # TODO @Rémi 'and not lost' needed as well ?
             elif engine == "virtuoso" and not fresh:
                 virtuoso_restart(dbname)
             fresh = False
-            evict(engine, dbname)
+            if not lost:
+                evict(engine, dbname)
             gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
                 set() if faster and STATE.faster_monotonic[queryclass] else None)
             for combo in combos:

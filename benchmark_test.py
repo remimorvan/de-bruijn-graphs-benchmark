@@ -7,13 +7,13 @@ nx_sqlite_signed_ram, and records
 timings, per-experiment row counts and output hashes, the queries as they were
 run, and cross-engine mismatches.
 Graphs, classes and engines are picked interactively, or read from a config
-file. Each run writes to its own ../results/<YYYY-MM-DD-HH-MM-SS-UTC>
+file and, for the graphs, the command line. Each run writes to its own ../results/<YYYY-MM-DD-HH-MM-SS-UTC>
 directory, named after the time the run started; --results-dir sends one
 run's output elsewhere instead.
 
 Usage: benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
                           [--results-dir DIR]
-       benchmark_test.py --config FILE [--no-commit] [--results-dir DIR]
+       benchmark_test.py --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR]
 
 Full reference (flag semantics, config format, run directory layout, .params
 file format) is in docs/benchmark.md and .agents/benchmark.md.
@@ -56,20 +56,21 @@ def main() -> None:
     argv, config_arg = extract_valued_flag(argv, "--config")
     measuring_flags = [a for a in argv if a in ("--faster", "--no-evict", "--repeat")]
     usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit] "
-             f"[--results-dir DIR]\n       {argv[0]} --config FILE [--no-commit] [--results-dir DIR]")
+             f"[--results-dir DIR]\n       {argv[0]} --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR]")
     specs = discover_queries()
     all_classes = sorted({s.queryclass for s in specs})
     all_graphs = discover_graphs()
 
     if config_arg is not None:
-        if len(argv) > 1 or measuring_flags:
-            print(f"benchmark_test.py: with --config, what is measured comes from the file only; "
-                  f"unexpected argument '{(measuring_flags or argv[1:])[0]}'", file=sys.stderr)
+        flags = measuring_flags or [a for a in argv[1:] if a.startswith("-")]
+        if flags:
+            print(f"benchmark_test.py: with --config, what is measured comes from the file and the graphs only; "
+                  f"unexpected argument '{flags[0]}'", file=sys.stderr)
             print(usage, file=sys.stderr)
             sys.exit(2)
         config_path = Path(config_arg)
         try:
-            config = load_config(config_path)
+            config = load_config(config_path, argv[1:])
         except ConfigError as exc:
             sys.exit(f"benchmark_test.py: {exc}")
         missing = [g for g in config.graphs if g not in all_graphs]

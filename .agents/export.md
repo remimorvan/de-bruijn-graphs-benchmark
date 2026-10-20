@@ -162,6 +162,24 @@ table). Writes `<graph>_{1,2,3}.nt` in the cwd, base IRI
 A `.sparql` file's `_N` suffix is the minimum format it needs. Details:
 `howto/ExportRdfEtRequetes.md`; serving with Qlever: `howto/Qlever.md`.
 
+## Build scripts
+
+Each `build_graphs/build_*.sh` takes at most one argument and, with `--name`
+before it, only prints the name of the graph it would build, after the same
+checks of the argument. Config files name builds as a script and its
+arguments (`utils/config.py`'s `Build`), never by parsing graph names.
+
+`build_g5k.py` (launched by `build_g5k.oar`) runs each build with
+`VIZITIG_DIR`, `TMPDIR` and `VIZITIG_TMP_DIR` in a local root, as full mode
+does, then compresses the `.db` with `pigz` on the local root and copies
+the `.db.gz` into `<vizitig_dir>/data` as `<graph>.db.gz.part` and renames
+it, so a stopped copy never leaves a `.db.gz` that full mode's
+`source = "export"` would take as complete. Graphs are stored compressed
+because the 12 `.db` files (134 GB, 2026-10-18) put the Nancy NFS home over
+its 97.7 GB quota. The k-mer index is needed only
+by the build itself (colouring and `annotate` read it), so it stays behind.
+The `.<graph>.log` is copied even when the build fails.
+
 ## Input data
 
 `data/human/` is gitignored except `INFO.md`: `build_human_chr.sh` downloads
