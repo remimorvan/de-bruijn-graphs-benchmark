@@ -6,7 +6,7 @@
 \begin{digraph}[node distance=12pt and 20pt, every label/.append style={font=\scriptsize\ttfamily}]
 	\node[vertex, label=below:AUGGC] (AUGGC) {};
 	\node[vertex, right=28pt of AUGGC, label=below left:UGGCA] (UGGCA) {};
-	\node[vertex, above right=of UGGCA, label=above:GGCAA] (GGCAA) {};
+	\node[vertex, above right=of UGGCA, label={[name=GGCAA-seq]above:GGCAA}] (GGCAA) {};
 	\node[vertex, right=of GGCAA, label=above:GCAAU] (GCAAU) {};
 	\node[vertex, right=of GCAAU, label=above:CAAUU] (CAAUU) {};
 	\node[vertex, right=of CAAUU, label=above:AAUUA] (AAUUA) {};
@@ -32,5 +32,7 @@
 	\draw[edge] (AGUUA) -- (GUUAA);
 	\draw[edge] (GUUAA) -- (UUAAC);
 	\draw[edge] (UUAAC) -- (UAACG);
+	% invisible annotation, so that the figure is as high as example-compacted-coloured-dbg
+	\node[annotation, opacity=0, anchor=south, yshift=1.5pt] at (GGCAA-seq.north) {Gene(gene-APP)};
 \end{digraph}
 \end{document}

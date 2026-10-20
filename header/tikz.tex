@@ -65,6 +65,8 @@
 }
 % tikzpicture drawing a directed graph with `vertex` nodes and `edge` arcs
 \newenvironment{digraph}[1][]{\begin{tikzpicture}[digraph, #1]}{\end{tikzpicture}}
+% `\colourdots{point}{colours}`: a row of dots, one per colour, rightwards from `point`; `\colourdots[-1]` lays it out leftwards
+\newcommand\colourdots[3][1]{\foreach \c [count=\i] in {#3}{\draw[fill=\c, line width=.4pt] ([xshift=#1*(\i*4.2pt-1.6pt)]#2) circle (1.6pt);}}
 % ---
 % Bidirected graphs
 % ---
