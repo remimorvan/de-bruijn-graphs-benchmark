@@ -3,29 +3,28 @@
 
 \subsection{Motivation: from Genomes to Directed Graphs}
 
-The \AP""genome"" of an individual consists of a sequence of nucleotides, or multiple sequences (chromosomes) for eukaryotes---we represent the set of nucleotides as the alphabet $\intro*\alphabet \defeq \{A,U,G,C\}$ for RNA and $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA. They encode the genetic information of an organism.
+The \AP""genome"" of an individual consists of a sequence of nucleotides, or multiple sequences (chromosomes) for eukaryotes---we represent the set of nucleotides as the alphabet $\intro*\alphabet \defeq \{A,U,G,C\}$ for RNA and $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA. These sequences encode the genetic information of an organism.
 After sequencing this data and assembling it,
 bioinformaticians obtain a set $\intro*\contigs$ of ""contigs"",
 which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet. \remi{Perhaps add a footnote saying that this step is actually highly non-trivial, but we won't get into the details.}
 They represent contiguous subwords of the "genome" that has been sequenced and assembled; they can however contain errors.
-The number of "contigs" is quite larger than the number of chromosomes,
+The number of "contigs" is much larger than the number of chromosomes,
 and they usually don't span the whole genome.%
-\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \remi{addref to this dataset}) has 76 contigs, which span about 95\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \remi{addref to this dataset}) has 76 contigs, which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
-A sensitive way of representing this genomic information is "via" the "de Bruijn graph", that is built as follows.
+A sensible way of representing this genomic information is "via" the "de Bruijn graph", which is built as follows.
 Fix $k \in \Npp$, and a set $\contigs \subseteq \alphabet^{\geq k}$ of "contigs" of length at least $k$.
 We associate to each "contig" $u \in \contigs$ a set of \AP""$k$-mers"",
 consisting of all contiguous subwords of $u$ of length $k$.
-We assume that every "contig" has size at least $k$.
 The set of \reintro{$k$-mers} of a set of "contigs" is then the union of
 all the "$k$-mers" of the "contigs" it contains.
-Given $u \in \alphabet^{\geq k}$, we define \AP$\intro*\first(u)$ (resp. \AP$\intro*\last(u)$) to be the subwords of $u$ consisting
+Given $u \in \alphabet^{\geq k}$, we define \AP$\intro*\first(u)$ (resp. \AP$\intro*\last(u)$) to be the subword of $u$ consisting
 of its first (resp. last) $k-1$ letters.
 
-The \AP""de Bruijn graph""---or \reintro{DBG} for short---of $\contigs$, of parameter $k$, is then defined as the directed graph whose set of
-vertices is all the "$k$-mers" of $\contigs$, and whose edges are all pairs $\tup{u,v}$ "st" $\last(u) = \first(v)$.
-Each node of the graph is moreover annotated by a "$k$-mer".
+The \AP""de Bruijn graph""---or \reintro{DBG} for short---of $\contigs$, of parameter $k$, is then defined as the directed graph whose
+vertices are all the "$k$-mers" of $\contigs$, and whose edges are all pairs $\tup{u,v}$ "st" $\last(u) = \first(v)$.
+Each node of the graph is moreover labelled by its "$k$-mer".
 
 \begin{figure}
 	\centering
@@ -34,7 +33,7 @@ Each node of the graph is moreover annotated by a "$k$-mer".
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $k=5$.}
 	\label{fig:example-dbg}
 \end{figure}
-Note that, by definition, the "de Bruijn graph" of a single "contig" $u$ is, provided that no $k$-mer is repeated inside $u$, a directed path.
+Note that, by definition, the "de Bruijn graph" of a single "contig" $u$ is, provided that no $(k-1)$-mer is repeated inside $u$, a directed path.
 Branching inside the "DBG" hence corresponds to
 diverging information among the "contigs", or sequence repetitions inside them.
 See \Cref{fig:example-dbg} for a small example of a "DBG" over a set of two "contigs"\\
@@ -50,7 +49,7 @@ $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$
 and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
 To condense the information carried by these paths,
 we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
-from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, annotated by the word
+from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word
 obtained by \emph{compacting} its "$k$-mers". This word is called
 a \AP""unitig"", and has size at least $k$. We provide a formal definition in \remi{addref apdx}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
@@ -68,15 +67,15 @@ to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
 Moreover, the "de Bruijn graph" construction still makes sense for the "genomes" of
 multiple individuals. In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$k$-mers".
 Rather than individuals, we talk about \AP""colours"", and graphically represent this information as a set of coloured dots beside each "unitig". The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
-Lastly, some genomes have been annotated by bioinformaticians, mostly by hand \remi{@Bastien-Camille: Actually I'm not sure. Is it true?}\remi{If so: what a bunch of losers!}: each "unitig" can be annotated
-by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig is actually part of a subsequence of the "genome" encoding a gene or an exon. We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
+Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated
+by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig shares at least one "$k$-mer" with a gene or an exon of the "genome". We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
 We depict in \Cref{fig:example-compacted-coloured-dbg} an example of a \AP""compacted coloured de Bruijn graph"".
 \remi{@Bastien-Camille: please add a few refs saying that coloured DBG are a sensible way of representing pangenomes.}
 
 \subsection{Bidirected Graphs}
 
 Unlike RNA, DNA is double-stranded: a sequence $u = u_1 \cdots u_n \in \alphabet^*$
-is chemically bounded to its "reverse complement" \AP$\intro*\rc{u} \defeq
+is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq
 \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
 \footnote{For RNA, the definition is similar but $T$ is replaced by $U$.}
 \[
@@ -90,8 +89,63 @@ is chemically bounded to its "reverse complement" \AP$\intro*\rc{u} \defeq
 		C \mapsto G.
 	\end{cases*}
 \]
-In practice, this means that DNA "reads" do not consist in sequence of $\alphabet^+$, but in
-pairs of the form $\tup{u, \bar u}$ with $u \in \alphabet^+$.
-While RNA, is single-stranded, some sequencing techniques use PCR amplification, leading to the same
+In practice, this means that ``sequences'' actually do not consist of words of $\alphabet^+$, but of
+pairs of the form $\tup{u, \rc{u}}$ with $u \in \alphabet^+$.
+While RNA is single-stranded, some sequencing techniques use reverse transcription, leading essentially to the same
 phenomenon. \remi{@Bastien-Camille: Please check last sentence.}
+"Directed de Bruijn graphs" have the property that, over the simple single-stranded model we just presented, for any directed path $u_1 \to \hdots \to u_n$, there exists a
+word $v \in \alphabet^+$ such that $u_i$ is the contiguous
+subword of $v$ of length $k$ starting at position $i$. This 
+essentially ensures that the notions of edges and paths of this graph are biologically relevant. This is no longer the case in the double-stranded model.
 
+This is handled by the notion of "bidirected (compacted) (coloured) de Bruijn graph", formally defined in \remi{addref}.
+This definition is however not necessary to understand the rest of the body of the paper: only the notion of "bidirected graph" is needed, not the bidirected variant of "DBGs".
+Biological intuitions will be provided in \remi{addref sec:queries} on the directed model for the sake of simplicity, but queries will be formalised and illustrated on "bidirected graphs" that we define next.\footnote{The models of directed graphs and "bidirected graphs" are actually similar enough for this to make sense. It essentially only changes the notion of paths.}
+
+A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of "bidirected edges" \AP$\intro*\edges{\+G}$, where a ""bidirected edge"" consists of a quadruple $\tup{u, v, s, t}$ where $u$ and $v$ are nodes and $s$ and $t$ 
+are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
+(resp. ""right sign"") of the edge. We denote by \AP $u \intro*\edge{st} v$ such a quadruple.
+These signs are actually used to handle the strand information.
+We moreover ask that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ is the non-trivial permutation over $\set{+,-}$.
+
+A \AP""bidirected path"" then corresponds to a sequence
+\[
+	u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n,
+\]
+where for every $i \in \lBrack 1, n-1\rBrack$, $t_i = s_{i+1}$.
+The \reintro{left sign} (resp. \reintro{right sign}) of this path is defined
+as $s_1$ (resp. $t_n$) whenever $n \geq 1$.
+We denote by \AP$u \intro*\bipath{s t} v \in \+G$ the existence in $\+G$ of a non-empty 
+"bidirected path" from $u$ to $v$ with "left sign" $s$ and "right sign" $t$.
+By trivial induction, $u \bipath{s t} v \in \+G$
+"iff" $v \bipath{\rcs{t} \rcs{s}} u \in \+G$.
+
+\begin{figure}
+	\centering
+	\includegraphics{figs/example-bidirected-graph}
+	\caption{An example of "bidirected graph", together with a "bidirected path" (in blue) and a walk that is not a "bidirected path" (in red).}
+	\label{fig:example-bidirected-graph}
+\end{figure}
+The graphical depiction of "bidirected graphs" is slightly tricky:
+to get an intuitive and biologically-relevant depiction of "bidirected paths", we use a ``complementing'' trick. First, we draw nodes as one-dimensional objects, namely horizontal rectangles (of negligible height).
+We call the left-side of the node its $-$-pole, and its right-side the $+$-pole, and then draw a "bidirected edge" $u \edge{st} v$
+as leaving the $s$-pole of $u$, and entering the $\rcs{t}$-pole of $v$---notice that $t$ was complemented. "Bidirected paths" then 
+correspond to paths that, whenever they enter a node through a pole,
+leave it through the opposite pole.\footnote{To be compared with the condition that $t_i = s_{i+1}$.}
+Notice that the symmetry property that there is a "bidirected edge"
+$u \edge{st} v$ "iff" there is a "bidirected edge" $v \edge{\rcs{t}\rcs{s}} u$ graphically translates into the fact that there is a line from the $s$-pole of $u$ to the $\rcs{t}$-pole of $v$ 
+"iff" there is a line from the $\rcs{t}$-pole of $v$ to the $\smash{\rcs{\,\rcs{s}\,}}$-pole of $u$. Since $\smash{\rcs{\,\rcs{s}\,}} = s$, this implies that edges can be drawn undirected in our representation.%
+\footnote{This depiction actually shows that bidirected graphs could be equally defined as undirected graphs with twice as many vertices (and a different constraint on paths). This is one of the many linearly-equivalent definitions of this concept. We chose this one
+mostly because the definition of the associated "DBG" is a bit more natural, and is hence used by most "DBG" building tools.}
+An example of "bidirected graph" is depicted in
+\Cref{fig:example-bidirected-graph}.
+For instance, the undirected self-loop in the graphical representation of the graph actually corresponds to
+a directed self-loop $\edge{-+}$ in $\edges{\+G}$.
+
+To be able to capture the bidirected variant of the "compacted coloured de Bruijn graph",
+we define a ""coloured bidirected graph"" to be a "bidirected graph" equipped with the following information:
+\begin{itemize}
+	\item an injection from nodes to unordered pairs of the form $\set{u, \rc{u}}$ for $u \in \alphabet^{\geq k}$. We represent this pair by its lexicographically smaller element, and so we assume "wlog" that $\nodes{\+G} \subseteq \alphabet^{\geq k}$;
+	\itemAP a finite set $C$ of elements called "colours", together with a map $\intro*\colour$ mapping every node of $\nodes{\+G}$ to a non-empty subset of $C$;
+	\itemAP a finite set $A$ of elements called "annotations", together with a map $\intro*\annot$ mapping every node of $\nodes{\+G}$ to a subset of $A$.
+\end{itemize}

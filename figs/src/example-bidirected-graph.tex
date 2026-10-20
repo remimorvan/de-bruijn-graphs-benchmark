@@ -1,0 +1,39 @@
+\documentclass[class=amsart, 9pt, border=1pt]{standalone}
+\input{preamble}
+
+\begin{document}
+\begin{bidigraph}
+	\node[bivertex] (u) {};
+	\node[bivertex, north east of=u] (a1) {};
+	\node[bivertex, south east of=u] (a2) {};
+	\node[bivertex, south east of=a1] (v) {};
+	\node[bivertex, north east of=v] (b1) {};
+	\node[bivertex, below right=34pt and 26pt of v] (b2) {};
+	\node[bivertex, south east of=b1] (w) {};
+	\draw[biedge] (u) to[pp] (a1);
+	\draw[biedge] (u) to[pp] (a2);
+	\draw[biedge] (a1) to[pp] (v);
+	\draw[biedge] (a2) to[pp] (v);
+	\draw[biedge] (v) to[pp] (b1);
+	\draw[biedge] (v) to[pm] (b2);
+	\draw[biedge] (b1) to[pp] (w);
+	\draw[biedge] (b2) to[mp] (w);
+	\draw[biedge] (u) to[mp loop, out=140, in=-140, min distance=9mm] (u);
+	% a bidirected path along the bottom of the graph, through the inverted node
+	\draw[highlight=mBlue, transform canvas={yshift=-1.4pt}]
+		(u.west) -- (u.east) (u) to[pp] (a2) (a2.west) -- (a2.east) (a2) to[pp] (v)
+		(v.west) -- (v.east) (v) to[pm] (b2) (b2.east) -- (b2.west) (b2) to[mp] (w) (w.west) -- (w.east);
+	% not a bidirected path: it enters and leaves the leftmost node by the same side
+	\draw[highlight=mPink, transform canvas={yshift=1.4pt}]
+		(a1.west) -- (a1.east) (u) to[pp] (a1) (u) to[pp] (a2) (a2.west) -- (a2.east);
+	% \bubble[flat ends, inner sep=6pt]{m2}{
+	% 	(u.inner east) -- (u.east) to[pp] (a1) -- (a1.east) to[pp] (v) -- (v.east) to[pp] (b1) -- (b1.east) to[pp] (w) -- (w.inner west)
+	% 	(u.inner east) -- (u.east) to[pp] (a2) -- (a2.east) to[pp] (v) -- (v.east) to[pp] (b2) -- (b2.east) to[pp] (w) -- (w.inner west)};
+	% \bubble[flat ends, inner sep=3pt]{m0}{
+	% 	(u.inner east) -- (u.east) to[pp] (a1) -- (a1.east) to[pp] (v) -- (v.inner west)
+	% 	(u.inner east) -- (u.east) to[pp] (a2) -- (a2.east) to[pp] (v) -- (v.inner west)};
+	% \bubble[flat ends, inner sep=3pt]{m1}{
+	% 	(v.inner east) -- (v.east) to[pp] (b1) -- (b1.east) to[pp] (w) -- (w.inner west)
+	% 	(v.inner east) -- (v.east) to[pp] (b2) -- (b2.east) to[pp] (w) -- (w.inner west)};
+\end{bidigraph}
+\end{document}

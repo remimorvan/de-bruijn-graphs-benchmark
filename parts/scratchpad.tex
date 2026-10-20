@@ -39,7 +39,7 @@ Two different definitions of bidirected graphs:
 	\itemAP the directed and symmetric one:
 		edges are annotated by a pair
 		of $\set{+,-}$-signs denoted by
-		$u \intro*\edgearrow{st} v$;
+		$u \intro*\edge{st} v$;
 		an $st$-edge can only be followed
 		by a $tx$-edge.
 		This is the model used in BCALM
@@ -63,15 +63,15 @@ while in the arc-centric models, unitigs corresponds to arcs/arrows.
 There are easy translations from one model to the other:
 \begin{itemize}
 	\item Encoding of the edge-annotated model to the signed vertex model:
-		split each $u$ into $u+$, $u-$ and replace a $u \edgearrow{st} v$
+		split each $u$ into $u+$, $u-$ and replace a $u \edge{st} v$
 		arrow by an $\set{us, v\hat{t}}$-arrow.
 	\item Encoding of the signed vertex model to the edge-annotated model:
 		for each $u+$, $u-$ in the graph, keep a single vertex $u$,
 		and replace every a $\{us, vt\}$-edge by an
-		$(u \edgearrow{s \hat{t}} v)$ arrow.
+		$(u \edge{s \hat{t}} v)$ arrow.
 		Note that since $\set{us, vt} = \set{vt, us}$,
 		we also get the symmetric arrow
-		$v \edgearrow{t \hat{s}} u$ at the same time.
+		$v \edge{t \hat{s}} u$ at the same time.
 \end{itemize}
 
 \section*{Scratchpad: Engines}
@@ -137,13 +137,13 @@ of nodes up to a few percents.
 
 In Cypher, the only way we can express a query like
 \[
-	x_0 \edgearrow{s_1t_1} x_1 \edgearrow{s_2t_2} x_2
-	\cdots \edgearrow{s_nt_n} x_n,
+	x_0 \edge{s_1t_1} x_1 \edge{s_2t_2} x_2
+	\cdots \edge{s_nt_n} x_n,
 \]
 is by first computing all ``paths''
 \[
-	x_0 \edgearrow{} x_1 \edgearrow{} x_2
-	\cdots \edgearrow{} x_n,
+	x_0 \edge{} x_1 \edge{} x_2
+	\cdots \edge{} x_n,
 \]
 and then filter-out the paths that do not satisfy the desired condition.
 This is because Cypher limits the nesting of property-testing

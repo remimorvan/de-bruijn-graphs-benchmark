@@ -23,6 +23,8 @@
 \newrobustcmd{\anonymized}[1]{{\color{mPink}\bfseries anonymized}}
 
 \renewcommand{\emptyset}{\varnothing}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
 
 % math in captions is bold, like their text
 \DeclareCaptionFont{boldmath}{\boldmath}
@@ -54,6 +56,17 @@
 		\xrightarrow{\smash{\raisebox{-.1em}{%
 	  		\tiny{#1}%
 		}}}%
+  	$}%
+}%
+% squiggly version of \smashxrightarrow, stretched to its label like \xrightarrow
+\newsavebox\squiglabelbox
+\newrobustcmd\smashxrightsquigarrow[1]{%
+	\sbox\squiglabelbox{\tiny{#1}}%
+  	\raisebox{-.04em}{$%
+		\overset{\smash{\raisebox{-.1em}{\usebox\squiglabelbox}}}{%
+			\tikz[baseline=-.55ex]\draw[-{To[length=2.2pt, width=3.6pt]}, line width=.45pt,
+				decorate, decoration={snake, amplitude=.55pt, segment length=3pt, post length=2.4pt}]
+				(0, 0) -- ({max(\wd\squiglabelbox + .9em, 1.6em)}, 0);}%
   	$}%
 }%
 \newrobustcmd\smashxleftarrow[1]{%

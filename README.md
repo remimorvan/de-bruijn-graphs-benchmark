@@ -61,12 +61,10 @@ previous volume's template, or your local TeX installation's default
    block, and ALL-CAPS headings. Removing them will put your paper out
    of compliance with the formatting guidelines.
 
-4. Compile:
+4. Compile with `make all`, which rebuilds the figures whose sources
+   changed, then the paper (see [Figures](#figures)):
    ```
-   pdflatex main.tex
-   bibtex main
-   pdflatex main.tex
-   pdflatex main.tex
+   make all
    ```
 
 5. Check output against the current

@@ -124,23 +124,34 @@
 		inner sep=0pt,
 		minimum width=\pgfkeysvalueof{/tikz/bivertex width},
 		minimum height=\pgfkeysvalueof{/tikz/bivertex height},
-		label distance=0pt
+		label distance=0pt,
+		label={[sign label, xshift=2.5pt]north west:$-$},
+		label={[sign label, xshift=-2.5pt]north east:$+$}
 	},
+	% the sign of a side of a `bivertex`
+	sign label/.style={font=\tiny, inner sep=.5pt},
+	% translucent stroke of colour #1 along a walk of the graph, to draw last: it tints what is under it but leaves black black
+	highlight/.style={draw=#1, line width=2.5pt, opacity=.45, blend mode=multiply, line cap=round, line join=round},
+	% undirected: an edge and its twin, of reversed signs and direction, are drawn alike
 	biedge/.style={
 		draw=mBlack,
 		line width=.8pt
 	},
-	% `to[xy]` joins side x of its start to side y of its target, `p` for $+$ and `m` for $-$
-	pp/.code={\csname bivertex@sides\endcsname{0}{east}{0}{east}},
-	pm/.code={\csname bivertex@sides\endcsname{0}{east}{180}{west}},
-	mp/.code={\csname bivertex@sides\endcsname{180}{west}{0}{east}},
-	mm/.code={\csname bivertex@sides\endcsname{180}{west}{180}{west}},
-	pp loop/.style={pp, out=30, in=-30, min distance=5mm},
-	mm loop/.style={mm, out=150, in=-150, min distance=5mm},
+	% `to[st]`, the edge of signs $s$ and $t$: leaves its start by its side $s$ and enters its target by its side opposite to $t$, `p` for $+$ and `m` for $-$
+	pp/.code={\csname bivertex@sides\endcsname{0}{east}{180}{west}},
+	pm/.code={\csname bivertex@sides\endcsname{0}{east}{0}{east}},
+	mp/.code={\csname bivertex@sides\endcsname{180}{west}{180}{west}},
+	mm/.code={\csname bivertex@sides\endcsname{180}{west}{0}{east}},
+	pm loop/.style={pm, out=30, in=-30, min distance=5mm},
+	mp loop/.style={mp, out=150, in=-150, min distance=5mm},
 	% from the $+$ side over the vertex to its $-$ side
-	pm loop/.style={to path={
+	pp loop/.style={to path={
 		(\tikztostart.east) .. controls +(7pt, 0) and +(7pt, 0) .. ([yshift=5pt]\tikztostart.north)
-		.. controls +(-7pt, 0) and +(-7pt, 0) .. (\tikztostart.west) \tikztonodes}}
+		.. controls +(-7pt, 0) and +(-7pt, 0) .. (\tikztostart.west) \tikztonodes}},
+	% from the $-$ side over the vertex to its $+$ side
+	mm loop/.style={to path={
+		(\tikztostart.west) .. controls +(-7pt, 0) and +(-7pt, 0) .. ([yshift=5pt]\tikztostart.north)
+		.. controls +(7pt, 0) and +(7pt, 0) .. (\tikztostart.east) \tikztonodes}}
 }
 % tikzpicture drawing a bidirected graph with `bivertex` nodes and `biedge` edges
 \newenvironment{bidigraph}[1][]{\begin{tikzpicture}[digraph, node distance=28pt, #1]}{\end{tikzpicture}}

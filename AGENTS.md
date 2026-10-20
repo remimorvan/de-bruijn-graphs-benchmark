@@ -130,13 +130,13 @@ When compiling, LaTeX writes undefined notions to `main.diagnose`. Use `knowledg
 
 ## 5. Compilation & Modes
 
-Compile using `latexmk` or `pdflatex` + `bibtex`:
+Compile with `make all`, from `paper/`:
 ```bash
-latexmk -pdf main.tex
-# or
-pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+make all
 ```
-*(Two compilation passes are needed for `knowledge` and `hyperref` links to resolve properly.)*
+It rebuilds the figures whose sources in `figs/src/` changed, then the paper (`latexmk -pdf main-benchmark-dbg-graph-queries.tex`, which runs as many passes as `knowledge` and `hyperref` need). Do not compile the paper alone with `pdflatex` or `latexmk`: a figure whose source changed would be included out of date.
+
+After a failed run, `latexmk` may report "Nothing to do" yet still fail with "gave an error in previous invocation"; force a rebuild with `latexmk -g -pdf main-benchmark-dbg-graph-queries.tex`, then run `make all` again.
 
 ### Document Modes (in `header/kl-config.tex`)
 - **Composition mode (default during drafting):**

@@ -26,20 +26,8 @@
  | reverse complement
 
 %
-% DBG
+% Graphs: coloured, annotation, bidirected, etc
 %
-
-\knowledge{notion}
- | de Bruijn graph
- | DBG
-
-\knowledge{notion}
- | Compacted de Bruijn graph
- | compacted de Bruijn graph
- | compacted@DBG
-
-\knowledge{notion}
- | compacted coloured de Bruijn graph
 
 \knowledge{notion}
  | colours
@@ -50,3 +38,50 @@
 \knowledge{notion}
  | non-branching path
  | non-branching paths
+
+\knowledge{notion}
+ | bidirected graphs
+ | bidirected graph
+
+\knowledge{notion}
+ | coloured bidirected graph
+
+\knowledge{notion}
+ | signs
+
+\knowledge{notion}
+ | left sign
+
+\knowledge{notion}
+ | right sign
+
+\knowledge{notion}
+ | bidirected edges
+ | bidirected edge
+
+\knowledge{notion}
+ | bidirected path
+ | bidirected paths
+ | Bidirected paths
+
+%
+% DBG
+%
+
+\knowledge{notion}
+ | de Bruijn graph
+ | DBG
+ | DBGs
+ | Directed de Bruijn graphs
+
+\knowledge{notion}
+ | Compacted de Bruijn graph
+ | compacted de Bruijn graph
+ | compacted@DBG
+
+\knowledge{notion}
+ | compacted coloured de Bruijn graph
+
+\knowledge{notion}
+ | bidirected (compacted) (coloured) de Bruijn graph
+ | bidirected compacted coloured de Bruijn graph
