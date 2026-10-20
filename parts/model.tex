@@ -1,47 +1,50 @@
 \section{The Model: Bidirected de Bruijn Graphs}
 \label{sec:model}
 
-\subsection{Motivation: from Sequencing Reads to Directed Graphs}
+\subsection{Motivation: from Genomes to Directed Graphs}
 
-The \AP""genome"" of an individual consists of sequences of nucleotides---$\intro*\alphabet \defeq \{A,U,G,C\}$ for RNA and $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA---encoding the genetic information of an organism.
-RNA sequencing produces \emph{reads} of this "genome", namely a set \AP$\intro*\reads$ of variable-length non-empty words $u \in \alphabet^+$ over the alphabet \AP, called \AP""reads"". 
-Theyt represent contiguous subwords of the "genome" that has been sequenced, except that these "reads" can actually contain errors---letters can be incorrect, added or deleted.
-Reconstructing the exact original RNA sequence is hard/not possible/blablabla \todo{@Bastien-Camille: please help: I want to justify why we work on graphs instead of the exact RNA sequence}.
+The \AP""genome"" of an individual consists of a sequence of nucleotides, or multiple sequences (chromosomes) for eukaryotes---we represent the set of nucleotides as the alphabet $\intro*\alphabet \defeq \{A,U,G,C\}$ for RNA and $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA. They encode the genetic information of an organism.
+After sequencing this data and assembling it,
+bioinformaticians obtain a set $\intro*\contigs$ of ""contigs"",
+which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet. \remi{Perhaps add a footnote saying that this step is actually highly non-trivial, but we won't get into the details.}
+They represent contiguous subwords of the "genome" that has been sequenced and assembled; they can however contain errors.
+The number of "contigs" is quite larger than the number of chromosomes,
+and they usually don't span the whole genome.%
+\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \remi{addref to this dataset}) has 76 contigs, which span about 95\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+This is however the best representation we have of genomes.
 
-A suitable way of representing this set of "reads" is "via" the "de Bruijn graph", that is built as follows.
-Given $k \in \Npp$, we associate to each "read" $u$ a set of \AP""$k$-mers"",
+A sensitive way of representing this genomic information is "via" the "de Bruijn graph", that is built as follows.
+Fix $k \in \Npp$, and a set $\contigs \subseteq \alphabet^{\geq k}$ of "contigs" of length at least $k$.
+We associate to each "contig" $u \in \contigs$ a set of \AP""$k$-mers"",
 consisting of all contiguous subwords of $u$ of length $k$.
-The set of \reintro{$k$-mers} of a set of "reads" is then the union of
-all the "$k$-mers" of the reads it contains.
-Given $u \in \alphabet^+$ of size at least $k$, we define \AP$\intro*\first(u)$ (resp. \AP$\intro*\last(u)$) to be the subwords of $u$ consisting
+We assume that every "contig" has size at least $k$.
+The set of \reintro{$k$-mers} of a set of "contigs" is then the union of
+all the "$k$-mers" of the "contigs" it contains.
+Given $u \in \alphabet^{\geq k}$, we define \AP$\intro*\first(u)$ (resp. \AP$\intro*\last(u)$) to be the subwords of $u$ consisting
 of its first (resp. last) $k-1$ letters.
 
-In the rest of this paper, we assume that $k \in \Npp$ is fixed.
-The \AP""de Bruijn graph""---or \reintro{DBG} for short---of a set $\reads$ of "reads", of parameter $k$, is then defined as the directed graph whose set of
-vertices is all the "$k$-mers" of $\reads$, whose edges are all pairs $\tup{u,v}$
-"st" $\last(u) = \first(v)$.
-Nodes of the graph are moreover annotated by a "$k$-mer".
+The \AP""de Bruijn graph""---or \reintro{DBG} for short---of $\contigs$, of parameter $k$, is then defined as the directed graph whose set of
+vertices is all the "$k$-mers" of $\contigs$, and whose edges are all pairs $\tup{u,v}$ "st" $\last(u) = \first(v)$.
+Each node of the graph is moreover annotated by a "$k$-mer".
 
 \begin{figure}
 	\centering
 	\includegraphics{figs/example-dbg}
-	\caption{"de Bruijn graph" of the set of two "reads"
-	\texttt{AUGGCAAUUAAC} and \texttt{UGGCAGUUAACG} for $k=5$.}
+	\caption{"de Bruijn graph" of the set of two "contigs"
+	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $k=5$.}
 	\label{fig:example-dbg}
 \end{figure}
-Note that, by definition, the "de Bruijn graph" of the
-set of all $k$-mers of a word $u$ is, provided that
-no $k$-mer is repeated inside $u$, a directed path.
+Note that, by definition, the "de Bruijn graph" of a single "contig" $u$ is, provided that no $k$-mer is repeated inside $u$, a directed path.
 Branching inside the "DBG" hence corresponds to
-diverging information among the "reads".
-See \Cref{fig:example-dbg} for a small example of a "DBG" over a set of two "reads"\\
-\indent\hspace{2em}\texttt{AUGGCAAUUAAC}, and\\
-\indent\hspace{2em}\hphantom{\texttt{X}}\texttt{UGGCAGUUAACG}.
+diverging information among the "contigs", or sequence repetitions inside them.
+See \Cref{fig:example-dbg} for a small example of a "DBG" over a set of two "contigs"\\
+\indent\hspace{2em}\texttt{ATGGCAATTAAC}, and\\
+\indent\hspace{2em}\hphantom{\texttt{X}}\texttt{TGGCAGTTAACG}.
 
-We will explain how biological variations translate into the topology
-of the graph in \todo{addref sec:queries}. Observe for now that the first
+We will explain later how biological variations translate into the topology
+of the graph in \remi{addref sec:queries}. Observe for now that the first
 step of the construction of the graph,
-namely decomposing each "read" into a set of "$k$-mers",
+namely decomposing each "contig" into a set of "$k$-mers",
 produces long \AP""non-branching paths"", that is paths
 $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$
 and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
@@ -49,8 +52,8 @@ To condense the information carried by these paths,
 we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
 from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, annotated by the word
 obtained by \emph{compacting} its "$k$-mers". This word is called
-a \AP""unitig"", and has size at least $k$. We provide a formal definition in \todo{addref},
-and the "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
+a \AP""unitig"", and has size at least $k$. We provide a formal definition in \remi{addref apdx}.
+The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 These "compacted@@DBG" graphs still have the property that there is an edge from the $u$-"unitig"
 to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
@@ -58,17 +61,17 @@ to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
 \begin{figure}
 	\centering
 	\includegraphics{figs/example-compacted-coloured-dbg}
-	\caption{A "compacted coloured de Bruijn graph" of the set of two "reads"
-	\texttt{AUGGCAAUUAAC} and \texttt{UGGCAGUUAACG} for $k=5$, with "colours" and "annotations".}
+	\caption{A "compacted coloured de Bruijn graph" of the set of two "contigs"
+	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $k=5$, with "colours" and "annotations".}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-Moreover, the "de Bruijn graph" construction still makes sense when sequencing the "genome" of
-multiple individuals. In this case, every "unitig" is associated with a non-empty subset of the sequenced "genome", corresponding to the set of individuals whose "reads" contain said "unitig".
-Rather than individuals, we talk about \AP""colours"": this information is hence graphically represented as a set of coloured dots beside each unitig. The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
-Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated
-by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig is actually part of a subsequence of the "genome" encoding a gene or an exon. We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an empty set of "annotations".
+Moreover, the "de Bruijn graph" construction still makes sense for the "genomes" of
+multiple individuals. In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$k$-mers".
+Rather than individuals, we talk about \AP""colours"", and graphically represent this information as a set of coloured dots beside each "unitig". The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
+Lastly, some genomes have been annotated by bioinformaticians, mostly by hand \remi{@Bastien-Camille: Actually I'm not sure. Is it true?}\remi{If so: what a bunch of losers!}: each "unitig" can be annotated
+by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig is actually part of a subsequence of the "genome" encoding a gene or an exon. We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
 We depict in \Cref{fig:example-compacted-coloured-dbg} an example of a \AP""compacted coloured de Bruijn graph"".
-\todo{@Bastien-Camille: please add a few refs saying that colours DBG are a sensible way of representing sequencing data.}
+\remi{@Bastien-Camille: please add a few refs saying that coloured DBG are a sensible way of representing pangenomes.}
 
 \subsection{Bidirected Graphs}
 
@@ -90,5 +93,5 @@ is chemically bounded to its "reverse complement" \AP$\intro*\rc{u} \defeq
 In practice, this means that DNA "reads" do not consist in sequence of $\alphabet^+$, but in
 pairs of the form $\tup{u, \bar u}$ with $u \in \alphabet^+$.
 While RNA, is single-stranded, some sequencing techniques use PCR amplification, leading to the same
-phenomenon. \todo{@Bastien-Camille: Please check last sentence.}
+phenomenon. \remi{@Bastien-Camille: Please check last sentence.}
 

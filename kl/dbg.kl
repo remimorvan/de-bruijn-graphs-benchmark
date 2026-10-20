@@ -1,19 +1,29 @@
 % caca-mères
 
 \knowledge{notion}
- | reads
- | read
+ | genome
+ | genomes
+
+\knowledge{notion}
+ | pangenome
+
+% \knowledge{notion}
+%  | reads
+%  | read
+
+\knowledge{notion}
+ | contigs
+ | contig
 
 \knowledge{notion}
  | $k$-mers
  | $k$-mer
 
 \knowledge{notion}
- | non-branching path
- | non-branching paths
+ | unitig
 
 \knowledge{notion}
- | unitig
+ | reverse complement
 
 %
 % DBG
@@ -27,3 +37,16 @@
  | Compacted de Bruijn graph
  | compacted de Bruijn graph
  | compacted@DBG
+
+\knowledge{notion}
+ | compacted coloured de Bruijn graph
+
+\knowledge{notion}
+ | colours
+
+\knowledge{notion}
+ | annotations
+
+\knowledge{notion}
+ | non-branching path
+ | non-branching paths

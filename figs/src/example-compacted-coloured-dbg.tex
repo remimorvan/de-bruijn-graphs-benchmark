@@ -1,28 +1,28 @@
 \documentclass[class=amsart, 9pt, border=1pt]{standalone}
 \input{preamble}
 \begin{document}
-% compacted de Bruijn graph of the 5-mers of the reads AUGGCAAUUAAC and UGGCAGUUAACG,
+% compacted de Bruijn graph of the 5-mers of the contigs ATGGCAATTAAC and TGGCAGTTAACG,
 % with the unitigs of the top path coloured blue and annotated by the gene, those of the bottom path coloured orange
 \begin{digraph}[node distance=12pt and 30pt, every label/.append style={font=\scriptsize\ttfamily},
 	stacked/.style={annotation, anchor=south #1, yshift=1.5pt}]
-	\node[vertex, label={[name=AUGGCA-seq]left:AUGGCA}] (AUGGCA) {};
-	\node[vertex, above right=of AUGGCA, label={[name=GGCAAUUAA-seq]above:GGCAAUUAA}] (GGCAAUUAA) {};
-	\node[vertex, below right=of AUGGCA, label={[name=GGCAGUUAA-seq]below:GGCAGUUAA}] (GGCAGUUAA) {};
-	\node[vertex, below right=of GGCAAUUAA, label={[name=UUAACG-seq]right:UUAACG}] (UUAACG) {};
-	\draw[edge] (AUGGCA) -- (GGCAAUUAA);
-	\draw[edge] (AUGGCA) -- (GGCAGUUAA);
-	\draw[edge] (GGCAAUUAA) -- (UUAACG);
-	\draw[edge] (GGCAGUUAA) -- (UUAACG);
+	\node[vertex, label={[name=ATGGCA-seq]left:ATGGCA}] (ATGGCA) {};
+	\node[vertex, above right=of ATGGCA, label={[name=GGCAATTAA-seq]above:GGCAATTAA}] (GGCAATTAA) {};
+	\node[vertex, below right=of ATGGCA, label={[name=GGCAGTTAA-seq]below:GGCAGTTAA}] (GGCAGTTAA) {};
+	\node[vertex, below right=of GGCAATTAA, label={[name=TTAACG-seq]right:TTAACG}] (TTAACG) {};
+	\draw[edge] (ATGGCA) -- (GGCAATTAA);
+	\draw[edge] (ATGGCA) -- (GGCAGTTAA);
+	\draw[edge] (GGCAATTAA) -- (TTAACG);
+	\draw[edge] (GGCAGTTAA) -- (TTAACG);
 	% colours
-	\colourdots[-1]{AUGGCA-seq.west}{mOrange, mBlue} % laid out leftwards
-	\colourdots{GGCAAUUAA-seq.east}{mBlue}
-	\colourdots{GGCAGUUAA-seq.east}{mOrange}
-	\colourdots{UUAACG-seq.east}{mBlue, mOrange}
+	\colourdots[-1]{ATGGCA-seq.west}{mOrange, mBlue} % laid out leftwards
+	\colourdots{GGCAATTAA-seq.east}{mBlue}
+	\colourdots{GGCAGTTAA-seq.east}{mOrange}
+	\colourdots{TTAACG-seq.east}{mBlue, mOrange}
 	% annotations, stacked above the sequence
-	\node[stacked=east] (AUGGCA-gene) at (AUGGCA-seq.north east) {Gene(gene-APP)};
-	\node[stacked=east] at (AUGGCA-gene.north east) {Exon(exon-NM\_000484.4-1)};
-	\node[stacked=west, xshift=-4pt] at (GGCAAUUAA-seq.north west) {Gene(gene-APP)};
-	\node[stacked=west] (UUAACG-gene) at (UUAACG-seq.north west) {Gene(gene-APP)};
-	\node[stacked=west] at (UUAACG-gene.north west) {Exon(exon-NM\_000484.4-2)};
+	\node[stacked=east] (ATGGCA-gene) at (ATGGCA-seq.north east) {Gene(gene-APP)};
+	\node[stacked=east] at (ATGGCA-gene.north east) {Exon(exon-NM\_000484.4-1)};
+	\node[stacked=west, xshift=-4pt] at (GGCAATTAA-seq.north west) {Gene(gene-APP)};
+	\node[stacked=west] (TTAACG-gene) at (TTAACG-seq.north west) {Gene(gene-APP)};
+	\node[stacked=west] at (TTAACG-gene.north west) {Exon(exon-NM\_000484.4-2)};
 \end{digraph}
 \end{document}
