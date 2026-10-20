@@ -1,5 +1,5 @@
 SPARQL
-PREFIX : <http://bioseqdbbench/>
+PREFIX : <http://dbgbench/>
 SELECT ?source ?target ?firstpath ?secondpath
 WHERE {
     ?srcport :unitig ?source .
@@ -16,5 +16,9 @@ WHERE {
     ?secondpath :sequence ?secseq .
 
     :GraphInfo :k ?k .
-    FILTER (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1 && ?source <= ?target && ?firstpath < ?secondpath)
+
+    BIND(xsd:integer(STRAFTER(STR(?firstpath), '_')) AS ?num1)
+    BIND(xsd:integer(STRAFTER(STR(?secondpath), '_')) AS ?num2)
+
+    FILTER (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1 && ?num1 < ?num2)
 };

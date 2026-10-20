@@ -1,4 +1,4 @@
-BASE_IRI = "http://bioseqdbbench/"
+BASE_IRI = "http://dbgbench/"
 COLOUR_CLASS = BASE_IRI + "Colour"
 ANNOTATION_CLASS = BASE_IRI + "Annotation"
 UNITIG_CLASS = BASE_IRI + "Unitig"

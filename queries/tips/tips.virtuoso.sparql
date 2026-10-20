@@ -1,5 +1,5 @@
 SPARQL
-PREFIX : <http://bioseqdbbench/>
+PREFIX : <http://dbgbench/>
 
 SELECT  ?unitig
 WHERE {

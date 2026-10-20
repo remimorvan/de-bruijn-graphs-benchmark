@@ -1,19 +1,19 @@
 SPARQL
-PREFIX : <http://bioseqdbbench/>
+PREFIX : <http://dbgbench/>
 
 SELECT ?uleft ?uright ?dist
 WHERE {
     ?uleft :annotation ?leftannot .
-    ?leftannot :annotationFullname ":LEFT" .
+    ?leftannot :annotationFullname ':LEFT' .
     ?s :unitig ?uleft .
     ?uright :annotation ?rightannot .
-    ?rightannot :annotationFullname ":RIGHT" .
+    ?rightannot :annotationFullname ':RIGHT' .
     ?o :unitig ?uright .
     {
         SELECT ?s ?o
         WHERE {
             { ?s :successor ?o . }
-            FILTER NOT EXISTS { ?o :unitig/:annotation/:annotationFullname ?a . FILTER (strstarts(?a, ":BLOCK")) }
+            FILTER NOT EXISTS { ?o :unitig/:annotation/:annotationFullname ?a . FILTER (strstarts(?a, ':BLOCK')) }
         }
     } OPTION(TRANSITIVE, t_min(1), t_max(:MAXDEPTH),
              T_STEP('step_no') as ?dist,
