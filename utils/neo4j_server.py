@@ -57,15 +57,10 @@ def size_mb(size: str) -> int:
 
 @dataclass
 class Neo4jMemory:
-    """A server's heap and page cache, the cap on the memory of all running
-    transactions (7/8 of the heap), and the available RAM they were sized for."""
+    """A server's heap and page cache, and the available RAM they were sized for."""
     heap: str
     pagecache: str
     available_mb: int | None = None
-
-    @property
-    def transactions_max(self) -> str:
-        return f"{size_mb(self.heap) * 7 // 8}m"
 
 
 def available_memory_mb() -> int:
@@ -178,7 +173,6 @@ class Neo4jServer:
             "server.memory.heap.initial_size": self.memory.heap,
             "server.memory.heap.max_size": self.memory.heap,
             "server.memory.pagecache.size": self.memory.pagecache,
-            "dbms.memory.transaction.total.max": self.memory.transactions_max,
             "server.jvm.additional": "-XX:+ExitOnOutOfMemoryError",
             "server.directories.plugins": str(GDS),
             "dbms.security.procedures.unrestricted": "gds.*",

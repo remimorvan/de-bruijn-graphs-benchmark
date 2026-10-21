@@ -138,8 +138,8 @@ order never shows in `time.csv`/`result.csv`.
   total: ~3 GB of 16 on the laptop, 2026-10-21). Its rule: the heap is at most 31g (compressed
   pointers); the page cache gets the rest minus an OS reserve (4 GB of 16,
   12 of 96, 27 of 768), whatever the store's size. A failure stops the
-  run. `dbms.memory.transaction.total.max` = 7/8 of the heap (memory Neo4j tracks for all running
-  transactions, mostly heap: a ceiling within the heap, not an extra pool),
+  run. `dbms.memory.transaction.total.max` is left at Neo4j's default, 70% of the heap (memory Neo4j tracks for all running
+  transactions, mostly heap: a ceiling within the heap, not an extra pool; 7/8 until 2026-10-21),
   `-XX:+ExitOnOutOfMemoryError` (a Java OOM ends the server rather than
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is

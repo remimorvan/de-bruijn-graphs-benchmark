@@ -109,7 +109,7 @@ def neo4j_settings() -> str:
         return "(not run)"
     return (f"heap={memory.heap}   pagecache={memory.pagecache}   "
             f"(neo4j-admin memory-recommendation for {memory.available_mb} MB available)   "
-            f"dbms.memory.transaction.total.max={memory.transactions_max}   -XX:+ExitOnOutOfMemoryError   "
+            f"dbms.memory.transaction.total.max=default (70% of the heap)   -XX:+ExitOnOutOfMemoryError   "
             f"db.transaction.timeout={STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
             + NEO4J_SETTINGS_NOTE)
 
