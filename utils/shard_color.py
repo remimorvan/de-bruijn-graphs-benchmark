@@ -18,6 +18,8 @@ vizitig keys a colour by its metadata offset (key = -(offset + 10)), and
 offsets are assigned in insertion order, so every shard numbers its colours
 from the same offsets: the merge registers the other shards' colours in
 shard 0's graph, then copies their node_data1 rows with the keys remapped.
+The merge writes without journal or fsync, and rebuilds node_data1's
+(key, value) index after the row copy.
 """
 
 from __future__ import annotations
@@ -71,6 +73,11 @@ def require_free(target: Path, need: int, what: str) -> None:
             f"{target} has {free / 1e9:.1f} GB free; {what} needs "
             f"{need / 1e9:.1f} GB"
         )
+
+
+def half_ram_kib() -> int:
+    """Half the physical memory, in KiB."""
+    return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 2048
 
 
 def require_space(src: Path, work: Path, graph: str, shards: int) -> None:
@@ -214,7 +221,18 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     t["register_s"] = time.time() - t0
 
     t0 = time.time()
+    # the merged copy is a throwaway: no journal, no fsync; SQLite's sort spills go to the workdir
     db = sqlite3.connect(merged / "data" / f"{args.graph}.db")
+    db.execute("PRAGMA temp_store_directory = '{}'".format(str(work).replace("'", "''")))
+    db.execute("PRAGMA journal_mode = OFF")
+    db.execute("PRAGMA synchronous = OFF")
+    db.execute(f"PRAGMA cache_size = -{half_ram_kib()}")
+    # node_data1's explicit indexes, recreated after the row copy
+    indexes = db.execute("""
+        SELECT name, sql FROM sqlite_master
+        WHERE type = 'index' AND tbl_name = 'node_data1' AND sql IS NOT NULL""").fetchall()
+    for name, _ in indexes:
+        db.execute(f'DROP INDEX "{name}"')
     db.execute("CREATE TEMP TABLE keymap (old INTEGER PRIMARY KEY, new INTEGER)")
     for s, offs in zip(shards[1:], shard_offsets[1:]):
         db.execute("DELETE FROM keymap")
@@ -232,8 +250,15 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             ORDER BY n.name, keymap.new""")
         db.commit()
         db.execute("DETACH shard")
-    db.close()
     t["copy_rows_s"] = time.time() - t0
+
+    t0 = time.time()
+    db.execute("PRAGMA threads = 8")
+    for _, sql in indexes:
+        db.execute(sql)
+    db.commit()
+    db.close()
+    t["index_s"] = time.time() - t0
 
     t0 = time.time()
     if out_name != args.graph:
