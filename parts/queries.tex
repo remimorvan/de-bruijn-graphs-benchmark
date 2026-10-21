@@ -62,11 +62,11 @@ Given two "colours" $c \neq c' \in C$, a \AP""bicoloured bubble"" in $\+G$ consi
 two nodes $u$ and $v$ (called source and target) and two internally node-disjoint "bidirected paths" "st":
 \begin{itemize}
 	\item both paths start at the source and end at the target,
+	\item the "left sign" and "right sign" of both "bidirected paths" coincide,
 	\item the source and target both have "colours" $c$ and $c'$,
 	\item the internal nodes of the first path all have "colour" $c$, but none of them has colour $c'$,
-	\item the internal nodes of the second path all have "colour" $c'$, but none of them has colour $c$,
-	\item at least one of the two paths is not a single "edge@bidirected edge", and
-	\item the "left sign" and "right sign" of both "bidirected paths" coincide.
+	\item the internal nodes of the second path all have "colour" $c'$, but none of them has colour $c$, and
+	\item at least one of the two paths is not a single "edge@bidirected edge".
 \end{itemize}
 
 Notice that, for two fixed nodes $u$ and $v$,
@@ -77,7 +77,7 @@ This essentially follows from the fact that $c \neq c'$ implies that a $c$-colou
 path whose internal nodes are not $c'$-coloured is necessarily internally node-disjoint
 with any $c'$-coloured path.
 Hence, the number of such bubbles could be quadratic in the number of such paths.
-Rather than outputting the set of all bubbles, our query therefore returns
+To keep the output as small as possible, rather than outputting the set of all bubbles, our query therefore returns
 both endpoints $u$ and $v$, a colour $d \in \set{c,c'}$, and
 a $d$-coloured path whose internal nodes are not $\bar d$-coloured (where $\bar d$ is "st" $\set{d, \bar d} = \set{c, c'}$).
 Moreover, as we did for the "simple bubble query", to avoid repetitions in the output, we add the restriction that $u \prec v$, where $\prec$ is the strict part of some arbitrary total order $\preccurlyeq$ on the nodes---in practice, the order on their ids.
