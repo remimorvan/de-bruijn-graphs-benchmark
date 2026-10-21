@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, TextIO
 
 if TYPE_CHECKING:
     from utils.console import Progress
-    from utils.neo4j_server import Neo4jServer
+    from utils.neo4j_server import Neo4jMemory, Neo4jServer
     from utils.recording import Row
     from utils.virtuoso_server import VirtuosoContainer  # Add this line
 
@@ -62,6 +62,8 @@ class RunState:
     # start (neo4j_failure then says why).
     neo4j_server: "Neo4jServer | None" = None
     neo4j_failure: str = ""
+    # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.
+    neo4j_memory: "Neo4jMemory | None" = None
     # The container of the running virtuoso block, None outside it or if it did not
     # start (virtuoso_failure then says why).
     virtuoso_container: "VirtuosoContainer | None" = None

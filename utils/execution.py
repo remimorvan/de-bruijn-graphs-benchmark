@@ -21,8 +21,7 @@ from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S, NEO4J_TRANSACTIONS_MAX,
-                           PY_ENGINES, SIGNED_SQLITE_SUFFIX)
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
@@ -410,6 +409,11 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
             if err is not None:
                 kind, ms = "error", None
         kind = engine_failure(kind, err)
+        # a dropped connection gives the dying server a moment to exit
+        if (engine == NEO4J_ENGINE and kind in ("error", "timeout") and STATE.neo4j_server is not None
+                and STATE.neo4j_server.died_of_oom(5 if "ServiceUnavailable" in (err or "") else 0)):
+            kind = "oom"
+            err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{STATE.neo4j_server.log_tail()}"
         n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                  peak_rss, peak_disk, repetition)
@@ -700,8 +704,8 @@ def neo4j_server(dbname: str) -> Iterator[None]:
     if not data_dir.is_dir():
         yield
         return
-    server = Neo4jServer(data_dir, heap=NEO4J_HEAP, pagecache=NEO4J_PAGECACHE,
-                         transactions_max=NEO4J_TRANSACTIONS_MAX,
+    assert STATE.neo4j_memory is not None
+    server = Neo4jServer(data_dir, memory=STATE.neo4j_memory,
                          transaction_timeout_s=STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S, work_parent=STATE.scratch_dir)
     try:
         try:

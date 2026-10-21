@@ -8,10 +8,9 @@ set -euo pipefail
 # Takes as input the name of the DBG. Needs install/neo4j.sh to have run.
 # ---
 
-# Off-heap memory of the import, and heap and page cache of the server that adds the constraints.
-IMPORT_MEMORY="${NEO4J_IMPORT_MEMORY:-4G}"
-SERVER_HEAP="2g"
-SERVER_PAGECACHE="2g"
+# Off-heap memory of the import (by default neo4j-admin's, 90% of the available RAM); the server
+# that adds the constraints is sized by neo4j_server.py for the available RAM.
+IMPORT_MEMORY="${NEO4J_IMPORT_MEMORY:-90%}"
 # seconds the constraints' indexes get to fill
 INDEX_WAIT=7200
 
@@ -85,7 +84,7 @@ CREATE CONSTRAINT graphinfo_name FOR (g:GraphInfo) REQUIRE g.name IS UNIQUE;
 CALL db.awaitIndexes($INDEX_WAIT);
 EOF
 "$PYTHON" "$HERE/../utils/neo4j_server.py" "$WORK/data" --writable \
-	--heap "$SERVER_HEAP" --pagecache "$SERVER_PAGECACHE" --work-parent "$WORK" \
+	--work-parent "$WORK" \
 	-- "$NEO4J/cypher-shell" -a "{uri}" --format plain -f "$WORK/constraints.cypher" > /dev/null
 
 rm -rf "${DBDIR:?}/${DBNAME:?}.neo4j"
