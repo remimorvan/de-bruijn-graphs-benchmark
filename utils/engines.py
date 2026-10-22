@@ -50,11 +50,6 @@ SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 SIGNED_SQLITE_SUFFIX = "_signed.sqlite"
 # query-file suffix (before .sql/.cypher) restricting it to the engines it names
 QUERY_SUFFIX = ENGINE_SUFFIX
-# The Neo4j server of each graph's neo4j block: its heap, page cache, and cap
-# on the memory Neo4j tracks for all running transactions (mostly heap).
-NEO4J_HEAP = "4g"
-NEO4J_PAGECACHE = "4g"
-NEO4J_TRANSACTIONS_MAX = "3584m"
 # seconds past the timeout after which the server ends a transaction itself
 NEO4J_TIMEOUT_MARGIN_S = 60
 ENGINE_CMD = {

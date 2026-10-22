@@ -3,7 +3,7 @@
 run from tools/ (install/neo4j.sh) with the GDS plugin (install/gds.sh), with
 its configuration, logs and run files in a temporary work directory.
 
-As a module: `with Neo4jServer(data_dir) as server:` starts it, waits until it
+As a module: `with Neo4jServer(data_dir, memory=...) as server:` starts it, waits until it
 answers, and stops it on leaving the block, exception or Ctrl-C included.
 
 As a script: starts a server, runs a command with `{uri}` replaced by the
@@ -22,12 +22,14 @@ import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
 CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
 NEO4J = TOOLS / "neo4j" / "bin" / "neo4j"
+NEO4J_ADMIN = TOOLS / "neo4j" / "bin" / "neo4j-admin"
 JAVA_HOME = TOOLS / "java"
 GDS = TOOLS / "gds"
 CLIENT_PYTHON = TOOLS / "neo4j-venv" / "bin" / "python"
@@ -43,6 +45,56 @@ GDS_DROP_ALL = ("CALL gds.graph.list() YIELD graphName "
 
 class Neo4jError(Exception):
     """The server could not be started, or did not answer."""
+
+
+def size_mb(size: str) -> int:
+    """`size` in Neo4j's notation (`31g`, `28200m`, `512k`, bytes) in MB."""
+    match = re.fullmatch(r"(\d+)([kmg]?)", size.strip().lower())
+    if match is None:
+        raise ValueError(f"not a memory size: {size!r}")
+    return int(match[1]) * {"": 1, "k": 1 << 10, "m": 1 << 20, "g": 1 << 30}[match[2]] // (1 << 20)
+
+
+@dataclass
+class Neo4jMemory:
+    """A server's heap and page cache, and the available RAM they were sized for."""
+    heap: str
+    pagecache: str
+    available_mb: int | None = None
+
+
+def available_memory_mb() -> int:
+    """RAM available now: MemAvailable on Linux; free, inactive and
+    speculative pages on macOS."""
+    try:
+        if sys.platform == "linux":
+            match = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
+            if match:
+                return int(match[1]) // 1024
+        elif sys.platform == "darwin":
+            vm_stat = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10).stdout
+            page = re.search(r"page size of (\d+) bytes", vm_stat)
+            pages = re.findall(r"^Pages (?:free|inactive|speculative):\s+(\d+)\.", vm_stat, re.M)
+            if page and len(pages) == 3:
+                return int(page[1]) * sum(map(int, pages)) // (1 << 20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise Neo4jError(f"cannot tell the available RAM on {sys.platform}")
+
+
+def memory_recommendation(available_mb: int) -> Neo4jMemory:
+    """Neo4j's recommended heap and page cache for `available_mb` of RAM
+    (`neo4j-admin server memory-recommendation`)."""
+    try:
+        out = subprocess.run([str(NEO4J_ADMIN), "server", "memory-recommendation", f"--memory={available_mb}m"],
+                             capture_output=True, text=True, timeout=120,
+                             env={**os.environ, "JAVA_HOME": str(JAVA_HOME)})
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Neo4jError(f"could not run {NEO4J_ADMIN} (install/neo4j.sh?): {exc}") from exc
+    found = dict(re.findall(r"^server\.memory\.(heap\.max_size|pagecache\.size)=(\S+)$", out.stdout, re.M))
+    if out.returncode != 0 or len(found) != 2:
+        raise Neo4jError(f"no memory recommendation from {NEO4J_ADMIN}:\n{(out.stdout + out.stderr).strip()}")
+    return Neo4jMemory(found["heap.max_size"], found["pagecache.size"], available_mb)
 
 
 def free_port() -> int:
@@ -86,24 +138,24 @@ class Neo4jServer:
     """A server on `data_dir`, read-only unless `writable`, on `bolt_port`
     (a free one if None), with Neo4j Browser on `http_port` (none if None)."""
 
-    def __init__(self, data_dir: Path, *, writable: bool = False, bolt_port: int | None = None,
-                 http_port: int | None = None, heap: str = "4g", pagecache: str = "4g",
-                 transactions_max: str | None = None, transaction_timeout_s: float | None = None,
+    def __init__(self, data_dir: Path, *, memory: Neo4jMemory, writable: bool = False,
+                 bolt_port: int | None = None, http_port: int | None = None,
+                 transaction_timeout_s: float | None = None,
                  start_timeout_s: float = 300, stop_timeout_s: float = 120,
                  work_parent: Path | None = None) -> None:
         self.data_dir = data_dir.resolve()
+        self.memory = memory
         self.writable = writable
         self.bolt_port = bolt_port
         self.http_port = http_port
-        self.heap = heap
-        self.pagecache = pagecache
-        self.transactions_max = transactions_max
         self.transaction_timeout_s = transaction_timeout_s
         self.start_timeout_s = start_timeout_s
         self.stop_timeout_s = stop_timeout_s
         self.work_parent = work_parent
         self.work: Path | None = None
         self.process: subprocess.Popen[bytes] | None = None
+        # console.log's size when the running process started
+        self.log_start = 0
         self.uri = ""
 
     def settings(self, bolt_port: int) -> dict[str, str]:
@@ -118,16 +170,15 @@ class Neo4jServer:
             "server.https.enabled": "false",
             "server.databases.default_to_read_only": "false" if self.writable else "true",
             "dbms.security.auth_enabled": "false",
-            "server.memory.heap.initial_size": self.heap,
-            "server.memory.heap.max_size": self.heap,
-            "server.memory.pagecache.size": self.pagecache,
+            "server.memory.heap.initial_size": self.memory.heap,
+            "server.memory.heap.max_size": self.memory.heap,
+            "server.memory.pagecache.size": self.memory.pagecache,
+            "server.jvm.additional": "-XX:+ExitOnOutOfMemoryError",
             "server.directories.plugins": str(GDS),
             "dbms.security.procedures.unrestricted": "gds.*",
         }
         if self.http_port is not None:
             settings["server.http.listen_address"] = f":{self.http_port}"
-        if self.transactions_max is not None:
-            settings["dbms.memory.transaction.total.max"] = self.transactions_max
         if self.transaction_timeout_s is not None:
             settings["db.transaction.timeout"] = f"{max(1, round(self.transaction_timeout_s * 1000))}ms"
         return settings
@@ -152,6 +203,7 @@ class Neo4jServer:
         env = {**os.environ, "JAVA_HOME": str(JAVA_HOME), "NEO4J_CONF": str(self.work / "conf")}
         try:
             with open(self.work / "console.log", "ab") as log:
+                self.log_start = log.tell()
                 self.process = subprocess.Popen([str(NEO4J), "console"], stdin=subprocess.DEVNULL, stdout=log,
                                                 stderr=subprocess.STDOUT, env=env, start_new_session=True)
         except OSError as exc:
@@ -195,6 +247,18 @@ class Neo4jServer:
         if log is None or not log.exists():
             return ""
         return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
+
+    def died_of_oom(self, wait_s: float = 0) -> bool:
+        """Whether the running process stopped, within `wait_s`, on a Java OutOfMemoryError."""
+        if self.process is None or self.work is None:
+            return False
+        try:
+            self.process.wait(timeout=wait_s)
+        except subprocess.TimeoutExpired:
+            return False
+        with open(self.work / "console.log", "rb") as log:
+            log.seek(self.log_start)
+            return b"OutOfMemoryError" in log.read()
 
     def stop(self) -> None:
         """Stops the server, waiting for its clean shutdown up to
@@ -249,18 +313,31 @@ def main() -> None:
     parser.add_argument("--writable", action="store_true", help="open the databases for writing")
     parser.add_argument("--bolt-port", type=int, help="default: a free port")
     parser.add_argument("--http-port", type=int, help="serve Neo4j Browser on this port (default: no Browser)")
-    parser.add_argument("--heap", default="4g")
-    parser.add_argument("--pagecache", default="4g")
+    parser.add_argument("--heap", help="with --pagecache (default: both from neo4j-admin's recommendation "
+                                       "for the available RAM)")
+    parser.add_argument("--pagecache")
     parser.add_argument("--work-parent", type=Path, help="where the work directory goes (default: the temp dir)")
     parser.add_argument("command", nargs="+", metavar="COMMAND")
     args = parser.parse_args()
-    server = Neo4jServer(args.data_dir, writable=args.writable, bolt_port=args.bolt_port,
-                         http_port=args.http_port, heap=args.heap, pagecache=args.pagecache,
-                         work_parent=args.work_parent)
-    print(f"Starting a server on {server.data_dir}...", file=sys.stderr)
+    if (args.heap is None) != (args.pagecache is None):
+        parser.error("--heap and --pagecache go together")
+    try:
+        for size in (args.heap, args.pagecache):
+            if size is not None:
+                size_mb(size)
+    except ValueError as exc:
+        parser.error(str(exc))
     for signum in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, lambda signum, frame: sys.exit(128 + signum))
     try:
+        if args.heap is not None:
+            memory = Neo4jMemory(args.heap, args.pagecache)
+        else:
+            memory = memory_recommendation(available_memory_mb())
+        server = Neo4jServer(args.data_dir, memory=memory, writable=args.writable, bolt_port=args.bolt_port,
+                             http_port=args.http_port, work_parent=args.work_parent)
+        print(f"Starting a server on {server.data_dir} (heap {memory.heap}, page cache {memory.pagecache})...",
+              file=sys.stderr)
         with server:
             browser = (f" Neo4j Browser: http://localhost:{args.http_port} (no authentication)"
                        if args.http_port else "")

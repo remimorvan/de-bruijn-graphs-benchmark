@@ -173,8 +173,14 @@ SHARDS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
 SHARDS=$((SHARDS < N ? SHARDS : N))
 (cd "$CODE" && "$VENV_PYTHON" -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
 	--shards "$SHARDS" --workdir "$WORKDIR/shards" --out "$GRAPH")
+SPLIT="$("$VENV_PYTHON" -c '
+import json, sys
+t = json.load(open(sys.argv[1]))
+print(", ".join(f"{name} {int(t[k]) // 60}m {int(t[k]) % 60:02d}s" for name, k in
+                [("colour", "colour_s"), ("register", "register_s"), ("copy", "copy_rows_s"), ("index", "index_s")]))
+' "$WORKDIR/shards/timings.json")" || SPLIT="phase times unavailable"
 rm -rf "$WORKDIR/shards"
-record Colouring "($SHARDS shards)"
+record Colouring "($SHARDS shards: $SPLIT)"
 
 STEP="annotation"
 START=$SECONDS

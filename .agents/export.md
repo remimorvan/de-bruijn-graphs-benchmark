@@ -96,9 +96,11 @@ Stages run in order, each consuming the previous one's output:
      `human_chr21_k31_f1` (876 k annotation rows) it spent 14 min on one
      core before the import even started, then failed with only "Error
      importing csv file"; v1 imports it in 16 s (2026-10-03). Its progress
-     goes to a log, shown on failure.
+     goes to a log, shown on failure. Off-heap memory: `neo4j-admin`'s
+     default, 90 % of the available RAM (`NEO4J_IMPORT_MEMORY` overrides it).
    - A server is started once (`utils/neo4j_server.py`), on a free local
-     port, without auth, writable, to add a
+     port, without auth, writable, sized like the benchmark's (`neo4j-admin`'s
+     recommendation for the RAM available at that point), to add a
      uniqueness constraint per key of the property-graph schema (`Unitigs.node`,
      `States.id`, `Annotations.id`, `Colours.id`, `GraphInfo.name`), plus one on
      `Annotations.fullname`, as `annotation_names.fullname` is unique, and a
@@ -118,7 +120,7 @@ Stages run in order, each consuming the previous one's output:
    `utils/neo4j_server.py`'s command-line form: a read-only server
    (ports 7687 and 7474, so one at a time: it refuses to start if either is
    in use, since its readiness check would otherwise get its answer from the
-   other server; heap and page cache 4 GB) with
+   other server; heap and page cache sized like the benchmark's) with
    its configuration, logs and run files in `/tmp/neo4j.<graph>.XXXXXX`, then
    `cypher-shell`, then stops the server. The server runs in its own session,
    so a Ctrl-C reaches only `cypher-shell` (which cancels the running query)
@@ -239,6 +241,16 @@ measure of free space nor an in-place vacuum.
   s --workdir DIR`) colours s copies in parallel and merges them. It relies
   on a colour's `node_data1` key being `-(offset + 10)`, offset its insertion
   index in the metadata graph, so shard keys collide and are remapped.
+  The merge writes a throwaway copy, so it runs with `journal_mode = OFF`,
+  `synchronous = OFF` and a page cache of half the RAM, drops `node_data1`'s
+  explicit indexes (`index_node_data1_key_value`) before the row copy and
+  recreates them from their `sqlite_master` SQL after, with `PRAGMA threads =
+  8`; sort spills go to the workdir (`PRAGMA temp_store_directory`:
+  `SQLITE_TMPDIR` is read once, when `sqlite3` is imported). On g5k (8,192 genomes,
+  80 shards, 152 M rows) this took the merge from 21.4 to 10.4 min, same
+  content; details in `docs/notes/MANY_COLOURS.md` §5.
+  `build_covid_pangenome.sh` writes its phase times (`timings.json`) on the
+  log's Colouring line.
   With `--manifest` (lines `path<TAB>name`) it colours through
   `vizitig color --csv_file`, which keeps full colour names where
   `--folder` cuts them at the first dot (`MW803482.1` → `MW803482`). vizitig

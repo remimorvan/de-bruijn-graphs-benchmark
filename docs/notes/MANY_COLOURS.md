@@ -177,14 +177,46 @@ python -m utils.shard_color GRAPH FOLDER --shards s --workdir DIR \
    `INSERT … SELECT … ORDER BY name, key` through a `keymap` temp table.
    The renumbering is required: colour keys are `-(offset + 10)` with offsets
    assigned in insertion order, so every shard numbers its colours from 0 and
-   the keys collide.
+   the keys collide. The merged copy is a throwaway, so this runs without
+   journal or fsync and with a page cache of half the RAM, and `node_data1`'s
+   `(key, value)` index is dropped first and rebuilt after (8 sort threads).
 5. **Finalize** — `vizitig rename` and copy the graph into the target dir. The
    source graph is never modified.
 
 Phase timings are written to `DIR/timings.json`.
 
 **Results (5k sample).** Colouring 36.6 min (s = 4) / 16.9 min (s = 8) plus a
-~5.2 min merge, against 111 min sequentially: **2.6× and 5.0×**.
+~5.2 min merge, against 111 min sequentially: **2.6× and 5.0×**. (Laptop
+figures, with the merge as it was before the pragmas and deferred index.)
+
+**On Grid'5000** (grappe: 2 × 20-core Xeon Gold 5218R, 80 threads, 92 GB RAM,
+local disk; 8,192 genomes, 152 M colour rows; minutes; 2026-10-19/20).
+Shard count, with the merge as it was then:
+
+| Shards | Colouring | Row copy | Total |
+|---|---|---|---|
+| 8 | 64.7 | 13.6 | 78.6 |
+| 16 | 51.7 | 15.1 | 67.0 |
+| 32 | 32.0 | 17.3 | 49.7 |
+| 48 | 22.0 | 18.9 | 41.4 |
+| 64 | 16.9 | 20.1 | 37.6 |
+| 80 | 13.8 | 21.6 | 36.1 |
+
+One shard per thread is fastest. Colouring scales sublinearly (3.8 s per
+colour per shard at s = 8, 8.1 s at s = 80); the row copy gets slower with more
+shards although it copies about as many rows, one sorted pass per shard.
+
+The merge, on the same 80 kept shards, identical `node_data1` content
+(SHA-256), `integrity_check` ok:
+
+| Merge | Row copy | Index rebuild | Total | µs/row |
+|---|---|---|---|---|
+| as before | 21.4 | – | 21.4 | 8.5 |
+| + no journal, no fsync, large cache | 12.0 | – | 12.0 | 4.8 |
+| + `(key, value)` index rebuilt after | 9.1 | 1.2 | 10.4 | 4.1 |
+
+The last row is what `shard_color.py` does now: about 25 min in all for this
+graph, colouring being the larger part again.
 
 **Why the merged database is smaller** (3.9 GB versus 5.5 GB, same rows, same
 content). Sequential colouring inserts one colour at a time: each pass sends
@@ -213,8 +245,10 @@ property of those two genomes, not of sharding.)
 
 **Limits.**
 
-- The merge is a single writer, ~4 µs/row, and cannot be parallelised: 5.2 min
-  for 73 M rows at 5k, an estimated >1 h at 50k. At that point it dominates.
+- The merge is a single writer into one SQLite file: 5.2 min for 73 M rows at
+  5k on the laptop (~4 µs/row), 4.1 µs/row on g5k now (8.5 before), so about
+  1 h for the 819 M rows of the 32k graph. Merging shards pairwise does not
+  shorten it: the last merge alone still writes half the rows.
 - Speed-up flattens beyond the core count (8 here, 4 of them efficiency cores).
 - Transient disk use is ~3× the final graph (shard copies + merged copy + final
   copy): ~15 GB for the 5k graph.

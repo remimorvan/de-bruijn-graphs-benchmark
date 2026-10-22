@@ -131,9 +131,19 @@ order never shows in `time.csv`/`result.csv`.
   restarted before each query class but the first (`neo4j_restart()`):
   started on a free local port, read-only, without auth, with the GDS plugin
   (`server.directories.plugins` = `tools/gds`, `gds.*` unrestricted), heap and page cache
-  `NEO4J_HEAP`/`NEO4J_PAGECACHE`, `dbms.memory.transaction.total.max` =
-  `NEO4J_TRANSACTIONS_MAX` (memory Neo4j tracks for all running
-  transactions, mostly heap: a ceiling within the heap, not an extra pool),
+  `STATE.neo4j_memory`: computed once per run, before the run directory
+  exists and only if `neo4j` is selected, by `neo4j-admin server
+  memory-recommendation --memory=<available RAM>` (MemAvailable on Linux;
+  free + inactive + speculative pages on macOS, which is far below the
+  total: ~3 GB of 16 on the laptop, 2026-10-21). Its rule: the heap is at most 31g (compressed
+  pointers); the page cache gets the rest minus an OS reserve (4 GB of 16,
+  12 of 96, 27 of 768), whatever the store's size. A failure stops the
+  run. `dbms.memory.transaction.total.max` is left at Neo4j's default, 70% of the heap (memory Neo4j tracks for all running
+  transactions, mostly heap: a ceiling within the heap, not an extra pool; 7/8 until 2026-10-21),
+  `-XX:+ExitOnOutOfMemoryError` (a Java OOM ends the server rather than
+  leaving it half alive: the client then only sees a dropped connection, so
+  a failed run whose server died with `OutOfMemoryError` in its log is
+  recorded as `OOM`; `neo4j_prepare()` restarts it before the next run),
   `db.transaction.timeout` = timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
   only: the benchmark kills the client at the timeout, and the server ends a
   transaction within a second of its client's connection dropping (checked
@@ -154,7 +164,7 @@ order never shows in `time.csv`/`result.csv`.
   Neo4j's memory and transaction-timeout errors map to `OOM` and `TIMEOUT`
   (`ENGINE_FAILURES`). Stopping waits for the clean shutdown (~10 s), then
   kills the process group; a second Ctrl-C meanwhile kills it at once.
-  SIGKILL of the benchmark leaves the server running (its own session); every run starts by warning about such servers (`orphaned_servers()`: a launcher run from `tools/` whose parent is not a Python process), with the command that stops them.
+  SIGKILL of the benchmark leaves the server running (its own session); a run refuses to start while such servers exist (`orphaned_servers()`: a launcher run from `tools/` whose parent is not a Python process), since they hold memory and would shrink the Neo4j sizing, and prints the command that stops them.
 
 ## What a Neo4j time is made of
 
@@ -233,7 +243,9 @@ least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
 ## RAM and disk limits
 
 RAM and disk are unbounded: queries run without memory or disk caps imposed
-by the benchmark. Peak RSS and disk are sampled throughout every ~200 ms for
+by the benchmark. Neo4j alone is given explicit sizes, its heap and page
+cache, chosen to use the RAM available at the run's start (see Engines);
+the other engines use what they take. Peak RSS and disk are sampled throughout every ~200 ms for
 reporting: RSS via `/proc` or `ps`, disk as the free-space delta on the filesystems
 of the run directory and the system temp dir (DuckDB/SQLite spill files).
 Consequences:
@@ -250,7 +262,8 @@ matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
 `MemoryPoolOutOfMemoryError`/`OutOfMemoryError`), and `TIMEOUT` for Neo4j's
-`Neo.ClientError.Transaction.TransactionTimedOut…`. Its message
+`Neo.ClientError.Transaction.TransactionTimedOut…`; also `OOM` for a
+Neo4j run whose server died of a Java `OutOfMemoryError`. Its message
 still goes to `errors.log`, under an `OOM`/`DISKFULL` header; a kill by
 the limits logs nothing. Kùzu and LadybugDB keep their data in a buffer
 pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
@@ -258,7 +271,8 @@ a query that needs more pages while all are pinned fails with
 `Buffer manager exception: Unable to allocate memory`. Only the Kùzu
 message has been seen in a run (2026-10-01-19-53-17-UTC); Neo4j's were
 checked on a server with a 10 MB transaction cap and a 1 s transaction
-timeout (2026-10-02); the other patterns come from the engines' documented
+timeout (2026-10-02), and a server dying of a Java OOM on a 256 MB heap
+without a cap (2026-10-21); the other patterns come from the engines' documented
 messages.
 
 ## Output hashing

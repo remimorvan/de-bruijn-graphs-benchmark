@@ -28,4 +28,5 @@ WHERE
 		FROM
 			graph_info
 	)
+	AND aboveleft.source <= aboveright.target
 	AND aboveleft.target < belowleft.target;

@@ -26,6 +26,7 @@ for y_state, sequence in H.nodes(data="sequence"):
 res = [
     (decode_state(x)[0], decode_state(z)[0], y1, y2)
     for (x, z), ys in middles.items()
+    if decode_state(x)[0] <= decode_state(z)[0]
     for y1, y2 in combinations(sorted(ys), 2)
 ]
 print("\n".join(str(r) for r in res))

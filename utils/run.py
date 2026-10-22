@@ -16,10 +16,9 @@ from types import FrameType
 from typing import NoReturn
 
 from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red, yellow
-from utils.engines import (ALL_ENGINES, NEO4J_HEAP, NEO4J_PAGECACHE, NEO4J_TIMEOUT_MARGIN_S,
-                           NEO4J_TRANSACTIONS_MAX)
+from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S
 from utils.environment import append_completion, append_interrupted, write_environment_log
-from utils.neo4j_server import orphaned_servers
+from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
 from utils.execution import Sections, choose_eviction, run_engine_block
 from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, ordered_combos_for_faster,
                                read_data_rows, read_faster_monotonic, read_output_types, read_placeholders)
@@ -105,8 +104,12 @@ def parse_results_flags(argv: list[str]) -> tuple[list[str], Path, bool, bool]:
 
 
 def neo4j_settings() -> str:
-    return (f"heap={NEO4J_HEAP}   pagecache={NEO4J_PAGECACHE}   "
-            f"dbms.memory.transaction.total.max={NEO4J_TRANSACTIONS_MAX}   "
+    memory = STATE.neo4j_memory
+    if memory is None:
+        return "(not run)"
+    return (f"heap={memory.heap}   pagecache={memory.pagecache}   "
+            f"(neo4j-admin memory-recommendation for {memory.available_mb} MB available)   "
+            f"dbms.memory.transaction.total.max=default (70% of the heap)   -XX:+ExitOnOutOfMemoryError   "
             f"db.transaction.timeout={STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
             + NEO4J_SETTINGS_NOTE)
 
@@ -200,10 +203,18 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
             print(dim("  (those rows will not run)"))
             print()
 
-    for pgid, work in orphaned_servers():
+    orphans = orphaned_servers()
+    for pgid, work in orphans:
         print(yellow(f"! a Neo4j server left by an earlier run is still running (process group {pgid}"
                      + (f", {work}" if work else "") + f"): it holds memory, and may lock its database. "
                      f"Stop it with: kill -TERM -{pgid}"))
+    if orphans:
+        sys.exit("benchmark: stop the Neo4j servers above first")
+    if NEO4J_ENGINE in STATE.selected_engines:
+        try:
+            STATE.neo4j_memory = memory_recommendation(available_memory_mb())
+        except Neo4jError as exc:
+            sys.exit(f"benchmark: cannot size the Neo4j server: {exc}")
     choose_eviction(sel.evict)
     n_mismatches = 0
     started = time.time()

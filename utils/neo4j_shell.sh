@@ -8,8 +8,6 @@ set -euo pipefail
 # Needs install/neo4j.sh to have run.
 # ---
 
-HEAP="4g"
-PAGECACHE="4g"
 BOLT_PORT=7687
 HTTP_PORT=7474
 
@@ -42,5 +40,5 @@ if [ ! -d "$DB" ]; then
 fi
 
 exec "$CODE/tools/neo4j-venv/bin/python" "$HERE/neo4j_server.py" "$DB" \
-	--bolt-port "$BOLT_PORT" --http-port "$HTTP_PORT" --heap "$HEAP" --pagecache "$PAGECACHE" --work-parent /tmp \
+	--bolt-port "$BOLT_PORT" --http-port "$HTTP_PORT" --work-parent /tmp \
 	-- "$NEO4J/cypher-shell" -a "{uri}" "$@"
