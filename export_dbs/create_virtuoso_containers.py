@@ -161,7 +161,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         subprocess.run(
             ["docker", "cp", str(rdf_nt_file), f"{container_name}:/tmp/data.nt"],
             capture_output=True,
-            timeout=30,
+            timeout=300,
             check=True
         )
         print(f"  RDF file copied to container.")

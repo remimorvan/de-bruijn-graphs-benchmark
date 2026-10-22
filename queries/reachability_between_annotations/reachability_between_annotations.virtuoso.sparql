@@ -1,22 +1,22 @@
-SPARQL
 PREFIX : <http://dbgbench/>
 
 SELECT ?uleft ?uright ?dist
 WHERE {
-    ?uleft :annotation ?leftannot .
-    ?leftannot :annotationFullname ':LEFT' .
+    ?uleft :annotation/:annotationFullname ':LEFT' .
     ?s :unitig ?uleft .
-    ?uright :annotation ?rightannot .
-    ?rightannot :annotationFullname ':RIGHT' .
+    ?uright :annotation/:annotationFullname ':RIGHT' .
     ?o :unitig ?uright .
     {
         SELECT ?s ?o
         WHERE {
             { ?s :successor ?o . }
-            FILTER NOT EXISTS { ?o :unitig/:annotation/:annotationFullname ?a . FILTER (strstarts(?a, ':BLOCK')) }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType ':BLOCK' .  ?a :annotationFullname ?n .
+                  FILTER (?n != ':RIGHT') }
         }
     } OPTION(TRANSITIVE, t_min(1), t_max(:MAXDEPTH),
              T_STEP('step_no') as ?dist,
              T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
              T_SHORTEST_ONLY, T_DIRECTION 3)
-};
+}
