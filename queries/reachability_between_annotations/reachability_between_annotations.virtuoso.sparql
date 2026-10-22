@@ -1,3 +1,4 @@
+SPARQL
 PREFIX : <http://dbgbench/>
 
 SELECT ?uleft ?uright ?dist
@@ -14,9 +15,9 @@ WHERE {
                   ?o :unitig/:annotation ?a . ?a :annotationType ':BLOCK' .  ?a :annotationFullname ?n .
                   FILTER (?n != ':RIGHT') }
         }
-    } OPTION(TRANSITIVE, t_min(1), t_max(:MAXDEPTH),
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(:MAXDEPTH),
              T_STEP('step_no') as ?dist,
              T_IN(?s), T_OUT(?o),
              T_DISTINCT,
              T_SHORTEST_ONLY, T_DIRECTION 3)
-}
+};
