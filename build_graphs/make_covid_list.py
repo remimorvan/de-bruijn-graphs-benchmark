@@ -112,9 +112,11 @@ class Fetcher:
                 request = urllib.request.Request(DATASETS, body, self.headers)
                 with urllib.request.urlopen(request, timeout=900) as r:
                     archive = zipfile.ZipFile(io.BytesIO(r.read()))
+                if "ncbi_dataset/data/genomic.fna" not in archive.namelist():
+                    return {}
                 text = archive.read("ncbi_dataset/data/genomic.fna").decode()
                 break
-            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, zipfile.BadZipFile, KeyError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, zipfile.BadZipFile) as e:
                 print(f"download failed ({e!r}), retrying", flush=True)
                 time.sleep(min(300, 5 * 2**attempt))
         else:
