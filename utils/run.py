@@ -19,6 +19,8 @@ from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red,
 from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S
 from utils.environment import append_completion, append_interrupted, write_environment_log
 from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
+from utils.virtuoso_docker import DOCKER_IMAGE
+from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
 from utils.execution import Sections, choose_eviction, run_engine_block
 from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, ordered_combos_for_faster,
                                read_data_rows, read_faster_monotonic, read_output_types, read_placeholders)
@@ -30,6 +32,8 @@ from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, S
 
 NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query class, untimed;"
                        " query caches cleared before each run)")
+VIRTUOSO_SETTINGS_NOTE = ("(one server per graph, restarted before each query class and after a timeout,"
+                          " untimed; buffers and compiled queries kept between runs: no call clears them)")
 
 
 @dataclass
@@ -54,6 +58,8 @@ class Selection:
     config: Path | None = None
     # count each graph for databases.csv once it is ready, rather than after its engine blocks
     count_before_engines: bool = False
+    # run virtuoso in Docker rather than from tools/
+    virtuoso_docker: bool = False
 
 
 class GraphHooks:
@@ -114,6 +120,17 @@ def neo4j_settings() -> str:
             + NEO4J_SETTINGS_NOTE)
 
 
+def virtuoso_settings() -> str:
+    if STATE.virtuoso_docker and "virtuoso" in STATE.selected_engines:
+        return f"docker ({DOCKER_IMAGE}), with the image's virtuoso.ini"
+    memory = STATE.virtuoso_memory
+    if memory is None:
+        return "(not run)"
+    return (f"NumberOfBuffers={memory.buffers}   MaxDirtyBuffers={memory.dirty_buffers}   "
+            f"MaxQueryMem={memory.query_mem_mb}M   ThreadsPerQuery={memory.threads}   "
+            f"(for {memory.available_mb} MB available)   CheckpointInterval=0   " + VIRTUOSO_SETTINGS_NOTE)
+
+
 def signal_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
     """Makes `kill` unwind like Ctrl-C, so a terminated run still records
     that it was killed and still clears its scratch directory."""
@@ -169,6 +186,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
     run_dir, faster = sel.run_dir, sel.faster
     STATE.query_dir, STATE.scratch_dir = run_dir / "query", sel.scratch_dir
     STATE.selected_engines = set(sel.engines)
+    STATE.virtuoso_docker = sel.virtuoso_docker
     graphs, classes, specs = sel.graphs, sel.classes, [s for s in sel.specs if s.queryclass in sel.classes]
 
     # Fail fast: read every class's shared params file once, up front, before
@@ -208,13 +226,23 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         print(yellow(f"! a Neo4j server left by an earlier run is still running (process group {pgid}"
                      + (f", {work}" if work else "") + f"): it holds memory, and may lock its database. "
                      f"Stop it with: kill -TERM -{pgid}"))
-    if orphans:
-        sys.exit("benchmark: stop the Neo4j servers above first")
+    virtuoso_orphans = orphaned_virtuoso_servers()
+    for pgid, work in virtuoso_orphans:
+        print(yellow(f"! a Virtuoso server left by an earlier run is still running (process group {pgid}"
+                     + (f", {work}" if work else "") + f"): it holds memory, and locks its database. "
+                     f"Stop it with: kill -TERM -{pgid}"))
+    if orphans or virtuoso_orphans:
+        sys.exit("benchmark: stop the servers above first")
     if NEO4J_ENGINE in STATE.selected_engines:
         try:
             STATE.neo4j_memory = memory_recommendation(available_memory_mb())
         except Neo4jError as exc:
             sys.exit(f"benchmark: cannot size the Neo4j server: {exc}")
+    if "virtuoso" in STATE.selected_engines and not STATE.virtuoso_docker:
+        try:
+            STATE.virtuoso_memory = memory_for(available_memory_mb())
+        except Neo4jError as exc:
+            sys.exit(f"benchmark: cannot size the Virtuoso server: {exc}")
     choose_eviction(sel.evict)
     n_mismatches = 0
     started = time.time()
@@ -253,7 +281,8 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
          ("engines", ", ".join(engines) or "(none)")],
         python=PYTHON, repo=HERE, db_dir=STATE.db_dir, graphs=graphs if sel.known_graphs is not None else [],
         databases=sel.known_graphs is not None,
-        pip_path=run_dir / "pip.log", neo4j_settings=neo4j_settings(), storage=sel.storage)
+        pip_path=run_dir / "pip.log", neo4j_settings=neo4j_settings(), virtuoso_settings=virtuoso_settings(),
+        storage=sel.storage)
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))
         for line in dirty_file_lines(dirty):

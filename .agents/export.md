@@ -147,22 +147,30 @@ into a temp file. Keep their placeholders: `:NAME` (`:DBNAME`), in
 SQL and Cypher alike, as in query files. `<...>` in a
 script's usage line is a CLI metavariable, not a placeholder.
 
-## RDF (`export_rdf.py`, not in `export_all.sh`)
+## RDF and Virtuoso (`export_rdf.py`, `export_virtuoso.py`)
 
-Out of date: it and the `.sparql`/`.cypher` queries still read the former
-schema (`edges.id`, `name` columns, one column per colour, a `degrees`
-table). Writes `<graph>_{1,2,3}.nt` in the cwd, base IRI
-`http://example.org/`; format k is a subgraph of format k+1:
+`export_rdf.py --db-path dbs/<graph>.sqlite --nt-output-dir DIR` writes
+`DIR/<graph>.nt` from the exported SQLite: the "simple format" of its
+docstring, IRIs under `http://dbgbench/` (`utils/rdf_to_from_raw_data.py`).
+Its `--vizitig-db-name` looks for `~/.vizitig/data/<graph>.sqlite`, which
+exists only during `export_all.sh`.
 
-1. unitigs, `ex:sequence`, `ex:successor`; reified `ex:colour`/`ex:abundance`
-   and `ex:leftsign`/`ex:rightsign` (`xsd:byte`, `ex:edgeSource`/
-   `ex:edgeTarget` on the blank node).
-2. adds `ex:total_degree` and per-colour `ex:degree`.
-3. adds, per colour, edges between successors that both have it (for
-   coloured reachability).
+`export_virtuoso.py <graph>` (the last step of `export_all.sh`, and full
+mode's `virtuoso` stage, after `move into dbs`) writes that file into a work
+directory `dbs/.<graph>.virtuoso.*`, loads it with a server on a new
+database there (`ld_dir` + `rdf_loader_run()` + `checkpoint`, into the graph
+`http://dbgbench/graph`; an error in `DB.DBA.LOAD_LIST` fails the export),
+deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`
+(`virtuoso.db`, `virtuoso.trx`). On covid 256, 2026-10-23: 2.34 M triples,
+92 MB, 49 s. Virtuoso's own graphs (~2,500 triples) sit beside it; queries
+without `FROM` read every graph.
 
-A `.sparql` file's `_N` suffix is the minimum format it needs. Details:
-`howto/ExportRdfEtRequetes.md`; serving with Qlever: `howto/Qlever.md`.
+Gotcha: `GraphInfo`'s name is written unquoted, which Virtuoso reads as a
+relative IRI (`#covid_000256g_k31_f1`), not a string.
+
+The former formats (`<graph>_{1,2,3}.nt`, base `http://example.org/`,
+`howto/ExportRdfEtRequetes.md`) are no longer written; the `.sparql` files
+with an `_N` suffix still assume them. Serving with Qlever: `howto/Qlever.md`.
 
 ## Build scripts
 

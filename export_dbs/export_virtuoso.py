@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""
+Loads the RDF export of a DBG (export_rdf.py, from dbs/<db_name>.sqlite) into
+the Virtuoso database dbs/<db_name>.virtuoso/.
+Takes as input the name of the DBG. Needs install/virtuoso.sh to have run.
+"""
+
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from export_rdf import process_db
+from utils.neo4j_server import Neo4jError, available_memory_mb
+from utils.rdf_to_from_raw_data import BASE_IRI
+from utils.run_state import db_dir
+from utils.virtuoso_server import VirtuosoError, VirtuosoServer, memory_for
+
+# the named graph the triples go into; the queries, with no FROM, read every graph
+GRAPH_IRI = BASE_IRI + "graph"
+
+
+def export(dbname: str, dbs: Path) -> Path:
+    """Builds dbs/<dbname>.virtuoso/ in a work directory of dbs/, then moves it into place."""
+    sqlite_file = dbs / f"{dbname}.sqlite"
+    if not sqlite_file.exists():
+        raise VirtuosoError(f"missing {sqlite_file}")
+    work = Path(tempfile.mkdtemp(prefix=f".{dbname}.virtuoso.", dir=dbs))
+    try:
+        process_db(dbname, sqlite_file, work)
+        data = work / "db"
+        data.mkdir()
+        server = VirtuosoServer(data, memory=memory_for(available_memory_mb()), dirs_allowed=(work,),
+                                work_parent=work)
+        with server:
+            loaded = server.query(f"ld_dir('{work.resolve()}', '{dbname}.nt', '{GRAPH_IRI}');\n"
+                                  "rdf_loader_run();\ncheckpoint;\n", timeout_s=None)
+            if loaded.returncode != 0:
+                raise VirtuosoError(f"loading failed:\n{loaded.stdout}{loaded.stderr}")
+            failed = server.query("select ll_file, ll_error from DB.DBA.LOAD_LIST where ll_error is not null;")
+            if failed.returncode != 0 or failed.stdout.strip():
+                raise VirtuosoError(f"loading failed:\n{failed.stdout}{failed.stderr}")
+        dest = dbs / f"{dbname}.virtuoso"
+        if dest.exists():
+            shutil.rmtree(dest)
+        data.rename(dest)
+        return dest
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        sys.exit(f"Usage: {sys.argv[0]} <db_name>")
+    dbname = sys.argv[1]
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", dbname):
+        sys.exit(f"{sys.argv[0]}: invalid graph name '{dbname}' (letters, digits, '.', '_', '-' only)")
+    try:
+        export(dbname, db_dir())
+    except (VirtuosoError, Neo4jError) as exc:
+        sys.exit(f"{sys.argv[0]}: {exc}")
+
+
+if __name__ == "__main__":
+    main()

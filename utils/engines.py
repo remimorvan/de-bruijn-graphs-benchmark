@@ -43,7 +43,7 @@ KUZU_ENGINES = (
 RDF_VIRTUOSO_ENGINE = ("virtuoso",)
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb",
                  # "kuzu": ".kuzu",
-                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso.sparql"}
+                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso"}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py

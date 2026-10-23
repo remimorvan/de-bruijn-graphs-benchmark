@@ -13,14 +13,16 @@ A graph is built once with vizitig, then exported by
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read |
+| `virtuoso` | `.virtuoso.sparql` queries, with `isql`, through a server started for each query class (untimed) | `dbs/<graph>.virtuoso/`, the graph's RDF export (`export_dbs/export_rdf.py`) loaded into Virtuoso |
 
 The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`) and
 their export, `dbs/<graph>_signed_data.graphdb`, are disabled.
 
 The export also writes CSV (`dbs/<graph>_csv/`) and Parquet
 (`dbs/<graph>_parquet/`) files, which no engine queries.
-RDF (SPARQL) is not run by the benchmark; its export
-`export_dbs/export_rdf.py` is out of date.
+The other `.sparql` files of `queries/` are not run.
+`benchmark_test.py --docker` runs `virtuoso` in Docker instead, on
+`dbs/virtuoso_dbs/<graph>/` (`export_dbs/create_virtuoso_containers.py`).
 
 ## Relational schema
 

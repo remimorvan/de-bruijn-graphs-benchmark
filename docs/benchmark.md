@@ -59,14 +59,14 @@ runs against every selected graph, on the selected [engines](engines.md).
 Graph by graph, each engine runs all its queries before the next engine
 starts, and each query class starts cold: the engine's data files are first
 dropped from the operating system's cache (on macOS with `sudo purge`, which
-asks for your password once per run), and Neo4j's server is restarted.
+asks for your password once per run), and Neo4j's and Virtuoso's servers are restarted.
 
 ### `benchmark_test.py`
 
 ```
 ./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
-                    [--results-dir DIR]
-./benchmark_test.py --config FILE GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR]
+                    [--results-dir DIR] [--docker]
+./benchmark_test.py --config FILE GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR] [--docker]
 ```
 
 | flag | effect |
@@ -78,6 +78,7 @@ asks for your password once per run), and Neo4j's server is restarted.
 | `--config FILE` | read the classes, engines and the four settings above from `FILE`; the graphs follow it |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
+| `--docker` | run `virtuoso` in its Docker container (`export_dbs/create_virtuoso_containers.py`, Docker running) instead of from `tools/` |
 
 ### `benchmark_full.py`
 

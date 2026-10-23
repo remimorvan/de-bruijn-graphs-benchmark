@@ -25,6 +25,7 @@ from utils.execution import ENGINE_FAILURES
 from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
+from utils.virtuoso_server import ISQL, VIRTUOSO_T
 
 BUILD_DIR = CODE_DIR / "build_graphs"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -194,6 +195,8 @@ def warm_up(engines: list[str]) -> None:
         "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
         NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),
                        ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
+        # both exit nonzero when merely started, hence a plain read
+        "virtuoso": [(["sh", "-c", 'cat "$0" "$1" > /dev/null', str(VIRTUOSO_T), str(ISQL)], None)],
     }
     py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
     for engine in engines:
@@ -235,37 +238,11 @@ def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
 # the exports export_all.sh moves from the vizitig data directory into dbs/
 MOVED_SUFFIXES = (".sqlite", SIGNED_SQLITE_SUFFIX, ".duckdb", "_csv", "_parquet")
 
-# TODO @Rémi (begin) functions to create the virtuoso databases
-# RDF export for Virtuoso
-def _export_rdf_simple(g: str) -> list[str]:
-    """Export SQLite database to simple format .nt file for Virtuoso."""
-    return [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"),
-            "--vizitig-db-name", g,
-            "--nt-output-dir", str(STATE.db_dir),
-            "--export-simple"]
-
-
-def _create_virtuoso_container(g: str) -> list[str]:
-    """Create Docker container and load RDF data for Virtuoso."""
-    return [str(PYTHON), str(CODE_DIR / "create_virtuoso_containers.py"), g,
-            "--rdf-dir", str(STATE.db_dir)]
-
-
-# Virtuoso database directory is separate from other dbs
-VIRTUOSO_DBS_DIR = CODE_DIR / "dbs" / "virtuoso_dbs"
-
-def _virtuoso_db(g: str) -> list[Path]:
-    """Virtuoso database directory for a graph."""
-    return [VIRTUOSO_DBS_DIR / g]
-# TODO @Rémi (end) functions to create the virtuoso databases
-
 # the export stage that makes each engine's database
 ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
-                "virtuoso": "vrituoso.sqlite",
+                "virtuoso": "virtuoso",
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
-# TODO @Rémi : need to add the virtuoso engine here
-#   engine name "virtuoso", extension of query files "virtuoso.sparql"
 # in the order export_all.sh runs them
 STAGES = (
     Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
@@ -287,10 +264,8 @@ STAGES = (
           _dbs(".lbug", ".lbug.wal")),
     Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
           _dbs(".neo4j")),
-    #TODO @Rémi type error below wrt previous version. See why
-    # Virtuoso: export RDF then create container
-    Stage("rdf", ("sqlite",), ("virtuoso",), _export_rdf_simple, _dbs(".nt")),
-    Stage("virtuoso", ("rdf",), ("virtuoso",), _create_virtuoso_container, _virtuoso_db),
+    Stage("virtuoso", ("sqlite", "move into dbs"), ("virtuoso",),
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], _dbs(".virtuoso")),
 )
 
 

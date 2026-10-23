@@ -37,16 +37,16 @@ ensure_base_tools() {
 	fi
 }
 
-echo "=== 1/7 aria2c ==="
+echo "=== 1/8 aria2c ==="
 ensure_base_tools
 "$HERE/aria2.sh"
 
 echo
-echo "=== 2/7 SQLite ==="
+echo "=== 2/8 SQLite ==="
 "$HERE/sqlite.sh"
 
 echo
-echo "=== 3/7 DuckDB ==="
+echo "=== 3/8 DuckDB ==="
 "$HERE/duckdb.sh"
 
 # Kùzu, disabled
@@ -55,19 +55,23 @@ echo "=== 3/7 DuckDB ==="
 # "$HERE/kuzu.sh"
 
 echo
-echo "=== 4/7 LadybugDB ==="
+echo "=== 4/8 LadybugDB ==="
 "$HERE/lbug.sh"
 
 echo
-echo "=== 5/7 Neo4j Community, Java & Driver ==="
+echo "=== 5/8 Neo4j Community, Java & Driver ==="
 "$HERE/neo4j.sh"
 
 echo
-echo "=== 6/7 Neo4j Graph Data Science ==="
+echo "=== 6/8 Neo4j Graph Data Science ==="
 "$HERE/gds.sh"
 
 echo
-echo "=== 7/7 Python Virtual Environment ==="
+echo "=== 7/8 Virtuoso ==="
+"$HERE/virtuoso.sh" || echo "! Virtuoso not installed: the benchmark's Virtuoso queries will fail"
+
+echo
+echo "=== 8/8 Python Virtual Environment ==="
 "$HERE/venv.sh"
 
 echo
@@ -85,6 +89,11 @@ echo "  lbug:      $("$BIN_DIR/lbug" --version 2>&1 | head -1)"
 echo "  java:      $(JAVA_HOME="$TOOLS/java" "$TOOLS/java/bin/java" -version 2>&1 | head -1)"
 echo "  neo4j:     $(JAVA_HOME="$TOOLS/java" "$TOOLS/neo4j/bin/neo4j" version)"
 echo "  gds:       $(ls "$TOOLS/gds/")"
+if [ -x "$BIN_DIR/virtuoso-t" ]; then
+	echo "  virtuoso:  $({ "$BIN_DIR/virtuoso-t" +help 2>&1 || true; } | sed -n 2p)"
+else
+	echo "  virtuoso:  not installed"
+fi
 echo "  python:    $("$CODE_DIR/venv/bin/python" --version)"
 echo "  vizitig:   $("$CODE_DIR/venv/bin/python" -c "import importlib.metadata; print(importlib.metadata.version('vizitig'))")"
 echo "=========================================================="

@@ -1,271 +1,253 @@
 #!/usr/bin/env python3
-"""A Virtuoso server running in a Docker container for one dataset (graph),
-with its database directory, configuration, and logs managed externally.
+"""A Virtuoso server on one database directory (a graph's export,
+dbs/<graph>.virtuoso/), run from tools/ (install/virtuoso.sh), with its
+configuration, log and temporary database in a temporary work directory.
 
-As a module: `with VirtuosoContainer(data_dir) as container:` starts it,
+As a module: `with VirtuosoServer(data_dir, memory=...) as server:` starts it,
 waits until it answers, and stops it on leaving the block, exception or
 Ctrl-C included.
 
-As a script: starts a container, runs a command with the container name
-replaced by the actual container, stops the container, and exits with
-the command's status:
+As a script, from the code worktree: starts a server, runs a command with
+`{port}` replaced by the server's port, stops the server, and exits with the
+command's status:
 
-    python utils/virtuoso_server.py DATA_DIR [options] -- COMMAND...
+    venv/bin/python -m utils.virtuoso_server DATA_DIR [options] -- COMMAND...
 """
 
 import argparse
+import os
+import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
-import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
-from utils.run_state import CODE_DIR
+from utils.neo4j_server import Neo4jError, available_memory_mb, free_port
 
-# Default password for Virtuoso containers (matches create_virtuoso_containers.sh)
-DBA_PASSWORD = "passwd"
-# Default wait time for Virtuoso to initialize (seconds)
-START_WAIT_TIME = 7
-# Default wait time for container stop (seconds)
-STOP_WAIT_TIME = 10
-# Docker image to use
-DOCKER_IMAGE = "openlink/virtuoso-opensource-7:latest"
-
-# Paths relative to the code directory
-VIRTUOSO_DATABASES_DIR = CODE_DIR / "dbs" / "virtuoso_dbs"
-VIRTUOSO_RESULTS_DIR = CODE_DIR / "virtuoso_results"
-VIRTUOSO_QUERIES_DIR = CODE_DIR / "virtuoso_queries"
-
-# Base URI for RDF graphs
-BASE_URI = "http://bioseqdbbench/"
+CODE = Path(__file__).resolve().parent.parent
+TOOLS = CODE / "tools"
+VIRTUOSO = TOOLS / "virtuoso"
+VIRTUOSO_T = VIRTUOSO / "bin" / "virtuoso-t"
+ISQL = VIRTUOSO / "bin" / "isql"
+# the libncurses.so.5 install/virtuoso.sh adds for isql on Linux
+NCURSES_LIB = VIRTUOSO / "lib-ncurses5"
+# the account of a new database
+USER, PASSWORD = "dba", "dba"
+# isql prints only the rows, and its errors on stdout
+ISQL_OPTIONS = ("BANNER=OFF", "VERBOSE=OFF", "PROMPT=OFF", "ECHO=OFF", "ERRORS=STDOUT")
+# the server's errors, and isql's own (a query it cannot parse)
+ISQL_ERROR = re.compile(r"^(\*\*\* Error|ERROR: )", re.M)
 
 
 class VirtuosoError(Exception):
-    """The container could not be started, or did not answer."""
+    """The server could not be started, or did not answer."""
 
 
-# Note: Container creation is handled by create_virtuoso_containers.py
-# Import it with: from create_virtuoso_containers import create_and_load_container
+@dataclass
+class VirtuosoMemory:
+    """A server's buffers, query memory and threads, and the available RAM they were sized for."""
+    buffers: int
+    dirty_buffers: int
+    query_mem_mb: int
+    threads: int
+    available_mb: int | None = None
 
 
-class VirtuosoContainer:
-    """A Virtuoso Docker container on `data_dir`, serving SPARQL queries.
-    
-    The container is expected to be pre-created with the data loaded.
-    This class manages its lifecycle during benchmark execution.
-    """
+def memory_for(available_mb: int) -> VirtuosoMemory:
+    """The sizing for `available_mb` of RAM: half of it in 8 KiB buffers, ¾ of them
+    allowed dirty, a quarter for query memory (at least the default 2 GB), the
+    rest left to the OS."""
+    buffers = available_mb * 1024 // 2 // 8
+    return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, available_mb // 4), os.cpu_count() or 1,
+                          available_mb)
 
-    def __init__(self, data_dir: Path, *, container_name: str | None = None,
-                 start_timeout_s: float = 30, stop_timeout_s: float = 30,
-                 docker_wait_time: int = START_WAIT_TIME,
-                 docker_image: str = DOCKER_IMAGE) -> None:
+
+def isql_env() -> dict[str, str]:
+    """isql's environment: on Linux, its libncurses.so.5 on LD_LIBRARY_PATH."""
+    env = dict(os.environ)
+    if NCURSES_LIB.is_dir():
+        env["LD_LIBRARY_PATH"] = ":".join(p for p in (str(NCURSES_LIB), env.get("LD_LIBRARY_PATH")) if p)
+    return env
+
+
+def orphaned_servers() -> list[tuple[int, str]]:
+    """The servers run from tools/ whose Python parent is gone, as (process
+    group, work directory or "")."""
+    try:
+        listing = subprocess.run(["ps", "-Ao", "pid=,ppid=,command="], capture_output=True, text=True,
+                                 timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    processes = {}
+    for line in listing.splitlines():
+        fields = line.split(None, 2)
+        if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
+            processes[int(fields[0])] = (int(fields[1]), fields[2])
+    orphans = []
+    for pid, (ppid, command) in processes.items():
+        if not command.startswith(str(TOOLS)) or "virtuoso-t" not in command:
+            continue
+        if "python" in processes.get(ppid, (0, ""))[1]:
+            continue
+        ini = re.search(r"\+configfile (\S+)/virtuoso\.ini", command)
+        orphans.append((pid, ini[1] if ini else ""))
+    return orphans
+
+
+class VirtuosoServer:
+    """A server on the database in `data_dir` (created there if empty), which
+    may read the files of `dirs_allowed`. There is no read-only mode."""
+
+    def __init__(self, data_dir: Path, *, memory: VirtuosoMemory, dirs_allowed: tuple[Path, ...] = (),
+                 checkpoint: bool = True, start_timeout_s: float = 600, stop_timeout_s: float = 120,
+                 work_parent: Path | None = None) -> None:
         self.data_dir = data_dir.resolve()
-        self.container_name = container_name or self._default_container_name()
+        self.memory = memory
+        self.dirs_allowed = dirs_allowed
+        # whether the server checkpoints on startup; without, it writes nothing to an unchanged database
+        self.checkpoint = checkpoint
         self.start_timeout_s = start_timeout_s
         self.stop_timeout_s = stop_timeout_s
-        self.docker_wait_time = docker_wait_time
-        self.docker_image = docker_image
+        self.work_parent = work_parent
+        self.work: Path | None = None
         self.process: subprocess.Popen[bytes] | None = None
-        self.isql_path = "isql"
+        self.port = 0
 
-    def _default_container_name(self) -> str:
-        """Generate container name from data directory."""
-        return f"virtuoso_{self.data_dir.name}"
+    def settings(self, port: int) -> dict[str, dict[str, str]]:
+        assert self.work is not None
+        return {
+            "Database": {
+                "DatabaseFile": str(self.data_dir / "virtuoso.db"),
+                "TransactionFile": str(self.data_dir / "virtuoso.trx"),
+                "LockFile": str(self.data_dir / "virtuoso.lck"),
+                "ErrorLogFile": str(self.work / "virtuoso.log"),
+                "xa_persistent_file": str(self.work / "virtuoso.pxa"),
+                "TempStorage": "TempDatabase",
+            },
+            "TempDatabase": {
+                "DatabaseFile": str(self.work / "virtuoso-temp.db"),
+                "TransactionFile": str(self.work / "virtuoso-temp.trx"),
+            },
+            "Parameters": {
+                "ServerPort": f"127.0.0.1:{port}",
+                "DisableUnixSocket": "1",
+                "CheckpointInterval": "0",
+                "CaseMode": "2",
+                "NumberOfBuffers": str(self.memory.buffers),
+                "MaxDirtyBuffers": str(self.memory.dirty_buffers),
+                "MaxQueryMem": f"{self.memory.query_mem_mb}M",
+                "ThreadsPerQuery": str(self.memory.threads),
+                "DirsAllowed": ", ".join(str(d.resolve()) for d in self.dirs_allowed) or ".",
+            },
+        }
 
-    def _container_exists(self) -> bool:
-        """Check if the Docker container exists."""
-        try:
-            result = subprocess.run(
-                ["docker", "inspect", self.container_name],
-                capture_output=True,
-                timeout=5
-            )
-            return result.returncode == 0
-        except (subprocess.SubprocessError, OSError):
-            return False
-
-    def _container_running(self) -> bool:
-        """Check if the Docker container is running."""
-        try:
-            result = subprocess.run(
-                ["docker", "inspect", "--format", "{{.State.Running}}", self.container_name],
-                capture_output=True,
-                text=True,
-                timeout=5
-            )
-            return result.returncode == 0 and result.stdout.strip() == "true"
-        except (subprocess.SubprocessError, OSError):
-            return False
-
-    def _ensure_container_created(self) -> None:
-        """Ensure the Docker container exists and has the data loaded.
-        
-        This is a pre-requisite. The container should be created using
-        create_virtuoso_containers.sh before running benchmarks.
-        """
-        if not self._container_exists():
-            raise VirtuosoError(
-                f"Container {self.container_name} does not exist. "
-                f"Please create it first using create_virtuoso_containers.sh"
-            )
+    def isql_cmd(self) -> list[str]:
+        """The client's command line, the SQL to run on its stdin."""
+        return [str(ISQL), f"127.0.0.1:{self.port}", USER, PASSWORD, *ISQL_OPTIONS]
 
     def start(self) -> None:
-        """Starts the container and waits until Virtuoso is ready; raises
-        VirtuosoError if it does not start or answer."""
-        self._ensure_container_created()
-
-        # TODO this should not happen, see in which situation it happens
-        # Check if already running - docker start fails if already up
-        if self._container_running():
-            return
-
-
-            # Start the container
+        """Starts the server and waits until it answers; raises VirtuosoError
+        (with the end of its log) if it does not."""
+        for path in (VIRTUOSO_T, ISQL):
+            if not path.exists():
+                raise VirtuosoError(f"{path} is missing; run install/virtuoso.sh")
+        if not self.data_dir.is_dir():
+            raise VirtuosoError(f"{self.data_dir} is missing; run export_dbs/export_virtuoso.py")
+        port = free_port()
+        if self.work is None:
+            self.work = Path(tempfile.mkdtemp(prefix=f"virtuoso.{self.data_dir.stem}.", dir=self.work_parent))
+        (self.work / "virtuoso.ini").write_text("".join(
+            f"[{section}]\n" + "".join(f"{k} = {v}\n" for k, v in values.items()) + "\n"
+            for section, values in self.settings(port).items()))
         try:
-            subprocess.run(
-                ["docker", "start", self.container_name],
-                capture_output=True,
-                timeout=10,
-                check=True
-            )
-        except subprocess.SubprocessError as exc:
-            raise VirtuosoError(f"Could not start container {self.container_name}: {exc}")
-        
-        # Wait for Virtuoso to initialize
+            with open(self.work / "console.log", "ab") as log:
+                self.process = subprocess.Popen(
+                    [str(VIRTUOSO_T), "+foreground", "+configfile", str(self.work / "virtuoso.ini"),
+                     *([] if self.checkpoint else ["+no-checkpoint"])],
+                    cwd=self.work, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                    start_new_session=True)
+        except OSError as exc:
+            raise VirtuosoError(f"could not run {VIRTUOSO_T}: {exc}") from exc
+        self.port = port
         deadline = time.monotonic() + self.start_timeout_s
-        while time.monotonic() < deadline:
-            if self._container_running():
-                # Test with a simple query
-                test_result = self.query("SELECT 1;", timeout_s=5)
-                if test_result.returncode == 0:
-                    return  # Ready
-            time.sleep(1)
-        
-        # If we get here, startup failed
-        logs = self._get_container_logs()
-        self.stop()
-        raise VirtuosoError(
-            f"Virtuoso in container {self.container_name} did not start within "
-            f"{self.start_timeout_s}s.\nLogs:\n{logs}"
-        )
+        while self.query("select 1;", timeout_s=10).returncode != 0:
+            if not self.alive() or time.monotonic() > deadline:
+                tail = self.log_tail()
+                self.stop()
+                raise VirtuosoError(f"the Virtuoso server on {self.data_dir} did not start:\n{tail}")
+            time.sleep(0.5)
 
     def alive(self) -> bool:
-        """Whether the container is currently running."""
-        return self._container_running()
+        return self.process is not None and self.process.poll() is None
 
-    def _get_container_logs(self, tail_lines: int = 50) -> str:
-        """Get the last lines of the container's logs."""
+    def query(self, sql: str, timeout_s: float | None = 60) -> subprocess.CompletedProcess[str]:
+        """Runs `sql` with isql, untimed; its returncode is 1 on an error isql reports."""
         try:
-            result = subprocess.run(
-                ["docker", "logs", "--tail", str(tail_lines), self.container_name],
-                capture_output=True,
-                text=True,
-                timeout=5
-            )
-            return result.stdout + result.stderr
-        except (subprocess.SubprocessError, OSError):
-            return "(could not retrieve logs)"
-
-    def query(self, sparql: str,  query_name : str = "", timeout_s: float = 60) -> subprocess.CompletedProcess[str]:
-        """Runs `sparql` by writing it to a temp file in the virtuoso_queries directory,
-        then executing isql in the container reading from that file.
-        
-        This avoids shell escaping issues with complex SPARQL queries.
-        Returns a CompletedProcess with returncode, stdout, stderr.
-        """
-        # Ensure virtuoso_queries directory exists and is mounted in container
-        queries_dir = VIRTUOSO_QUERIES_DIR
-        queries_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Write query to a unique temp file in the virtuoso_queries directory
-        # The container has /queries mounted from the host, so this file
-        # will be available inside the container at /queries/<filename>
-        query_filename = queries_dir / f"temp_{uuid.uuid4().hex}.sparql"
-
-        if query_name:
-            timestamp = time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
-            result_filename = f"/results/{timestamp}-{self.container_name}-{query_name}"
-        else:
-            result_filename = "/dev/null"
-
-        try:
-            query_filename.write_text(sparql)
-
-            # Build docker exec command: isql reads query from the file via stdin redirect
-            # Inside container: /queries maps to host's VIRTUOSO_QUERIES_DIR
-            container_query_path = f"/queries/{query_filename.name}"
-
-            # isql_cmd = (f"docker exec {self.container_name} sh -c "
-            #            f"\"isql -U dba -P {DBA_PASSWORD} < {container_query_path} > {result_filename}\"")
-
-            isql_cmd = (f'docker exec {self.container_name} '
-                        f'isql -U dba -P {DBA_PASSWORD} '
-                        f'exec="{sparql}"')
-
-            # TODO debug
-            # print("QUERY\n", isql_cmd)
-            try:
-                return subprocess.run(
-                    isql_cmd,
-                    shell=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_s
-                )
-            except subprocess.TimeoutExpired:
-                return subprocess.CompletedProcess(
-                    isql_cmd, 1, "",
-                    f"Error: no answer within {timeout_s} s"
-                )
-            except OSError as exc:
-                return subprocess.CompletedProcess(
-                    isql_cmd, 1, "",
-                    f"Error: could not run docker exec: {exc}"
-                )
-        finally:
-            # Clean up temp file from host filesystem
-            query_filename.unlink(missing_ok=True)
+            done = subprocess.run(self.isql_cmd(), input=sql, capture_output=True, text=True,
+                                  timeout=timeout_s, env=isql_env())
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess([], 1, "", f"Error: no answer within {timeout_s} s")
+        except OSError as exc:
+            return subprocess.CompletedProcess([], 1, "", f"Error: could not run {ISQL}: {exc}")
+        if ISQL_ERROR.search(done.stdout):
+            done.returncode = done.returncode or 1
+        return done
 
     def log_tail(self, lines: int = 20) -> str:
-        """Returns the last `lines` of the container's logs."""
-        return self._get_container_logs(tail_lines=lines)
+        log = self.work / "console.log" if self.work is not None else None
+        if log is None or not log.exists():
+            return ""
+        return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
+
+    def killed(self, wait_s: float = 0) -> bool:
+        """Whether the running process ended, within `wait_s`, on SIGKILL (the OOM killer's)."""
+        if self.process is None:
+            return False
+        try:
+            self.process.wait(timeout=wait_s)
+        except subprocess.TimeoutExpired:
+            return False
+        return self.process.returncode == -signal.SIGKILL
 
     def stop(self) -> None:
-        """Stops the container, waiting for its clean shutdown up to
-        `stop_timeout_s`, then kills it."""
-        if not self.alive():
+        """Stops the server, waiting for its clean shutdown up to
+        `stop_timeout_s`, then kills it; keeps the work directory."""
+        if self.process is None:
             return
-        
+        process, self.process = self.process, None
         try:
-            # Stop with timeout
-            subprocess.run(
-                ["docker", "stop", "-t", str(int(self.stop_timeout_s)), self.container_name],
-                capture_output=True,
-                timeout=self.stop_timeout_s + 5
-            )
-        except (subprocess.SubprocessError, OSError):
-            # Force stop if graceful stop failed
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=self.stop_timeout_s)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
             try:
-                subprocess.run(
-                    ["docker", "kill", self.container_name],
-                    capture_output=True,
-                    timeout=5
-                )
-            except (subprocess.SubprocessError, OSError):
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
                 pass
+            process.wait()
 
     def restart(self) -> None:
-        """Restarts the container (stop then start)."""
         self.stop()
         self.start()
 
     def close(self) -> None:
-        """Stops the container. Alias for stop()."""
-        self.stop()
+        """Stops the server and removes its work directory."""
+        try:
+            self.stop()
+        finally:
+            if self.work is not None:
+                shutil.rmtree(self.work, ignore_errors=True)
+                self.work = None
 
-    def __enter__(self) -> "VirtuosoContainer":
+    def __enter__(self) -> "VirtuosoServer":
         try:
             self.start()
         except BaseException:
@@ -278,98 +260,35 @@ class VirtuosoContainer:
         self.close()
 
 
-def discover_containers() -> list[str]:
-    """Returns list of existing Virtuoso container names."""
-    try:
-        result = subprocess.run(
-            ["docker", "ps", "-a", "--format", "{{.Names}}", "--filter", "ancestor=" + DOCKER_IMAGE],
-            capture_output=True,
-            text=True,
-            timeout=10
-        )
-        if result.returncode == 0:
-            return [name for name in result.stdout.strip().split('\n') if name]
-    except (subprocess.SubprocessError, OSError):
-        pass
-    return []
-
-
-def orphaned_containers() -> list[tuple[str, str]]:
-    """Returns containers that appear to be running but not managed by a benchmark.
-    
-    Returns list of (container_name, data_dir) tuples.
-    """
-    orphaned = []
-    try:
-        result = subprocess.run(
-            ["docker", "ps", "--format", "{{.Names}}", "--filter", "ancestor=" + DOCKER_IMAGE],
-            capture_output=True,
-            text=True,
-            timeout=10
-        )
-        if result.returncode == 0:
-            running_containers = result.stdout.strip().split('\n')
-            for container in running_containers:
-                if not container:
-                    continue
-                # Try to determine if it's managed by checking if parent process exists
-                try:
-                    inspect_result = subprocess.run(
-                        ["docker", "inspect", "--format", "{{.Config.Labels}}", container],
-                        capture_output=True,
-                        text=True,
-                        timeout=5
-                    )
-                    # If it doesn't have our benchmark label, it's orphaned
-                    # For now, we'll just report all running Virtuoso containers
-                    # as potentially orphaned
-                    orphaned.append((container, ""))
-                except (subprocess.SubprocessError, OSError):
-                    orphaned.append((container, ""))
-    except (subprocess.SubprocessError, OSError):
-        pass
-    return orphaned
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Runs COMMAND in a Virtuoso container, with container name "
-                    "available as {container}; exits with COMMAND's status."
-    )
+    parser = argparse.ArgumentParser(description="Runs COMMAND, `{port}` replaced by the server's port, while a "
+                                                 "Virtuoso server runs on DATA_DIR; exits with COMMAND's status.")
     parser.add_argument("data_dir", type=Path, metavar="DATA_DIR")
-    parser.add_argument("--container-name", help="override container name (default: virtuoso_<data_dir.name>)")
-    parser.add_argument("--start-timeout", type=float, default=30, help="startup timeout in seconds")
-    parser.add_argument("--stop-timeout", type=float, default=30, help="stop timeout in seconds")
+    parser.add_argument("--dirs-allowed", type=Path, nargs="*", default=[],
+                        help="directories the server may read files from (ld_dir)")
+    parser.add_argument("--work-parent", type=Path, help="where the work directory goes (default: the temp dir)")
     parser.add_argument("command", nargs="+", metavar="COMMAND")
     args = parser.parse_args()
-    
-    container = VirtuosoContainer(
-        args.data_dir,
-        container_name=args.container_name,
-        start_timeout_s=args.start_timeout,
-        stop_timeout_s=args.stop_timeout
-    )
-    
-    print(f"Starting container for {args.data_dir}...", file=sys.stderr)
     for signum in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, lambda signum, frame: sys.exit(128 + signum))
-    
     try:
-        with container:
-            # Replace {container} in command with actual container name
-            expanded_cmd = [c.replace("{container}", container.container_name) for c in args.command]
-            print(f"Ready. Container: {container.container_name}", file=sys.stderr)
-            child = subprocess.Popen(expanded_cmd)
+        memory = memory_for(available_memory_mb())
+        server = VirtuosoServer(args.data_dir, memory=memory, dirs_allowed=tuple(args.dirs_allowed),
+                                work_parent=args.work_parent)
+        print(f"Starting a server on {server.data_dir} ({memory.buffers} buffers)...", file=sys.stderr)
+        with server:
+            print(f"Ready: {TOOLS / 'bin' / 'isql-vt'} 127.0.0.1:{server.port} {USER} {PASSWORD}", file=sys.stderr)
+            child = subprocess.Popen([part.replace("{port}", str(server.port)) for part in args.command],
+                                     env=isql_env())
             # Ctrl-C belongs to the command
             previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
             try:
                 status = child.wait()
             finally:
                 signal.signal(signal.SIGINT, previous)
-            print("Stopping the container...", file=sys.stderr)
-    except VirtuosoError as exc:
+            print("Stopping the server...", file=sys.stderr)
+    except (VirtuosoError, Neo4jError) as exc:
         sys.exit(f"{Path(sys.argv[0]).name}: {exc}")
-    
     sys.exit(status)
 
 

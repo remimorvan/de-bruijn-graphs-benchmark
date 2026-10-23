@@ -86,4 +86,6 @@ SUCCESS=1
 created "${DBNAME}.lbug"
 "$HERE/export_neo4j.sh" "$DBNAME"
 created "${DBNAME}.neo4j/"
+"$PYTHON" "$HERE/export_virtuoso.py" "$DBNAME"
+created "${DBNAME}.virtuoso/"
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

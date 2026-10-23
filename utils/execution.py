@@ -25,7 +25,8 @@ from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGIN
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
-from utils.virtuoso_server import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
+from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
+from utils.virtuoso_server import ISQL_ERROR, VirtuosoError as VirtuosoServerError, VirtuosoServer, isql_env
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
@@ -44,6 +45,8 @@ RESOURCE_POLL_S = 0.05
 USAGE_CHECK_EVERY = 4
 
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
+# isql's errors when the Virtuoso server goes away during a query
+LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
 
 # kind of a failure that the engine itself reports, by its error message
 ENGINE_FAILURES = (
@@ -134,14 +137,18 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
     elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
     elif qtype == "virtuoso.sparql":
-        rows = rows[0:-1]  # Remove the Rows -- time lines
-        rows = [line.strip() for line in rows]
-        pattern = re.compile(r'_+')
-        idx_separator_line = next((i for i, line in enumerate(rows) if pattern.fullmatch(line)), -1)
-        if idx_separator_line != -1:
-            rows = rows[idx_separator_line+1:]
+        if STATE.virtuoso_docker:
+            rows = rows[0:-1]  # Remove the Rows -- time lines
+            rows = [line.strip() for line in rows]
+            pattern = re.compile(r'_+')
+            idx_separator_line = next((i for i, line in enumerate(rows) if pattern.fullmatch(line)), -1)
+            if idx_separator_line != -1:
+                rows = rows[idx_separator_line+1:]
+            else:
+                raise ValueError("Unexpected result format")
         else:
-            raise ValueError("Unexpected result format")
+            # isql's options leave only the rows
+            rows = [line.strip() for line in rows]
             # TODO debug
             # print("QUERY", queryclass)
             # print("ROWS\n", "\n".join(f"{i}:{r}" for i,r in enumerate(rows)), "\n")
@@ -492,9 +499,67 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
 #     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
 
 
+def isql_error(raw_path: Path) -> str | None:
+    """The query's output if isql reported an error in it, else None."""
+    text = raw_path.read_text() if raw_path.exists() else ""
+    return text if ISQL_ERROR.search(text) else None
+
+
 def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
-                query_text: str, qfile: str, combo: tuple[str, ...],
-                gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+                 query_text: str, qfile: str, combo: tuple[str, ...],
+                 gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+    """Runs a .virtuoso.sparql query with isql on the block's Virtuoso server."""
+    group_key = combo_group_key(combo)
+    record_query(queryclass, combo, qfile, query_text)
+    if gave_up is not None and (queryname, engine, group_key) in gave_up:
+        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
+        return
+    data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
+    if not data_dir.is_dir():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"db not found: {data_dir}")
+        return
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    for repetition in range(1, STATE.repeat + 1):
+        note = virtuoso_server_prepare(dbname)
+        if note is not None:
+            kind = "error"
+            emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
+            log_error(dbname, engine, queryclass, label, note=note)
+            advance_progress()
+            break
+        server = STATE.virtuoso_server
+        assert server is not None
+        kind, ms, err, peak_rss, peak_disk = execute(server.isql_cmd(), query_text, raw_path,
+                                                     env=isql_env(), sample=False)
+        # isql prints its errors on stdout, exiting 0 on most of them
+        if kind in ("ok", "error"):
+            output_error = isql_error(raw_path)
+            if output_error is not None:
+                kind, ms, err = "error", None, output_error
+        kind = engine_failure(kind, err)
+        # the query outlives its killed client
+        if kind == "timeout":
+            STATE.virtuoso_stale = True
+        # a dropped connection gives the dying server a moment to exit
+        dropped = kind == "error" and LOST_CONNECTION.search(err or "") is not None
+        if kind in ("error", "timeout") and server.killed(2 if dropped else 0):
+            kind = "oom"
+            err = f"{err or ''}\nthe Virtuoso server was killed; its log ended with:\n{server.log_tail()}"
+        n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+                 peak_rss, peak_disk, repetition)
+        advance_progress()
+        if kind != "ok":
+            break
+    if gave_up is not None and kind in GIVE_UP_KINDS:
+        gave_up.add((queryname, engine, group_key))
+
+
+def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+                        query_text: str, qfile: str, combo: tuple[str, ...],
+                        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
     """Runs a .virtuoso.sparql query on the Virtuoso container."""
     group_key = combo_group_key(combo)
     record_query(queryclass, combo, qfile, query_text)
@@ -574,8 +639,8 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
                 v1 = v.replace("'", "")
                 v1 = v1.replace('"', '\\"')
                 text = text.replace(ph, v1)
-        run_virtuoso(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
-                     combo, gave_up)
+        run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
+        run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo, gave_up)
     else:
         text = spec.path.read_text()
         if vals:
@@ -597,7 +662,7 @@ def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
         mains = [STATE.db_dir / f"{dbname}{SIGNED_SQLITE_SUFFIX}"]
-    elif engine == "virtuoso":
+    elif engine == "virtuoso" and STATE.virtuoso_docker:
         # Virtuoso uses a directory, not a file with extension
         virtuoso_dir = STATE.db_dir / VIRTUOSO_DATABASES_DIR / dbname
         return [virtuoso_dir] if virtuoso_dir.is_dir() else []
@@ -760,7 +825,72 @@ def neo4j_prepare(dbname: str) -> str | None:
     return None
 
 
-# --- Virtuoso server management -------------------------------------------------
+# --- Virtuoso's server ----------------------------------------------------------
+
+def virtuoso_server_failed(dbname: str, what: str, detail: str) -> str:
+    """Logs, once, a failure of the Virtuoso server on `dbname`, and returns the
+    note each query it leaves without a server gets."""
+    warn(f"! the Virtuoso server on {dbname} {what} (see errors.log)")
+    STATE.errlog.write(f"===== VIRTUOSO SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
+    STATE.errlog.flush()
+    return f"no Virtuoso server: it {what} (see the VIRTUOSO SERVER entry above)"
+
+
+@contextmanager
+def virtuoso_server(dbname: str) -> Iterator[None]:
+    """Runs a server on dbs/<dbname>.virtuoso for the duration of the block, if
+    that export exists; a server that does not start leaves STATE.virtuoso_server None."""
+    STATE.virtuoso_failure, STATE.virtuoso_stale = "", False
+    data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX['virtuoso']}"
+    if not data_dir.is_dir():
+        yield
+        return
+    assert STATE.virtuoso_memory is not None
+    server = VirtuosoServer(data_dir, memory=STATE.virtuoso_memory, checkpoint=False,
+                            work_parent=STATE.scratch_dir)
+    try:
+        try:
+            server.start()
+            STATE.virtuoso_server = server
+        except VirtuosoServerError as exc:
+            STATE.virtuoso_failure = virtuoso_server_failed(dbname, "did not start", str(exc))
+        yield
+    finally:
+        STATE.virtuoso_server = None
+        server.close()
+
+
+def virtuoso_server_restart(dbname: str) -> None:
+    """Restarts the block's server, untimed, if it runs; one that does not
+    restart leaves STATE.virtuoso_server None."""
+    server = STATE.virtuoso_server
+    if server is None:
+        return
+    if not server.alive():
+        virtuoso_server_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+    try:
+        server.restart()
+        STATE.virtuoso_stale = False
+    except VirtuosoServerError as exc:
+        STATE.virtuoso_server = None
+        STATE.virtuoso_failure = virtuoso_server_failed(dbname, "did not restart", str(exc))
+
+
+def virtuoso_server_prepare(dbname: str) -> str | None:
+    """Gets the block's server ready for a timed run, untimed: running, and
+    restarted if it died or a query that timed out may still run on it.
+    None if ready, else why not."""
+    server = STATE.virtuoso_server
+    if server is None:
+        return STATE.virtuoso_failure or "no Virtuoso server"
+    if not server.alive() or STATE.virtuoso_stale:
+        virtuoso_server_restart(dbname)
+        if STATE.virtuoso_server is None:
+            return STATE.virtuoso_failure
+    return None
+
+
+# --- Virtuoso server management (Docker, benchmark_test.py --docker) ------------
 
 def virtuoso_failed(dbname: str, what: str, detail: str) -> str:
     """Logs, once, a failure of the Virtuoso container on `dbname`, and returns the
@@ -861,7 +991,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
     #      Maybe that condition applies also to virtuoso
     with neo4j_server(dbname) if engine == NEO4J_ENGINE and not lost else \
-            virtuoso_container(dbname) if engine == "virtuoso" else nullcontext():
+            virtuoso_container(dbname) if engine == "virtuoso" and STATE.virtuoso_docker else \
+            virtuoso_server(dbname) if engine == "virtuoso" and not lost else nullcontext():
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
@@ -871,8 +1002,10 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
             if engine == NEO4J_ENGINE and not fresh and not lost:
                 neo4j_restart(dbname)
             # TODO @Rémi 'and not lost' needed as well ?
-            elif engine == "virtuoso" and not fresh:
+            elif engine == "virtuoso" and STATE.virtuoso_docker and not fresh:
                 virtuoso_restart(dbname)
+            elif engine == "virtuoso" and not fresh and not lost:
+                virtuoso_server_restart(dbname)
             fresh = False
             if not lost:
                 evict(engine, dbname)

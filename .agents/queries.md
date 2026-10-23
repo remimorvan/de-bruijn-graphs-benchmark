@@ -67,7 +67,14 @@ semantics of each class are in `docs/queries.md`.
   `<q>_gds.neo4j.cypher` and `<q>_all.neo4j.cypher`: each is its own query,
   compared with the others like any engine's; `plot_results/` draws Neo4j's
   `_gds`/`_all` as engines of their own.
-- `.sparql` files are not run by the benchmark.
+- `<q>.virtuoso.sparql` files run on `virtuoso` (through `isql`, so they
+  start with `SPARQL` and end with `;`); other `.sparql` files are not run.
+  `reachability_between_annotations` is unfinished on Virtuoso (2026-10-23,
+  covid 256): with `T_DIRECTION 3` its transitive search exceeds Virtuoso's
+  1 GB transitive temp memory after ~10 s (`ERROR`), a per-query limit no
+  ini setting raises and SPARQL's `OPTION (TRANSITIVE …)` has no option for;
+  with `T_DIRECTION 1` it returns 0 rows where the SQL engines find 1; and
+  `virtuoso_line_to_csv_row` returns `not supported` for its rows.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);

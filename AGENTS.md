@@ -26,7 +26,8 @@ Inside `code/`:
 - `build_graphs/`: builds vizitig graphs into `~/.vizitig/data`. Graph names
   are `<data>_k<kmer>_f<filter>`. `build_g5k.oar` builds them on a
   Grid'5000 node's local disk, then moves them into `~/.vizitig/data`.
-- `export_dbs/`: exports a vizitig graph into `dbs/`.
+- `export_dbs/`: exports a vizitig graph into `dbs/`; `export_virtuoso.py`
+  loads its RDF export into Virtuoso.
 - `dbs/` (gitignored): the exports; `benchmark_test.py` runs on the
   `dbs/*.sqlite` graphs.
 - `benchmark_test.py` (laptop, interactive or `--config`) and
@@ -44,6 +45,8 @@ Inside `code/`:
   the benchmark, `export_neo4j.sh` and `neo4j_shell.sh`); `neo4j_shell.sh`, a
   server and `cypher-shell` on a graph's Neo4j export; and `neo4j_query.py`,
   the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python);
+  `virtuoso_server.py`, a Virtuoso server on a graph's `dbs/<graph>.virtuoso/`
+  (`virtuoso_docker.py`: the same in Docker, for `benchmark_test.py --docker`);
   `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files and
   on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
   `check_vzgraph.py`; `signed_export.py`, the signed data graph export

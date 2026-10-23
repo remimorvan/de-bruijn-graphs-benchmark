@@ -41,10 +41,40 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   `tools/neo4j/plugins`: `tools/` is shared by the worktrees, and a branch
   without GDS then runs the same Neo4j install unchanged.
 
+## `virtuoso.sh`
+
+- Virtuoso Open Source 7.2.17, native rather than Docker (user decision,
+  2026-10-23): Docker Desktop runs it in a VM on macOS, whose page cache
+  `purge` does not empty, and `docker exec` adds to the timed span, escapes
+  the process-group kill on timeout and hides the server's RSS. Only
+  `benchmark_test.py --docker` still runs the Docker image.
+- Release assets of `openlink/virtuoso-opensource`, with the SHA-256 GitHub
+  publishes for them: on Linux the x86_64 tarball (no aarch64 build: the
+  script stops; `all.sh` warns and goes on, the Grid'5000 clusters used,
+  grappe and gros, being x86_64), on macOS the `.dmg`, mounted with `hdiutil`, whose app
+  bundle holds the tree (`Contents/virtuoso-opensource`, universal binaries).
+- Into `tools/virtuoso-<version>/`, reachable as `tools/virtuoso`; the client
+  is linked as `isql-vt` (Debian's name), not `isql`, which would shadow
+  unixODBC's on `PATH`.
+- On Linux, `isql` needs `libncurses.so.5` (and through it `libtinfo.so.5`),
+  which Debian 13 does not package; `virtuoso-t` needs only glibc. The two libraries
+  come from Debian 12's `libncurses5`/`libtinfo5` 6.4-4 on
+  `snapshot.debian.org` (permanent URLs, SHA-256 pinned; they need glibc
+  ≥ 2.34), unpacked with `dpkg-deb` (or `ar` and `xz`, not checked by `all.sh`) into
+  `tools/virtuoso/lib-ncurses5/`, no root needed (user decision, replacing
+  an `apt` fallback). `bin/isql-vt` is a wrapper that sets
+  `LD_LIBRARY_PATH`, at the cost of one `sh` start; the benchmark should
+  call `bin/isql` with `LD_LIBRARY_PATH` set itself. Checked 2026-10-23 in
+  Debian 12 and 13 amd64 containers, as a non-root user: install, server
+  start, `isql-vt` queries.
+- `isql`'s `exec="…"` argument turns `+` into a space (`1+1` gives a syntax
+  error), which would break SPARQL property paths (`p+`); a query read from
+  stdin is kept as is.
+
 ## `tools/bin`
 
 All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
-`duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`). Setting
+`duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`, `virtuoso-t`, `isql-vt`). Setting
 `export PATH="tools/bin:$PATH"` or activating `venv` puts them on `PATH`.
 
 ## Other scripts

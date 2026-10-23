@@ -1,7 +1,7 @@
 # de Bruijn graphs benchmark
 
 Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
-networkx on SQLite) perform
+networkx on SQLite, Virtuoso) perform
 when querying the same de Bruijn graph.
 
 ## Install
@@ -17,10 +17,11 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 ```bash
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
 ./install/gds.sh        # Neo4j's Graph Data Science plugin
+./install/virtuoso.sh   # Virtuoso Open Source: its server and isql
 ```
 
-`export_all.sh` needs `install/neo4j.sh` to have run, and the benchmark's
-Neo4j queries `install/gds.sh`.
+`export_all.sh` needs `install/neo4j.sh` and `install/virtuoso.sh` to have
+run, and the benchmark's Neo4j queries `install/gds.sh`.
 
 ## Run
 

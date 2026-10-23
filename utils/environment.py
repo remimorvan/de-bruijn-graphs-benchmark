@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
+from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import SIGNED_SQLITE_SUFFIX
 
 PROBE_TIMEOUT_S = 10
@@ -210,7 +211,7 @@ def _tool_version(name: str, *version_args: str) -> str:
     return _kv(name, f"{first}   ({path})")
 
 
-def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list[str]:
+def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuoso_settings: str) -> list[str]:
     """The configuration each engine actually runs with -- it moves timings
     more than the version does, and doesn't follow from the version string.
     duckdb is probed through `duckdb_file`, opened as the queries open it:
@@ -231,6 +232,7 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str) -> list
         lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable;"
                      " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
+    lines.append(_kv("virtuoso", virtuoso_settings))
     return lines
 
 
@@ -272,6 +274,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
+        virtuoso_line(),
     ]
     if not python.exists():
         lines.append(_kv("python", f"venv interpreter not found: {python}"))
@@ -282,6 +285,13 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         lines.append(_kv("networkdisk", probe.get("networkdisk")))
         lines.append(_kv("networkx", probe.get("networkx")))
     return lines
+
+
+def virtuoso_line() -> str:
+    """Virtuoso's server, as install/virtuoso.sh puts it in tools/."""
+    done = _run(str(VIRTUOSO_T), "+help")
+    version = done.stderr.splitlines()[1] if done is not None and len(done.stderr.splitlines()) > 1 else None
+    return _kv("virtuoso", f"{version or UNAVAILABLE}   ({VIRTUOSO_T.resolve()})")
 
 
 def neo4j_lines() -> list[str]:
@@ -486,7 +496,7 @@ def _sqlite_layout(path: Path) -> str:
 
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb/.lbug/.neo4j and signed data graph, plus the
+    exported .sqlite/.duckdb/.lbug/.neo4j/.virtuoso and signed data graph, plus the
     vizitig graph they are exported from. A timing means little without the
     size of what it ran against."""
     if not graphs:
@@ -501,7 +511,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", SIGNED_SQLITE_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".virtuoso", SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False
@@ -519,7 +529,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
                            repo: Path, db_dir: Path, graphs: list[str],
-                           pip_path: Path, neo4j_settings: str,
+                           pip_path: Path, neo4j_settings: str, virtuoso_settings: str,
                            storage: list[tuple[str, Path]] | None = None,
                            databases: bool = True) -> list[tuple[str, Changes]]:
     """Writes everything known before the first experiment. `run_fields` is
@@ -537,7 +547,7 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", repo_lines),
         _section("engines", engine_lines(python, probe)),
-        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings)),
+        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent), *(storage or [])])),

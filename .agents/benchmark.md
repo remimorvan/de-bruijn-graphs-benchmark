@@ -14,7 +14,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`) and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
-| `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's server, `run_engine_block` |
+| `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
 | `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
 | `utils/results_git.py` | results worktree, commit, push, interrupted runs |
 | `utils/console.py` | colours, formatting, progress line, menus |
@@ -165,6 +165,48 @@ order never shows in `time.csv`/`result.csv`.
   (`ENGINE_FAILURES`). Stopping waits for the clean shutdown (~10 s), then
   kills the process group; a second Ctrl-C meanwhile kills it at once.
   SIGKILL of the benchmark leaves the server running (its own session); a run refuses to start while such servers exist (`orphaned_servers()`: a launcher run from `tools/` whose parent is not a Python process), since they hold memory and would shrink the Neo4j sizing, and prints the command that stops them.
+- `.virtuoso.sparql` runs as `tools/virtuoso/bin/isql 127.0.0.1:<port> dba
+  dba BANNER=OFF VERBOSE=OFF PROMPT=OFF ECHO=OFF ERRORS=STDOUT`, the query on
+  stdin (`exec="…"` would turn `+` into a space), with `LD_LIBRARY_PATH` set
+  to `tools/virtuoso/lib-ncurses5` on Linux rather than through the
+  `isql-vt` wrapper, so no shell is timed. The time covers the client
+  process, from its start to its exit. With these options isql prints only
+  the rows, columns separated by blanks, which `virtuoso_line_to_csv_row()`
+  turns into CSV. A failed query exits 0 with `*** Error` in stdout (isql's
+  own parse errors: `ERROR: `), so a run whose stdout has either is
+  recorded as `ERROR`, with that stdout in `errors.log`; a failed connection
+  exits 3. No RSS/disk sampling (`sample=False`), as for Neo4j.
+- `virtuoso`'s server (`utils/virtuoso_server.py`, like Neo4j's) runs for the
+  graph's block (`virtuoso_server()`), untimed, restarted before each class
+  but the first (`virtuoso_server_restart()`): `virtuoso-t +foreground` on a
+  free `127.0.0.1` port, its database `dbs/<graph>.virtuoso/` (lock and
+  transaction file there; a stale lock of a killed server is reclaimed by
+  Virtuoso itself), its `virtuoso.ini`, log and temporary database in the
+  scratch directory, no HTTP server, `CheckpointInterval = 0` and
+  `+no-checkpoint`: Virtuoso has no read-only mode, but so a run leaves the
+  export byte-identical (checked 2026-10-23; a startup checkpoint rewrote
+  it). Sized once
+  per run from the available RAM (`memory_for()`): NumberOfBuffers = half
+  of it in 8 KiB buffers, MaxDirtyBuffers ¾ of those, MaxQueryMem a quarter
+  (at least the default 2 GB), ThreadsPerQuery the CPU count. OpenLink's
+  guide gives ⅔ to the buffers; with the query memory that left almost no
+  OS reserve, so half (user decision, 2026-10-23), about ¾ in all, like
+  Neo4j's reserve (4 GB of 16). A killed isql leaves its query running on the server (760% CPU,
+  checked 2026-10-23), so a `TIMEOUT` marks the server stale and
+  `virtuoso_server_prepare()` restarts it (~3 s on covid 256) before the next
+  run, as it does a dead one. Virtuoso has no call clearing its compiled
+  queries or buffers (`DB.DBA.SPARQL.CLEAR_CACHE()` is not one: a syntax
+  error, which the Docker path's isql exits 0 on), so repetitions reuse
+  both (user decision, 2026-10-23). A server killed by SIGKILL during a run
+  makes it `OOM`. SIGTERM shuts it down in ~0.2 s. Orphaned servers block a
+  run's start, as for Neo4j (`virtuoso_server.orphaned_servers()`).
+- `benchmark_test.py --docker` keeps the earlier Docker path
+  (`utils/virtuoso_docker.py`, `virtuoso_container()`, `run_virtuoso_docker()`):
+  `docker exec … isql exec="…"` on the container
+  `create_virtuoso_containers.py` made on `dbs/virtuoso_dbs/<graph>/`. Its
+  times are not comparable: on macOS the server runs in Docker's VM, whose
+  page cache `purge` does not empty; `docker exec` is timed; a timeout
+  kills the client only.
 
 ## What a Neo4j time is made of
 
@@ -309,7 +351,8 @@ method, the selected graphs, classes and engines), `benchmark repo`,
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
 `.duckdb` files since DuckDB derives the spill directory from the database;
 LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
-`spill_to_disk`, read in-memory, the buffer pool size not being queryable),
+`spill_to_disk`, read in-memory, the buffer pool size not being queryable;
+Virtuoso's `virtuoso.ini` sizes, or `docker (<image>)` with `--docker`),
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
 graph's k and the size and build time of every file an engine reads). Every
 probe falls back to `unavailable` and never aborts the run.

@@ -2,8 +2,8 @@
 """
 The test benchmark, for a laptop: runs the selected .sql/.cypher/.py queries
 of queries/ against graphs already exported into dbs/ ($DBG_DBS_DIR), on the
-selected engines among sqlite3, duckdb, lbug, neo4j, nx_sqlite_signed and
-nx_sqlite_signed_ram, and records
+selected engines among sqlite3, duckdb, lbug, neo4j, nx_sqlite_signed,
+nx_sqlite_signed_ram and virtuoso, and records
 timings, per-experiment row counts and output hashes, the queries as they were
 run, and cross-engine mismatches.
 Graphs, classes and engines are picked interactively, or read from a config
@@ -12,8 +12,11 @@ directory, named after the time the run started; --results-dir sends one
 run's output elsewhere instead.
 
 Usage: benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
-                          [--results-dir DIR]
-       benchmark_test.py --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR]
+                          [--results-dir DIR] [--docker]
+       benchmark_test.py --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR] [--docker]
+
+--docker runs virtuoso in its Docker container (export_dbs/create_virtuoso_containers.py)
+rather than from tools/ (install/virtuoso.sh).
 
 Full reference (flag semantics, config format, run directory layout, .params
 file format) is in docs/benchmark.md and .agents/benchmark.md.
@@ -54,9 +57,12 @@ def discover_graphs() -> list[str]:
 def main() -> None:
     argv, run_dir, no_commit, scratch_results = parse_results_flags(sys.argv)
     argv, config_arg = extract_valued_flag(argv, "--config")
+    docker = "--docker" in argv
+    argv = [a for a in argv if a != "--docker"]
     measuring_flags = [a for a in argv if a in ("--faster", "--no-evict", "--repeat")]
     usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit] "
-             f"[--results-dir DIR]\n       {argv[0]} --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR]")
+             f"[--results-dir DIR] [--docker]\n       {argv[0]} --config FILE [GRAPH ...] [--no-commit] "
+             f"[--results-dir DIR] [--docker]")
     specs = discover_queries()
     all_classes = sorted({s.queryclass for s in specs})
     all_graphs = discover_graphs()
@@ -110,7 +116,8 @@ def main() -> None:
     run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeout_s=timeout_s,
                   repeat=repeat, faster=faster, evict=evict, run_dir=run_dir,
                   scratch_dir=run_dir / SCRATCH_DIRNAME, no_commit=no_commit,
-                  scratch_results=scratch_results, known_graphs=all_graphs, config=config_file))
+                  scratch_results=scratch_results, known_graphs=all_graphs, config=config_file,
+                  virtuoso_docker=docker))
 
 
 if __name__ == "__main__":
