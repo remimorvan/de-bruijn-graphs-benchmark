@@ -1,5 +1,5 @@
 \begin{abstract}
-	Pangenome graphs represent the genomes of multiple individuals as annotated graphs. Their nodes represent nucleobase sequences originating from these genomes. Biological variation (e.g. deletions, or distinct alleles between individuals) then appears in these graphs as topological patterns, most of which involve paths of unbounded length, which SQL can only express through recursion.
+	Pangenome graphs represent the entirety of DNA of multiple individuals as annotated graphs. Their nodes represent nucleotide (A,C,G,T) sequences originating from these genomes. Biological variation (e.g. mismatches, insertions, deletions of bases) then appear in these graphs as topological patterns, most of which involve paths of unbounded length, which SQL can only express through recursion.
 	
 	This work studies how database engines can query these graphs. We identify biologically relevant queries and look at how they translate into the most common query languages (including recursive SQL, SPARQL and Cypher).
 	We then consider three families of engines (relational engines, graph engines, and a hybrid approach running graph algorithms on data stored in a database) and discuss the schema choices that make the best use of each. We finally benchmark the performance of these engines on real pangenomes of up to 40 million nodes.
