@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from utils.console import bold, cyan_bold, dim, format_bytes, format_ms, green, magenta, red, yellow
+from utils.console import bold, cyan_bold, dim, format_ms, green, magenta, red, yellow
 from utils.engines import ENGINE_RANK
 from utils.query_specs import combo_dirname
 from utils.run_state import STATE
@@ -29,8 +29,7 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
 # "bounded_reachability"); `label` additionally carries the parameter values
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
 # result.csv. n_rows/digest/sha are set only for successful ("ok")
-# experiments; peak_rss/peak_disk (bytes) come from execute()'s polling and
-# may be None (unsampled, see execute()) for any kind, ok included.
+# experiments.
 # `repetition` counts from 1, and is None for a query that never ran (SKIPPED).
 class Row(NamedTuple):
     dbname: str
@@ -42,17 +41,14 @@ class Row(NamedTuple):
     n_rows: int | None
     digest: str | None
     sha: str | None
-    peak_rss: int | None
-    peak_disk: int | None
     repetition: int | None
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
          n_rows: int | None = None, digest: str | None = None, sha: str | None = None,
-         peak_rss: int | None = None, peak_disk: int | None = None,
          repetition: int | None = 1) -> None:
     STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
-                          peak_rss, peak_disk, repetition))
+                          repetition))
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
@@ -184,12 +180,6 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         else:
             status = red(status)
         line = f"\t- {desc} : {status}"
-        peaks_rss = [r.peak_rss for r in g.rows if r.peak_rss is not None]
-        peaks_disk = [r.peak_disk for r in g.rows if r.peak_disk is not None]
-        usage = ([f"ram {format_bytes(max(peaks_rss))}"] if peaks_rss else []
-                 ) + ([f"disk {format_bytes(max(peaks_disk))}"] if peaks_disk else [])
-        if usage:
-            line += "  " + dim(f"({', '.join(usage)})")
         if g.varies:
             line += "  " + red(bold("⚠ VARIES"))
         if mismatch:
@@ -244,13 +234,9 @@ def write_result_csvs(run_dir: Path) -> None:
                                                ENGINE_RANK.get(r.engine, len(ENGINE_RANK) + 1), r.repetition or 0))
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "repetition", "time (in ms)",
-                          "max ram (MB)", "max disk (MB)"])
+        writer.writerow(["database", "engine", "query class", "query", "repetition", "time (in ms)"])
         for r in ordered_rows:
-            ram_mb = f"{r.peak_rss / (1024 * 1024):.0f}" if r.peak_rss is not None else ""
-            disk_mb = f"{r.peak_disk / (1024 * 1024):.0f}" if r.peak_disk is not None else ""
-            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "", r.value,
-                             ram_mb, disk_mb])
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "", r.value])
 
     # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
     # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).

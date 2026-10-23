@@ -156,8 +156,7 @@ order never shows in `time.csv`/`result.csv`.
   makes the run `ERROR`), `CALL db.clearQueryCaches()`. A `_gds` query's
   time covers building its projection, which it drops itself. Eviction runs after the server is (re)started (its
   start reads part of the store); Neo4j's own page cache then still holds
-  what the start read. No RSS/disk sampling for its runs (`execute(sample=False)`):
-  the client's would mean nothing. A server that does not start (missing `tools/`, a database
+  what the start read. A server that does not start (missing `tools/`, a database
   locked by another server, e.g. a `utils/neo4j_shell.sh` session on the same
   graph) is logged once in `errors.log` (`NEO4J SERVER`), and the block's
   queries are `ERROR`; a missing `dbs/<graph>.neo4j/` starts no server.
@@ -175,7 +174,7 @@ order never shows in `time.csv`/`result.csv`.
   turns into CSV. A failed query exits 0 with `*** Error` in stdout (isql's
   own parse errors: `ERROR: `), so a run whose stdout has either is
   recorded as `ERROR`, with that stdout in `errors.log`; a failed connection
-  exits 3. No RSS/disk sampling (`sample=False`), as for Neo4j.
+  exits 3.
 - `virtuoso`'s server (`utils/virtuoso_server.py`, like Neo4j's) runs for the
   graph's block (`virtuoso_server()`), untimed, restarted before each class
   but the first (`virtuoso_server_restart()`): `virtuoso-t +foreground` on a
@@ -268,7 +267,7 @@ one. `SKIPPED` has one row with `repetition` blank (`None`). The console
 groups a section's rows by (query, engine) in `QueryRuns`: a failure shows
 as `TIMEOUT (repetition 3/5)`, ranked like any failure; otherwise the median,
 plus Q1/Q3 from `QUARTILES_FROM` runs (`statistics.quantiles`, inclusive
-method), ranked by the median; RAM and disk are the maximum over the runs.
+method), ranked by the median.
 All the section's hashes are compared together, so runs of one engine that
 disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
 `mismatches.log`. Experiment counts (console, `environment.log`) count
@@ -285,18 +284,14 @@ least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
 ## RAM and disk limits
 
 RAM and disk are unbounded: queries run without memory or disk caps imposed
-by the benchmark. Neo4j alone is given explicit sizes, its heap and page
-cache, chosen to use the RAM available at the run's start (see Engines);
-the other engines use what they take. Peak RSS and disk are sampled throughout every ~200 ms for
-reporting: RSS via `/proc` or `ps`, disk as the free-space delta on the filesystems
-of the run directory and the system temp dir (DuckDB/SQLite spill files).
-Consequences:
-
-- detection lags by up to one poll; a query faster than one poll is never
-  sampled and gets a blank peak, not `0`;
-- the disk counter is machine-wide, so an unrelated process filling the same
-  disk can inflate the peak;
-- RSS polling sees only the process-group leader (see `TODO.md`).
+by the benchmark. Neo4j and Virtuoso alone are given explicit sizes, chosen
+to use the RAM available at the run's start (see Engines); the other engines
+use what they take. RAM and disk are not measured either (user decision,
+2026-10-23): `time.csv`'s `max ram (MB)` and `max disk (MB)` columns, peaks
+sampled during each run (RSS of the process-group leader, free-space drop of
+the run and temp directories), are only in runs up to that date. Should caps
+come back: not with `RLIMIT_AS`, which counts virtual address space, and
+DuckDB's large mmap reservations would then fail as false OOMs.
 
 `OOM` and `DISKFULL` are recorded when
 the engine itself fails for lack of memory or disk: an error whose message

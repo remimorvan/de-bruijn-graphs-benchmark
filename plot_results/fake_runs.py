@@ -80,12 +80,12 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
     repeats, old = REPEATS.get(run.name, 1), run.name in OLD_FORMAT
 
     def row(g: str, e: str, cls: str, query: str, repetition: int, value: str) -> list[str | int]:
-        return [g, e, cls, query, *([] if old else [repetition]), value, "", ""]
+        return [g, e, cls, query, *([] if old else [repetition]), value, *(["", ""] if old else [])]
 
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "engine", "query class", "query", *([] if old else ["repetition"]), "time (in ms)",
-                    "max ram (MB)", "max disk (MB)"])
+                    *(["max ram (MB)", "max disk (MB)"] if old else [])])
         for g in graphs:
             nodes, genomes = GRAPHS[g]
             for e in ENGINES:

@@ -12,7 +12,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from contextlib import contextmanager, nullcontext
@@ -33,16 +32,12 @@ from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 
 
-# How often execute()'s poll loop re-checks RSS/disk usage while a subprocess
+# How often execute()'s poll loop checks the timeout while a subprocess
 # is still running. proc.wait(timeout=...) itself returns as soon as the
 # process exits (its internal delay starts small and only grows up to this),
 # so this doesn't add latency to the common case of a query finishing well
-# under STATE.timeout_s -- it only bounds how stale a TIMEOUT/OOM/DISKFULL
-# detection can be.
-RESOURCE_POLL_S = 0.05
-# RSS/disk usage are only sampled every Nth tick, to avoid spawning `ps` (see
-# _rss_bytes) tens of times a second when a query runs for a while.
-USAGE_CHECK_EVERY = 4
+# under STATE.timeout_s -- it only bounds how stale a TIMEOUT detection can be.
+POLL_S = 0.05
 
 GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 # isql's errors when the Virtuoso server goes away during a query
@@ -199,50 +194,6 @@ def save_result(kind: str, raw_path: Path, qtype: str,
         raw_path.unlink(missing_ok=True)
 
 
-def _rss_bytes(pid: int) -> int | None:
-    """Current resident set size of `pid`, in bytes; None if unreadable (e.g.
-    the process just exited). Tries /proc first (Linux, no subprocess spawn),
-    falls back to `ps` (also works on macOS)."""
-    try:
-        with open(f"/proc/{pid}/status") as f:
-            for line in f:
-                if line.startswith("VmRSS:"):
-                    return int(line.split()[1]) * 1024
-    except FileNotFoundError:
-        pass
-    except OSError:
-        return None
-    try:
-        out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True)
-        return int(out.stdout.strip()) * 1024
-    except (subprocess.SubprocessError, ValueError, OSError):
-        return None
-
-
-def _disk_usage_anchors(raw_out_path: Path) -> dict[int, Path]:
-    """Filesystems worth watching for one experiment's disk usage: where its
-    raw output goes, and the system temp dir (where sqlite/duckdb spill large
-    intermediate results). Keyed and deduped by st_dev, in case they coincide."""
-    anchors: dict[int, Path] = {}
-    for p in (raw_out_path.parent, Path(tempfile.gettempdir())):
-        try:
-            dev = os.stat(p).st_dev
-        except OSError:
-            continue
-        anchors.setdefault(dev, p)
-    return anchors
-
-
-def _disk_consumed(anchors: dict[int, Path], free_before: dict[int, int]) -> int:
-    """Bytes of free space lost across every monitored filesystem since the
-    experiment started (see _disk_usage_anchors); never negative, so a
-    concurrent process freeing space elsewhere can't show as a decrease.
-    0 if there's nothing to monitor."""
-    if not anchors:
-        return 0
-    return max(max(free_before[dev] - shutil.disk_usage(p).free for dev, p in anchors.items()), 0)
-
-
 def _kill_process_group(proc: subprocess.Popen) -> None:
     """Terminates the whole process group (in case the query spawned
     children), escalating to SIGKILL if it ignores SIGTERM."""
@@ -258,24 +209,12 @@ def _kill_process_group(proc: subprocess.Popen) -> None:
 
 
 def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
-            env: dict[str, str] | None = None, sample: bool = True
-            ) -> tuple[str, float | None, str | None, int | None, int | None]:
+            env: dict[str, str] | None = None) -> tuple[str, float | None, str | None]:
     """Runs cmd with stdout/stderr redirected straight to temp files next to
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
-    can be killed early on TIMEOUT rather than only on wall time. Peak RSS
-    and disk consumption are sampled throughout for reporting. Enforced via
-    RSS/free-space polling rather than a hard rlimit: RLIMIT_AS would count
-    virtual address space, which mmap-heavy engines like DuckDB reserve far
-    in excess of what they actually use, causing false positives unrelated
-    to real memory pressure. A query that finishes faster than one poll
-    interval (RESOURCE_POLL_S) is never sampled, so its peak RSS/disk come
-    back as None rather than a misleading 0.
-    Returns (kind, ms, stderr, peak_rss_bytes, peak_disk_bytes) where kind
-    is 'ok'/'timeout'/'oom'/'diskfull'/'error'."""
-    anchors = _disk_usage_anchors(raw_out_path)
-    free_before = {dev: shutil.disk_usage(p).free for dev, p in anchors.items()}
-
+    can be killed early on TIMEOUT rather than only on wall time.
+    Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'error'."""
     stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
     if stdin_path is not None and input_text is not None:
         stdin_path.write_text(input_text)
@@ -292,25 +231,18 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                     stdin_f.close()
 
             kind = None
-            peak_rss, peak_disk = None, None
             start = time.perf_counter()
             tick = 0
             try:
                 while True:
                     try:
-                        proc.wait(timeout=RESOURCE_POLL_S)
+                        proc.wait(timeout=POLL_S)
                         break
                     except subprocess.TimeoutExpired:
                         pass
                     elapsed = time.perf_counter() - start
                     if elapsed > STATE.timeout_s:
                         kind = "timeout"
-                    elif sample and tick % USAGE_CHECK_EVERY == 0:
-                        rss = _rss_bytes(proc.pid)
-                        if rss is not None:
-                            peak_rss = rss if peak_rss is None else max(peak_rss, rss)
-                        consumed = _disk_consumed(anchors, free_before)
-                        peak_disk = consumed if peak_disk is None else max(peak_disk, consumed)
                     if STATE.progress is not None and tick % PROGRESS_EVERY == 0:
                         STATE.progress.draw()
                     tick += 1
@@ -327,19 +259,18 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
 
     if kind is not None:
         err_path.unlink(missing_ok=True)
-        return kind, None, None, peak_rss, peak_disk
+        return kind, None, None
     stderr_text = err_path.read_text() if err_path.exists() else ""
     err_path.unlink(missing_ok=True)
     if proc.returncode == 0:
-        return "ok", elapsed_ms, None, peak_rss, peak_disk
-    return "error", None, stderr_text, peak_rss, peak_disk
+        return "ok", elapsed_ms, None
+    return "error", None, stderr_text
 
 
 def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
              ms: float | None, err: str | None, n_rows: int | None = None,
-             digest: str | None = None, sha: str | None = None, peak_rss: int | None = None,
-             peak_disk: int | None = None, repetition: int = 1) -> None:
-    rest = (n_rows, digest, sha, peak_rss, peak_disk, repetition)
+             digest: str | None = None, sha: str | None = None, repetition: int = 1) -> None:
+    rest = (n_rows, digest, sha, repetition)
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
     elif kind in ("oom", "diskfull"):
@@ -409,8 +340,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
                    "--timeout", f"{STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
         else:
             cmd = [*ENGINE_CMD[engine], str(dbfile)]
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, exec_text, raw_path,
-                                                     sample=engine != NEO4J_ENGINE)
+        kind, ms, err = execute(cmd, exec_text, raw_path)
         if qtype == "cypher" and kind == "ok":
             err = cypher_error(raw_path)
             if err is not None:
@@ -423,7 +353,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
             err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{STATE.neo4j_server.log_tail()}"
         n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk, repetition)
+                 repetition)
         advance_progress()
         if kind != "ok":
             break
@@ -455,11 +385,11 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     for repetition in range(1, STATE.repeat + 1):
-        kind, ms, err, peak_rss, peak_disk = execute(cmd, None, raw_path, env=env)
+        kind, ms, err = execute(cmd, None, raw_path, env=env)
         kind = engine_failure(kind, err)
         n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk, repetition)
+                 repetition)
         advance_progress()
         if kind != "ok":
             break
@@ -531,8 +461,7 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
             break
         server = STATE.virtuoso_server
         assert server is not None
-        kind, ms, err, peak_rss, peak_disk = execute(server.isql_cmd(), query_text, raw_path,
-                                                     env=isql_env(), sample=False)
+        kind, ms, err = execute(server.isql_cmd(), query_text, raw_path, env=isql_env())
         # isql prints its errors on stdout, exiting 0 on most of them
         if kind in ("ok", "error"):
             output_error = isql_error(raw_path)
@@ -549,7 +478,7 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
             err = f"{err or ''}\nthe Virtuoso server was killed; its log ended with:\n{server.log_tail()}"
         n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk, repetition)
+                 repetition)
         advance_progress()
         if kind != "ok":
             break
@@ -585,7 +514,6 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
 
         # Execute query through container's query method
         kind, ms, err = "ok", None, None
-        peak_rss, peak_disk = None, None
 
         start = time.perf_counter()
         result = container.query(query_text, timeout_s=STATE.timeout_s, query_name=queryname)
@@ -610,7 +538,7 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
         # Process the result
         n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
-                 peak_rss, peak_disk, repetition)
+                 repetition)
         advance_progress()
         if kind != "ok":
             break

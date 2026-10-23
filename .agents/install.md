@@ -45,8 +45,8 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
 
 - Virtuoso Open Source 7.2.17, native rather than Docker (user decision,
   2026-10-23): Docker Desktop runs it in a VM on macOS, whose page cache
-  `purge` does not empty, and `docker exec` adds to the timed span, escapes
-  the process-group kill on timeout and hides the server's RSS. Only
+  `purge` does not empty, and `docker exec` adds to the timed span and
+  escapes the process-group kill on timeout. Only
   `benchmark_test.py --docker` still runs the Docker image.
 - Release assets of `openlink/virtuoso-opensource`, with the SHA-256 GitHub
   publishes for them: on Linux the x86_64 tarball (no aarch64 build: the
