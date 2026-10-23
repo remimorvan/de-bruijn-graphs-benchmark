@@ -1,9 +1,14 @@
 \begin{abstract}
-	Pangenome graphs represent the entirety of DNA of multiple individuals as annotated graphs. Their nodes represent nucleotide (A,C,G,T) sequences originating from these genomes. Biological variation (e.g. mismatches, insertions, deletions of bases) then appear in these graphs as topological patterns, most of which involve paths of unbounded length, which SQL can only express through recursion.
+	Pangenome graphs represent the entirety of genomes of multiple individuals as annotated graphs \ioio{Is 'annotated' important here?}. Their nodes represent nucleotide (A,C,G,T) sequences originating from the genomes. Biological variations (e.g. mismatches, insertions, deletions of bases) appear in such graphs as topological patterns involving paths of unbounded length. \ioio{[Enlever pour raccourcir] The often huge size of pangenome graphs calls for the usage of database technology to process them, while the nature of the patterns requires expressive query languages.}
 	
-	This work studies how database engines can query these graphs. We identify biologically relevant queries and look at how they translate into the most common query languages (including recursive SQL, SPARQL and Cypher).
-	We then consider three families of engines (relational engines, graph engines, and a hybrid approach running graph algorithms on data stored in a database) and discuss the schema choices that make the best use of each. We finally benchmark the performance of these engines on real pangenomes of up to 40 million nodes.
-	
-	This paper is primarily an invitation to the graph database community to engage with
-	these data. Pangenome graphs differ structurally from the original use cases of graph databases, and this work brings to light the limitations of graph query languages and engines, both in terms of expressiveness and performance.
+This work studies how database engines can be used for querying pangenome graphs for topological patterns. We identify biologically relevant patterns and express them into the most common query languages of relational and graph database engines. Additionally, we consider a hybrid approach that runs graph algorithms on data stored in a database. For each technology, we discuss the schema choices that make the best use of it. We finally benchmark the performance of selected popular engines on real pangenomes of up to 40 million nodes [ representing sequences of up to ?? nucleotides ].
+
+Our results show that none of the tested technologies allows to easily handle pangenome graphs and the associated queries.
+Relational engines generally show good performance, but require the use of recursive queries that can be tedious to write and debug.
+Even though they propose native ways of defining arbitrary paths, graph query languages do not seem to be well fitted for expressing the particular queries we consider. 
+The performance of graph database engines can vary significantly depending on the particular graph or query.
+
+With this work we aim at (a) giving insights to the database community about the specific expressiveness and performance needs for querying pangenome graphs, and (b) pinpointing the limitations of the engines that we have tested. Hopefully, this would allow database researchers and vendors to propose improvements that could be [ welcomed ] by [ biology researchers ].
 \end{abstract}
+
+
