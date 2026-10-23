@@ -49,11 +49,28 @@ and the command line.
 Every selected query class in `queries/` (except `_`-prefixed directories)
 runs against every selected graph, on the selected [engines](engines.md).
 Graph by graph, each engine runs all its queries before the next engine
-starts, and each query class starts cold: the engine's data files are first
-dropped from the operating system's cache (on macOS with `sudo purge`, which
+starts, and each query class requests OS cache eviction: the engine's data
+files are dropped from the operating system's cache (on macOS with `sudo purge`, which
 asks for your password once per run), and Neo4j's server is restarted.
 
+TigerGraph's server is restarted too, before measurements begin. Startup
+may populate internal memory that OS cache eviction cannot clear. Graph
+residency is not measured: this is not a guaranteed cold-data comparison.
+`environment.log` records this limitation. Configs without an `engines`
+list now include TigerGraph and therefore require Docker too.
+
 ### `benchmark_test.py`
+
+For TigerGraph's compiled and interpreted modes, install it with
+`bash install/tigergraph.sh`, export with `export_all.sh GRAPH --tigergraph`,
+and use `--config configs/tigergraph.toml GRAPH --no-commit`. Full mode
+selects its export automatically. This config compares SQL, Cypher,
+NetworkX and both TigerGraph modes, with 10 minutes and 5 repetitions.
+A local Linux x86-64 Docker daemon is required. Startup/graph loading is
+untimed; each class restarts the server, whose internal caches are not
+cleared by OS eviction. The timed span includes the HTTP client and
+interpretation when selected. Any failed request stops its
+container to cancel server work. Server RAM/disk peaks are left blank.
 
 ```
 ./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
@@ -167,7 +184,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run: `SKIPPED`, or its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk (blank for `neo4j`) |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run: `SKIPPED`, or its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED`; peak RAM and disk (blank for `neo4j` and TigerGraph) |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |

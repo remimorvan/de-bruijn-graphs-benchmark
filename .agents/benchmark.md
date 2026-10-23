@@ -73,6 +73,23 @@ order never shows in `time.csv`/`result.csv`.
 
 ## Engines
 
+TigerGraph uses `utils/tigergraph.py` for isolated local Docker servers,
+`utils/execution_tigergraph.py` for lifecycle/recording, and the standard
+library client `utils/tigergraph_query.py`. The engine names `tigergraph`
+and `tigergraph_interpreted` share one export and one `.gsql` per class.
+Wait for GPE, GSE, GSQL and RESTPP to be Online before timing, not only
+`/echo`: RESTPP can answer while graph loading is still in progress.
+Startup may populate internal graph memory; record this cache difference
+explicitly. Do not claim the entire graph is resident: this is not measured.
+Stop the container after every failed request or interruption so no remote
+work survives a killed HTTP client. Client RSS is never database RSS.
+Evict regular files of `data/gstore` and `data/gpe` only: the export also
+holds sockets, service logs and absolute symlink aliases meaningful only
+inside the container. These are not graph data files. Use the common
+`evict()` implementation, not an additional cache mechanism. Permission
+errors or files disappearing from the live store remain logged by it.
+See `docs/notes/tigergraph-integration.md` for the specification and checks.
+
 - `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite` and
   `duckdb -readonly dbs/<graph>.duckdb`, so a query that writes gets `ERROR`
   instead of altering the database every export derives from.
@@ -190,9 +207,12 @@ eviction per class for every engine so that the classes start alike.
 ## Cache eviction
 
 Before each query class of an engine block (`run_engine_block`), untimed,
-`evict()` drops the engine's data from the OS page cache, so that every
-class's first run starts cold (the engines' own caches are already cold:
-each run is a fresh process; Neo4j's server is restarted first). The
+`evict()` requests dropping the engine's data from the OS page cache.
+CLI engines start each repetition in a fresh process; server engines
+restart before each class. Startup can populate internal server memory
+that fadvise does not clear: do not claim uniformly cold data across
+engines. Later repetitions retain OS/server caches; their median is not
+a controlled warm-up protocol either. The
 method is chosen once, in `choose_eviction()`, before the run directory
 exists, and recorded as `cache eviction` in `environment.log`:
 

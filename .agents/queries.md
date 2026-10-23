@@ -28,6 +28,12 @@ semantics of each class are in `docs/queries.md`.
 
 ## Query files
 
+`.gsql` sources run on `tigergraph` and `tigergraph_interpreted`. They are
+compiled during export for the former, and submitted to the interpreter
+for every request for the latter. Pass parameters through HTTP values;
+do not substitute them into GSQL source. Keep duplicate output rows.
+Changing a GSQL source requires re-exporting to keep installed code aligned.
+
 - `.py` queries load one graph, `utils/graph_backend.py`'s
   `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph
   (`dbs/<graph>_signed.sqlite`, read by `utils.vzgraph.SignedSqliteGraph`),

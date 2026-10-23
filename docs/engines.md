@@ -11,6 +11,8 @@ A graph is built once with vizitig, then exported by
 | `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
+| `tigergraph` | installed/compiled `.gsql` queries over HTTP | `dbs/<graph>.tigergraph/` |
+| `tigergraph_interpreted` | the same `.gsql` source, interpreted per HTTP request | the same TigerGraph export |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read |
 
@@ -69,6 +71,16 @@ Shared by LadybugDB and Neo4j, on the signed graph (below):
 queries' state ids.
 
 ## Signed graph
+
+TigerGraph Community 4.2.4 uses the property-graph schema above, with `To`
+renamed `Transition` (a GSQL keyword restriction) and annotation `type`
+renamed `kind`. Explicit reverse edges index traversal in the other
+direction. Both modes support tips, simple bubbles and reachability.
+Only read queries are submitted; TigerGraph's internal store remains
+writable for service operation. Startup may populate internal graph memory;
+OS eviction does not clear it, and graph residency is not measured. This
+is not a guaranteed cold-data comparison with disk-backed engines.
+Details: [TigerGraph notes](notes/tigergraph-integration.md).
 
 The `.py` queries read `dbs/<graph>_signed.sqlite`, and the property graphs
 store it as `States`/`To`. Each node `u` becomes two nodes `(u,+)` and `(u,-)`, and

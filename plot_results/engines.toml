@@ -56,6 +56,20 @@ marker = "v"
 filled = true
 legend_row = 2
 
+[tigergraph]
+name = "TigerGraph compiled"
+colour = "green"
+marker = "s"
+filled = true
+legend_row = 1
+
+[tigergraph_interpreted]
+name = "TigerGraph interpreted"
+colour = "green"
+marker = "s"
+filled = false
+legend_row = 1
+
 [nx_sqlite_signed_ram]
 name = "NetworkX/SQLite in RAM"
 colour = "orange"

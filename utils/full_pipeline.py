@@ -19,7 +19,7 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX, TIGERGRAPH_ENGINES
 from utils.environment import append_section, duckdb_settings_lines, file_size, graph_database_lines
 from utils.execution import ENGINE_FAILURES
 from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
@@ -188,6 +188,8 @@ def warm_up(engines: list[str]) -> None:
     """Runs each selected engine's binaries once, untimed, so that none pays
     for reading them from NFS in its first timed run."""
     commands: dict[str, list[tuple[list[str], str | None]]] = {
+        **{engine: [([sys.executable, "-c", "import csv, json, urllib.request"], None)]
+           for engine in TIGERGRAPH_ENGINES},
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
         "duckdb": [(["duckdb", ":memory:", "-c", "SELECT 1"], None)],
         # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
@@ -261,6 +263,7 @@ def _virtuoso_db(g: str) -> list[Path]:
 
 # the export stage that makes each engine's database
 ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
+                **{engine: "tigergraph" for engine in TIGERGRAPH_ENGINES},
                 "virtuoso": "vrituoso.sqlite",
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
@@ -291,6 +294,8 @@ STAGES = (
     # Virtuoso: export RDF then create container
     Stage("rdf", ("sqlite",), ("virtuoso",), _export_rdf_simple, _dbs(".nt")),
     Stage("virtuoso", ("rdf",), ("virtuoso",), _create_virtuoso_container, _virtuoso_db),
+    Stage("tigergraph", ("csv", "move into dbs"), TIGERGRAPH_ENGINES,
+          lambda g: [sys.executable, str(EXPORT_DIR / "export_tigergraph.py"), g], _dbs(".tigergraph")),
 )
 
 

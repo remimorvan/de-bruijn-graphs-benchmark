@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from utils.neo4j_server import Neo4jMemory, Neo4jServer
     from utils.recording import Row
     from utils.virtuoso_server import VirtuosoContainer  # Add this line
+    from utils.tigergraph import TigerGraphServer
 
 CODE_DIR = Path(__file__).resolve().parent.parent  # code worktree root
 PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + networkx
@@ -68,6 +69,8 @@ class RunState:
     # start (virtuoso_failure then says why).
     virtuoso_container: "VirtuosoContainer | None" = None
     virtuoso_failure: str = ""
+    tigergraph_server: "TigerGraphServer | None" = None
+    tigergraph_failure: str = ""
 
 
 STATE = RunState()

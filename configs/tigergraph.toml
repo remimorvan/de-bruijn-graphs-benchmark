@@ -1,0 +1,11 @@
+classes = ["tips", "simple_bubbles", "reachability_between_annotations"]
+engines = ["sqlite3", "duckdb", "lbug", "neo4j", "nx_sqlite_signed", "nx_sqlite_signed_ram", "tigergraph", "tigergraph_interpreted"]
+timeout_min = 10
+repeat = 5
+faster = false
+evict = true
+
+[full]
+source = "export"
+vizitig_dir = "~/.vizitig"
+local_root = "/tmp/dbg-bench-{job}"

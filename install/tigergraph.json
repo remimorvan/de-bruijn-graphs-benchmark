@@ -1,0 +1,5 @@
+{
+  "version": "4.2.4",
+  "image": "tigergraph/community:4.2.4@sha256:4b2f4724ee8c74b65096ed37cf97990922ec2b49dde557d8fca8af5af2805900",
+  "platform": "linux/amd64"
+}

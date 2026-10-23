@@ -21,7 +21,7 @@ from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX, TIGERGRAPH_ENGINES)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
@@ -565,6 +565,9 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
         return
     if spec.qtype == "py":
         run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    elif spec.qtype == "gsql":
+        from utils.execution_tigergraph import run_tigergraph
+        run_tigergraph(dbname, engine, spec, combo, label, gave_up)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
     #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
     elif spec.qtype == "virtuoso.sparql":
@@ -597,6 +600,10 @@ def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
         mains = [STATE.db_dir / f"{dbname}{SIGNED_SQLITE_SUFFIX}"]
+    elif engine in TIGERGRAPH_ENGINES:
+        data = STATE.db_dir / f"{dbname}.tigergraph" / "data"
+        return [p for name in ("gstore", "gpe") for directory, _, files in os.walk(data / name)
+                for filename in files if not (p := Path(directory) / filename).is_symlink() and p.is_file()]
     elif engine == "virtuoso":
         # Virtuoso uses a directory, not a file with extension
         virtuoso_dir = STATE.db_dir / VIRTUOSO_DATABASES_DIR / dbname
@@ -846,8 +853,11 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
                      sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
-    then combo order, adding the rows to `sections`. Each class starts cold:
-    on a restarted Neo4j/Virtuoso server, then with the engine's data evicted."""
+    then combo order, adding the rows to `sections`. Each class restarts its
+    server when needed, then requests OS eviction of the engine's files.
+    OS eviction does not clear internal server data caches."""
+    from utils.execution_tigergraph import tigergraph_server, restart_server
+
     engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
                     for queryclass in class_combos}
     n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
@@ -861,7 +871,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
     #      Maybe that condition applies also to virtuoso
     with neo4j_server(dbname) if engine == NEO4J_ENGINE and not lost else \
-            virtuoso_container(dbname) if engine == "virtuoso" else nullcontext():
+            virtuoso_container(dbname) if engine == "virtuoso" else \
+            tigergraph_server(dbname) if engine in TIGERGRAPH_ENGINES and not lost else nullcontext():
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
@@ -873,6 +884,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
             # TODO @Rémi 'and not lost' needed as well ?
             elif engine == "virtuoso" and not fresh:
                 virtuoso_restart(dbname)
+            elif engine in TIGERGRAPH_ENGINES and not fresh and not lost:
+                restart_server(dbname)
             fresh = False
             if not lost:
                 evict(engine, dbname)

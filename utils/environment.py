@@ -18,12 +18,14 @@ import platform
 import shutil
 import sqlite3
 import subprocess
+import sys
 import textwrap
 import time
 from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.engines import SIGNED_SQLITE_SUFFIX
+from utils.tigergraph import IMAGE as TIGERGRAPH_IMAGE
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -272,6 +274,8 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
+        _kv("tigergraph", TIGERGRAPH_IMAGE),
+        _kv("tg client", f"Python {sys.version.split()[0]}   ({sys.executable})"),
     ]
     if not python.exists():
         lines.append(_kv("python", f"venv interpreter not found: {python}"))
@@ -501,7 +505,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", SIGNED_SQLITE_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".tigergraph", SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False
