@@ -1,0 +1,13 @@
+database,engine,query class,query,repetition,rows,sha256
+covid_000256g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,1,93a73825c1b761d11bf2b3f4dff760d07888d3fde05dcf55f1da84aa6041a5a8
+covid_000256g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,1,93a73825c1b761d11bf2b3f4dff760d07888d3fde05dcf55f1da84aa6041a5a8
+covid_000256g_k31_f1,virtuoso,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,,
+covid_000256g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,,
+covid_000256g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,1,855717a53a439052986a0125ee6980d161d1f27ae33fea9b4621f1f125579929
+covid_000256g_k31_f1,virtuoso,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,,
+covid_000256g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,130,d6e3758c73fd7887595c010da4ce4f5da43e600d723d8e2eecf3711657b3805d
+covid_000256g_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,130,d6e3758c73fd7887595c010da4ce4f5da43e600d723d8e2eecf3711657b3805d
+covid_000256g_k31_f1,virtuoso,simple_bubbles,simple_bubbles,1,130,d6e3758c73fd7887595c010da4ce4f5da43e600d723d8e2eecf3711657b3805d
+covid_000256g_k31_f1,sqlite3,tips,tips,1,16,f1102c05a96556f3778a02225e486b420a1fec41851940b44b62e3208beebc06
+covid_000256g_k31_f1,duckdb,tips,tips,1,16,f1102c05a96556f3778a02225e486b420a1fec41851940b44b62e3208beebc06
+covid_000256g_k31_f1,virtuoso,tips,tips,1,16,f1102c05a96556f3778a02225e486b420a1fec41851940b44b62e3208beebc06

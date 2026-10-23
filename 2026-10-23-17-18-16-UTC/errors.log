@@ -1,0 +1,70 @@
+===== ERROR | covid_000256g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464] =====
+http://dbgbench/unitig_1215                                                       http://dbgbench/unitig_2725                                                       87
+http://dbgbench/unitig_1215                                                       http://dbgbench/unitig_1321                                                       46
+http://dbgbench/unitig_1215                                                       http://dbgbench/unitig_1606                                                       212
+http://dbgbench/unitig_1215                                                       http://dbgbench/unitig_198                                                        83
+http://dbgbench/unitig_2697                                                       http://dbgbench/unitig_1606                                                       213
+http://dbgbench/unitig_2697                                                       http://dbgbench/unitig_1321                                                       47
+http://dbgbench/unitig_2697                                                       http://dbgbench/unitig_198                                                        84
+http://dbgbench/unitig_2697                                                       http://dbgbench/unitig_2725                                                       88
+http://dbgbench/unitig_5108                                                       http://dbgbench/unitig_2725                                                       89
+http://dbgbench/unitig_5108                                                       http://dbgbench/unitig_1321                                                       48
+http://dbgbench/unitig_5108                                                       http://dbgbench/unitig_198                                                        85
+http://dbgbench/unitig_5108                                                       http://dbgbench/unitig_1606                                                       214
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 1000000000 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-23 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Gene(gene-GU280_gp02)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'Gene' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Gene(gene-GU280_gp02)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(10464),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+}
+
+===== ERROR | covid_000256g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 1000000000 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-23 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Gene(gene-GU280_gp11)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'None' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Gene(gene-GU280_gp11)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(10464),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+}
+

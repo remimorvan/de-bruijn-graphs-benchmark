@@ -1,0 +1,132 @@
+[run]
+started       2026-10-23T17:18:20Z
+command       ./benchmark_test.py 1
+cwd           /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+timeout       60000 ms
+--repeat      1
+cache eviction  sudo purge (whole cache)
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+queries dir   /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/queries
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-23-17-18-16-UTC
+--faster      off
+--no-commit   off
+--results-dir off
+graphs        covid_000256g_k31_f1
+classes       reachability_between_annotations, simple_bubbles, tips
+engines       sqlite3, duckdb, virtuoso
+
+[benchmark repo]
+path          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+branch        code
+commit        6cd9cc9b15770d1ce310222573805cd65f5ec77c 2026-10-23T19:13:47+02:00 reachability params for covid 128, 512 and 2048; submitting OAR jobs with another walltime: without -S
+tree          DIRTY (19 tracked modified, 3 untracked)
+  modified    .agents/benchmark.md
+  modified    .agents/export.md
+  modified    .agents/install.md
+  modified    .agents/queries.md
+  modified    AGENTS.md
+  modified    README.md
+  modified    benchmark_test.py
+  modified    docs/benchmark.md
+  modified    docs/engines.md
+  modified    export_dbs/export_all.sh
+  modified    export_dbs/remove_dbs.sh
+  modified    install/all.sh
+  modified    utils/engines.py
+  modified    utils/environment.py
+  modified    utils/execution.py
+  modified    utils/full_pipeline.py
+  modified    utils/run.py
+  modified    utils/run_state.py
+  modified    utils/virtuoso_server.py -> utils/virtuoso_docker.py
+  untracked   export_dbs/export_virtuoso.py
+  untracked   install/virtuoso.sh
+  untracked   utils/virtuoso_server.py
+
+[engines]
+sqlite3       3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (64-bit)   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/sqlite3)
+duckdb        v1.5.5 (Variegata) d8cdaa33fd   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/duckdb)
+lbug          Lbug 0.21.0   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/lbug)
+neo4j         neo4j 5.26.31   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/bin/neo4j)
+java          openjdk version "21.0.12.1" 2026-08-18 LTS   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/jdk-21.0.12.1+1/Contents/Home)
+neo4j driver  6.3.1   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-venv/bin/python)
+neo4j gds     neo4j-graph-data-science-2.13.13.jar   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds-2.13.13)
+virtuoso      Version 7.2.17.3243-pthreads as of May  7 2026 (c4fd28e38e)   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/virtuoso-7.2.17/bin/virtuoso-t)
+python        3.12.2   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       58 compile options:
+              ATOMIC_INTRINSICS=1 COMPILER=clang-21.0.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=-2000
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=-1 DEFAULT_MMAP_SIZE=0
+              DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20 DEFAULT_RECURSIVE_TRIGGERS
+              DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2 DEFAULT_WAL_AUTOCHECKPOINT=1000
+              DEFAULT_WAL_SYNCHRONOUS=2 DEFAULT_WORKER_THREADS=0 DIRECT_OVERFLOW_READ DQS=0
+              ENABLE_BYTECODE_VTAB ENABLE_CARRAY ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB
+              ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3 ENABLE_FTS4 ENABLE_FTS5 ENABLE_GEOPOLY
+              ENABLE_MATH_FUNCTIONS ENABLE_OFFSET_SQL_FUNC ENABLE_PERCENTILE ENABLE_PREUPDATE_HOOK
+              ENABLE_RTREE ENABLE_SESSION ENABLE_STMTVTAB ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION HAVE_ISNAN MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10
+              MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500 MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000
+              MAX_FUNCTION_ARG=1000 MAX_LENGTH=1000000000 MAX_LIKE_PATTERN_LENGTH=50000
+              MAX_MMAP_SIZE=0x7fff0000 MAX_PAGE_COUNT=0xfffffffe MAX_PAGE_SIZE=65536
+              MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000 MAX_VARIABLE_NUMBER=32766
+              MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_PTHREADS STRICT_SUBTYPE SYSTEM_MALLOC
+              TEMP_STORE=1 THREADSAFE=1
+duckdb        memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_000256g_k31_f1.duckdb.tmp
+              (as read from covid_000256g_k31_f1.duckdb)
+lbug          threads=8   timeout=0   var_length_extend_max_depth=30   spill_to_disk=True
+              (in-memory; buffer pool size not queryable; a class with :MAXDEPTH sets var_length_extend_max_depth to it first)
+neo4j         (not run)
+virtuoso      NumberOfBuffers=343360   MaxDirtyBuffers=257520   MaxQueryMem=2048M   ThreadsPerQuery=8   (for 5365 MB available)   CheckpointInterval=0   (one server per graph, restarted before each query class and after a timeout, untimed; buffers and compiled queries kept between runs: no call clears them)
+
+[vizitig]
+pip           vizitig @ git+https://gitlab.inria.fr/vizisoft/vizitig.git@c9ae844f1e87ea7d75a91bdb911ddda246878f53
+path          /Users/rmorvan/research/vizitig/venv/lib/python3.12/site-packages
+install       pip-installed, version unavailable
+
+[machine]
+hostname      macbookpro.home
+uname -a      Darwin macbookpro.home 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:12 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8103 arm64
+os            macOS 26.6.2 (25G83)
+arch          arm64
+cpu           Apple M1
+cores         8 logical, 8 physical
+ram           16.0 GB
+
+[storage]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       26.3 GB free of 460.4 GB
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-10-23-17-18-16-UTC
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       26.3 GB free of 460.4 GB
+
+[load]
+power         Now drawing from 'Battery Power' / -InternalBattery-0 (id=24969315) 61%; discharging; 3:08 remaining present: true
+load avg      3.40 2.66 3.26 (1/5/15 min)
+
+[databases]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+vizitig dir   /Users/rmorvan/.vizitig/data
+covid_000256g_k31_f1   k=31   2×nodes=10464
+  .sqlite     9.1 MB   built 2026-10-19T17:20:38Z   pages 16 KiB, 0 free
+  .duckdb     32.3 MB   built 2026-10-19T17:20:40Z
+  .lbug       13.3 MB   built 2026-10-19T17:20:40Z
+  .neo4j      61.0 MB   built 2026-10-19T17:20:49Z
+  .virtuoso   92.0 MB   built 2026-10-23T17:13:36Z
+  _signed.sqlite  9.4 MB   built 2026-10-19T17:20:39Z   pages 16 KiB, 0 free
+  .db         34.3 MB   built 2026-10-19T17:32:04Z   pages 16 KiB, 0 free
+
+[packages]
+venv          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python
+pip freeze    102 packages, in pip.log
+
+[completed]
+finished      2026-10-23T17:19:59Z
+duration      1m 38s
+experiments   12 (9 produced output, 2 ERROR, 1 TIMEOUT)
+mismatches    0
