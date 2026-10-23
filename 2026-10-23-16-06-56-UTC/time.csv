@@ -1,0 +1,13 @@
+database,engine,query class,query,repetition,time (in ms),max ram (MB),max disk (MB)
+covid_000256g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,79,4,0
+covid_000256g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,344,66,0
+covid_000256g_k31_f1,virtuoso,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,ERROR,,
+covid_000256g_k31_f1,sqlite3,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,TIMEOUT,11,859
+covid_000256g_k31_f1,duckdb,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,1639,122,0
+covid_000256g_k31_f1,virtuoso,reachability_between_annotations,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,ERROR,,
+covid_000256g_k31_f1,sqlite3,simple_bubbles,simple_bubbles,1,80,0,0
+covid_000256g_k31_f1,duckdb,simple_bubbles,simple_bubbles,1,237,3,0
+covid_000256g_k31_f1,virtuoso,simple_bubbles,simple_bubbles,1,ERROR,,
+covid_000256g_k31_f1,sqlite3,tips,tips,1,86,0,0
+covid_000256g_k31_f1,duckdb,tips,tips,1,167,5,0
+covid_000256g_k31_f1,virtuoso,tips,tips,1,ERROR,,

@@ -1,0 +1,12 @@
+===== ERROR | covid_000256g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464] =====
+no Virtuoso container
+
+===== ERROR | covid_000256g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464] =====
+no Virtuoso container
+
+===== ERROR | covid_000256g_k31_f1 | virtuoso | simple_bubbles | simple_bubbles =====
+no Virtuoso container
+
+===== ERROR | covid_000256g_k31_f1 | virtuoso | tips | tips =====
+no Virtuoso container
+
