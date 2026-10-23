@@ -190,6 +190,13 @@ its 97.7 GB quota. The k-mer index is needed only
 by the build itself (colouring and `annotate` read it), so it stays behind.
 The `.<graph>.log` is copied even when the build fails.
 
+A graph's nodes are the maximal unitigs of the uncoloured union of its
+colours' FASTAs, so standalone `ggcat build -k 31 -s 1` on those FASTAs
+predicts a graph's node count and sequence length without a vizitig build
+(chr21, 2026-10-23: 707,669 unitigs and 60,343,088 bp, exactly as vizitig).
+Across the 2026-10-17 runs, `databases.csv`'s CSV size is about 257 B per
+node plus 14 B per colouring (fitted on wheat chr3B and covid 32768).
+
 ## Input data
 
 `data/human/` is gitignored except `INFO.md`: `build_human_chr.sh` downloads
@@ -228,6 +235,26 @@ chromosome names (column 3) to accessions (RefSeq column 7 for `GCF_`,
 GenBank column 5 for `GCA_`), since record names differ across assemblies
 (`Chr1A`, `chr_1A`, `1A`, …). Extraction stops at the end of the record,
 so early chromosomes are read without decompressing the whole file.
+
+`data/barley/` is gitignored except `INFO.md`. `build_barley_chr.sh`
+downloads one chromosome per line, not whole genomes: 38 genomes at
+~1.3 GB gzipped would not fit the NFS home quota next to the graphs. NCBI
+Datasets' per-chromosome download (`?chromosomes=1H`) answers an archive
+without any FASTA for the BPGv2 assemblies (it works for Morex V3), so the
+script uses E-utilities `efetch` by versioned accession (one sequence each,
+~50 s for 520 Mbp, 2026-10-23), which publishes no MD5. `LINES_1H` pins
+each chromosome's accession, length and the MD5 of the FASTA `efetch`
+returned on 2026-10-23; the script checks all three, so a change in
+`efetch`'s formatting (line width, header) shows up as an MD5 mismatch
+with the right length. Morex V3's 1H is fetched by its RefSeq accession,
+which names it in the GFF: `annotate` looks GFF seqids up among the genome
+FASTA's record names. The 38 lines are the GGCAT pilot's 16 (Morex V3 and
+15 BPGv2 lines, drawn with seed 20261023, 4 wild and 11 domesticated) and
+22 more (seed 20261024, 6 wild), so that 10 of the 37 BPGv2 lines are
+wild, as 21 of BPGv2's 75 are. Colouring is sharded as for covid; each
+shard copies the uncoloured graph and its index, so on a small disk
+`shard_color.py`'s space check stops the build before colouring. Built on
+gres (6.4 TB local SSD), benchmarked on grappe (user decision, 2026-10-23).
 
 ## Compaction
 

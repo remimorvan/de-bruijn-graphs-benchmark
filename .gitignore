@@ -13,6 +13,8 @@ data/covid/*
 !data/covid/genomes.tsv.gz
 data/wheat/*
 !data/wheat/INFO.md
+data/barley/*
+!data/barley/INFO.md
 plot_results/out/
 tools/
 virtuoso_results/

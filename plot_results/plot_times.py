@@ -45,13 +45,14 @@ OFFSET_STEP = 0.08
 # Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
 NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j"}
 
-CLUSTERS = ["covid", "human", "wheat"]
-CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat"}
+CLUSTERS = ["covid", "human", "wheat", "barley"]
+CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat", "barley": "Barley"}
 GRAPH_NAME = re.compile(r"(?P<data>.+)_k(?P<k>\d+)_f(?P<f>\d+)")
 DATA_NAME = {
     "covid": re.compile(r"covid_(?P<id>\d+)g"),
     "human": re.compile(r"human_chr(?P<id>\w+)"),
     "wheat": re.compile(r"wheat_chr(?P<id>\w+)"),
+    "barley": re.compile(r"barley_chr(?P<id>\w+)"),
 }
 
 FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory"}

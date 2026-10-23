@@ -21,7 +21,7 @@ from utils.environment import append_completion, append_interrupted, write_envir
 from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
-from utils.execution import Sections, choose_eviction, run_engine_block
+from utils.execution import Sections, choose_eviction, engine_has_queries, run_engine_block
 from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, ordered_combos_for_faster,
                                read_data_rows, read_faster_monotonic, read_output_types, read_placeholders)
 from utils.recording import (NO_OUTPUT_VALUES, database_sizes, log_error, print_run_dir, print_section,
@@ -71,6 +71,12 @@ class GraphHooks:
     def before_graph(self, dbname: str) -> bool:
         """Gets the graph ready; False to skip it."""
         return True
+
+    def before_engine(self, dbname: str, engine: str) -> None:
+        """Gets the engine's database ready, before its block on the graph."""
+
+    def after_engine(self, dbname: str, engine: str, later: list[str]) -> None:
+        """Called after the engine's block, even when interrupted; `later` are the graph's engines still to run."""
 
     def after_graph(self, dbname: str) -> None:
         """Called after the graph's engine blocks, even when they were interrupted."""
@@ -324,8 +330,13 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                                                     else sorted(combos))
                     check_maxdepth(dbname, class_combos)
                     sections: Sections = {}
-                    for engine in engines:
-                        run_engine_block(dbname, engine, specs, class_combos, faster, sections)
+                    active = [e for e in engines if engine_has_queries(e, specs, class_combos)]
+                    for i, engine in enumerate(active):
+                        try:
+                            hooks.before_engine(dbname, engine)
+                            run_engine_block(dbname, engine, specs, class_combos, faster, sections)
+                        finally:
+                            hooks.after_engine(dbname, engine, active[i + 1:])
                     print()
                     for queryclass, combos in class_combos.items():
                         for combo in combos:

@@ -91,10 +91,12 @@ For each graph, on the node's local disk (`local_root`), it:
    its `<graph>.db` (a graph with both is refused); or builds it with
    `build_graphs/` (`source = "build"`, inputs read from `data/`, downloaded
    beforehand);
-2. exports what the selected engines read (always the SQLite and CSV exports,
-   which `databases.csv` reads);
-3. runs every engine, as in test mode;
-4. deletes it all.
+2. exports the SQLite and CSV exports, which `databases.csv` reads, then
+   deletes the vizitig graph;
+3. engine by engine, as in test mode: makes the exports the engine reads
+   that are not there yet, runs it, then deletes the exports no later engine
+   reads;
+4. deletes what is left.
 
 Each of these steps is timed in `export.csv`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
@@ -185,7 +187,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `export.csv` | full mode: per graph and step (copy, copy and decompress, or build; each export, `sync`, `delete`): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after

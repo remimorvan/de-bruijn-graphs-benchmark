@@ -355,7 +355,8 @@ During the run, `[cache eviction failed]` may follow, one line per engine
 block that may have started warm; then `[completed]` or `[interrupted]`.
 In full mode the run section also gives the mode, local root, export stages
 and whether the whole node was checked; `databases` is empty at the start,
-and each graph appends `[databases: <graph>]` once exported, the first
+and each graph appends `[databases: <graph>]` once its `.sqlite` is made,
+then one line per export as it is made (reopening the section if needed), the first
 `.duckdb` a `[duckdb settings]` section (the start's `engine settings` had
 no `.duckdb` to read them through). A `[cache eviction failed]` section is
 reopened after such a section.
@@ -430,19 +431,39 @@ Neo4j) and not others (sqlite3's CLI, the client).
 `FullHooks.before_graph` decompresses the `.db.gz` from NFS straight into
 the local `.db` (`pigz -dc`, one `copy and decompress vizitig graph` step:
 no compressed copy on the local disk), or copies the `.db` (only:
-`get_graph` never opens `index/`), or runs the build script, then the `STAGES` the selected engines
-need, in `export_all.sh`'s order: `sqlite` and `csv` always
-(`databases.csv` and the plots need the CSV size), `signed graph`
-(`export_signed_sqlite.py`, after `sqlite`), `duckdb`
-(`export_parquet.sh`, which also writes the unused `_parquet/`), `move into
-dbs`, `lbug` (`export_pg.sh <g> lbug`; `kuzu`, disabled), `neo4j`. The order is
-written twice, there and in `export_all.sh`. A failed stage's outputs are
-removed and the stages that need it are `SKIPPED`; the engines still run
-and record `ERROR` for a missing database. Then `sync`, a step of its own:
-freshly written pages are dirty, `posix_fadvise(DONTNEED)`
-does not drop dirty pages, and writeback would overlap the first queries.
-`after_graph` empties the local root (`LocalRoot.remove` refuses any path
-outside it); `benchmark_full.py` removes it in a `finally`, however the run ends.
+`get_graph` never opens `index/`), or runs the build script. It then runs
+`sqlite`, writes the graph's `[databases: <graph>]` section, deletes the
+vizitig graph and a build's k-mer index once `sqlite` succeeded (`delete
+vizitig graph`: nothing else reads them), and runs `csv` (`databases.csv` and the plots need the
+CSV size). Exports are made engine by engine, so that a graph's peak disk
+is about its largest engine's database plus `.sqlite` and the CSV rather
+than every export at once (3B, 2026-10-18: 119 GB on a 356 GB local disk).
+`run.py` calls `before_engine` and `after_engine` around the block of each
+engine that has queries on the graph (`engine_has_queries`); an engine
+without any gets no export. `before_engine` runs the `STAGES` of the
+engine's `ENGINE_STAGE` and those it reads (`stage_closure`) not attempted
+yet, in `export_all.sh`'s order (`signed graph`: `export_signed_sqlite.py`;
+`duckdb`: `export_parquet.sh`, whose unused `_parquet/` is deleted at once;
+`lbug`: `export_pg.sh <g> lbug`, `kuzu` disabled; `neo4j`; `virtuoso`), then
+`sync`, a step of its own before every block: freshly written pages are
+dirty, `posix_fadvise(DONTNEED)` does not drop dirty pages, and writeback
+would overlap the first queries. The order is written twice, there and in
+`export_all.sh`. `after_engine` deletes each export that no later engine
+reads, directly or through a stage still to make (`delete <stage>`), and
+`after_graph` empties what is left of the local root (`LocalRoot.remove`
+refuses any path outside it); `benchmark_full.py` removes it in a `finally`,
+however the run ends. A stage that writes into the vizitig data directory
+(`sqlite`, `signed graph`, `csv`, `duckdb`) has its outputs moved into
+`dbs/` once it succeeds; `.sqlite` is hard-linked instead, since the
+exports made from it later read it there. Each export's file gets its line
+in `[databases: <graph>]` once made, the section reopened if another came
+after it. A failed stage's outputs are removed and the stages that need it
+are `SKIPPED`; the engines still run and record `ERROR` for a missing
+database. Each block thus starts right after its own export, its database
+in the page cache: its first runs are cold only through the eviction before
+each class. With `--no-evict`, or where eviction fails, every engine's first
+class now runs warm; when all exports came before the first block, the later
+ones had pushed most earlier ones out.
 
 Each step's command runs in its own session, its output in
 `export_logs/<graph>/<step>.log`; a stopped step's group gets SIGTERM, then
@@ -455,8 +476,9 @@ node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
 took the node down to 3.4 GiB free on 2026-10-18), else `ERROR`, with the
 log's tail in `errors.log` (`BUILD` header). An engine whose database such
 a failure left missing (its stage in `ENGINE_STAGE`, through `SKIPPED`
-stages to the one that failed, or `move into dbs`) is in
-`STATE.lost_exports` (cleared for the graph at each `before_graph`):
+stages to the one that failed) is in
+`STATE.lost_exports` (cleared for the graph at each `before_graph`, set at
+its `before_engine`):
 `run_spec` gives each of its queries that status, unrun (blank
 `repetition`), and its block logs one `errors.log` entry and neither starts
 Neo4j nor evicts. `utils/neo4j_server.py`'s command line stops its server

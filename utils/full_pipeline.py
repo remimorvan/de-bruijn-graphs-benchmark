@@ -1,8 +1,8 @@
 """What a full run (benchmark_full.py) does around the queries: the checks
 that it has a whole node and a local disk, the warm-up of the engines, and,
-for each graph, getting its vizitig graph (copied or built), exporting what
-the selected engines read, and deleting it all afterwards, each step timed
-in build.csv."""
+for each graph, getting its vizitig graph (copied or built), making each
+export just before the first engine block that reads it and deleting it
+after the last, each step timed in export.csv."""
 
 import csv
 import os
@@ -20,7 +20,8 @@ from typing import Callable
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
 from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
-from utils.environment import append_section, duckdb_settings_lines, file_size, graph_database_lines
+from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
+                               graph_database_lines)
 from utils.execution import ENGINE_FAILURES
 from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
 from utils.run import GraphHooks
@@ -111,6 +112,7 @@ BUILD_SCRIPTS: list[tuple[re.Pattern[str], str, Callable[[re.Match[str]], list[s
      lambda m: [m[1].lstrip("0")]),
     (re.compile(r"covid_(?!000000)(\d{6})g_k31_f1"), "build_covid_pangenome.sh", lambda m: [str(int(m[1]))]),
     (re.compile(r"wheat_chr([1-7][ABD])_k31_f1"), "build_wheat_chr.sh", lambda m: [m[1]]),
+    (re.compile(r"barley_chr([1-7]H)_k31_f1"), "build_barley_chr.sh", lambda m: [m[1]]),
 ]
 
 
@@ -216,27 +218,35 @@ def _size(path: Path) -> int:
     return file_size(path) if path.exists() else 0
 
 
+def export_paths(root: LocalRoot, graph: str, suffixes: tuple[str, ...]) -> list[Path]:
+    """Where the exports of `graph` with `suffixes` may be: dbs/, and the vizitig data directory they are written into."""
+    return [d / f"{graph}{s}" for s in suffixes for d in (root.dbs, root.vizitig_data)]
+
+
 @dataclass
 class Stage:
     """One export of a graph: the stages it reads, the engines that need it
-    (None: always), its command, and what it leaves, relative to the local root."""
+    (None: always, made before the first engine block), its command, the
+    suffixes of what it leaves in dbs/, and whether it writes them into the
+    vizitig data directory first (moved into dbs/ once it succeeds)."""
     name: str
     needs: tuple[str, ...]
     engines: tuple[str, ...] | None
-    command: Callable[[str], list[str]] | None  # None: done in Python (the move into dbs/)
-    outputs: Callable[[LocalRoot, str], list[Path]]
+    command: Callable[[str], list[str]]
+    suffixes: tuple[str, ...]
+    in_data: bool
+    # outputs no engine reads, deleted as soon as the stage succeeds
+    unread: tuple[str, ...] = ()
+    # its label in environment.log's [databases: <graph>] section, None if not listed there
+    listed: str | None = None
 
+    def locations(self, root: LocalRoot, graph: str) -> list[Path]:
+        return export_paths(root, graph, self.suffixes)
 
-def _data(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
-    return lambda root, g: [root.vizitig_data / f"{g}{s}" for s in suffixes]
+    def written(self, root: LocalRoot, graph: str) -> list[Path]:
+        where = root.vizitig_data if self.in_data else root.dbs
+        return [where / f"{graph}{s}" for s in self.suffixes]
 
-
-def _dbs(*suffixes: str) -> Callable[[LocalRoot, str], list[Path]]:
-    return lambda root, g: [root.dbs / f"{g}{s}" for s in suffixes]
-
-
-# the exports export_all.sh moves from the vizitig data directory into dbs/
-MOVED_SUFFIXES = (".sqlite", SIGNED_SQLITE_SUFFIX, ".duckdb", "_csv", "_parquet")
 
 # the export stage that makes each engine's database
 ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
@@ -245,28 +255,41 @@ ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_E
 
 # in the order export_all.sh runs them
 STAGES = (
-    Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], _data(".sqlite")),
+    Stage("sqlite", (), None, lambda g: [str(PYTHON), str(EXPORT_DIR / "export_sqlite.py"), g], (".sqlite",), True),
     # NetworkDisk, disabled
     # Stage("signed graph", (), tuple(PY_ENGINES),
     #       lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_data_graph.py"), g],
-    #       _data(SIGNED_DATA_GRAPH_SUFFIX)),
+    #       (SIGNED_DATA_GRAPH_SUFFIX,), True),
     Stage("signed graph", ("sqlite",), tuple(PY_ENGINES),
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_sqlite.py"), g],
-          _data(SIGNED_SQLITE_SUFFIX)),
-    Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], _data("_csv")),
+          (SIGNED_SQLITE_SUFFIX,), True, listed=SIGNED_SQLITE_SUFFIX),
+    Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], ("_csv",), True),
     Stage("duckdb", ("sqlite",), ("duckdb",), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
-          _data(".duckdb", "_parquet")),
-    Stage("move into dbs", (), None, None, _dbs(*MOVED_SUFFIXES)),
+          (".duckdb", "_parquet"), True, unread=("_parquet",), listed=".duckdb"),
     # Kùzu, disabled
-    # Stage("kuzu", ("csv", "move into dbs"), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
-    #       _dbs(".kuzu", ".kuzu.wal")),
-    Stage("lbug", ("csv", "move into dbs"), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
-          _dbs(".lbug", ".lbug.wal")),
-    Stage("neo4j", ("csv", "move into dbs"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
-          _dbs(".neo4j")),
-    Stage("virtuoso", ("sqlite", "move into dbs"), ("virtuoso",),
-          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], _dbs(".virtuoso")),
+    # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
+    #       (".kuzu", ".kuzu.wal"), False, listed=".kuzu"),
+    Stage("lbug", ("csv",), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
+          (".lbug", ".lbug.wal"), False, listed=".lbug"),
+    Stage("neo4j", ("csv",), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
+          (".neo4j",), False, listed=".neo4j"),
+    Stage("virtuoso", ("sqlite",), ("virtuoso",),
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], (".virtuoso",), False,
+          listed=".virtuoso"),
 )
+STAGE_BY_NAME = {s.name: s for s in STAGES}
+
+
+def stage_closure(name: str) -> set[str]:
+    """The stage `name` and every stage it reads, directly or not."""
+    seen: set[str] = set()
+    todo = [name]
+    while todo:
+        current = todo.pop()
+        if current not in seen:
+            seen.add(current)
+            todo.extend(STAGE_BY_NAME[current].needs)
+    return seen
 
 
 @dataclass
@@ -316,13 +339,18 @@ def failure_status(returncode: int, log: str) -> str:
 
 
 class FullHooks(GraphHooks):
-    """Copies or builds each graph, exports it, and deletes it after its engine blocks."""
+    """Copies or builds each graph, makes each export just before the first
+    engine block that reads it, and deletes it after the last one."""
 
-    def __init__(self, full: FullConfig, root: LocalRoot, engines: list[str], builds: dict[str, Build]) -> None:
-        self.full, self.root, self.engines, self.builds = full, root, engines, builds
+    def __init__(self, full: FullConfig, root: LocalRoot, builds: dict[str, Build]) -> None:
+        self.full, self.root, self.builds = full, root, builds
         self.rows: list[BuildRow] = []
         self.run_dir = Path()
         self.duckdb_settings_logged = False
+        # the current graph's stages: succeeded, failed (-> the failed stage behind it, its status), still on disk
+        self.done: set[str] = set()
+        self.failed: dict[str, tuple[str, str]] = {}
+        self.live: list[str] = []
 
     def start(self, run_dir: Path) -> None:
         self.run_dir = run_dir
@@ -418,53 +446,105 @@ class FullHooks(GraphHooks):
         finally:
             self._copy_build_log(graph, self.root.vizitig_dir)
 
-    def _move_into_dbs(self, graph: str) -> None:
-        for path in _data(*MOVED_SUFFIXES)(self.root, graph):
-            if path.exists():
-                path.rename(self.root.dbs / path.name)
+    def _move_into_dbs(self, stage: Stage, graph: str) -> None:
+        for path in stage.written(self.root, graph):
+            if not path.exists():
+                continue
+            target = self.root.dbs / path.name
+            if path.name == f"{graph}.sqlite":
+                # also left in the data directory, where the exports made from it read it
+                target.unlink(missing_ok=True)
+                os.link(path, target)
+            else:
+                path.rename(target)
+
+    def _delete(self, graph: str, step: str, suffixes: tuple[str, ...], extra: tuple[Path, ...] = ()) -> None:
+        paths = export_paths(self.root, graph, suffixes) + list(extra)
+
+        def remove_all() -> None:
+            for path in paths:
+                self.root.remove(path)
+
+        self._timed(graph, step, remove_all, [])
+
+    def _run_stages(self, graph: str, names: set[str]) -> None:
+        """Runs, in STAGES order, those of the stages `names` not attempted yet on the graph."""
+        for stage in STAGES:
+            if stage.name not in names or stage.name in self.done or stage.name in self.failed:
+                continue
+            missing = [need for need in stage.needs if need not in self.done]
+            if missing:
+                self._record(graph, stage.name, None, "SKIPPED", None)
+                self.failed[stage.name] = self.failed.get(missing[0], (missing[0], "ERROR"))
+                continue
+            ok = self._run_step(graph, stage.name, stage.command(graph), stage.written(self.root, graph))
+            if ok:
+                try:
+                    self._move_into_dbs(stage, graph)
+                except OSError as exc:
+                    # the stage's row, recorded ok, becomes its failure
+                    self.rows[-1].status, self.rows[-1].size = "ERROR", None
+                    print(red(f"  ✗ {stage.name}: ERROR (moving its outputs into {self.root.dbs})"))
+                    STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} =====\n"
+                                       f"moving its outputs into {self.root.dbs}: {exc}\n\n")
+                    STATE.errlog.flush()
+                    ok = False
+            if not ok:
+                self.failed[stage.name] = (stage.name, self.rows[-1].status)
+                for path in stage.locations(self.root, graph):
+                    self.root.remove(path)
+                continue
+            self.done.add(stage.name)
+            self.live.append(stage.name)
+            for suffix in stage.unread:
+                self._delete(graph, f"delete {suffix.strip('_.')}", (suffix,))
+            if stage.listed is not None:
+                append_database_line(STATE.env_log, graph, stage.listed, self.root.dbs / f"{graph}{stage.listed}")
+            if stage.name == "duckdb" and not self.duckdb_settings_logged:
+                append_section(STATE.env_log, "duckdb settings",
+                               duckdb_settings_lines(self.root.dbs / f"{graph}.duckdb"))
+                self.duckdb_settings_logged = True
+
+    def _needed(self, name: str, later: list[str]) -> bool:
+        """Whether one of the engines `later` reads the stage `name`'s export, directly or through a stage still to make."""
+        for engine in later:
+            target = ENGINE_STAGE.get(engine)
+            if target == name or (target is not None and target not in self.done and target not in self.failed
+                                  and name in stage_closure(target)):
+                return True
+        return False
 
     def before_graph(self, dbname: str) -> bool:
-        print(f"Preparing {dbname} ({'copied' if self.full.source == 'export' else 'built'}, then exported)")
+        print(f"Preparing {dbname} ({'copied' if self.full.source == 'export' else 'built'}, "
+              "then exported engine by engine)")
+        self.done, self.failed, self.live = set(), {}, []
         if not self._get_graph(dbname):
             print(yellow(f"! {dbname} skipped: no vizitig graph (see errors.log)"))
             return False
         for key in [k for k in STATE.lost_exports if k[0] == dbname]:
             del STATE.lost_exports[key]
-        done: set[str] = set()
-        # stage that did not succeed -> (the failed stage behind it, that stage's status)
-        failed: dict[str, tuple[str, str]] = {}
-        for stage in STAGES:
-            if stage.engines is not None and not any(e in self.engines for e in stage.engines):
-                continue
-            missing = [need for need in stage.needs if need not in done]
-            if missing:
-                self._record(dbname, stage.name, None, "SKIPPED", None)
-                failed[stage.name] = failed.get(missing[0], (missing[0], "ERROR"))
-                continue
-            outputs = stage.outputs(self.root, dbname)
-            if stage.command is None:
-                ok = self._timed(dbname, stage.name, lambda: self._move_into_dbs(dbname), outputs)
-            else:
-                ok = self._run_step(dbname, stage.name, stage.command(dbname), outputs)
-            if ok:
-                done.add(stage.name)
-            else:
-                failed[stage.name] = (stage.name, self.rows[-1].status)
-                for path in outputs:
-                    self.root.remove(path)
-        for engine in self.engines:
-            cause = failed.get(ENGINE_STAGE.get(engine, "")) or failed.get("move into dbs")
-            if cause is not None:
-                STATE.lost_exports[(dbname, engine)] = cause
-        self._run_step(dbname, "sync", ["sync"], [])
+        self._run_stages(dbname, {"sqlite"})
         append_section(STATE.env_log, f"databases: {dbname}",
                        graph_database_lines(self.root.dbs, dbname, self.root.vizitig_dir))
-        duckdb_file = self.root.dbs / f"{dbname}.duckdb"
-        if not self.duckdb_settings_logged and duckdb_file.exists():
-            append_section(STATE.env_log, "duckdb settings", duckdb_settings_lines(duckdb_file))
-            self.duckdb_settings_logged = True
+        if "sqlite" in self.done:
+            # only the sqlite export reads the vizitig graph; a build also leaves its k-mer index
+            self._delete(dbname, "delete vizitig graph", (".db",), (self.root.vizitig_dir / "index" / dbname,))
+        self._run_stages(dbname, {s.name for s in STAGES if s.engines is None})
         print()
         return True
+
+    def before_engine(self, dbname: str, engine: str) -> None:
+        target = ENGINE_STAGE.get(engine)
+        if target is not None:
+            self._run_stages(dbname, stage_closure(target))
+            if target in self.failed:
+                STATE.lost_exports[(dbname, engine)] = self.failed[target]
+        self._run_step(dbname, "sync", ["sync"], [])
+
+    def after_engine(self, dbname: str, engine: str, later: list[str]) -> None:
+        for name in [n for n in self.live if not self._needed(n, later)]:
+            self.live.remove(name)
+            self._delete(dbname, f"delete {name}", STAGE_BY_NAME[name].suffixes)
 
     def after_graph(self, dbname: str) -> None:
         self._timed(dbname, "delete", self.root.empty, [])

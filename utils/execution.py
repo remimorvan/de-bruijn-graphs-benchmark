@@ -900,15 +900,29 @@ def virtuoso_prepare(dbname: str) -> str | None:
 Sections = dict[tuple[str, tuple[str, ...]], list[Row]]
 
 
+def _engine_specs(engine: str, specs: list[QuerySpec],
+                  class_combos: dict[str, list[tuple[str, ...]]]) -> dict[str, list[QuerySpec]]:
+    return {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
+            for queryclass in class_combos}
+
+
+def _n_queries(engine_specs: dict[str, list[QuerySpec]], class_combos: dict[str, list[tuple[str, ...]]]) -> int:
+    return sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
+
+
+def engine_has_queries(engine: str, specs: list[QuerySpec], class_combos: dict[str, list[tuple[str, ...]]]) -> bool:
+    """Whether `engine` has a query to run on a graph whose combos are `class_combos`."""
+    return _n_queries(_engine_specs(engine, specs, class_combos), class_combos) > 0
+
+
 def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
                      sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
     then combo order, adding the rows to `sections`. Each class starts cold:
     on a restarted Neo4j/Virtuoso server, then with the engine's data evicted."""
-    engine_specs = {queryclass: [s for s in specs if s.queryclass == queryclass and engine in s.engines]
-                    for queryclass in class_combos}
-    n_queries = sum(len(combos) * len(engine_specs[qc]) for qc, combos in class_combos.items())
+    engine_specs = _engine_specs(engine, specs, class_combos)
+    n_queries = _n_queries(engine_specs, class_combos)
     if n_queries == 0:
         return
     lost = (dbname, engine) in STATE.lost_exports

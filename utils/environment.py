@@ -494,6 +494,11 @@ def _sqlite_layout(path: Path) -> str:
     return f"   pages {page_size // 1024} KiB, {free} free"
 
 
+def database_file_line(label: str, path: Path) -> str:
+    """The databases line of one file an engine reads: its size, build time and SQLite layout."""
+    return _kv(f"  {label}", f"{_human_bytes(file_size(path))}   built {_mtime(path)}{_sqlite_layout(path)}")
+
+
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
     exported .sqlite/.duckdb/.lbug/.neo4j/.virtuoso and signed data graph, plus the
@@ -518,8 +523,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
         for label, path in candidates:
             if path.exists():
                 found = True
-                lines.append(_kv(f"  {label}", f"{_human_bytes(file_size(path))}"
-                                                f"   built {_mtime(path)}{_sqlite_layout(path)}"))
+                lines.append(database_file_line(label, path))
         if not found:
             lines.append(_kv("  files", "none found"))
     return lines
@@ -589,19 +593,29 @@ def append_completion(path: Path, started: float, n_experiments: int, n_mismatch
         f.write("\n" + _section("completed", lines))
 
 
+def _append_to_section(path: Path, title: str, line: str) -> None:
+    """Appends `line` to the [title] section, opened unless it is the file's last."""
+    headers = [h for h in path.read_text().splitlines() if h.startswith("[")]
+    with open(path, "a") as f:
+        f.write(("" if headers and headers[-1] == f"[{title}]" else f"\n[{title}]\n") + line + "\n")
+
+
 def append_eviction_failure(path: Path, graph: str, engine: str, reason: str) -> None:
     """Records an engine block that may have started warm, under a
     [cache eviction failed] section, opened unless it is the file's last."""
-    headers = [line for line in path.read_text().splitlines() if line.startswith("[")]
-    first = not headers or headers[-1] != "[cache eviction failed]"
-    with open(path, "a") as f:
-        f.write(("\n[cache eviction failed]\n" if first else "") + _kv(f"{graph} {engine}", reason) + "\n")
+    _append_to_section(path, "cache eviction failed", _kv(f"{graph} {engine}", reason))
 
 
 def append_section(path: Path, title: str, lines: list[str]) -> None:
     """Appends a [title] section, e.g. one per graph of a full run."""
     with open(path, "a") as f:
         f.write("\n" + _section(title, lines))
+
+
+def append_database_line(path: Path, graph: str, label: str, file: Path) -> None:
+    """Records a file exported for `graph` under its [databases: <graph>]
+    section, reopened unless it is the file's last."""
+    _append_to_section(path, f"databases: {graph}", database_file_line(label, file))
 
 
 def graph_database_lines(db_dir: Path, graph: str, vizitig_dir: Path) -> list[str]:

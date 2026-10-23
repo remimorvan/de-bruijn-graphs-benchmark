@@ -6,7 +6,8 @@ engines on the graphs given after it, like benchmark_test.py, but builds
 what it queries.
 Graph by graph, on the node's local disk: copies the vizitig graph from
 ~/.vizitig, decompressing a .db.gz (source = "export") or builds it (source = "build"), exports
-what the selected engines read, runs every engine, then deletes it all.
+what each engine reads just before its block, and deletes each export
+once no later engine reads it.
 Each of those steps is timed in export.csv.
 
 Usage: benchmark_full.py CONFIG [GRAPH ...] [--no-commit] [--results-dir DIR] [--not-whole-node]
@@ -93,7 +94,7 @@ def main() -> None:
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],
                       storage=[("local root", root.root)], config=config.path, count_before_engines=True),
-            FullHooks(full, root, config.engines, config.builds))
+            FullHooks(full, root, config.builds))
     finally:
         root.destroy()
 

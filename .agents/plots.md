@@ -121,7 +121,7 @@ successful repetitions; `run-overlap` has no `repetition` column.
   inches (`BAND_HEIGHT`), not in decades, so they match across figures whose
   time axes span different ranges. `0 ms` is drawn at 1 ms, the resolution of `time.csv`.
 - Clusters come from graph names: `covid_<n>g_…` (ordered by genomes),
-  `human_chr<id>_…` and `wheat_chr<id>_…` (ordered by node count). Other
+  `human_chr<id>_…`, `wheat_chr<id>_…` and `barley_chr<id>_…` (ordered by node count). Other
   graphs, such as `cic_k31_f1`, are skipped. All graphs of a cluster must
   share k and f (an error otherwise); clusters may differ, and k and f are
   not shown.
