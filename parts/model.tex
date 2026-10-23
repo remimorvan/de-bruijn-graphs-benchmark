@@ -6,11 +6,11 @@
 The \AP""genome"" of an individual consists of a sequence of nucleobases, or multiple sequences (chromosomes) for eukaryotes---we represent the set of nucleobases as the alphabet $\intro*\alphabet \defeq \{A,U,G,C\}$ for RNA and $\reintro*\alphabet \defeq \{A,T,G,C\}$ for DNA. These sequences encode the genetic information of an individual.
 After sequencing this data and assembling it,
 bioinformaticians obtain a set $\intro*\contigs$ of ""contigs"",
-which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet. \remi{Perhaps add a footnote saying that this step is actually highly non-trivial, but we won't get into the details.}
+which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet. \mimi{Perhaps add a footnote saying that this step is actually highly non-trivial, but we won't get into the details.}
 They represent contiguous subwords of the "genome" that has been sequenced and assembled; they can however contain errors.
 The number of "contigs" is much larger than the number of chromosomes,
 and they usually don't span the whole genome.%
-\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \remi{addref to this dataset}) has 76 contigs, which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \mimi{addref to this dataset}) has 76 contigs, which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
 A sensible way of representing this genomic information is "via" the "de Bruijn graph", which is built as follows.
@@ -51,7 +51,7 @@ To condense the information carried by these paths,
 we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
 from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word
 obtained by \emph{compacting} its "$\k$-mers". This word is called
-a \AP""unitig"", and has size at least $\k$. We provide a formal definition in \remi{addref apdx}.
+a \AP""unitig"", and has size at least $\k$. We provide a formal definition in \mimi{addref apdx}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 These "compacted@@DBG" graphs still have the property that there is an edge from the $u$-"unitig"
@@ -70,7 +70,7 @@ Rather than individuals, we talk about \AP""colours"", and graphically represent
 Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated
 by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig shares at least one "$\k$-mer" with a gene or an exon of the "genome". We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
 We depict in \Cref{fig:example-compacted-coloured-dbg} an example of a \AP""compacted coloured de Bruijn graph"".
-\remi{@Bastien-Camille: please add a few refs saying that coloured DBG are a sensible way of representing pangenomes.}
+\mimi{@Bastien-Camille: please add a few refs saying that coloured DBG are a sensible way of representing pangenomes.}
 
 \subsection{Bidirected Graphs}
 
@@ -92,13 +92,13 @@ is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq
 In practice, this means that ``sequences'' actually do not consist of words of $\alphabet^+$, but of
 pairs of the form $\tup{u, \rc{u}}$ with $u \in \alphabet^+$.
 While RNA is single-stranded, some sequencing techniques use reverse transcription, leading essentially to the same
-phenomenon. \remi{@Bastien-Camille: Please check last sentence.}
+phenomenon. \mimi{@Bastien-Camille: Please check last sentence.}
 "Directed de Bruijn graphs" have the property that, over the simple single-stranded model we just presented, for any directed path $u_1 \to \hdots \to u_n$, there exists a
 word $v \in \alphabet^+$ such that $u_i$ is the contiguous
 subword of $v$ of length $\k$ starting at position $i$. This 
 essentially ensures that the notions of edges and paths of this graph are biologically relevant. This is no longer the case in the double-stranded model.
 
-This is handled by the notion of "bidirected (compacted) (coloured) de Bruijn graph", formally defined in \remi{addref}.
+This is handled by the notion of "bidirected (compacted) (coloured) de Bruijn graph", formally defined in \mimi{addref}.
 This definition is however not necessary to understand the rest of the body of the paper: only the notion of "bidirected graph" is needed, not the bidirected variant of "DBGs".
 Biological intuitions will be provided in \Cref{sec:queries} on the directed model for the sake of simplicity, but queries will be formalised and illustrated on "bidirected graphs" that we define next.\footnote{The models of directed graphs and "bidirected graphs" are actually similar enough for this to make sense. It essentially only changes the notion of paths.}
 
@@ -154,4 +154,4 @@ The \AP""basepair length"" of a "bidirected path"
 	u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n
 \]
 of a "coloured bidirected graph"
-is defined as $|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$.\remi{TOdo:explain why this makes sense... pff flemme}
+is defined as $|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$.\mimi{TOdo:explain why this makes sense... pff flemme}

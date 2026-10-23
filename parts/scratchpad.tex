@@ -86,7 +86,7 @@ express---despite being graph engines..!
 We made it expressible by precomputing the diameter (or rather an upper bound of the diameter) of the graph, and using it to express the query "via" bounded recursion.
 Similarly, encoding the bidirected graphs as they come in graph engines imply
 that our bidirected reachability queries can only be expressed in Cypher
-by queries that can be in ExpTime in the worst case \remi{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
+by queries that can be in ExpTime in the worst case \mimi{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
 
 \subsection*{Schemas for SQL}
 
@@ -109,7 +109,7 @@ Example: you want to query ``all nodes reachable from node $x$, together with th
 distance from $x$''. Because of the recursion semantics, it requires computing a fixpoint/recursive 
 CTE computing pairs $\tup{\text{nodes}, \text{distance}}$ for all $\text{distance} \leq \text{total nb. of nodes}$. This last requirement is directly caused by the recursion semantics, and is necessary to ensure termination.
 Hence, the query $\tup{\text{nodes}, \text{distance}}$ 
-runs in \textbf{quadratic} time (\remi{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
+runs in \textbf{quadratic} time (\mimi{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
 
 Without a better semantics allowing to access to whole union,, we could simply check if the node already occur in the result and not add it.
 This is not doable with most engines, but there is an important exception. In \textbf{duckdb}, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#accessing-the-union-table-with-recurring}{{\texttt{recurring.<ctename>} [doc]}}, you can access this union.
@@ -149,7 +149,7 @@ and then filter-out the paths that do not satisfy the desired condition.
 This is because Cypher limits the nesting of property-testing
 inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of distinct edges, even if they are consecutive.
 Note however that Neo4j 5 is able to compare consecutive node values with
-\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \remi{addref} but this is no such syntax in Kùzu/LBug.
+\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \mimi{addref} but this is no such syntax in Kùzu/LBug.
 Anyway, all engines cannot compare edge annotations.
 
 Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{Gheerbrantlibkinpeterfreundrogova2025GQL}, they cannot express constraints over consecutive
@@ -175,7 +175,7 @@ GQL \cite{Gheerbrantlibkinpeterfreundrogova2025GQL}, to be checked:
 In practice, this leads to an exponential explosion, and
 so the graph engines are inherently inefficient to handle
 such queries.
-\remi{check the exponential claim: I think it might only be quadratic because of the trail semantics}
+\mimi{check the exponential claim: I think it might only be quadratic because of the trail semantics}
 Out of the goodness of our heart, we'll help these shitty engines, by changing the schema: we'll work on the
 signed digraph, whose vertices are pairs of
 unitig plus a sign in $\set{+,-}$, representing what was the last
@@ -193,7 +193,7 @@ we cannot use it inside a recursive operator. This witnesses the lack of composi
 
 The solution is to add annotations inside the Unitig node.
 
-\remi{Update previous paragraph, I don't think it's 100\% true.}
+\mimi{Update previous paragraph, I don't think it's 100\% true.}
 
 \subsection*{Reachability between annotations}
 
