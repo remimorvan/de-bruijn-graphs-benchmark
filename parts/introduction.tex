@@ -1,2 +1,19 @@
 \section{Introduction}
 \label{sec:introduction}
+Genomics has become one of the most data-intensive fields of science.
+Sequencing machines produce huge numbers of DNA fragments, which are then reassembled to reconstruct each chromosome as completely as possible; the full set of an individual's chromosomes is called its genome.
+
+Advances in bioinformatics now make it possible to gather several high-quality genomes from different individuals of the same species, in order to better capture biological variability; such collections are called pangenomes~\cite{liao-hprc-2023}.
+
+Graphs have long been used to represent genomes~\cite{pevzner-euler-2001,myers-string-graph-2005}, and graph representations of pangenomes also exist~\cite{garrison-vg-2018,hickey-minigraph-cactus-2024,garrison-pggb-2024}.
+In essence, these graphs encode the succession of DNA bases (A, C, G, T) along the sequences.
+The de Bruijn graph, introduced for its ability to scale to massive genomic datasets~\cite{pevzner-euler-2001}, and more specifically its compacted form~\cite{chikhi-bcalm2-2016}, is being investigated as a suitable representation for pangenome graphs~\cite{andreace23}.
+In such a graph, each genome is spelled by a path, but most paths spell no genome at all: since genomes share some regions and diverge in others, paths can stitch together segments of different genomes.
+
+Database researchers have sought generic support for sequence data, from declarative queries over ordered data \cite{seshadri-seq-1996} and biological sequence types and operators \cite{tata-periscope-2005,willard-msql-2005}, to relational storage of \kmers{} for comparing genomes \cite{greenfield-kmer-db-2013}, and algebras over reads, variants, genomic intervals and metadata \cite{kozanitis-gql-2014,masseroli-gmql-2015,gudbjartsson-gorpipe-2016}.
+None of these, however, targets pangenomes, especially eukaryotic ones (human, animal, plant).
+
+Bioinformatics, for its part, turned to compact structures such as colored de Bruijn graphs because they scale to large collections~\cite{marchet21}.
+Yet committing to a specialized data structure restricts the queries that can be expressed and rules out genericity.
+Bringing these graphs into the database world is now a key challenge because there is a real need to query these graphs in sophisticated ways~\cite{degardins26}.
+This problem has not yet been systematically studied for pangenomes.
