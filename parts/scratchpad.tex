@@ -238,7 +238,10 @@ and then only keep the weighted-shortest one.
 GDS works in memory, and the compute-and-filters manipulates
 a huge intermediate result, so we expect both not to scale.
 
-\paragraph*{Note on GDS.}
+\paragraph*{Neo4j memory.}
+We size Neo4j's memory with \texttt{neo4j-admin server memory-recommendation}, as advised by the Neo4j operations manual \url{https://neo4j.com/docs/operations-manual/5/performance/memory-configuration/}, applied to the RAM available when a run starts. On our nodes (96 GB, about 93 GB usable), this gives a heap of about 27 GB (initial and maximum sizes equal) and a page cache of about 50 GB, and leaves about 14 GB to the operating system and Neo4j's native memory. In addition, all running transactions together may use at most 70\% of the heap, following Neo4j's default.
+
+\paragraph*{GDS.}
 ``We recommend allocating as much heap as possible
 while still providing sufficient page cache to load your data and support
 Cypher queries. In situations where you are memory constrained,
