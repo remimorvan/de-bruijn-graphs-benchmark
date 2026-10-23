@@ -28,6 +28,13 @@ legend_row = 1
 # filled = true
 # legend_row = 1
 
+[virtuoso]
+name = "Virtuoso"
+colour = "pink"
+marker = "s"
+filled = true
+legend_row = 1
+
 [lbug]
 name = "LadybugDB"
 colour = "pink"
