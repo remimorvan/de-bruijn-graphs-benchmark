@@ -437,6 +437,13 @@ queue): its agent runs on the node throughout, timed queries included. The
 load is the same for every engine, but times are not comparable with runs
 made without it.
 
+With `-S`, an `-l` given to `oarsub` does not override the script's
+`#OAR -l`: OAR keeps both as alternatives of a moldable job and may run the
+script's (a 48 h build got 12 h, job 6987258 on nancy, 2026-10-23).
+Without `-S` the `#OAR` lines are ignored, hence the by-hand form in
+`docs/benchmark.md`. Whether `-p` or `--checkpoint` given with `-S` override
+their `#OAR` line is unchecked.
+
 Not yet checked on Grid'5000: the OAR script, the checkpoint signal, the
 whole-node check, the `/proc/mounts` check, and eviction right after a fresh
 export (`fincore`).

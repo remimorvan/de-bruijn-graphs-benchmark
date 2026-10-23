@@ -21,12 +21,20 @@ From the `code` worktree, on a Grid'5000 frontend:
    done
    ```
 
-Each job reserves one whole grappe node for at most 16 h (more with
-`oarsub -l host=1,walltime=24:00:00 -S "…"`), runs every query class on every
+Each job reserves one whole grappe node for at most 16 h (see below for
+more), runs every query class on every
 engine for that graph, with the settings of `configs/benchmark_full.toml`
 (see [Config file](#config-file)), and commits and pushes the results on the
 `results` branch. Graphs listed after the config run one after the other in
 the same job. Add `--no-commit` after the graphs for a throwaway run.
+
+For another walltime, submit without `-S`, so that OAR ignores the script's
+`#OAR` lines, and give them by hand (with `-S`, OAR may keep the script's
+walltime):
+
+```
+oarsub -n dbg-benchmark -p grappe -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+```
 
 Follow the jobs with `oarstat -u`; a job's console output is in
 `OAR.dbg-benchmark.<job id>.stdout`, in the `code` worktree.
@@ -116,11 +124,11 @@ vizitig_dir = "~/.vizitig"           # optional: where the graphs go
 local_root = "/tmp/dbg-build-{job}"  # optional; {job}: the OAR job id
 ```
 
-To test it first on small graphs, in a 30-minute job (options given to
-`oarsub` override the script's `#OAR` lines):
+To test it first on small graphs, in a 30-minute job (without `-S`, as
+above):
 
 ```
-oarsub -l host=1,walltime=0:30:00 --checkpoint 180 -S "./build_graphs/build_g5k.oar configs/build_test.toml"
+oarsub -n dbg-build -p grappe -l host=1,walltime=0:30:00 --checkpoint 180 -t "monitor=prom_.*default_metrics" "./build_graphs/build_g5k.oar configs/build_test.toml"
 ```
 
 Build and benchmark jobs record the node's metrics (CPU, memory, disk,

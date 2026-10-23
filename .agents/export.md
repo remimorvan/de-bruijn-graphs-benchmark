@@ -198,7 +198,14 @@ snapshot (criteria and order in `INFO.md`); graph n takes the reference and
 the list's first n - 1 genomes, so graphs are nested. The genomes come from
 NCBI Datasets (`POST /virus/genome/download`), not E-utilities `efetch`,
 which took 8–25 s per 250 genomes on 2026-09-30 and answered 429 to six
-parallel requests. Their MD5 is pinned in the list only: NCBI's
+parallel requests. Datasets serves only a record's current version, and
+answers an archive without `genomic.fna` for an accession replaced since
+the snapshot (PQ304899.1, replaced by .2 on 2026-10-07; the only one among
+the first 131,071 on 2026-10-23): `fetch_covid_genomes.py` gets the
+accessions Datasets omits from `efetch`, at their listed version.
+`Fetcher.request` takes such an archive as "no sequences", not as an error,
+so a rerun of `make_covid_list.py` would record those accessions as
+`missing` in `verdicts.tsv` for good. Their MD5 is pinned in the list only: NCBI's
 `sequence_hash` is undocumented, and not a CRC32 of the sequence.
 `build_covid_pangenome.sh` builds, colours (`utils/shard_color.py
 --manifest`, one shard per core) and annotates in a temporary
