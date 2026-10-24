@@ -63,7 +63,7 @@ WORKDIR="$(mktemp -d)"
 STARTED="$(date '+%Y-%m-%d %H:%M:%S %Z')"
 STEP="download"
 TIMES=""
-exec 2> >(tee "$WORKDIR/stderr" >&2)
+exec 2> >(tee "${WORKDIR:?}/stderr" >&2)
 
 # Writes $LOG: the run, the time of each step done, and the error if it failed.
 finish() {
@@ -82,8 +82,8 @@ finish() {
 			echo "Failed during $STEP (exit code $status):"
 			tail -n 20 "$WORKDIR/stderr"
 		fi
-	} > "$LOG"
-	rm -rf "$WORKDIR"
+	} > "${LOG:?}"
+	rm -rf "${WORKDIR:?}"
 }
 trap finish EXIT
 
@@ -95,7 +95,7 @@ fetch() {
 			--max-tries=20 --retry-wait=10 \
 			--console-log-level=warn --summary-interval=0 \
 			-d "$(dirname "$1")" -o "$(basename "$1").part" "$2/$(basename "$1")"
-		mv "$1.part" "$1"
+		mv "${1:?}.part" "${1:?}"
 	fi
 }
 
@@ -179,7 +179,7 @@ done
 extract() {
 	local out="$WORKDIR/fasta/$3/$3.fa"
 	mkdir -p "$WORKDIR/fasta/$3"
-	gzip -cd "$1" | awk -v name="$2" '/^>/ { keep = (substr($1, 2) == name) } keep' > "$out"
+	gzip -cd "$1" | awk -v name="$2" '/^>/ { keep = (substr($1, 2) == name) } keep' > "${out:?}"
 	if [ ! -s "$out" ]; then
 		echo "$0: no record '$2' in $1" >&2
 		exit 1
@@ -197,13 +197,15 @@ if [ "$ID" != Y ]; then
 fi
 
 CHR_GFF="$WORKDIR/GRCh38_$CHR.gff"
-gzip -cd "$GFF" | awk -F'\t' -v chr="$CHR" '$1 == chr' > "$CHR_GFF"
+gzip -cd "$GFF" | awk -F'\t' -v chr="$CHR" '$1 == chr' > "${CHR_GFF:?}"
 if [ ! -s "$CHR_GFF" ]; then
 	echo "$0: no line of $GFF is on $CHR" >&2
 	exit 1
 fi
 record Extraction
 
+export VIZITIG_DIR="$WORKDIR/vizitig"
+mkdir -p "$VIZITIG_DIR"
 cd "$WORKDIR/fasta"
 STEP="build"
 START=$SECONDS
@@ -223,6 +225,11 @@ if compact_graph "$GRAPH"; then
 else
 	record "Compaction FAILED (kept uncompacted)"
 fi
+
+STEP="move into $DEST"
+mkdir -p "$DEST/data" "$DEST/index"
+mv "${VIZITIG_DIR:?}/index/${GRAPH:?}" "${DEST:?}/index/"
+mv "${VIZITIG_DIR:?}/data/${GRAPH:?}.db" "${DEST:?}/data/"
 
 echo -e "\033[0;32mSuccessfully created and annotated DBG '$GRAPH'.\033[0m"
 printf '%s' "$TIMES"

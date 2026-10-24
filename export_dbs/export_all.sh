@@ -70,9 +70,17 @@ created "${DBNAME}_csv/"
 created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 
 # Drop every database this graph already has in dbs/, then move the new ones
-# in. The globs stop at '.' or '_' so a graph name that is a prefix of another
-# (e.g. cic_k31_f1 vs cic_k31_f10) can't sweep up the other graph's files.
-rm -rf "${DBDIR:?}/${DBNAME:?}."* "${DBDIR:?}/${DBNAME:?}_"*
+# in. Each export is named in full, as in remove_dbs.sh, so g_old's survive.
+shopt -s nullglob
+OLD=(
+	"${DBDIR:?}/${DBNAME:?}.sqlite"* "${DBDIR:?}/${DBNAME:?}.duckdb"* "${DBDIR:?}/${DBNAME:?}.kuzu"*
+	"${DBDIR:?}/${DBNAME:?}.lbug"* "${DBDIR:?}/${DBNAME:?}.neo4j" "${DBDIR:?}/.${DBNAME:?}.neo4j."*
+	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
+	"${DBDIR:?}/${DBNAME:?}_csv" "${DBDIR:?}/${DBNAME:?}_parquet"
+	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
+)
+shopt -u nullglob
+rm -rf "${OLD[@]:?}"
 mv "${DATA:?}/${DBNAME:?}.sqlite" \
    "${DATA:?}/${DBNAME:?}_signed.sqlite" \
    "${DATA:?}/${DBNAME:?}.duckdb" \
