@@ -50,7 +50,6 @@ class Config:
     engines: list[str]         # in ALL_ENGINES order
     timeout_min: float
     repeat: int
-    faster: bool
     evict: bool
     full: FullConfig | None
 
@@ -161,7 +160,6 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
     repeat = _take(table, "repeat", int, where, default=1)
     if not math.isfinite(timeout_min) or timeout_min <= 0 or repeat <= 0:
         raise ConfigError(f"{where}: 'timeout_min' and 'repeat' must be positive and finite")
-    faster = _take(table, "faster", bool, where, default=False)
     evict = _take(table, "evict", bool, where, default=True)
     full_table = _take(table, "full", dict, where)
     full = None
@@ -199,7 +197,7 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
         graphs, builds = list(cli_graphs), {}
     return Config(path=path, graphs=graphs, builds=builds, classes=classes,
                   engines=[e for e in ALL_ENGINES if engines is None or e in engines],
-                  timeout_min=timeout_min, repeat=repeat, faster=faster, evict=evict, full=full)
+                  timeout_min=timeout_min, repeat=repeat, evict=evict, full=full)
 
 
 def load_build_config(path: Path) -> BuildConfig:

@@ -43,7 +43,6 @@ class RunState:
     # Per-class metadata, read once before any graph runs.
     placeholders: dict[str, list[str]] = field(default_factory=dict)
     output_types: dict[str, list[str]] = field(default_factory=dict)
-    faster_monotonic: dict[str, bool] = field(default_factory=dict)
     # One row per run of a query, in the order they ran.
     rows: "list[Row]" = field(default_factory=list)
     mismatch_log_blocks: list[str] = field(default_factory=list)

@@ -22,7 +22,7 @@ from utils.run_state import STATE
 # fewest runs of a query whose quartiles the console shows
 QUARTILES_FROM = 5
 # time.csv values of an experiment that produced no output, most serious first
-NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
+NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
 
 
 # One row per run of a query. `queryname` is the bare query name (e.g.
@@ -30,7 +30,7 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL", "SKIPPED")
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
 # result.csv. n_rows/digest/sha are set only for successful ("ok")
 # experiments.
-# `repetition` counts from 1, and is None for a query that never ran (SKIPPED).
+# `repetition` counts from 1, and is None for a query that never ran (its export failed).
 class Row(NamedTuple):
     dbname: str
     engine: str
@@ -136,7 +136,7 @@ class QueryRuns:
     def sort_key(self) -> tuple[int, float, str, str]:
         failure = self.failure
         if failure is not None:
-            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, "SKIPPED": 4}.get(failure.value, 5)
+            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3}.get(failure.value, 4)
             return (rank, 0.0, self.queryname, self.engine)
         return (0, statistics.median(self.times), self.queryname, self.engine)
 
@@ -175,8 +175,6 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
             status = yellow(status)
         elif failure.value in ("OOM", "DISKFULL"):
             status = magenta(status)
-        elif failure.value == "SKIPPED":
-            status = dim(status)
         else:
             status = red(status)
         line = f"\t- {desc} : {status}"

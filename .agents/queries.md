@@ -7,8 +7,6 @@ semantics of each class are in `docs/queries.md`.
 
 - `# <output>  name:int  name:str …`: one token per output column, mandatory
   in every class (even `tips/`); checked before anything runs.
-- `# <faster-monotonic>` (optional): opts into `--faster` (see
-  `.agents/benchmark.md`).
 - `# <dbname>  :A  :B …` then one row per (graph, parameter instance).
   A numeric value may be a union of ranges and values, `start:stop:step`
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.

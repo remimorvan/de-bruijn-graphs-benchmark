@@ -1,7 +1,6 @@
 # Query classes and engines: all of them, left out. Graphs: on the command line.
 timeout_min = 30
 repeat = 1
-faster = false
 evict = true
 
 # Only read by benchmark_full.py.

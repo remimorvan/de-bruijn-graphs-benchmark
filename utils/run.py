@@ -22,8 +22,8 @@ from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommend
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
 from utils.execution import Sections, choose_eviction, engine_has_queries, run_engine_block
-from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, ordered_combos_for_faster,
-                               read_data_rows, read_faster_monotonic, read_output_types, read_placeholders)
+from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combos_for_class, read_data_rows,
+                               read_output_types, read_placeholders)
 from utils.recording import (NO_OUTPUT_VALUES, database_sizes, log_error, print_run_dir, print_section,
                              query_outcomes, write_databases_csv, write_result_csvs)
 from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
@@ -45,7 +45,6 @@ class Selection:
     specs: list[QuerySpec]
     timeout_s: float
     repeat: int
-    faster: bool
     evict: bool
     run_dir: Path
     scratch_dir: Path
@@ -189,7 +188,7 @@ def check_maxdepth(dbname: str, class_combos: dict[str, list[tuple[str, ...]]]) 
 
 def _run(sel: Selection, hooks: GraphHooks) -> None:
     STATE.timeout_s, STATE.repeat = sel.timeout_s, sel.repeat
-    run_dir, faster = sel.run_dir, sel.faster
+    run_dir = sel.run_dir
     STATE.query_dir, STATE.scratch_dir = run_dir / "query", sel.scratch_dir
     STATE.selected_engines = set(sel.engines)
     STATE.virtuoso_docker = sel.virtuoso_docker
@@ -204,7 +203,6 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         class_params[queryclass] = params_path
         STATE.placeholders[queryclass] = read_placeholders(params_path)
         STATE.output_types[queryclass] = read_output_types(params_path)
-        STATE.faster_monotonic[queryclass] = read_faster_monotonic(params_path)
         # DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)  # <digest-exclude>, disabled
 
     for queryclass in classes:
@@ -278,7 +276,6 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
          ("db dir", str(STATE.db_dir.resolve())),
          ("queries dir", str(QUERIESDIR.resolve())),
          ("run dir", str(run_dir.resolve())),
-         ("--faster", "on" if faster else "off"),
          ("--no-commit", "on" if sel.no_commit else "off"),
          ("--results-dir", str(run_dir.parent) if sel.scratch_results else "off"),
          *sel.run_fields,
@@ -323,18 +320,15 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                         count(dbname)
                     class_combos: dict[str, list[tuple[str, ...]]] = {}
                     for queryclass in classes:
-                        combos = combos_for_class(class_params[queryclass], STATE.placeholders[queryclass],
-                                                  dbname)
-                        class_combos[queryclass] = (ordered_combos_for_faster(combos)
-                                                    if faster and STATE.faster_monotonic[queryclass]
-                                                    else sorted(combos))
+                        class_combos[queryclass] = sorted(combos_for_class(
+                            class_params[queryclass], STATE.placeholders[queryclass], dbname))
                     check_maxdepth(dbname, class_combos)
                     sections: Sections = {}
                     active = [e for e in engines if engine_has_queries(e, specs, class_combos)]
                     for i, engine in enumerate(active):
                         try:
                             hooks.before_engine(dbname, engine)
-                            run_engine_block(dbname, engine, specs, class_combos, faster, sections)
+                            run_engine_block(dbname, engine, specs, class_combos, sections)
                         finally:
                             hooks.after_engine(dbname, engine, active[i + 1:])
                     print()

@@ -76,13 +76,6 @@ def read_output_types(params_path: Path) -> list[str]:
 #     return indices
 
 
-def read_faster_monotonic(params_path: Path) -> bool:
-    """Whether the class opts in to --faster's skip-ahead grouping via a
-    "# <faster-monotonic>" header line, asserting its last placeholder is a
-    genuine cost knob (larger => at least as expensive). See .agents/queries.md."""
-    return read_header_tokens(params_path, "<faster-monotonic>") is not None
-
-
 def split_outside_quotes(s: str, delim: str | None = None) -> list[str]:
     """Split s on delim (or whitespace if delim is None), ignoring delimiters
     inside single quotes ('...')."""
@@ -269,30 +262,6 @@ def to_int_safe(field: str) -> tuple[int, int | str]:
         return (0, int(field))
     except ValueError:
         return (1, field)
-
-
-def combo_group_key(combo: tuple[str, ...]) -> tuple[str, ...]:
-    """All fields except the last -- the "other parameters" that must match
-    for two combos to belong to the same increasing-difficulty series. "Last"
-    is positional, decided purely by field order in the params file's
-    <dbname> header line, not by name or any validated property -- see the
-    "Skipping ahead" note in the module docstring."""
-    return combo[:-1] if combo else ()
-
-
-def ordered_combos_for_faster(combos: list[tuple[str, ...]]) -> list[tuple[str, ...]]:
-    """Combos grouped by combo_group_key, each group sorted ascending by its
-    last field (numeric if parseable, else string); groups themselves in a
-    stable, deterministic order. Only used when --faster is set, so that
-    "run this, and if it times out, skip everything later in its group" is
-    well-defined."""
-    groups: dict[tuple[str, ...], list[tuple[str, ...]]] = {}
-    for combo in combos:
-        groups.setdefault(combo_group_key(combo), []).append(combo)
-    ordered = []
-    for key in sorted(groups):
-        ordered.extend(sorted(groups[key], key=lambda c: to_int_safe(c[-1]) if c else (0, "")))
-    return ordered
 
 
 def combo_dirname(combo: tuple[str, ...]) -> str:

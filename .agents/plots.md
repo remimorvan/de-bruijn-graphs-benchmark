@@ -112,7 +112,8 @@ successful repetitions; `run-overlap` has no `repetition` column.
   Rows are created without splitting graph blocks or clusters whenever possible;
   a new row is created only after reaching at least 4 columns (`MIN_COLUMNS`),
   with later rows taking the remainder. Each row aligns on the left and maintains
-  consistent column widths across rows. `ERROR` and `SKIPPED` are dropped with a warning; `TIMEOUT`,
+  consistent column widths across rows. `ERROR` and `SKIPPED` (written only by `--faster`, removed on
+  2026-10-25) are dropped with a warning; `TIMEOUT`,
   `DISKFULL` and `OOM` are drawn in shaded bands above the measured range,
   in that order; the three bands are always drawn, even when empty, and the
   measured range always goes up to the timeout, and starts a decade boundary

@@ -11,7 +11,7 @@ file and, for the graphs, the command line. Each run writes to its own ../result
 directory, named after the time the run started; --results-dir sends one
 run's output elsewhere instead.
 
-Usage: benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+Usage: benchmark_test.py timeout_min [--repeat N] [--no-evict] [--no-commit]
                           [--results-dir DIR] [--docker]
        benchmark_test.py --config FILE [GRAPH ...] [--no-commit] [--results-dir DIR] [--docker]
 
@@ -59,8 +59,8 @@ def main() -> None:
     argv, config_arg = extract_valued_flag(argv, "--config")
     docker = "--docker" in argv
     argv = [a for a in argv if a != "--docker"]
-    measuring_flags = [a for a in argv if a in ("--faster", "--no-evict", "--repeat")]
-    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit] "
+    measuring_flags = [a for a in argv if a in ("--no-evict", "--repeat")]
+    usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--no-commit] "
              f"[--results-dir DIR] [--docker]\n       {argv[0]} --config FILE [GRAPH ...] [--no-commit] "
              f"[--results-dir DIR] [--docker]")
     specs = discover_queries()
@@ -86,12 +86,11 @@ def main() -> None:
         if unknown:
             sys.exit(f"benchmark_test.py: unknown query classes: {', '.join(unknown)}")
         graphs, classes, engines = config.graphs, config.classes or all_classes, config.engines
-        timeout_s, repeat, faster, evict = config.timeout_min * 60, config.repeat, config.faster, config.evict
+        timeout_s, repeat, evict = config.timeout_min * 60, config.repeat, config.evict
         config_file: Path | None = config_path
     else:
-        faster = "--faster" in argv
         evict = "--no-evict" not in argv
-        argv = [a for a in argv if a not in ("--faster", "--no-evict")]
+        argv = [a for a in argv if a != "--no-evict"]
         argv, repeat_arg = extract_valued_flag(argv, "--repeat")
         if len(argv) > 2:
             print(f"benchmark_test.py: unexpected argument '{argv[2]}' -- the db and queries "
@@ -114,7 +113,7 @@ def main() -> None:
         config_file = None
 
     run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeout_s=timeout_s,
-                  repeat=repeat, faster=faster, evict=evict, run_dir=run_dir,
+                  repeat=repeat, evict=evict, run_dir=run_dir,
                   scratch_dir=run_dir / SCRATCH_DIRNAME, no_commit=no_commit,
                   scratch_results=scratch_results, known_graphs=all_graphs, config=config_file,
                   virtuoso_docker=docker))

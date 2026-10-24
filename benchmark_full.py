@@ -85,7 +85,7 @@ def main() -> None:
         print()
         run(Selection(graphs=config.graphs, classes=config.classes or all_classes, engines=config.engines,
                       specs=specs, timeout_s=config.timeout_min * 60, repeat=config.repeat,
-                      faster=config.faster, evict=config.evict, run_dir=run_dir, scratch_dir=root.scratch,
+                      evict=config.evict, run_dir=run_dir, scratch_dir=root.scratch,
                       no_commit=no_commit, scratch_results=scratch_results, known_graphs=None,
                       run_fields=[("mode", "full, graphs " + (f"copied from {full.vizitig_dir}"
                                                               if full.source == "export" else "built")),

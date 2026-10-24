@@ -64,7 +64,7 @@ asks for your password once per run), and Neo4j's and Virtuoso's servers are res
 ### `benchmark_test.py`
 
 ```
-./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--no-commit]
                     [--results-dir DIR] [--docker]
 ./benchmark_test.py --config FILE GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR] [--docker]
 ```
@@ -74,8 +74,7 @@ asks for your password once per run), and Neo4j's and Virtuoso's servers are res
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--no-evict` | don't empty the cache before each query class, so queries may start warm |
-| `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--config FILE` | read the classes, engines and the four settings above from `FILE`; the graphs follow it |
+| `--config FILE` | read the classes, engines and the three settings above from `FILE`; the graphs follow it |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 | `--docker` | run `virtuoso` in its Docker container (`export_dbs/create_virtuoso_containers.py`, Docker running) instead of from `tools/` |
@@ -150,7 +149,6 @@ classes = ["tips"]            # optional: all classes
 engines = ["sqlite3", "neo4j"]  # optional: all engines
 timeout_min = 10
 repeat = 5                    # optional: 1
-faster = false                # optional: false
 evict = true                  # optional: true
 
 [full]                        # benchmark_full.py only
@@ -178,7 +176,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run: `SKIPPED`, or its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL` |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |

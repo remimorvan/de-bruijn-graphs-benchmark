@@ -38,17 +38,19 @@ both. `--results-dir DIR` (resolved against the cwd, created if missing)
 moves only one run's output. A leftover positional argument is rejected,
 not ignored; with `--config`, every positional argument is a graph name (a
 stray `timeout_min` fails as an unknown graph). With `--config`, the
-measuring flags (`--repeat`, `--faster`, `--no-evict`) are rejected too: a
+measuring flags (`--repeat`, `--no-evict`) are rejected too: a
 run is described by its file and the graphs on its command line, which
 `run()` notes as a `# graphs: …` first line of the run's `config.toml` (a
 `graphs = …` line would make the copy a config `load_config` refuses).
+A run's `config.toml` from before 2026-10-25 has a `faster = false` line,
+which `load_config` now refuses: delete it to rerun that config.
 
 ## Loop order
 
 graph → engine (`ALL_ENGINES` order, fixed) → class → combo → query file
 (`run_engine_block`). No other engine runs inside an engine's block. Each
 graph's combos are computed once, so every engine runs the same ones in the
-same order; with `--faster`, give-ups are per (engine, class).
+same order.
 `print_section` runs only after the graph's last engine block, from the rows
 collected per (class, combo). An interrupt mid-graph prints nothing for that
 graph; its rows still reach the CSVs. Around each graph, `run.run()` calls
@@ -263,7 +265,8 @@ when it fails for a block, the block is warned about and listed under
 Each query runs N times back to back inside its engine block (the first run
 counts), one `Row` per run; a run that does not produce output ends that
 query's repetitions, so its rows are the successful runs then the failed
-one. `SKIPPED` has one row with `repetition` blank (`None`). The console
+one. A query not run (its export failed) has one row with `repetition`
+blank (`None`). The console
 groups a section's rows by (query, engine) in `QueryRuns`: a failure shows
 as `TIMEOUT (repetition 3/5)`, ranked like any failure; otherwise the median,
 plus Q1/Q3 from `QUARTILES_FROM` runs (`statistics.quantiles`, inclusive
@@ -271,15 +274,7 @@ method), ranked by the median.
 All the section's hashes are compared together, so runs of one engine that
 disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
 `mismatches.log`. Experiment counts (console, `environment.log`) count
-queries, not runs (`query_outcomes`). `--faster` gives up when a query's
-last run failed for lack of time, memory or disk.
-
-## `--faster`
-
-Only classes whose `.params` has the line `# <faster-monotonic>` are
-affected: it asserts that the last placeholder is a cost knob (larger is at
-least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
-`DISKFULL` all trigger the skip.
+queries, not runs (`query_outcomes`).
 
 ## RAM and disk limits
 
@@ -334,8 +329,7 @@ leading columns. `sha256` covers the whole output.
 class). `.sql` and `.cypher` are stored substituted, keeping any engine
 suffix; in runs before 2026-10-12, `<q>.kuzu.cypher` is the file both `kuzu`
 and `lbug` ran.
-A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database. Skipped
-queries are recorded too.
+A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database.
 
 ## `environment.log`
 
