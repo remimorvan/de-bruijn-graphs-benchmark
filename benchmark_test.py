@@ -22,15 +22,16 @@ Full reference (flag semantics, config format, run directory layout, .params
 file format) is in docs/benchmark.md and .agents/benchmark.md.
 """
 
+import math
 import sys
 from pathlib import Path
 
-from utils.config import ConfigError, load_config
+from utils.config import ConfigError, load_config, timeout_problems
 from utils.console import interactive_select
 from utils.engines import ALL_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.query_specs import discover_queries
 from utils.run import Selection, extract_valued_flag, parse_results_flags, run
-from utils.run_state import CODE_DIR as HERE, STATE
+from utils.run_state import CODE_DIR as HERE, STATE, Timeouts
 
 # Where each experiment's raw output is captured, inside the run directory
 # and deleted once the run ends.
@@ -85,8 +86,11 @@ def main() -> None:
             sys.exit(f"benchmark_test.py: graphs not in {STATE.db_dir}: {', '.join(missing)}")
         if unknown:
             sys.exit(f"benchmark_test.py: unknown query classes: {', '.join(unknown)}")
+        problems = timeout_problems(config.timeouts, specs)
+        if problems:
+            sys.exit(f"benchmark_test.py: {config_path}: class_timeout_min: {'; '.join(problems)}")
         graphs, classes, engines = config.graphs, config.classes or all_classes, config.engines
-        timeout_s, repeat, evict = config.timeout_min * 60, config.repeat, config.evict
+        timeouts, repeat, evict = config.timeouts, config.repeat, config.evict
         config_file: Path | None = config_path
     else:
         evict = "--no-evict" not in argv
@@ -102,17 +106,20 @@ def main() -> None:
             print(usage, file=sys.stderr)
             sys.exit(2)
         try:
-            timeout_s = float(argv[1]) * 60
+            timeout_min = float(argv[1])
         except ValueError:
-            print(f"benchmark_test.py: timeout_min must be a number, got '{argv[1]}'", file=sys.stderr)
+            timeout_min = math.nan
+        if not math.isfinite(timeout_min) or timeout_min <= 0:
+            print(f"benchmark_test.py: timeout_min must be a positive number, got '{argv[1]}'", file=sys.stderr)
             sys.exit(2)
+        timeouts = Timeouts(timeout_min * 60)
         repeat = _parse_positive_int(repeat_arg, "--repeat") if repeat_arg is not None else 1
         graphs = interactive_select("Select databases (graphs) to run", all_graphs)
         classes = interactive_select("Select query classes to run", all_classes)
         engines = interactive_select("Select engines to run", list(ALL_ENGINES))
         config_file = None
 
-    run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeout_s=timeout_s,
+    run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeouts=timeouts,
                   repeat=repeat, evict=evict, run_dir=run_dir,
                   scratch_dir=run_dir / SCRATCH_DIRNAME, no_commit=no_commit,
                   scratch_results=scratch_results, known_graphs=all_graphs, config=config_file,

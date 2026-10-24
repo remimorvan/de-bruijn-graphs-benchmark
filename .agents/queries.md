@@ -12,6 +12,11 @@ semantics of each class are in `docs/queries.md`.
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
+- `# <group> NAME` (optional; `NAME` of `a-z`, `0-9`, `_`): the data rows below
+  it, up to the next `<group>` line, are in group `NAME`; rows above the first
+  are in none (`""`). A name may head several blocks. A group can get its own
+  timeout (`class_timeout_min`, see `.agents/benchmark.md`) and gets its own
+  plot; a parameter instance that rows of two groups give stops the run.
 - `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in LadybugDB
   files, `iter < :MAXDEPTH` in SQLite ones. Its value must be 2 × |nodes|
   (the signed graph's order; no smaller bound is known to be valid, see the

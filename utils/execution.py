@@ -660,7 +660,8 @@ def neo4j_server(dbname: str) -> Iterator[None]:
         return
     assert STATE.neo4j_memory is not None
     server = Neo4jServer(data_dir, memory=STATE.neo4j_memory,
-                         transaction_timeout_s=STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S, work_parent=STATE.scratch_dir)
+                         transaction_timeout_s=STATE.timeouts.max_s() + NEO4J_TIMEOUT_MARGIN_S,
+                         work_parent=STATE.scratch_dir)
     try:
         try:
             server.start()
@@ -877,10 +878,12 @@ def engine_has_queries(engine: str, specs: list[QuerySpec], class_combos: dict[s
 
 
 def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
-                     class_combos: dict[str, list[tuple[str, ...]]], sections: Sections) -> None:
+                     class_combos: dict[str, list[tuple[str, ...]]],
+                     class_groups: dict[str, dict[tuple[str, ...], str]], sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
-    then combo order, adding the rows to `sections`. Each class starts cold:
-    on a restarted Neo4j/Virtuoso server, then with the engine's data evicted."""
+    then combo order, each under its (class, group)'s timeout, adding the rows
+    to `sections`. Each class starts cold: on a restarted Neo4j/Virtuoso
+    server, then with the engine's data evicted."""
     engine_specs = _engine_specs(engine, specs, class_combos)
     n_queries = _n_queries(engine_specs, class_combos)
     if n_queries == 0:
@@ -912,6 +915,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
             if not lost:
                 evict(engine, dbname)
             for combo in combos:
+                STATE.group = class_groups[queryclass][combo]
+                STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
                 n_before = len(STATE.rows)
                 for spec in engine_specs[queryclass]:
                     after = STATE.progress.done + STATE.repeat

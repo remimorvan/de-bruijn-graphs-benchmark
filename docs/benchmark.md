@@ -151,11 +151,19 @@ timeout_min = 10
 repeat = 5                    # optional: 1
 evict = true                  # optional: true
 
+[class_timeout_min]           # optional: timeouts other than timeout_min
+simple_bubbles = 120
+reachability_between_annotations = { adjacent_exons = 10, distinct_genes = 120 }
+
 [full]                        # benchmark_full.py only
 source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
 ```
+
+A class's timeout in `class_timeout_min`, or one per group of its
+`.params` rows ([queries](queries.md)), replaces `timeout_min` for its
+queries; a group left out keeps `timeout_min`.
 
 The graphs, by vizitig name, are given on the command line after the config.
 Only a `source = "build"` config lists its graphs itself, as builds, and
@@ -176,7 +184,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL` |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |

@@ -31,6 +31,7 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
 # result.csv. n_rows/digest/sha are set only for successful ("ok")
 # experiments.
 # `repetition` counts from 1, and is None for a query that never ran (its export failed).
+# `group` and `timeout_s` are the query's, as it ran.
 class Row(NamedTuple):
     dbname: str
     engine: str
@@ -42,13 +43,15 @@ class Row(NamedTuple):
     digest: str | None
     sha: str | None
     repetition: int | None
+    group: str
+    timeout_s: float
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
          n_rows: int | None = None, digest: str | None = None, sha: str | None = None,
          repetition: int | None = 1) -> None:
     STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
-                          repetition))
+                          repetition, STATE.group, STATE.timeout_s))
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
@@ -232,17 +235,19 @@ def write_result_csvs(run_dir: Path) -> None:
                                                ENGINE_RANK.get(r.engine, len(ENGINE_RANK) + 1), r.repetition or 0))
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "repetition", "time (in ms)"])
+        writer.writerow(["database", "engine", "query class", "group", "query", "repetition", "timeout (in ms)",
+                         "time (in ms)"])
         for r in ordered_rows:
-            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "", r.value])
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.repetition or "",
+                             f"{r.timeout_s * 1000:.0f}", r.value])
 
     # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
     # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
     with open(run_dir / "result.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "query", "repetition", "rows", "sha256"])
+        writer.writerow(["database", "engine", "query class", "group", "query", "repetition", "rows", "sha256"])
         for r in ordered_rows:
-            writer.writerow([r.dbname, r.engine, r.queryclass, r.label, r.repetition or "",
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.repetition or "",
                              "" if r.n_rows is None else r.n_rows, r.sha or ""])
 
 

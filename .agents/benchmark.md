@@ -11,7 +11,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `benchmark_test.py` | test mode: CLI, interactive selection or `--config` |
 | `benchmark_full.py` | full mode: CLI, start-up checks, local root, warm-up |
 | `utils/run.py` | the run shared by both: checks, `environment.log`, the graph loop with its `GraphHooks`, how it ends |
-| `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`) and `STATE`, the run's mutable state |
+| `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`), `Timeouts`, and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
 | `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
@@ -24,7 +24,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/graph_backend.py` | the `.py` queries' graph, per `GRAPH_BACKEND` (see `.agents/queries.md`) |
 
 Every module reads the run's settings and accumulated state from
-`run_state.STATE` (`STATE.timeout_s`, `STATE.rows`, …), set by `run.run()`;
+`run_state.STATE` (`STATE.timeouts`, `STATE.rows`, …), set by `run.run()`;
 never copy one of its fields into a module-level name.
 
 ## Directories
@@ -72,6 +72,24 @@ start of a wrapped line's last row and every redraw would leave a copy of
 the rows above. Without a terminal the line is printed once, with the
 block's number of runs. `write_result_csvs` sorts rows itself, so the loop
 order never shows in `time.csv`/`result.csv`.
+
+## Timeouts
+
+`STATE.timeouts` (`run_state.Timeouts`) holds the run's: `default_s`
+(`timeout_min`, or test mode's positional argument, which sets no other) and
+`by_class` (`class_timeout_min`: a class's timeout, or its groups'; a group
+it does not list gets `default_s`), restricted by `run()` to the selected
+classes, so that `environment.log` and Neo4j's backstop ignore the others. Before each combo, `run_engine_block`
+sets `STATE.group`, the combo's `.params` group (`combo_groups`, computed
+once per graph in `run.py`), and `STATE.timeout_s`, its timeout; the
+query's timeout is the same on every engine. `execute()`, the Neo4j
+client's `--timeout` and the Virtuoso container read `STATE.timeout_s`;
+`emit()` copies both into the `Row`. Nothing outside an engine block reads
+`STATE.timeout_s`: Neo4j's server takes the largest timeout
+(`Timeouts.max_s()`). Before anything runs, a class of `class_timeout_min`
+missing from `queries/`, or a group missing from its `.params`, stops both
+entry points (`timeout_problems`), and so does a parameter instance that
+rows of two groups give (`run.py`).
 
 ## Engines
 
@@ -146,8 +164,8 @@ order never shows in `time.csv`/`result.csv`.
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is
   recorded as `OOM`; `neo4j_prepare()` restarts it before the next run),
-  `db.transaction.timeout` = timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
-  only: the benchmark kills the client at the timeout, and the server ends a
+  `db.transaction.timeout` = the run's largest timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
+  only: the benchmark kills the client at the query's timeout, and the server ends a
   transaction within a second of its client's connection dropping (checked
   2026-10-02). Its configuration, logs and run files are in the scratch directory.
   Before each run, untimed (`neo4j_prepare()`): restart the server if it
@@ -320,7 +338,7 @@ would quote a VARCHAR integer differently from an `INT`); `.py` output is
 re-encoded through Python's `csv`. Sorting happens here once, so queries need
 no `ORDER BY`, which would otherwise be timed.
 
-`result.csv` has exactly the rows of `time.csv`, same order, same five
+`result.csv` has exactly the rows of `time.csv`, same order, same six
 leading columns. `sha256` covers the whole output.
 
 ## `query/`
@@ -334,7 +352,9 @@ A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database.
 ## `environment.log`
 
 Written before the first experiment, so it survives a killed run. Sections:
-`run` (command line, flags including `--repeat` and the cache eviction
+`run` (command line, the timeouts: `timeout`, the default, then one
+`timeout <class>` or `timeout <class>.<group>` line per `class_timeout_min`
+entry, flags including `--repeat` and the cache eviction
 method, the selected graphs, classes and engines), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's

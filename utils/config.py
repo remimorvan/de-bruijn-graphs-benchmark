@@ -10,13 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from utils.engines import ALL_ENGINES
-from utils.run_state import CODE_DIR
+from utils.query_specs import QuerySpec, read_groups, read_placeholders
+from utils.run_state import CODE_DIR, Timeouts
 
 BUILD_DIR = CODE_DIR / "build_graphs"
 DEFAULT_VIZITIG_DIR = "~/.vizitig"
 DEFAULT_LOCAL_ROOT = "/tmp/dbg-bench-{job}"
 DEFAULT_BUILD_LOCAL_ROOT = "/tmp/dbg-build-{job}"
 SOURCES = ("export", "build")
+# the keys of a config's top level, which a TOML table written above them would swallow
+TOP_LEVEL_KEYS = ("graphs", "classes", "engines", "timeout_min", "repeat", "evict", "full")
 
 
 class ConfigError(Exception):
@@ -48,7 +51,7 @@ class Config:
     builds: dict[str, Build]   # graph -> its build, for the graphs given as builds
     classes: list[str] | None  # None: every class
     engines: list[str]         # in ALL_ENGINES order
-    timeout_min: float
+    timeouts: Timeouts
     repeat: int
     evict: bool
     full: FullConfig | None
@@ -72,6 +75,50 @@ def _take(table: dict[str, Any], key: str, kind: type | tuple[type, ...], where:
     if not isinstance(value, kind) or (isinstance(value, bool) and kind in (int, float, (int, float))):
         raise ConfigError(f"{where}: '{key}' has the wrong type ({type(value).__name__})")
     return value
+
+
+def _minutes_as_s(value: Any, where: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        raise ConfigError(f"{where}: a timeout is a positive number of minutes, not {value!r}")
+    return value * 60
+
+
+def _class_timeouts(table: dict[str, Any], where: str) -> dict[str, float | dict[str, float]]:
+    """The timeouts of `class_timeout_min`, in seconds."""
+    by_class: dict[str, float | dict[str, float]] = {}
+    for queryclass, value in table.items():
+        if queryclass in TOP_LEVEL_KEYS:
+            raise ConfigError(f"{where}: '{queryclass}' is inside [class_timeout_min]; write it above that table")
+        sub = f"{where}: class_timeout_min.{queryclass}"
+        if isinstance(value, dict):
+            if not value:
+                raise ConfigError(f"{sub}: an empty table")
+            by_class[queryclass] = {group: _minutes_as_s(v, f"{sub}.{group}") for group, v in value.items()}
+        else:
+            by_class[queryclass] = _minutes_as_s(value, sub)
+    return by_class
+
+
+def timeout_problems(timeouts: Timeouts, specs: list[QuerySpec]) -> list[str]:
+    """What `class_timeout_min` names that queries/ lacks: a class, or a group of its .params."""
+    params = {s.queryclass: s.params for s in specs}
+    problems = []
+    for queryclass, value in timeouts.by_class.items():
+        if queryclass not in params:
+            problems.append(f"no query class {queryclass}")
+            continue
+        if not isinstance(value, dict):
+            continue
+        try:
+            groups = read_groups(params[queryclass]) if read_placeholders(params[queryclass]) else set()
+        except ValueError as exc:
+            problems.append(str(exc))
+            continue
+        unknown = sorted(set(value) - groups)
+        if unknown:
+            problems.append(f"{queryclass} has no group {', '.join(unknown)} "
+                            f"({'its groups: ' + ', '.join(sorted(groups)) if groups else 'it has none'})")
+    return problems
 
 
 def _strings(value: list[Any] | None, key: str, where: str) -> list[str] | None:
@@ -156,10 +203,12 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
     unknown = [e for e in engines or [] if e not in ALL_ENGINES]
     if unknown:
         raise ConfigError(f"{where}: unknown engines {', '.join(unknown)} (known: {', '.join(ALL_ENGINES)})")
-    timeout_min = float(_take(table, "timeout_min", (int, float), where, required=True))
+    timeout_s = _minutes_as_s(_take(table, "timeout_min", (int, float), where, required=True),
+                              f"{where}: timeout_min")
     repeat = _take(table, "repeat", int, where, default=1)
-    if not math.isfinite(timeout_min) or timeout_min <= 0 or repeat <= 0:
-        raise ConfigError(f"{where}: 'timeout_min' and 'repeat' must be positive and finite")
+    if repeat <= 0:
+        raise ConfigError(f"{where}: 'repeat' must be positive")
+    class_timeouts = _class_timeouts(_take(table, "class_timeout_min", dict, where, default={}), where)
     evict = _take(table, "evict", bool, where, default=True)
     full_table = _take(table, "full", dict, where)
     full = None
@@ -197,7 +246,7 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
         graphs, builds = list(cli_graphs), {}
     return Config(path=path, graphs=graphs, builds=builds, classes=classes,
                   engines=[e for e in ALL_ENGINES if engines is None or e in engines],
-                  timeout_min=timeout_min, repeat=repeat, evict=evict, full=full)
+                  timeouts=Timeouts(timeout_s, class_timeouts), repeat=repeat, evict=evict, full=full)
 
 
 def load_build_config(path: Path) -> BuildConfig:

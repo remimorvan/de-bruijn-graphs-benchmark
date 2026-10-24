@@ -68,6 +68,8 @@ cic_k31_f1      0               1:10:1
 gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.
+A line `# <group> NAME` puts the rows below it, up to the next such line,
+in group `NAME`: a group can have its own timeout, and has its own plot.
 
 `:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
 number of nodes of the graph. The benchmark warns about any other value, and

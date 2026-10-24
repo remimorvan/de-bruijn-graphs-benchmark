@@ -16,6 +16,9 @@ from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 # the placeholder bounding a class's recursions (see .agents/queries.md)
 MAXDEPTH_PLACEHOLDER = ":MAXDEPTH"
+# the comment line `# <group> NAME` starting a group of rows, and the names it allows
+GROUP_MARKER = "<group>"
+GROUP_NAME = re.compile(r"[a-z0-9_]+")
 
 
 def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
@@ -101,17 +104,44 @@ def split_outside_quotes(s: str, delim: str | None = None) -> list[str]:
     return parts
 
 
-def read_data_rows(params_path: Path) -> list[list[str]]:
+def group_marker(params_path: Path, line: str) -> str | None:
+    """The group a `# <group> NAME` line starts; None for any other line."""
+    stripped = line.lstrip()
+    if not stripped.startswith("#"):
+        return None
+    tokens = stripped[1:].split()
+    if not tokens or tokens[0] != GROUP_MARKER:
+        return None
+    if len(tokens) != 2 or not GROUP_NAME.fullmatch(tokens[1]):
+        raise ValueError(f"{params_path}: '{line.strip()}': a group has one name, of a-z, 0-9 and _")
+    return tokens[1]
+
+
+def read_grouped_rows(params_path: Path) -> list[tuple[str, list[str]]]:
     """Whitespace-separated fields of every data row -- the lines that are
-    neither blank nor a comment. The one place a row is split into fields, so
-    that every reader agrees on which rows exist and what they name."""
-    return [split_outside_quotes(line) for line in params_path.read_text().splitlines()
-            if line.strip() and not line.lstrip().startswith("#")]
+    neither blank nor a comment -- with its group ("" before the first
+    `<group>` line). The one place a row is split into fields, so that every
+    reader agrees on which rows exist, what they name and their group."""
+    rows: list[tuple[str, list[str]]] = []
+    group = ""
+    for line in params_path.read_text().splitlines():
+        marker = group_marker(params_path, line)
+        if marker is not None:
+            group = marker
+        elif line.strip() and not line.lstrip().startswith("#"):
+            rows.append((group, split_outside_quotes(line)))
+    return rows
 
 
-def read_matching_rows(params_path: Path, dbname: str) -> list[list[str]]:
-    """Raw parameter fields (unexpanded) for each row whose first field is dbname."""
-    return [fields[1:] for fields in read_data_rows(params_path) if fields[0] == dbname]
+def read_data_rows(params_path: Path) -> list[list[str]]:
+    """The fields of every data row (see read_grouped_rows)."""
+    return [fields for _, fields in read_grouped_rows(params_path)]
+
+
+def read_groups(params_path: Path) -> set[str]:
+    """The groups the `<group>` lines name."""
+    return {group for line in params_path.read_text().splitlines()
+            if (group := group_marker(params_path, line)) is not None}
 
 
 def seq_expand(start: str, step: str, stop: str) -> list[str]:
@@ -232,20 +262,23 @@ def discover_queries() -> list[QuerySpec]:
     return kept
 
 
-def combos_for_class(params_path: Path, placeholders: list[str], dbname: str) -> list[tuple[str, ...]]:
+def combo_groups(params_path: Path, placeholders: list[str], dbname: str) -> dict[tuple[str, ...], str]:
     """The parameter-value tuples every query file in this class should run
-    with for this graph -- a single empty tuple if the class takes no
-    parameters, else every matching row's expanded (ranges/unions) Cartesian
-    product, deduped (a shared file could have overlapping rows)."""
+    with for this graph, each with its row's group -- a single empty tuple,
+    in no group, if the class takes no parameters, else every matching row's
+    expanded (ranges/unions) Cartesian product, deduped (a shared file could
+    have overlapping rows). Raises ValueError if rows of two groups give one tuple."""
     if not placeholders:
-        return [()]
-    combos: list[tuple[str, ...]] = []
-    for rawvals in read_matching_rows(params_path, dbname):
-        if len(rawvals) != len(placeholders):
+        return {(): ""}
+    groups: dict[tuple[str, ...], str] = {}
+    for group, fields in read_grouped_rows(params_path):
+        if fields[0] != dbname or len(fields) != len(placeholders) + 1:
             continue
-        expanded = [expand_field(f) for f in rawvals]
-        combos.extend(itertools.product(*expanded))
-    return list(dict.fromkeys(combos))
+        for combo in itertools.product(*(expand_field(f) for f in fields[1:])):
+            if groups.setdefault(combo, group) != group:
+                raise ValueError(f"{params_path}: {dbname} [{','.join(combo)}] is in two groups, "
+                                 f"'{groups[combo]}' and '{group}'")
+    return groups
 
 
 def maxdepth_value(placeholders: list[str], combo: tuple[str, ...]) -> str | None:

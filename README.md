@@ -115,7 +115,8 @@ oarsub -S "./build_graphs/build_g5k.oar configs/build_full.toml"
 ```
 
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)
-per query class, into `plot_results/out/` (`-o DIR` to change it):
+per query class, or per group of its `.params` rows, into
+`plot_results/out/` (`-o DIR` to change it):
 
 ```bash
 ./plot_results/plot_times.sh ../results/<run>...
