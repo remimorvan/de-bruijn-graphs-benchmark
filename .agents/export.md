@@ -254,7 +254,11 @@ FASTA's record names. The 38 lines are the GGCAT pilot's 16 (Morex V3 and
 wild, as 21 of BPGv2's 75 are. Colouring is sharded as for covid; each
 shard copies the uncoloured graph and its index, so on a small disk
 `shard_color.py`'s space check stops the build before colouring. Built on
-gres (6.4 TB local SSD), benchmarked on grappe (user decision, 2026-10-23).
+granite (3.2 TB local SSD) with `BARLEY_SHARDS=19`, since all 7 gres nodes
+(6.4 TB, room for 38 shards) were held until 26–29 Oct by week-long GPU
+jobs; one uncoloured copy was estimated at 55–70 GB from the pilot (≈ 68 M
+unitigs, 2.8 Gbp at 38 lines). Benchmarked on grappe (user decisions,
+2026-10-23 and 2026-10-24).
 
 ## Compaction
 

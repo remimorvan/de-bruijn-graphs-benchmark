@@ -4,8 +4,8 @@ set -euo pipefail
 # ---
 # Builds the de Bruijn graph (DBG) of one barley chromosome in every line of
 # LINES_<id>, one colour each, Morex V3 (RefSeq) first, colours it with
-# utils/shard_color.py (one shard per core, at most one per line), and
-# annotates the Morex V3 copy with its GFF exons.
+# utils/shard_color.py (one shard per core, at most one per line, or
+# $BARLEY_SHARDS), and annotates the Morex V3 copy with its GFF exons.
 # Takes as input a chromosome [1-7]H; only 1H is pinned.
 # With --name, only prints the graph's name.
 # Downloads into data/barley/ the chromosomes it lacks (NCBI E-utilities, by
@@ -91,6 +91,10 @@ if [ "$ID" != 1H ]; then
 fi
 LINES=("${LINES_1H[@]}")
 N=${#LINES[@]}
+if [ -n "${BARLEY_SHARDS:-}" ] && { ! [[ "$BARLEY_SHARDS" =~ ^[1-9][0-9]*$ ]] || [ "$BARLEY_SHARDS" -gt "$N" ]; }; then
+	echo "$0: BARLEY_SHARDS must be an integer from 1 to $N, not '$BARLEY_SHARDS'" >&2
+	exit 1
+fi
 GRAPH="barley_chr${ID}_k31_f1"
 if $NAME_ONLY; then
 	echo "$GRAPH"
@@ -259,6 +263,9 @@ STEP="colouring"
 START=$SECONDS
 SHARDS=$(sysctl -n hw.ncpu 2> /dev/null || nproc)
 SHARDS=$((SHARDS < N ? SHARDS : N))
+if [ -n "${BARLEY_SHARDS:-}" ]; then
+	SHARDS=$BARLEY_SHARDS
+fi
 (cd "$CODE_DIR" && "$VENV_PYTHON" -m utils.shard_color uncoloured --manifest "$WORKDIR/manifest.tsv" \
 	--shards "$SHARDS" --workdir "$WORKDIR/shards" --out "$GRAPH")
 SPLIT="$("$VENV_PYTHON" -c '
