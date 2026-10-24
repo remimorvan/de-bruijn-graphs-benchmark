@@ -305,7 +305,8 @@ measure of free space nor an in-place vacuum.
   copies, plus the other shards' rows. A colour name given twice is refused
   before colouring, and two colours vizitig names alike after the merge
   (their rows would merge). When one shard fails, the others are stopped.
-  The merge writes a throwaway copy, so it runs with `journal_mode = OFF`,
+  The merge writes the final graph in the workdir, which a merge cut short
+  never leaves, so it runs with `journal_mode = OFF`,
   `synchronous = OFF` and a page cache of half the RAM, drops `node_data1`'s
   explicit indexes (`index_node_data1_key_value`) before the row copy and
   recreates them from their `sqlite_master` SQL after, with `PRAGMA threads =

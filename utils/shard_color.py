@@ -247,7 +247,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     t["register_s"] = time.time() - t0
 
     t0 = time.time()
-    # the merged copy is a throwaway: no journal, no fsync; SQLite's sort spills go to the workdir
+    # no journal, no fsync: a merge cut short stays in the workdir, never installed; SQLite's sort spills go there too
     db = sqlite3.connect(merged / "data" / f"{args.graph}.db")
     db.execute("PRAGMA temp_store_directory = '{}'".format(str(work).replace("'", "''")))
     db.execute("PRAGMA journal_mode = OFF")
