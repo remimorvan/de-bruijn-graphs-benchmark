@@ -23,11 +23,11 @@ we implicitly use the bidirected path semantics.
 - **Reachability between annotations:**
 	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.
-- **Bicouloured bubbles:**
+- **Bicoloured bubbles:**
 	Identify if there exists two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
 	- both _s_ and _t_ have both the colours _:COLORTOP_ and _:COLORDOWN_;
 	- every internal node of the first path from _s_ to _t_ has colour _:COLORTOP_ but not _:COLORDOWN_;
-	- every internal node of the second path from _s_ to _t_ has colour _:COLORTOP_ but not _:COLORDOWN_;
+	- every internal node of the second path from _s_ to _t_ has colour _:COLORDOWN_ but not _:COLORTOP_;
 	- at least one these two paths is not just an edge from _s_ to _t_.
 
 	Returns four columns: _s_, _t_, a colour among _:COLORTOP_ and _:COLORDOWN_, and the list of nodes of the path 
