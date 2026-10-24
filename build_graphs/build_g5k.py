@@ -41,6 +41,7 @@ def build(b: Build, root: Path, dest: Path) -> bool:
     except BaseException:
         stop_group(proc)
         raise
+    stop_group(proc)
     db = vizitig_dir / "data" / f"{b.graph}.db"
     built = proc.returncode == 0 and db.is_file()
     dest.mkdir(parents=True, exist_ok=True)

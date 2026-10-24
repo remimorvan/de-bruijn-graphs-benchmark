@@ -54,7 +54,7 @@ WORKDIR="$(mktemp -d)"
 STARTED="$(date '+%Y-%m-%d %H:%M:%S %Z')"
 STEP="download and checks"
 TIMES=""
-exec 2> >(tee "$WORKDIR/stderr" >&2)
+exec 2> >(tee "${WORKDIR:?}/stderr" >&2)
 
 # Writes $LOG: the run, the time of each step done, and the error if it failed.
 finish() {
@@ -73,8 +73,8 @@ finish() {
 			echo "Failed during $STEP (exit code $status):"
 			tail -n 20 "$WORKDIR/stderr"
 		fi
-	} > "$LOG"
-	rm -rf "$WORKDIR"
+	} > "${LOG:?}"
+	rm -rf "${WORKDIR:?}"
 }
 trap finish EXIT
 
@@ -86,7 +86,7 @@ fetch() {
 			--max-tries=20 --retry-wait=10 \
 			--console-log-level=warn --summary-interval=0 \
 			-d "$(dirname "$1")" -o "$(basename "$1").part" "$2/$(basename "$1")"
-		mv "$1.part" "$1"
+		mv "${1:?}.part" "${1:?}"
 	fi
 }
 
@@ -151,10 +151,10 @@ STEP="preparation"
 
 # The reference, its annotation, and every genome in co_assemble/ for GGCAT.
 mkdir -p "$WORKDIR/in/co_assemble"
-gzip -cd "$REF" > "$WORKDIR/NC_045512.2.fa"
-gzip -cd "$GFF" | awk -F'\t' '$3 != "region"' > "$WORKDIR/NC_045512.2.gff"
-printf '%s\t%s\n' "$WORKDIR/NC_045512.2.fa" NC_045512.2 > "$WORKDIR/manifest.tsv"
-cat "$WORKDIR/genomes.tsv" >> "$WORKDIR/manifest.tsv"
+gzip -cd "$REF" > "${WORKDIR:?}/NC_045512.2.fa"
+gzip -cd "$GFF" | awk -F'\t' '$3 != "region"' > "${WORKDIR:?}/NC_045512.2.gff"
+printf '%s\t%s\n' "$WORKDIR/NC_045512.2.fa" NC_045512.2 > "${WORKDIR:?}/manifest.tsv"
+cat "$WORKDIR/genomes.tsv" >> "${WORKDIR:?}/manifest.tsv"
 while IFS=$'\t' read -r file name; do
 	ln -s "$file" "$WORKDIR/in/co_assemble/$name.fa"
 done < "$WORKDIR/manifest.tsv"
@@ -179,7 +179,7 @@ t = json.load(open(sys.argv[1]))
 print(", ".join(f"{name} {int(t[k]) // 60}m {int(t[k]) % 60:02d}s" for name, k in
                 [("colour", "colour_s"), ("register", "register_s"), ("copy", "copy_rows_s"), ("index", "index_s")]))
 ' "$WORKDIR/shards/timings.json")" || SPLIT="phase times unavailable"
-rm -rf "$WORKDIR/shards"
+rm -rf "${WORKDIR:?}/shards"
 record Colouring "($SHARDS shards: $SPLIT)"
 
 STEP="annotation"
@@ -197,8 +197,8 @@ fi
 
 STEP="move into $DEST"
 mkdir -p "$DEST/data" "$DEST/index"
-mv "$VIZITIG_DIR/data/$GRAPH.db" "$DEST/data/"
-mv "$VIZITIG_DIR/index/$GRAPH" "$DEST/index/"
+mv "${VIZITIG_DIR:?}/index/${GRAPH:?}" "${DEST:?}/index/"
+mv "${VIZITIG_DIR:?}/data/${GRAPH:?}.db" "${DEST:?}/data/"
 
 echo -e "\033[0;32mSuccessfully created, coloured and annotated DBG '$GRAPH'.\033[0m"
 printf '%s' "$TIMES"

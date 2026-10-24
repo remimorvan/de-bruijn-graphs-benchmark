@@ -20,7 +20,8 @@ Stages run in order, each consuming the previous one's output:
      `vizitig create --edge-annotation` gets NULL signs and fails the
      `NOT NULL` constraint. Such graphs are not supported.
    - `color_names.id` numbers colours from 1 in vizitig's metadata order.
-   - `colors` comes from `node_data` (text `value`, hence the `CAST`);
+   - `colors` comes from `node_data1`, read through the attached `.db` (text
+     `value`, hence the `CAST`);
      `nodes.sequence` from `node_data1` rows with `key = -1`, through a LEFT
      JOIN, so a node without a sequence fails `NOT NULL`. The index
      `nodes_length` on `(node, length(sequence))` keeps the reads of node ids
@@ -29,7 +30,7 @@ Stages run in order, each consuming the previous one's output:
      `graph.metadata.get_all_by_type(...)`: `type` and `name` are its
      `type` and `id`, `fullname` is `"Type(id)"`, and ids number them from 1
      in `fullname` order. `annotations`: one (node, id) row per such metadata
-     of a node, joining `node_data` against a key→id table. Both empty without
+     of a node, joining `node_data1` against a key→id table. Both empty without
      `vizitig annotate`.
    - `graph_info` from `graph.metadata.name`/`.k`. vizitig does not record
      the `-f` filter.
@@ -165,8 +166,11 @@ deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`
 92 MB, 49 s. Virtuoso's own graphs (~2,500 triples) sit beside it; queries
 without `FROM` read every graph.
 
-Gotcha: `GraphInfo`'s name is written unquoted, which Virtuoso reads as a
-relative IRI (`#covid_000256g_k31_f1`), not a string.
+Literals go through `literal()`, which escapes `\`, `"`, LF and CR as
+N-Triples requires: human labels contain line breaks
+(`Type(transcript:X\n)`), which made the file invalid before 2026-10-24.
+`GraphInfo`'s name has been a string literal since then too; it was
+unquoted, which Virtuoso read as a relative IRI (`#covid_000256g_k31_f1`).
 
 The former formats (`<graph>_{1,2,3}.nt`, base `http://example.org/`,
 `howto/ExportRdfEtRequetes.md`) are no longer written; the `.sparql` files
@@ -178,6 +182,9 @@ Each `build_graphs/build_*.sh` takes at most one argument and, with `--name`
 before it, only prints the name of the graph it would build, after the same
 checks of the argument. Config files name builds as a script and its
 arguments (`utils/config.py`'s `Build`), never by parsing graph names.
+Each builds, colours, annotates and compacts in a temporary `VIZITIG_DIR`
+and moves the graph into `~/.vizitig` last, so a failed build leaves nothing
+there that `export_all.sh` would take as complete.
 
 `build_g5k.py` (launched by `build_g5k.oar`) runs each build with
 `VIZITIG_DIR`, `TMPDIR` and `VIZITIG_TMP_DIR` in a local root, as full mode
@@ -188,12 +195,17 @@ it, so a stopped copy never leaves a `.db.gz` that full mode's
 because the 12 `.db` files (134 GB, 2026-10-18) put the Nancy NFS home over
 its 97.7 GB quota. The k-mer index is needed only
 by the build itself (colouring and `annotate` read it), so it stays behind.
-The `.<graph>.log` is copied even when the build fails.
+The `.<graph>.log` is copied even when the build fails. After each build,
+`build_g5k.py` stops the build's whole process group, so nothing it started
+outlives it.
 
 A graph's nodes are the maximal unitigs of the uncoloured union of its
 colours' FASTAs, so standalone `ggcat build -k 31 -s 1` on those FASTAs
 predicts a graph's node count and sequence length without a vizitig build
 (chr21, 2026-10-23: 707,669 unitigs and 60,343,088 bp, exactly as vizitig).
+Two builds of a graph are equal only up to each unitig's orientation:
+GGCAT may output either strand, so node ids, sequences and edge signs
+differ; compare canonical sequences (covid 16, 2026-10-24).
 Across the 2026-10-17 runs, `databases.csv`'s CSV size is about 257 B per
 node plus 14 B per colouring (fitted on wheat chr3B and covid 32768).
 
@@ -269,7 +281,8 @@ the file's size in free space while it runs). A failure only warns and keeps
 the file uncompacted; the build log marks the step as failed, and
 `environment.log` gives each SQLite file's page size and free pages.
 Uncompacted, chr21's `.sqlite` is ≈ 45 % waste (125 MiB of
-freelist left by dropping `node_data`, plus 8.5 % free in pages). Its
+freelist left by dropping `node_data`, a copy of `node_data1` the export no
+longer makes, plus 8.5 % free in pages). Its
 `.db` is 11.6 % free space and its signed data graph 12.7 %, mostly in
 indexes filled row by row (~88 % full pages) and in the half-empty overflow
 pages of `index_node_data1_key_value`, whose long values spill out of 4 KiB
@@ -287,6 +300,11 @@ measure of free space nor an in-place vacuum.
   s --workdir DIR`) colours s copies in parallel and merges them. It relies
   on a colour's `node_data1` key being `-(offset + 10)`, offset its insertion
   index in the metadata graph, so shard keys collide and are remapped.
+  Shard 0's directory becomes the merged graph (a rename), and the result is
+  moved, not copied, into the vizitig dir: the workdir needs room for s
+  copies, plus the other shards' rows. A colour name given twice is refused
+  before colouring, and two colours vizitig names alike after the merge
+  (their rows would merge). When one shard fails, the others are stopped.
   The merge writes a throwaway copy, so it runs with `journal_mode = OFF`,
   `synchronous = OFF` and a page cache of half the RAM, drops `node_data1`'s
   explicit indexes (`index_node_data1_key_value`) before the row copy and
@@ -311,7 +329,8 @@ measure of free space nor an in-place vacuum.
   (`~/.vizitig/data/<graph>_signed.graphdb`), and what a failed
   `export_all.sh` left in `~/.vizitig/data`. It keeps the vizitig graph, its index and its
   build log. Names are listed in full, not globbed on `<graph>_*`, so
-  `g_old`'s exports survive removing `g`'s.
+  `g_old`'s exports survive removing `g`'s; `export_all.sh` clears `dbs/`
+  with the same list before moving the new exports in.
 - `export_dbs/sqlite_export.sh` dumps SQLite tables to CSV, with a hardcoded
   Linux `SQLITEHOME`; not part of the pipeline.
 

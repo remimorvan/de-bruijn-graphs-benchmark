@@ -81,11 +81,11 @@ def half_ram_kib() -> int:
 
 
 def require_space(src: Path, work: Path, graph: str, shards: int) -> None:
-    """Refuses to start unless `work` can hold a copy of `graph` per shard,
-    plus the merged one. A floor: colouring grows each copy."""
+    """Refuses to start unless `work` can hold a copy of `graph` per shard.
+    A floor: colouring grows each copy."""
     require_free(
         work,
-        (shards + 1) * graph_size(src, graph),
+        shards * graph_size(src, graph),
         f"{shards} shards of {graph}",
     )
 
@@ -155,6 +155,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             for p in sorted(Path(args.folder).resolve().iterdir())
             if p.is_file()
         ]
+    seen: set[str] = set()
+    for _, name in files:
+        if name in seen:
+            sys.exit(f"colour {name!r} is given twice")
+        seen.add(name)
     shards = [work / f"shard_{i}" for i in range(args.shards)]
     for i, shard in enumerate(shards):
         copy_graph(src, shard / "vizitig", args.graph)
@@ -194,12 +199,30 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 ),
             )
         )
-    t["shard_colour_s"] = []
-    for shard, log, start, p in procs:
-        if p.wait() != 0:
-            sys.exit(f"colouring failed, see {shard / 'color.log'}")
-        log.close()
-        t["shard_colour_s"].append(time.time() - start)
+    t["shard_colour_s"] = [0.0] * len(procs)
+    running = set(range(len(procs)))
+    while running:
+        for i in sorted(running):
+            shard, log, start, p = procs[i]
+            if p.poll() is None:
+                continue
+            running.discard(i)
+            if p.returncode != 0:
+                for *_, other in procs:
+                    if other.poll() is None:
+                        other.terminate()
+                for _, other_log, _, other in procs:
+                    try:
+                        other.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        other.kill()
+                        other.wait()
+                    other_log.close()
+                sys.exit(f"colouring failed, see {shard / 'color.log'}")
+            log.close()
+            t["shard_colour_s"][i] = time.time() - start
+        if running:
+            time.sleep(1)
     t["colour_s"] = time.time() - t0
 
     # merged graph = shard 0's result, plus every other shard's colours
@@ -207,15 +230,18 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     merged = work / "merged"
     require_free(
         work,
-        sum(graph_size(s / "vizitig", args.graph) for s in shards)
+        sum(graph_size(s / "vizitig", args.graph) for s in shards[1:])
         - (args.shards - 1) * graph_size(src, args.graph),
         f"the merge of {args.shards} coloured shard(s)",
     )
-    shutil.copytree(shards[0] / "vizitig", merged)
     shard_offsets = [colour_offsets(s / "vizitig", args.graph) for s in shards]
     for i, (s, offs) in enumerate(zip(shards, shard_offsets)):
         if len(offs) != len(files[i :: args.shards]):
             sys.exit(f"{s}: {len(offs)} colours for {len(files[i :: args.shards])} files")
+    distinct = {c for offs in shard_offsets for c in offs}
+    if len(distinct) != len(files):
+        sys.exit(f"{len(distinct)} colour names for {len(files)} files: two colours have the same name")
+    os.rename(shards[0] / "vizitig", merged)
     others = [c for offs in shard_offsets[1:] for c in offs]
     merged_offsets = colour_offsets(merged, args.graph, register=others)
     t["register_s"] = time.time() - t0
@@ -271,9 +297,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     for existing in installed(src, out_name):
         if existing.exists():
             sys.exit(f"{existing} appeared while the run was in progress")
-    require_free(src, graph_size(merged, out_name), f"the coloured graph {out_name}")
-    shutil.copytree(merged / "index" / out_name, src / "index" / out_name)
-    shutil.copy2(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
+    if os.stat(merged).st_dev != os.stat(src).st_dev:
+        require_free(src, graph_size(merged, out_name), f"the coloured graph {out_name}")
+    (src / "index").mkdir(exist_ok=True)
+    shutil.move(merged / "index" / out_name, src / "index" / out_name)
+    shutil.move(merged / "data" / f"{out_name}.db", src / "data" / f"{out_name}.db")
     t["finalize_s"] = time.time() - t0
 
     t["total_s"] = sum(
