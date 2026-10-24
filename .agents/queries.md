@@ -101,6 +101,17 @@ semantics of each class are in `docs/queries.md`.
   on `covid_000250g` from `Gene(gp01)` (3,710 states) to `Gene(gp02)` filled
   the buffer pool through `rels(path)`, and took 74 s with `cost(path)`
   (SQLite: 39 ms).
+- LadybugDB 0.21.0, plain `*1..d` (`variable_length_path.cpp`,
+  `output_writer.cpp`): the traversal ignores the node filter and
+  `TRAIL`/`ACYCLIC`, and records every walk of the whole graph up to d (one
+  parent entry per iteration and edge); both are checked only when paths are
+  read back from each destination, scanning all of a node's entries at each
+  step. On a cyclic graph this runs all d iterations: on `covid_000256g`,
+  from its bicoloured states, the filter `n.id < 0` (only 1-edge paths) took
+  1 s at d = 10, 8 s at d = 40, 102 s at d = 160, as long as the colour
+  filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
+  pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
+  each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
 - LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
   not `[]`, and an empty list's type is `SERIAL[]`, which `list_concat` will
   not join with `INT64[]`: hence the `coalesce`/`CAST`s of

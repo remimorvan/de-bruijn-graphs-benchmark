@@ -1,0 +1,4 @@
+# bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher
+# <output>      sourcenode:int  targetnode:int  colorname:str   nodelist:str
+# <dbname>      :COLORTOP       :COLORDOWN    :MAXDEPTH
+covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    10464
