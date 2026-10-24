@@ -106,10 +106,13 @@ def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]
         for triple in create_port_triples(tgt_unitig_id, created_ports[0 if tgt_port_sign else 1], tgt_port_sign):
             yield triple
 
-        # yield the edge itself
+        # yield the two edges
         yield (f'<{make_port_node(src_unitig_id, src_port_sign)}> '
                f'<{SUCCESSOR_PRED_IRI}> '
                f'<{make_port_node(tgt_unitig_id, tgt_port_sign)}> .')
+        yield (f'<{make_port_node(tgt_unitig_id, not tgt_port_sign)}> '
+               f'<{SUCCESSOR_PRED_IRI}> '
+               f'<{make_port_node(src_unitig_id, not src_port_sign)}> .')
 
 
 def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
