@@ -43,6 +43,16 @@ def vizitig_env(vizitig_dir: Path) -> dict[str, str]:
     return {**os.environ, "VIZITIG_DIR": str(vizitig_dir)}
 
 
+COLOUR_WORK_MEM = 2 << 30
+
+
+def colour_env(vizitig_dir: Path, shards: int) -> dict[str, str]:
+    env = vizitig_env(vizitig_dir)
+    env.setdefault("VIZITIG_WORK_MEM", str(COLOUR_WORK_MEM))
+    env.setdefault("VIZITIG_PROC_NUMBER", str(max(1, (os.cpu_count() or 1) // shards)))
+    return env
+
+
 def copy_graph(src: Path, dst: Path, graph: str) -> None:
     """dst: a fresh vizitig dir holding a copy of src's `graph` (db + kmer index)."""
     (dst / "data").mkdir(parents=True)
@@ -195,7 +205,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     ],
                     stdout=log,
                     stderr=subprocess.STDOUT,
-                    env=vizitig_env(shard / "vizitig"),
+                    env=colour_env(shard / "vizitig", args.shards),
                 ),
             )
         )

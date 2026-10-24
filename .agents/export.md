@@ -266,11 +266,15 @@ FASTA's record names. The 38 lines are the GGCAT pilot's 16 (Morex V3 and
 wild, as 21 of BPGv2's 75 are. Colouring is sharded as for covid; each
 shard copies the uncoloured graph and its index, so on a small disk
 `shard_color.py`'s space check stops the build before colouring. Built on
-granite (3.2 TB local SSD) with `BARLEY_SHARDS=19`, since all 7 gres nodes
-(6.4 TB, room for 38 shards) were held until 26–29 Oct by week-long GPU
-jobs; one uncoloured copy was estimated at 55–70 GB from the pilot (≈ 68 M
-unitigs, 2.8 Gbp at 38 lines). Benchmarked on grappe (user decisions,
-2026-10-23 and 2026-10-24).
+granite (3.2 TB local SSD, 377 GB RAM) with `BARLEY_SHARDS=19`, since all
+7 gres nodes were held until 26–29 Oct by week-long GPU jobs. One uncoloured
+copy (`.db` + index) is ≈ 62 GB (76.6 M nodes, 238.7 M edges). Before
+`shard_color.py` capped each shard's memory, 19 shards took ≈ 20 GB of RAM
+each (up to ≈ 38 GB), exhausted granite's RAM and one was killed (job
+6987540, 2026-10-24); while they ran, the CPU was 93 % idle and a line took
+≈ 35 min per shard. `vizitig create` took 61 min on one thread: nodes
+18 min, edges 34 min, SQL indexes 5 min, k-mer index 3 min. Benchmarked on
+grappe (user decisions, 2026-10-23 and 2026-10-24).
 
 ## Compaction
 
@@ -305,6 +309,14 @@ measure of free space nor an in-place vacuum.
   copies, plus the other shards' rows. A colour name given twice is refused
   before colouring, and two colours vizitig names alike after the merge
   (their rows would merge). When one shard fails, the others are stopped.
+  Each `vizitig color` runs with `VIZITIG_WORK_MEM` = 2 GiB and
+  `VIZITIG_PROC_NUMBER` = CPUs / s, unless the caller sets them: vizitig's
+  defaults (60 % of the RAM, 10 processes per temporary k-mer index) size
+  every shard for the whole machine. `VIZITIG_WORK_MEM` only splits the
+  rows `bulk_annotate_graph` inserts into batches of WORK_MEM / 1036 nodes
+  (chr21, 2026-10-24: same rows, same time, peak anonymous memory 2.09 →
+  0.80 GB); `VIZITIG_PROC_NUMBER` only limits how many of the temporary
+  index's shards are built at once.
   The merge writes the final graph in the workdir, which a merge cut short
   never leaves, so it runs with `journal_mode = OFF`,
   `synchronous = OFF` and a page cache of half the RAM, drops `node_data1`'s
