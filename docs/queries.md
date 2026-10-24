@@ -26,6 +26,7 @@ we implicitly use the bidirected path semantics.
 - **Bicoloured bubbles:**
 	Identify if there exist two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
 	- both _s_ and _t_ have both the colours _:COLORTOP_ and _:COLORDOWN_;
+	- both _s_ and _t_ are tagged with _:REGION_;
 	- every internal node of the first path from _s_ to _t_ has colour _:COLORTOP_ but not _:COLORDOWN_;
 	- every internal node of the second path from _s_ to _t_ has colour _:COLORDOWN_ but not _:COLORTOP_;
 	- at least one of these two paths is not just an edge from _s_ to _t_.
@@ -49,7 +50,10 @@ the same query, and the benchmark checks that they agree.
 
 Files with different names `<q>` all run, each as its own query: Neo4j runs
 `reachability_between_annotations` twice, with GDS's Dijkstra
-(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`).
+(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`), and
+`bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
+fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
+(`…_all`).
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

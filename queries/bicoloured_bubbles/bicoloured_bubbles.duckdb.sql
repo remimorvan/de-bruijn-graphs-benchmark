@@ -1,4 +1,4 @@
--- Parameters: :COLORTOP, :COLORDOWN
+-- Parameters: :COLORTOP, :COLORDOWN, :REGION
 WITH RECURSIVE
 	-- Subtable of colors table, filtered to only keep :COLORTOP and :COLORDOWN
 	filtered_colors (node, colorid) AS (
@@ -24,6 +24,23 @@ WITH RECURSIVE
 			node
 		HAVING
 			COUNT(filtered_colors.colorid) = 2
+	),
+	-- Nodes having both colours :COLORTOP and :COLORDOWN and tagged with :REGION
+	endpoints (node) AS (
+		SELECT
+			bicoloured_nodes.node
+		FROM
+			bicoloured_nodes
+			JOIN annotations ON annotations.node = bicoloured_nodes.node
+		WHERE
+			annotations.annotation = (
+				SELECT
+					id
+				FROM
+					annotation_names
+				WHERE
+					fullname = :REGION
+			)
 	),
 	allsigns (sign) AS (
 		SELECT
@@ -78,8 +95,8 @@ WITH RECURSIVE
 			[bn1.node],
 			[bn2.node]
 		FROM
-			bicoloured_nodes AS bn1
-			JOIN bicoloured_nodes AS bn2 ON bn1.node <> bn2.node
+			endpoints AS bn1
+			JOIN endpoints AS bn2 ON bn1.node <> bn2.node
 			CROSS JOIN alltwocolors
 			CROSS JOIN allsigns AS s1
 			CROSS JOIN allsigns AS s2

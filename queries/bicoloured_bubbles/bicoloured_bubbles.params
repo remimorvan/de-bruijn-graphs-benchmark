@@ -1,4 +1,8 @@
-# bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher
+# bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher, bicoloured_bubbles_all.neo4j.cypher, bicoloured_bubbles_gds.neo4j.cypher, bicoloured_bubbles.py
 # <output>      sourcenode:int  targetnode:int  colorname:str   nodelist:str
-# <dbname>      :COLORTOP       :COLORDOWN    :MAXDEPTH
-covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    10464
+# <dbname>      :COLORTOP       :COLORDOWN    :REGION                     :MAXDEPTH
+covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    6590
+covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    10464
+covid_000512g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    16866
+covid_002048g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    40448
+covid_008192g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    81404
