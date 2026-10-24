@@ -61,7 +61,7 @@ sh:Annotation {
 
 def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     for row in cur.execute("SELECT name, k FROM graph_info"):
-        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> {row[0]} .'
+        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> "{row[0]}" .'
         yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_K_PRED_IRI}> {row[1]} .'
 
 
