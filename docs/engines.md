@@ -43,7 +43,8 @@ Shared by SQLite and DuckDB:
 - An abundance of `-1` means the colour is present without an abundance.
 - No column is `NULL`.
 - SQLite only: the index `nodes_length` on `(node, length(sequence))` covers
-  the reads of node ids and sequence lengths. DuckDB has no covering index.
+  the reads of node ids and sequence lengths, and the index `edges_target` on
+  `target` finds a node's predecessors. DuckDB has neither.
 
 Kùzu is disabled: its node filter on recursive patterns is ignored under
 `SHORTEST`/`WSHORTEST` (LadybugDB issue #680), which

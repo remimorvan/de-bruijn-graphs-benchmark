@@ -26,6 +26,15 @@ Stages run in order, each consuming the previous one's output:
      JOIN, so a node without a sequence fails `NOT NULL`. The index
      `nodes_length` on `(node, length(sequence))` keeps the reads of node ids
      and of sequence lengths off the sequences' pages (SQLite only).
+   - `edges_target` on `edges (target)` (SQLite only): the key finds edges by
+     `source` only, so a join on `target` (`bicoloured_bubbles`' right
+     extension) made SQLite build an automatic index over every node of a
+     colour at each recursion step. On human chr21 (2026-10-25), with
+     `:REGION` = `Gene(gene-LOC124905002)` (1,002 endpoints): over 300 s
+     (timeout) without it, 30 s with it; `(target, rightsign, leftsign)`,
+     covering the signs, 29 s. The other classes keep their output and times
+     there (tips 0.3 → 0.4 s, simple_bubbles 1.2 → 0.7 s, reachability's
+     adjacent exons 0.0 → 0.1 s, its distinct genes over 300 s both ways).
    - `annotation_names`: one row per non-`Color` metadata, from
      `graph.metadata.get_all_by_type(...)`: `type` and `name` are its
      `type` and `id`, `fullname` is `"Type(id)"`, and ids number them from 1
