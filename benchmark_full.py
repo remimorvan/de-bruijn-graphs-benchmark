@@ -23,8 +23,9 @@ from typing import NoReturn
 
 from utils.config import ConfigError, load_config, timeout_problems
 from utils.console import bold, dim, format_bytes
+from utils.execution import warm_up
 from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
-                                 vizitig_sources, warm_up, whole_node_problem)
+                                 vizitig_sources, whole_node_problem)
 from utils.query_specs import discover_queries
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE

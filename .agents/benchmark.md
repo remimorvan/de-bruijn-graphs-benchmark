@@ -14,12 +14,12 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`), `Timeouts`, and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
-| `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
+| `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
 | `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
 | `utils/results_git.py` | results worktree, commit, push, interrupted runs |
 | `utils/console.py` | colours, formatting, progress line, menus |
 | `utils/config.py` | the TOML config file |
-| `utils/full_pipeline.py` | full mode's checks, warm-up, `LocalRoot`, export stages, `FullHooks` |
+| `utils/full_pipeline.py` | full mode's checks, `LocalRoot`, export stages, `FullHooks` |
 | `utils/environment.py` | `environment.log` and `pip.log` |
 | `utils/graph_backend.py` | the `.py` queries' graph, per `GRAPH_BACKEND` (see `.agents/queries.md`) |
 
@@ -90,6 +90,14 @@ client's `--timeout` and the Virtuoso container read `STATE.timeout_s`;
 missing from `queries/`, or a group missing from its `.params`, stops both
 entry points (`timeout_problems`), and so does a parameter instance that
 rows of two groups give (`run.py`).
+
+`execute()` records `TIMEOUT` for any run measured longer than
+`STATE.timeout_s`, one that ended by itself within the last `POLL_S` of
+polling included, so `time.csv` never holds a time above its row's timeout
+(except under `--docker`: `run_virtuoso_docker` does not go through
+`execute()`). A timed-out query's whole process group gets SIGTERM, then
+SIGKILL for whatever of it is left after `KILL_GRACE_S` (2 s), children
+included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
 
 ## Engines
 
@@ -313,9 +321,11 @@ matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
 `MemoryPoolOutOfMemoryError`/`OutOfMemoryError`), and `TIMEOUT` for Neo4j's
 `Neo.ClientError.Transaction.TransactionTimedOut…`; also `OOM` for a
-Neo4j run whose server died of a Java `OutOfMemoryError`. Its message
-still goes to `errors.log`, under an `OOM`/`DISKFULL` header; a kill by
-the limits logs nothing. Kùzu and LadybugDB keep their data in a buffer
+Neo4j run whose server died of a Java `OutOfMemoryError`, and for a query
+killed by SIGKILL with no such message, likely by the kernel's OOM killer
+(`SIGKILLED`, as for exports; in both modes). Its message
+still goes to `errors.log`, under an `OOM`/`DISKFULL` header, and so does
+a note for a SIGKILL. Kùzu and LadybugDB keep their data in a buffer
 pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
 a query that needs more pages while all are pinned fails with
 `Buffer manager exception: Unable to allocate memory`. Only the Kùzu
@@ -412,7 +422,10 @@ removal of its `dbs/`.
   delete; without a tty, or on a second Ctrl-C or EOF, it takes the default.
   Under `--no-commit`/`--results-dir` the choice is keep or delete.
 - An exception escaping the loop: suffix `_crash`, left uncommitted, nothing
-  asked. A failing query is not a crash.
+  asked. A failing query is not a crash, and neither is an exception raised
+  while running one (`run_spec`: from starting its process to hashing its
+  output): that repetition is `ERROR`, its traceback in `errors.log`, and
+  the run goes on.
 - SIGKILL: neither section.
 
 ## Full mode
@@ -440,7 +453,10 @@ after, since `RunState` read `$DBG_DBS_DIR` at import.
 1`, `import neo4j`, `java -version`, the venv importing networkdisk and
 vizitig), untimed: `tools/` and the venv are on NFS, and the export stages
 would otherwise have warmed some engines' binaries (duckdb, lbug,
-Neo4j) and not others (sqlite3's CLI, the client).
+Neo4j) and not others (sqlite3's CLI, the client). Test mode runs it too,
+before `run()`, as its check that each engine's binaries are there (user
+decision, 2026-10-25): a failure prints a warning and the run starts
+anyway. Under `--docker`, Virtuoso's entry is `docker --version`.
 
 `FullHooks.before_graph` decompresses the `.db.gz` from NFS straight into
 the local `.db` (`pigz -dc`, one `copy and decompress vizitig graph` step:

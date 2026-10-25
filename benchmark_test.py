@@ -27,8 +27,9 @@ import sys
 from pathlib import Path
 
 from utils.config import ConfigError, load_config, timeout_problems
-from utils.console import interactive_select
+from utils.console import dim, interactive_select
 from utils.engines import ALL_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.execution import warm_up
 from utils.query_specs import discover_queries
 from utils.run import Selection, extract_valued_flag, parse_results_flags, run
 from utils.run_state import CODE_DIR as HERE, STATE, Timeouts
@@ -119,6 +120,9 @@ def main() -> None:
         engines = interactive_select("Select engines to run", list(ALL_ENGINES))
         config_file = None
 
+    print(dim("Warming up the engines..."))
+    warm_up(engines, docker)
+    print()
     run(Selection(graphs=graphs, classes=classes, engines=engines, specs=specs, timeouts=timeouts,
                   repeat=repeat, evict=evict, run_dir=run_dir,
                   scratch_dir=run_dir / SCRATCH_DIRNAME, no_commit=no_commit,
