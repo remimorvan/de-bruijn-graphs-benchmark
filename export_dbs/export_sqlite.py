@@ -166,7 +166,8 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
 
     db_connector.commit()
 
-# Planner statistics, so that lookups by node can use `nodes_length`.
+# Planner statistics, so that lookups by node can use `nodes_length` and joins on
+# `edges.target` `edges_target`.
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
     cur.execute("ANALYZE")

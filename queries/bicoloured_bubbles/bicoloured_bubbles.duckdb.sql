@@ -67,6 +67,7 @@ WITH RECURSIVE
 	-- (rightnode, rightsign) ->* (target, _)
 	-- where source and target have both colors, and other nodes in the path
 	-- have color `colorid` but not the other color.
+	-- leftlist, rightlist: states 2 * node + (sign = -1), from source and to target
 	bidirectional_search (
 		sourcenode,
 		sourcesign,
@@ -92,8 +93,8 @@ WITH RECURSIVE
 			bn2.node,
 			s2.sign,
 			1,
-			[2 * bn1.node + CAST(s1.sign = -1 AS INTEGER)],
-			[2 * bn2.node + CAST(s2.sign = -1 AS INTEGER)]
+			[2 * CAST(bn1.node AS BIGINT) + CAST(s1.sign = -1 AS INTEGER)],
+			[2 * CAST(bn2.node AS BIGINT) + CAST(s2.sign = -1 AS INTEGER)]
 		FROM
 			endpoints AS bn1
 			JOIN endpoints AS bn2 ON bn1.node <> bn2.node
@@ -102,7 +103,7 @@ WITH RECURSIVE
 			CROSS JOIN allsigns AS s2
 		UNION
 		(
-			-- Extend on the right, to a state not already on the path, if last extension was on the left
+			-- Extend on the right, to a state not on the path or the left half's current one, if last extension was on the left
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
@@ -119,7 +120,7 @@ WITH RECURSIVE
 				CASE
 					WHEN extensionright.source = bidirectional_search.leftnode
 					AND extensionright.leftsign = bidirectional_search.leftsign THEN bidirectional_search.rightlist
-					ELSE list_append (bidirectional_search.rightlist, 2 * extensionright.source + CAST(extensionright.leftsign = -1 AS INTEGER))
+					ELSE list_append (bidirectional_search.rightlist, 2 * CAST(extensionright.source AS BIGINT) + CAST(extensionright.leftsign = -1 AS INTEGER))
 				END
 			FROM
 				bidirectional_search
@@ -134,7 +135,7 @@ WITH RECURSIVE
 						extensionright.source = bidirectional_search.leftnode
 						AND extensionright.leftsign = bidirectional_search.leftsign
 					)
-					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * extensionright.source + CAST(extensionright.leftsign = -1 AS INTEGER))
+					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * CAST(extensionright.source AS BIGINT) + CAST(extensionright.leftsign = -1 AS INTEGER))
 				)
 				AND extensionright.source NOT IN (
 					SELECT
@@ -147,7 +148,7 @@ WITH RECURSIVE
 					OR bidirectional_search.leftsign <> bidirectional_search.rightsign
 				)
 			UNION
-			-- Extend on the left, to a state not already on the path, if last extension was on the right
+			-- Extend on the left, to a state not on the path or the right half's current one, if last extension was on the right
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
@@ -163,7 +164,7 @@ WITH RECURSIVE
 				CASE
 					WHEN extensionleft.target = bidirectional_search.rightnode
 					AND extensionleft.rightsign = bidirectional_search.rightsign THEN bidirectional_search.leftlist
-					ELSE list_append (bidirectional_search.leftlist, 2 * extensionleft.target + CAST(extensionleft.rightsign = -1 AS INTEGER))
+					ELSE list_append (bidirectional_search.leftlist, 2 * CAST(extensionleft.target AS BIGINT) + CAST(extensionleft.rightsign = -1 AS INTEGER))
 				END,
 				bidirectional_search.rightlist
 			FROM
@@ -179,7 +180,7 @@ WITH RECURSIVE
 						extensionleft.target = bidirectional_search.rightnode
 						AND extensionleft.rightsign = bidirectional_search.rightsign
 					)
-					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * extensionleft.target + CAST(extensionleft.rightsign = -1 AS INTEGER))
+					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * CAST(extensionleft.target AS BIGINT) + CAST(extensionleft.rightsign = -1 AS INTEGER))
 				)
 				AND extensionleft.target NOT IN (
 					SELECT

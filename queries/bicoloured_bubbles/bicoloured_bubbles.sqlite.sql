@@ -102,7 +102,7 @@ WITH RECURSIVE
 			CROSS JOIN allsigns AS s1
 			CROSS JOIN allsigns AS s2
 		UNION
-			-- Extend on the right, to a state not already on the path, if last extension was on the left
+			-- Extend on the right, to a state not on the path or the left half's current one, if last extension was on the left
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
@@ -150,7 +150,7 @@ WITH RECURSIVE
 					OR bidirectional_search.leftsign <> bidirectional_search.rightsign
 				)
 			UNION
-			-- Extend on the left, to a state not already on the path, if last extension was on the right
+			-- Extend on the left, to a state not on the path or the right half's current one, if last extension was on the right
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
