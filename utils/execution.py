@@ -23,10 +23,9 @@ from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGIN
                            NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
-from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, to_int_safe, maxdepth_value
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.virtuoso_server import ISQL_ERROR, VirtuosoError as VirtuosoServerError, VirtuosoServer, isql_env
-from utils.query_specs import QuerySpec, combo_dirname, combo_group_key, maxdepth_value, to_int_safe
+from utils.query_specs import QuerySpec, combo_dirname, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
@@ -39,7 +38,6 @@ from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 # under STATE.timeout_s -- it only bounds how stale a TIMEOUT detection can be.
 POLL_S = 0.05
 
-GIVE_UP_KINDS = {"timeout", "oom", "diskfull"}  # kinds --faster treats as "too expensive"
 # isql's errors when the Virtuoso server goes away during a query
 LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
 
@@ -176,7 +174,7 @@ def save_result(kind: str, raw_path: Path, qtype: str,
     """If the experiment succeeded, post-processes (untimed) the raw captured
     output into (n_rows, sha, digest). Either way, removes the raw file.
     Returns (None, None, None) when there's nothing to read
-    (TIMEOUT/ERROR/SKIPPED)."""
+    (TIMEOUT, ERROR, OOM, DISKFULL)."""
     try:
         if kind == "ok":
             # TODO for debugging, to be removed. Writes the query results only if the debug dir exists
@@ -306,14 +304,9 @@ def cypher_error(raw_path: Path) -> str | None:
 
 
 def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
-            query_text: str, qfile: str, combo: tuple[str, ...] = (),
-            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+            query_text: str, qfile: str, combo: tuple[str, ...] = ()) -> None:
     """Runs a .sql/.cypher query on one engine's CLI."""
-    group_key = combo_group_key(combo)
     record_query(queryclass, combo, qfile, query_text)
-    if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
-        return
     dbfile = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
     if not dbfile.exists():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
@@ -330,7 +323,6 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
         if engine == NEO4J_ENGINE:
             note = neo4j_prepare(dbname)
             if note is not None:
-                kind = "error"
                 emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
                 log_error(dbname, engine, queryclass, label, note=note)
                 advance_progress()
@@ -357,23 +349,16 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
         advance_progress()
         if kind != "ok":
             break
-    if gave_up is not None and kind in GIVE_UP_KINDS:
-        gave_up.add((queryname, engine, group_key))
 
 
 def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str, pyfile: Path,
-           args: list[str], combo: tuple[str, ...] = (),
-           gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+           args: list[str], combo: tuple[str, ...] = ()) -> None:
     """Runs a .py query on one PY_ENGINES entry: the engines share the script
     and args, only GRAPH_BACKEND in the subprocess env differs (see graph_backend.py)."""
-    group_key = combo_group_key(combo)
     # Only the environment differs between the engines, so one command
     # line covers them all.
     cmd = [str(PYTHON), str(pyfile), dbname, *args]
     record_py(queryclass, combo, pyfile, cmd)
-    if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
-        return
     if not PYTHON.exists():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
         log_error(dbname, engine, queryclass, label, note=f"python not found: {PYTHON}")
@@ -393,21 +378,17 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
         advance_progress()
         if kind != "ok":
             break
-    if gave_up is not None and kind in GIVE_UP_KINDS:
-        gave_up.add((queryname, engine, group_key))
 
 
 # .sql.sh generators, disabled.
 # def run_generator(dbname: str, queryclass: str, queryname: str, label: str, genfile: Path,
-#                   args: list[str], combo: tuple[str, ...] = (),
-#                   gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+#                   args: list[str], combo: tuple[str, ...] = ()) -> None:
 #     """Runs the .sql.sh generator itself (not the query) under STATE.timeout_s. A
 #     generator hang/failure is reported as TIMEOUT/ERROR for both SQL engines
 #     directly, rather than falling through to run_cli("")."""
 #     active_engines = [e for e in SQL_ENGINES if e in STATE.selected_engines]
 #     if not active_engines:
 #         return
-#     group_key = combo_group_key(combo)
 #     try:
 #         proc = subprocess.run(
 #             ["bash", str(genfile), *args],
@@ -416,8 +397,6 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
 #     except subprocess.TimeoutExpired:
 #         for engine in active_engines:
 #             emit(dbname, engine, queryclass, queryname, label, "TIMEOUT")
-#             if gave_up is not None:
-#                 gave_up.add((queryname, engine, group_key))
 #         return
 #     if proc.returncode != 0:
 #         for engine in active_engines:
@@ -426,7 +405,7 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
 #                       note=f"generator {genfile.name} failed (exit {proc.returncode})")
 #         return
 #     qfile = genfile.name[: -len(".sql.sh")] + ".sql"
-#     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo, gave_up)
+#     run_cli(dbname, queryclass, queryname, label, proc.stdout, qfile, combo)
 
 
 def isql_error(raw_path: Path) -> str | None:
@@ -436,14 +415,9 @@ def isql_error(raw_path: Path) -> str | None:
 
 
 def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
-                 query_text: str, qfile: str, combo: tuple[str, ...],
-                 gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+                 query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
     """Runs a .virtuoso.sparql query with isql on the block's Virtuoso server."""
-    group_key = combo_group_key(combo)
     record_query(queryclass, combo, qfile, query_text)
-    if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
-        return
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
     if not data_dir.is_dir():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
@@ -454,7 +428,6 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
     for repetition in range(1, STATE.repeat + 1):
         note = virtuoso_server_prepare(dbname)
         if note is not None:
-            kind = "error"
             emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
             log_error(dbname, engine, queryclass, label, note=note)
             advance_progress()
@@ -482,19 +455,12 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
         advance_progress()
         if kind != "ok":
             break
-    if gave_up is not None and kind in GIVE_UP_KINDS:
-        gave_up.add((queryname, engine, group_key))
 
 
 def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
-                        query_text: str, qfile: str, combo: tuple[str, ...],
-                        gave_up: set[tuple[str, str, tuple[str, ...]]] | None = None) -> None:
+                        query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
     """Runs a .virtuoso.sparql query on the Virtuoso container."""
-    group_key = combo_group_key(combo)
     record_query(queryclass, combo, qfile, query_text)
-    if gave_up is not None and (queryname, engine, group_key) in gave_up:
-        emit(dbname, engine, queryclass, queryname, label, "SKIPPED", repetition=None)
-        return
     container = STATE.virtuoso_container
     if container is None:
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
@@ -506,7 +472,6 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
         # Prepare container: ensure running, clear query caches
         note = virtuoso_prepare(dbname)
         if note is not None:
-            kind = "error"
             emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
             log_error(dbname, engine, queryclass, label, note=note)
             advance_progress()
@@ -542,24 +507,27 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
         advance_progress()
         if kind != "ok":
             break
-    if gave_up is not None and kind in GIVE_UP_KINDS:
-        gave_up.add((queryname, engine, group_key))
 
 
-def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
-             gave_up: set[tuple[str, str, tuple[str, ...]]] | None) -> None:
+def lost_query_value(export_status: str) -> str:
+    """time.csv's value for a query whose database's export failed with `export_status`:
+    OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
+    return export_status if export_status in ("OOM", "DISKFULL") else "ERROR"
+
+
+def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) -> None:
     """Runs one query spec with one parameter combo on one of its engines,
     appending to STATE.rows (via emit, inside run_cli/run_py)."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     lost = STATE.lost_exports.get((dbname, engine))
     if lost is not None:
-        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost[1], repetition=None)
+        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost_query_value(lost[1]), repetition=None)
         return
     if spec.qtype == "py":
-        run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+        run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
     # elif spec.qtype == "generator":  # .sql.sh generators, disabled
-    #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo, gave_up)
+    #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
     elif spec.qtype == "virtuoso.sparql":
         text = spec.path.read_text()
         if vals:
@@ -568,14 +536,13 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...],
                 v1 = v1.replace('"', '\\"')
                 text = text.replace(ph, v1)
         run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
-        run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo, gave_up)
+        run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
     else:
         text = spec.path.read_text()
         if vals:
             for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
                 text = text.replace(ph, v)
-        run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name,
-                combo, gave_up)
+        run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
 
 
 # --- cache eviction ----------------------------------------------------------
@@ -699,7 +666,8 @@ def neo4j_server(dbname: str) -> Iterator[None]:
         return
     assert STATE.neo4j_memory is not None
     server = Neo4jServer(data_dir, memory=STATE.neo4j_memory,
-                         transaction_timeout_s=STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S, work_parent=STATE.scratch_dir)
+                         transaction_timeout_s=STATE.timeouts.max_s() + NEO4J_TIMEOUT_MARGIN_S,
+                         work_parent=STATE.scratch_dir)
     try:
         try:
             server.start()
@@ -916,11 +884,12 @@ def engine_has_queries(engine: str, specs: list[QuerySpec], class_combos: dict[s
 
 
 def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
-                     class_combos: dict[str, list[tuple[str, ...]]], faster: bool,
-                     sections: Sections) -> None:
+                     class_combos: dict[str, list[tuple[str, ...]]],
+                     class_groups: dict[str, dict[tuple[str, ...], str]], sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
-    then combo order, adding the rows to `sections`. Each class starts cold:
-    on a restarted Neo4j/Virtuoso server, then with the engine's data evicted."""
+    then combo order, each under its (class, group)'s timeout, adding the rows
+    to `sections`. Each class starts cold: on a restarted Neo4j/Virtuoso
+    server, then with the engine's data evicted."""
     engine_specs = _engine_specs(engine, specs, class_combos)
     n_queries = _n_queries(engine_specs, class_combos)
     if n_queries == 0:
@@ -928,7 +897,7 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     lost = (dbname, engine) in STATE.lost_exports
     if lost:
         stage, status = STATE.lost_exports[(dbname, engine)]
-        log_error(dbname, engine, "(all)", "(all)", value=status,
+        log_error(dbname, engine, "(all)", "(all)", value=lost_query_value(status),
                   note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
     # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
     #      Maybe that condition applies also to virtuoso
@@ -951,13 +920,13 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
             fresh = False
             if not lost:
                 evict(engine, dbname)
-            gave_up: set[tuple[str, str, tuple[str, ...]]] | None = (
-                set() if faster and STATE.faster_monotonic[queryclass] else None)
             for combo in combos:
+                STATE.group = class_groups[queryclass][combo]
+                STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
                 n_before = len(STATE.rows)
                 for spec in engine_specs[queryclass]:
                     after = STATE.progress.done + STATE.repeat
-                    run_spec(dbname, engine, spec, combo, gave_up)
+                    run_spec(dbname, engine, spec, combo)
                     STATE.progress.done = after
                     STATE.progress.draw()
                 sections.setdefault((queryclass, combo), []).extend(STATE.rows[n_before:])

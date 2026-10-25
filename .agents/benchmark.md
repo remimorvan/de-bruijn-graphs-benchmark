@@ -11,7 +11,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `benchmark_test.py` | test mode: CLI, interactive selection or `--config` |
 | `benchmark_full.py` | full mode: CLI, start-up checks, local root, warm-up |
 | `utils/run.py` | the run shared by both: checks, `environment.log`, the graph loop with its `GraphHooks`, how it ends |
-| `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`) and `STATE`, the run's mutable state |
+| `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`), `Timeouts`, and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
 | `utils/execution.py` | `execute`, each engine's run, hashing, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
@@ -24,7 +24,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/graph_backend.py` | the `.py` queries' graph, per `GRAPH_BACKEND` (see `.agents/queries.md`) |
 
 Every module reads the run's settings and accumulated state from
-`run_state.STATE` (`STATE.timeout_s`, `STATE.rows`, …), set by `run.run()`;
+`run_state.STATE` (`STATE.timeouts`, `STATE.rows`, …), set by `run.run()`;
 never copy one of its fields into a module-level name.
 
 ## Directories
@@ -38,17 +38,19 @@ both. `--results-dir DIR` (resolved against the cwd, created if missing)
 moves only one run's output. A leftover positional argument is rejected,
 not ignored; with `--config`, every positional argument is a graph name (a
 stray `timeout_min` fails as an unknown graph). With `--config`, the
-measuring flags (`--repeat`, `--faster`, `--no-evict`) are rejected too: a
+measuring flags (`--repeat`, `--no-evict`) are rejected too: a
 run is described by its file and the graphs on its command line, which
 `run()` notes as a `# graphs: …` first line of the run's `config.toml` (a
 `graphs = …` line would make the copy a config `load_config` refuses).
+A run's `config.toml` from before 2026-10-25 has a `faster = false` line,
+which `load_config` now refuses: delete it to rerun that config.
 
 ## Loop order
 
 graph → engine (`ALL_ENGINES` order, fixed) → class → combo → query file
 (`run_engine_block`). No other engine runs inside an engine's block. Each
 graph's combos are computed once, so every engine runs the same ones in the
-same order; with `--faster`, give-ups are per (engine, class).
+same order.
 `print_section` runs only after the graph's last engine block, from the rows
 collected per (class, combo). An interrupt mid-graph prints nothing for that
 graph; its rows still reach the CSVs. Around each graph, `run.run()` calls
@@ -70,6 +72,24 @@ start of a wrapped line's last row and every redraw would leave a copy of
 the rows above. Without a terminal the line is printed once, with the
 block's number of runs. `write_result_csvs` sorts rows itself, so the loop
 order never shows in `time.csv`/`result.csv`.
+
+## Timeouts
+
+`STATE.timeouts` (`run_state.Timeouts`) holds the run's: `default_s`
+(`timeout_min`, or test mode's positional argument, which sets no other) and
+`by_class` (`class_timeout_min`: a class's timeout, or its groups'; a group
+it does not list gets `default_s`), restricted by `run()` to the selected
+classes, so that `environment.log` and Neo4j's backstop ignore the others. Before each combo, `run_engine_block`
+sets `STATE.group`, the combo's `.params` group (`combo_groups`, computed
+once per graph in `run.py`), and `STATE.timeout_s`, its timeout; the
+query's timeout is the same on every engine. `execute()`, the Neo4j
+client's `--timeout` and the Virtuoso container read `STATE.timeout_s`;
+`emit()` copies both into the `Row`. Nothing outside an engine block reads
+`STATE.timeout_s`: Neo4j's server takes the largest timeout
+(`Timeouts.max_s()`). Before anything runs, a class of `class_timeout_min`
+missing from `queries/`, or a group missing from its `.params`, stops both
+entry points (`timeout_problems`), and so does a parameter instance that
+rows of two groups give (`run.py`).
 
 ## Engines
 
@@ -144,8 +164,8 @@ order never shows in `time.csv`/`result.csv`.
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is
   recorded as `OOM`; `neo4j_prepare()` restarts it before the next run),
-  `db.transaction.timeout` = timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
-  only: the benchmark kills the client at the timeout, and the server ends a
+  `db.transaction.timeout` = the run's largest timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
+  only: the benchmark kills the client at the query's timeout, and the server ends a
   transaction within a second of its client's connection dropping (checked
   2026-10-02). Its configuration, logs and run files are in the scratch directory.
   Before each run, untimed (`neo4j_prepare()`): restart the server if it
@@ -263,7 +283,8 @@ when it fails for a block, the block is warned about and listed under
 Each query runs N times back to back inside its engine block (the first run
 counts), one `Row` per run; a run that does not produce output ends that
 query's repetitions, so its rows are the successful runs then the failed
-one. `SKIPPED` has one row with `repetition` blank (`None`). The console
+one. A query not run (its export failed) has one row with `repetition`
+blank (`None`). The console
 groups a section's rows by (query, engine) in `QueryRuns`: a failure shows
 as `TIMEOUT (repetition 3/5)`, ranked like any failure; otherwise the median,
 plus Q1/Q3 from `QUARTILES_FROM` runs (`statistics.quantiles`, inclusive
@@ -271,15 +292,7 @@ method), ranked by the median.
 All the section's hashes are compared together, so runs of one engine that
 disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
 `mismatches.log`. Experiment counts (console, `environment.log`) count
-queries, not runs (`query_outcomes`). `--faster` gives up when a query's
-last run failed for lack of time, memory or disk.
-
-## `--faster`
-
-Only classes whose `.params` has the line `# <faster-monotonic>` are
-affected: it asserts that the last placeholder is a cost knob (larger is at
-least as expensive), which cannot be inferred. `TIMEOUT`, `OOM` and
-`DISKFULL` all trigger the skip.
+queries, not runs (`query_outcomes`).
 
 ## RAM and disk limits
 
@@ -325,7 +338,7 @@ would quote a VARCHAR integer differently from an `INT`); `.py` output is
 re-encoded through Python's `csv`. Sorting happens here once, so queries need
 no `ORDER BY`, which would otherwise be timed.
 
-`result.csv` has exactly the rows of `time.csv`, same order, same five
+`result.csv` has exactly the rows of `time.csv`, same order, same six
 leading columns. `sha256` covers the whole output.
 
 ## `query/`
@@ -334,13 +347,14 @@ leading columns. `sha256` covers the whole output.
 class). `.sql` and `.cypher` are stored substituted, keeping any engine
 suffix; in runs before 2026-10-12, `<q>.kuzu.cypher` is the file both `kuzu`
 and `lbug` ran.
-A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database. Skipped
-queries are recorded too.
+A `.py` is a verbatim copy plus `<query>.py.cmd`, one per database.
 
 ## `environment.log`
 
 Written before the first experiment, so it survives a killed run. Sections:
-`run` (command line, flags including `--repeat` and the cache eviction
+`run` (command line, the timeouts: `timeout`, the default, then one
+`timeout <class>` or `timeout <class>.<group>` line per `class_timeout_min`
+entry, flags including `--repeat` and the cache eviction
 method, the selected graphs, classes and engines), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
@@ -482,7 +496,23 @@ its `before_engine`):
 `run_spec` gives each of its queries that status, unrun (blank
 `repetition`), and its block logs one `errors.log` entry and neither starts
 Neo4j nor evicts. `utils/neo4j_server.py`'s command line stops its server
-on SIGTERM, so an export stopped mid-way does not leave one running.
+on SIGTERM, so an export stopped mid-way does not leave one running;
+`export_virtuoso.py` does the same (SIGTERM/SIGHUP → `sys.exit`, so `with
+server:` and its work directory's cleanup run; a second signal is then
+ignored, so that cleanup finishes).
+Each export stage (not the copy or build of the vizitig graph, `sync` or the
+deletes) is capped at `[full] export_timeout_min` (none when absent): past it,
+`_run_step` stops the group and records `TIMEOUT` with the time at the cap,
+not including the stop (a Ctrl-C during that stop is re-raised once
+recorded). A failed stage's work directories (`dbs/.<graph><suffix>.*`, e.g.
+the Neo4j and Virtuoso exports') are removed with its outputs, in case the
+stop's SIGKILL cut their own cleanup short. Its engine's queries get `ERROR`, not the
+export's `TIMEOUT` (`lost_query_value`: only `OOM`/`DISKFULL` pass through),
+so no plot draws them in a query timeout band. A Python step (`_timed`) that
+raises any `Exception` is `ERROR`, its traceback in `errors.log` (only
+`BaseException` is `INTERRUPTED`); a
+stage that exits 0 without its main output (first suffix), or whose outputs
+cannot be moved into `dbs/` for any reason, becomes `ERROR`.
 
 `benchmark_full.py` turns SIGTERM, SIGHUP and SIGUSR2 into `KeyboardInterrupt`
 from its first line (`run.handle_stop_signals()`), so the local root is removed even when stopped during the

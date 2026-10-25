@@ -64,7 +64,7 @@ asks for your password once per run), and Neo4j's and Virtuoso's servers are res
 ### `benchmark_test.py`
 
 ```
-./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--faster] [--no-commit]
+./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--no-commit]
                     [--results-dir DIR] [--docker]
 ./benchmark_test.py --config FILE GRAPH [GRAPH ...] [--no-commit] [--results-dir DIR] [--docker]
 ```
@@ -74,8 +74,7 @@ asks for your password once per run), and Neo4j's and Virtuoso's servers are res
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
 | `--no-evict` | don't empty the cache before each query class, so queries may start warm |
-| `--faster` | after a timeout, skip larger values of the query's last parameter (`SKIPPED`), for classes that opt in |
-| `--config FILE` | read the classes, engines and the four settings above from `FILE`; the graphs follow it |
+| `--config FILE` | read the classes, engines and the three settings above from `FILE`; the graphs follow it |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
 | `--docker` | run `virtuoso` in its Docker container (`export_dbs/create_virtuoso_containers.py`, Docker running) instead of from `tools/` |
@@ -98,7 +97,9 @@ For each graph, on the node's local disk (`local_root`), it:
    reads;
 4. deletes what is left.
 
-Each of these steps is timed in `export.csv`. A failed export skips only the
+Each of these steps is timed in `export.csv`. An export running longer than
+`export_timeout_min` is stopped and recorded `TIMEOUT`; its engine's queries
+then get `ERROR`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
 database are not run, and get that export's status (`OOM`, `DISKFULL` or
 `ERROR`). A failed copy or build skips the graph.
@@ -150,14 +151,22 @@ classes = ["tips"]            # optional: all classes
 engines = ["sqlite3", "neo4j"]  # optional: all engines
 timeout_min = 10
 repeat = 5                    # optional: 1
-faster = false                # optional: false
 evict = true                  # optional: true
+
+[class_timeout_min]           # optional: timeouts other than timeout_min
+simple_bubbles = 120
+reachability_between_annotations = { adjacent_exons = 10, distinct_genes = 120 }
 
 [full]                        # benchmark_full.py only
 source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
+export_timeout_min = 120      # optional: no cap on an export
 ```
+
+A class's timeout in `class_timeout_min`, or one per group of its
+`.params` rows ([queries](queries.md)), replaces `timeout_min` for its
+queries; a group left out keeps `timeout_min`.
 
 The graphs, by vizitig name, are given on the command line after the config.
 Only a `source = "build"` config lists its graphs itself, as builds, and
@@ -178,7 +187,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run: `SKIPPED`, or its database's export failed): time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL`/`SKIPPED` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL` |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |
@@ -187,7 +196,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after

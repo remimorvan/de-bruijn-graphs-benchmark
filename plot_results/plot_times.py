@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plots the query times of benchmark runs, one PDF per query class (see .agents/plots.md)."""
+"""Plots the query times of benchmark runs, one PDF per query class and group (see .agents/plots.md)."""
 
 import argparse
 import csv
@@ -138,8 +138,11 @@ class Engines:
 class Data:
     results: dict[Key, Result]
     databases: dict[str, Database]
-    timeout_s: float
-    instances: dict[tuple[str, str], set[str]]
+    # each experiment's group and timeout (s), from the run its result comes from
+    groups: dict[Key, str]
+    timeouts: dict[Key, float]
+    # (graph, class, group) -> its parameter instances
+    instances: dict[tuple[str, str, str], set[str]]
 
 
 def note(message: str) -> None:
@@ -301,13 +304,18 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
+def figure_name(cls: str, group: str) -> str:
+    return f"{cls}.{group}" if group else cls
+
+
 def load(runs: list[Path], engines: Engines) -> Data:
     results: dict[Key, Result] = {}
-    instances: dict[tuple[str, str], set[str]] = {}
+    groups: dict[Key, str] = {}
+    timeouts: dict[Key, float] = {}
+    instances: dict[tuple[str, str, str], set[str]] = {}
     seen: dict[Key, list[Path]] = {}
     sizes: dict[str, Sizes] = {}
     size_runs: dict[str, Path] = {}
-    timeouts = []
     unknown_engines, not_plotted, below_1ms = set(), [], 0
     for run in runs:
         if not run.is_dir():
@@ -316,7 +324,6 @@ def load(runs: list[Path], engines: Engines) -> Data:
             )
         if not (run / "time.csv").exists():
             sys.exit(f"plot_times: {run} has no time.csv")
-        timeouts.append(read_timeout_s(run))
         for name, size in read_sizes(run).items():
             if name in sizes and sizes[name] != size:
                 sys.exit(
@@ -325,8 +332,16 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 )
             sizes[name], size_runs[name] = size, run
         repetitions: dict[Key, list[str]] = {}
+        settings: dict[Key, tuple[str, float]] = {}
         with (run / "time.csv").open(newline="") as f:
-            for row in csv.DictReader(f):
+            reader = csv.DictReader(f)
+            # runs from before the group and timeout columns: one timeout, no group
+            run_timeout = (
+                None
+                if "timeout (in ms)" in (reader.fieldnames or [])
+                else read_timeout_s(run)
+            )
+            for row in reader:
                 db, engine, cls, query, value = (
                     row["database"],
                     row["engine"],
@@ -339,10 +354,16 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     unknown_engines.add(engine)
                     continue
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
+                settings[(db, engine, cls, query)] = (
+                    row.get("group") or "",
+                    run_timeout
+                    if run_timeout is not None
+                    else int(row["timeout (in ms)"]) / 1000,
+                )
         for key, values in repetitions.items():
             db, engine, cls, query = key
             seen.setdefault(key, []).append(run)
-            instances.setdefault((db, cls), set()).add(query)
+            groups[key], timeouts[key] = settings[key]
             failure = next(
                 (v for v in values if v in NOT_PLOTTED or v in FAILURES), None
             )
@@ -364,6 +385,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     statistics.median(seconds),
                     *((quartiles[0], quartiles[2]) if quartiles else ()),
                 )
+    for key in seen:
+        instances.setdefault((key[0], key[2], groups[key]), set()).add(key[3])
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
     if duplicates:
         confirm_duplicates(duplicates)
@@ -377,12 +400,6 @@ def load(runs: list[Path], engines: Engines) -> Data:
         note(
             f"{below_1ms} time(s) of 0 ms are plotted at 1 ms, the resolution of time.csv"
         )
-    if len(set(timeouts)) > 1:
-        note(
-            f"the runs have different timeouts ({', '.join(f'{t:g} s' for t in sorted(set(timeouts)))}); "
-            "the time axis goes up to the largest"
-        )
-
     databases, outside, unknown = {}, [], []
     for name in sorted({key[0] for key in results}):
         size = sizes.get(name, Sizes(None, None, None, None, None, None))
@@ -405,12 +422,27 @@ def load(runs: list[Path], engines: Engines) -> Data:
             sys.exit(
                 f"plot_times: the {cluster} graphs mix values of k or f: {', '.join(names)}"
             )
-    return Data(
-        {k: v for k, v in results.items() if k[0] in databases},
-        databases,
-        max(timeouts),
-        instances,
-    )
+    results = {k: v for k, v in results.items() if k[0] in databases}
+    figure_timeouts: dict[tuple[str, str], dict[float, set[Path]]] = {}
+    for key in results:
+        figure_timeouts.setdefault((key[2], groups[key]), {}).setdefault(
+            timeouts[key], set()
+        ).add(seen[key][-1])
+    mixed = [
+        f"  {figure_name(cls, group)}: "
+        + "; ".join(
+            f"{t:g} s in {', '.join(sorted(map(str, rs)))}"
+            for t, rs in sorted(ts.items())
+        )
+        for (cls, group), ts in sorted(figure_timeouts.items())
+        if len(ts) > 1
+    ]
+    if mixed:
+        sys.exit(
+            "plot_times: one figure, one timeout; these mix several:\n"
+            + "\n".join(mixed)
+        )
+    return Data(results, databases, groups, timeouts, instances)
 
 
 def setup_style(halo: bool) -> None:
@@ -839,26 +871,28 @@ def merge_overlapping_positions(
 
 def note_partial_columns(
     cls: str,
+    group: str,
     times: dict[tuple[str, str, str], Result],
-    instances: dict[tuple[str, str], set[str]],
+    instances: dict[tuple[str, str, str], set[str]],
 ) -> None:
     counts: dict[tuple[str, str], int] = {}
     for db, _, engine in times:
         counts[(db, engine)] = counts.get((db, engine), 0) + 1
     partial = [
-        f"{db} with {engine}: {n} of {len(instances[(db, cls)])}"
+        f"{db} with {engine}: {n} of {len(instances[(db, cls, group)])}"
         for (db, engine), n in sorted(counts.items())
-        if n < len(instances[(db, cls)])
+        if n < len(instances[(db, cls, group)])
     ]
     if partial:
         note(
-            f"{cls}: {len(partial)} column(s) merge fewer parameter instances than their graph has:\n"
+            f"{figure_name(cls, group)}: {len(partial)} column(s) merge fewer parameter instances "
+            f"than their graph has:\n"
             f"{listing(partial)}"
         )
 
 
 def figure(
-    cls: str,
+    title: str,
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
@@ -1093,7 +1127,7 @@ def figure(
     fig.text(
         x0,
         1.0,
-        class_title(cls),
+        title,
         ha="left",
         va="top",
         fontsize=10.5,
@@ -1123,8 +1157,8 @@ def figure(
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="plot_times.sh",
-        description="Plots the query times of benchmark runs: one PDF and one PNG per query class, "
-        "<class>.pdf and <class>.png, as wide as the paper's text.",
+        description="Plots the query times of benchmark runs: one PDF and one PNG per query class and "
+        ".params group, <class>[.<group>].pdf and .png, as wide as the paper's text.",
     )
     parser.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
     parser.add_argument(
@@ -1158,15 +1192,24 @@ def main() -> None:
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     args.out.mkdir(parents=True, exist_ok=True)
-    for cls in sorted({key[2] for key in data.results}):
-        times = {(db, q, e): v for (db, e, c, q), v in data.results.items() if c == cls}
+    for cls, group in sorted({(key[2], data.groups[key]) for key in data.results}):
+        keys = [k for k in data.results if k[2] == cls and data.groups[k] == group]
+        times = {(db, q, e): data.results[(db, e, c, q)] for db, e, c, q in keys}
         dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
         if not args.all:
-            note_partial_columns(cls, times, data.instances)
+            note_partial_columns(cls, group, times, data.instances)
+        title = class_title(cls) + (f", {group.replace('_', ' ')}" if group else "")
         fig = figure(
-            cls, times, dbs, data.timeout_s, engines, background, all_columns=args.all
+            title,
+            times,
+            dbs,
+            data.timeouts[keys[0]],
+            engines,
+            background,
+            all_columns=args.all,
         )
-        pdf, png = args.out / f"{cls}.pdf", args.out / f"{cls}.png"
+        name = figure_name(cls, group)
+        pdf, png = args.out / f"{name}.pdf", args.out / f"{name}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
         plt.close(fig)

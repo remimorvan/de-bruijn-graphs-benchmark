@@ -31,6 +31,7 @@ GRAPHS = {
     "wheat_chr4D_k63_f1": (25_000_000, 3), "wheat_chr1A_k63_f1": (30_000_000, 3),
     "wheat_chr3B_k63_f1": (45_000_000, 3),
     "cic_k31_f1": (25, 14),
+    "barley_chr1H_k31_f1": (60_000_000, 3),
 }
 SPECIAL = {
     ("covid_100000g_k31_f1", "sqlite3", "tips"): "DISKFULL",
@@ -39,14 +40,18 @@ SPECIAL = {
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
     ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",
 }
-# query class -> its parameter instances -> factor on the class's time
+# query class -> its groups -> their parameter instances -> factor on the class's time
 INSTANCES = {
     "reachability_between_annotations": {
-        "reachability_between_annotations['Exon(a)','Exon(b)','Exon']": 1.0,
-        "reachability_between_annotations['Exon(a)','Exon(c)','Exon']": 1.02,
-        "reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0,
+        "near": {
+            "reachability_between_annotations['Exon(a)','Exon(b)','Exon']": 1.0,
+            "reachability_between_annotations['Exon(a)','Exon(c)','Exon']": 1.02,
+        },
+        "far": {"reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0},
     },
 }
+# timeouts other than TIMEOUT_MS, by (query class, group)
+GROUP_TIMEOUT_MS = {("reachability_between_annotations", "far"): 6_000_000}
 # (engine, query class) -> its query variants, `<class><suffix>`, and their factor on the class's time
 VARIANTS = {("neo4j", "reachability_between_annotations"): {"_gds": 1.0, "_all": 20.0}}
 RUNS = {
@@ -55,18 +60,26 @@ RUNS = {
     "run-overlap": ["human_chr21_k31_f1", "covid_001000g_k31_f1"],
     "run-other-k": ["covid_001000g_k63_f1"],
     "run-size-conflict": ["human_chr21_k31_f1"],
+    "run-timeout-conflict": ["barley_chr1H_k31_f1"],
 }
-# repetitions per experiment; 1 elsewhere, and no repetition column at all in OLD_FORMAT
+# repetitions per experiment; 1 elsewhere, and no repetition, group or timeout column at all in OLD_FORMAT
 REPEATS = {"run-covid": 5, "run-chromosomes": 3}
 # log-normal spread of one experiment's repetitions
 REPETITION_SPREAD = 0.6
 OLD_FORMAT = {"run-overlap"}
+# factor on every timeout of a run
+TIMEOUT_FACTOR = {"run-timeout-conflict": 2}
 
 
 def write_run(run: Path, graphs: list[str], seed: int) -> None:
     rng = random.Random(seed)
     run.mkdir(parents=True, exist_ok=True)
-    (run / "environment.log").write_text(f"[run]\nstarted       invented\ntimeout       {TIMEOUT_MS} ms\n")
+    repeats, old = REPEATS.get(run.name, 1), run.name in OLD_FORMAT
+    timeout_factor = 1 if old else TIMEOUT_FACTOR.get(run.name, 1)
+    overrides = "" if old else "".join(f"timeout {cls}.{group}  {ms * timeout_factor} ms\n"
+                                       for (cls, group), ms in GROUP_TIMEOUT_MS.items())
+    (run / "environment.log").write_text(f"[run]\nstarted       invented\n"
+                                         f"timeout       {TIMEOUT_MS * timeout_factor} ms\n" + overrides)
     with (run / "databases.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "nodes", "genomes", "colourings", "annotations", "sequences (bp)",
@@ -77,15 +90,18 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
             csv_bytes = nodes * 20 + colourings * 18 + annotations * 30 + bases
             w.writerow([g, nodes + (1 if run.name == "run-size-conflict" else 0), genomes, colourings, annotations,
                         bases, csv_bytes])
-    repeats, old = REPEATS.get(run.name, 1), run.name in OLD_FORMAT
 
-    def row(g: str, e: str, cls: str, query: str, repetition: int, value: str) -> list[str | int]:
-        return [g, e, cls, query, *([] if old else [repetition]), value, *(["", ""] if old else [])]
+    def row(g: str, e: str, cls: str, group: str, query: str, repetition: int, timeout_ms: int,
+            value: str) -> list[str | int]:
+        if old:
+            return [g, e, cls, query, value, "", ""]
+        return [g, e, cls, group, query, repetition, timeout_ms, value]
 
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["database", "engine", "query class", "query", *([] if old else ["repetition"]), "time (in ms)",
-                    *(["max ram (MB)", "max disk (MB)"] if old else [])])
+        w.writerow(["database", "engine", "query class", "query", "time (in ms)", "max ram (MB)", "max disk (MB)"]
+                   if old else ["database", "engine", "query class", "group", "query", "repetition",
+                                "timeout (in ms)", "time (in ms)"])
         for g in graphs:
             nodes, genomes = GRAPHS[g]
             for e in ENGINES:
@@ -100,21 +116,24 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                     typical = t * 1000 * math.exp(rng.gauss(0, 0.1))
                     draws = [math.exp(rng.gauss(0, REPETITION_SPREAD)) if repeats > 1 else 1
                              for _ in range(repeats)]
-                    for (query, factor), (suffix, variant) in itertools.product(
-                            INSTANCES.get(cls, {cls: 1.0}).items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
-                        query = cls + suffix + query[len(cls):]
-                        special = SPECIAL.get((g, e, query), "")
-                        for repetition, draw in enumerate(draws, 1):
-                            ms = typical * factor * variant * draw
-                            if special == "0" or (special and repetition == min(3, repeats)):
-                                value = special
-                            elif special:
-                                value = str(round(min(ms, TIMEOUT_MS - 1)))
-                            else:
-                                value = "TIMEOUT" if ms > TIMEOUT_MS else str(round(ms))
-                            w.writerow(row(g, e, cls, query, repetition, value))
-                            if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
-                                break
+                    for group, instances in INSTANCES.get(cls, {"": {cls: 1.0}}).items():
+                        timeout_ms = timeout_factor * (TIMEOUT_MS if old
+                                                       else GROUP_TIMEOUT_MS.get((cls, group), TIMEOUT_MS))
+                        for (query, factor), (suffix, variant) in itertools.product(
+                                instances.items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
+                            query = cls + suffix + query[len(cls):]
+                            special = SPECIAL.get((g, e, query), "")
+                            for repetition, draw in enumerate(draws, 1):
+                                ms = typical * factor * variant * draw
+                                if special == "0" or (special and repetition == min(3, repeats)):
+                                    value = special
+                                elif special:
+                                    value = str(round(min(ms, timeout_ms - 1)))
+                                else:
+                                    value = "TIMEOUT" if ms > timeout_ms else str(round(ms))
+                                w.writerow(row(g, e, cls, group, query, repetition, timeout_ms, value))
+                                if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
+                                    break
 
 
 def main() -> None:

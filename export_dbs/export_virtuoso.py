@@ -7,9 +7,12 @@ Takes as input the name of the DBG. Needs install/virtuoso.sh to have run.
 
 import re
 import shutil
+import signal
 import sys
 import tempfile
 from pathlib import Path
+from types import FrameType
+from typing import NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from export_rdf import process_db
@@ -51,12 +54,20 @@ def export(dbname: str, dbs: Path) -> Path:
         shutil.rmtree(work, ignore_errors=True)
 
 
+def stop(signum: int, frame: FrameType | None) -> NoReturn:
+    for ignored in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(ignored, signal.SIG_IGN)
+    sys.exit(128 + signum)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(f"Usage: {sys.argv[0]} <db_name>")
     dbname = sys.argv[1]
     if not re.fullmatch(r"[A-Za-z0-9._-]+", dbname):
         sys.exit(f"{sys.argv[0]}: invalid graph name '{dbname}' (letters, digits, '.', '_', '-' only)")
+    for signum in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, stop)
     try:
         export(dbname, db_dir())
     except (VirtuosoError, Neo4jError) as exc:

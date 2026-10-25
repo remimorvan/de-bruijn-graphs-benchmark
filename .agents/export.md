@@ -273,8 +273,13 @@ copy (`.db` + index) is ≈ 62 GB (76.6 M nodes, 238.7 M edges). Before
 each (up to ≈ 38 GB), exhausted granite's RAM and one was killed (job
 6987540, 2026-10-24); while they ran, the CPU was 93 % idle and a line took
 ≈ 35 min per shard. `vizitig create` took 61 min on one thread: nodes
-18 min, edges 34 min, SQL indexes 5 min, k-mer index 3 min. Benchmarked on
-grappe (user decisions, 2026-10-23 and 2026-10-24).
+18 min, edges 34 min, SQL indexes 5 min, k-mer index 3 min. With the cap
+(job 6987824, 2026-10-24), the build took 187 min: preparation 3 min,
+`vizitig create` 61 min, colouring 56 min (≈ 28 min per line; < 1 GB of
+anonymous memory per shard, 26 GB of RAM used in all, shards at 60–100 %
+CPU), merge 48 min (row copy 39 min, index 9 min), annotation 3 min,
+compaction 8 min; the `.db.gz` is 34.0 GB. Benchmarked on grappe (user
+decisions, 2026-10-23 and 2026-10-24).
 
 ## Compaction
 

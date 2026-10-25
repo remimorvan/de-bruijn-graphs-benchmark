@@ -23,12 +23,13 @@ we implicitly use the bidirected path semantics.
 - **Reachability between annotations:**
 	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.
-- **Bicouloured bubbles:**
-	Identify if there exists two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
+- **Bicoloured bubbles:**
+	Identify if there exist two nodes _s_ and _t_ such that there are two internally node-disjoint bidirected paths from _s_ to _t_, such that:
 	- both _s_ and _t_ have both the colours _:COLORTOP_ and _:COLORDOWN_;
+	- both _s_ and _t_ are tagged with _:REGION_;
 	- every internal node of the first path from _s_ to _t_ has colour _:COLORTOP_ but not _:COLORDOWN_;
-	- every internal node of the second path from _s_ to _t_ has colour _:COLORTOP_ but not _:COLORDOWN_;
-	- at least one these two paths is not just an edge from _s_ to _t_.
+	- every internal node of the second path from _s_ to _t_ has colour _:COLORDOWN_ but not _:COLORTOP_;
+	- at least one of these two paths is not just an edge from _s_ to _t_.
 
 	Returns four columns: _s_, _t_, a colour among _:COLORTOP_ and _:COLORDOWN_, and the list of nodes of the path 
 	from _s_ to _t_ having this colour.
@@ -49,7 +50,10 @@ the same query, and the benchmark checks that they agree.
 
 Files with different names `<q>` all run, each as its own query: Neo4j runs
 `reachability_between_annotations` twice, with GDS's Dijkstra
-(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`).
+(`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`), and
+`bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
+fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
+(`…_all`).
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:
@@ -64,6 +68,8 @@ cic_k31_f1      0               1:10:1
 gets the graph name followed by the values. A value `start:stop:step`
 stands for every value from `start` to `stop`, both inclusive, by increments
 of `step`.
+A line `# <group> NAME` puts the rows below it, up to the next such line,
+in group `NAME`: a group can have its own timeout, and has its own plot.
 
 `:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
 number of nodes of the graph. The benchmark warns about any other value, and
