@@ -1,8 +1,16 @@
 # bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher, bicoloured_bubbles_all.neo4j.cypher, bicoloured_bubbles_gds.neo4j.cypher, bicoloured_bubbles.py
 # <output>      sourcenode:int  targetnode:int  colorname:str   nodelist:str
 # <dbname>      :COLORTOP       :COLORDOWN    :REGION                     :MAXDEPTH
+# <group> covid
 covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    6590
 covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    10464
 covid_000512g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    16866
 covid_002048g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    40448
 covid_008192g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    81404
+covid_032768g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    139858
+# <group> genomes
+human_chr21_k31_f1    'GRCh38'    'HG002_mat'    'Gene(gene-LOC124905002)'    1415338
+human_chr01_k31_f1    'GRCh38'    'HG002_mat'    'Exon(exon-NM_001013355.2-2)'    7564054
+wheat_chr2D_k31_f1    'ChineseSpring'    'Paragon'    'Exon(id-LOC123054924)'    41794348
+wheat_chr3B_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XR_006435198.1-1)'    79197738
+barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XR_006621641.1-1)'    153140884

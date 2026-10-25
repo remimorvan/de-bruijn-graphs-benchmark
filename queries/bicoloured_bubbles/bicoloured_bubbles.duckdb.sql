@@ -92,8 +92,8 @@ WITH RECURSIVE
 			bn2.node,
 			s2.sign,
 			1,
-			[bn1.node],
-			[bn2.node]
+			[2 * bn1.node + CAST(s1.sign = -1 AS INTEGER)],
+			[2 * bn2.node + CAST(s2.sign = -1 AS INTEGER)]
 		FROM
 			endpoints AS bn1
 			JOIN endpoints AS bn2 ON bn1.node <> bn2.node
@@ -102,7 +102,7 @@ WITH RECURSIVE
 			CROSS JOIN allsigns AS s2
 		UNION
 		(
-			-- Extend on the right if last extension was on the left
+			-- Extend on the right, to a state not already on the path, if last extension was on the left
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
@@ -117,8 +117,9 @@ WITH RECURSIVE
 				1,
 				bidirectional_search.leftlist,
 				CASE
-					WHEN list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, extensionright.source) THEN bidirectional_search.rightlist
-					ELSE list_append (bidirectional_search.rightlist, extensionright.source)
+					WHEN extensionright.source = bidirectional_search.leftnode
+					AND extensionright.leftsign = bidirectional_search.leftsign THEN bidirectional_search.rightlist
+					ELSE list_append (bidirectional_search.rightlist, 2 * extensionright.source + CAST(extensionright.leftsign = -1 AS INTEGER))
 				END
 			FROM
 				bidirectional_search
@@ -129,23 +130,24 @@ WITH RECURSIVE
 			WHERE
 				bidirectional_search.lastextension = 0
 				AND (
-					extensionright.source NOT IN (
-						SELECT
-							node
-						FROM
-							bicoloured_nodes
+					(
+						extensionright.source = bidirectional_search.leftnode
+						AND extensionright.leftsign = bidirectional_search.leftsign
 					)
-					OR (
-						extensionright.source = bidirectional_search.sourcenode
-						AND extensionright.leftsign = bidirectional_search.sourcesign
-					)
+					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * extensionright.source + CAST(extensionright.leftsign = -1 AS INTEGER))
+				)
+				AND extensionright.source NOT IN (
+					SELECT
+						node
+					FROM
+						bicoloured_nodes
 				)
 				AND (
 					bidirectional_search.leftnode <> bidirectional_search.rightnode
 					OR bidirectional_search.leftsign <> bidirectional_search.rightsign
 				)
 			UNION
-			-- Extend on the left if last extension was on the right
+			-- Extend on the left, to a state not already on the path, if last extension was on the right
 			-- and left- (node, sign) and right- (node, sign) are distinct.
 			SELECT
 				bidirectional_search.sourcenode,
@@ -159,8 +161,9 @@ WITH RECURSIVE
 				bidirectional_search.rightsign,
 				0,
 				CASE
-					WHEN list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, extensionleft.target) THEN bidirectional_search.leftlist
-					ELSE list_append (bidirectional_search.leftlist, extensionleft.target)
+					WHEN extensionleft.target = bidirectional_search.rightnode
+					AND extensionleft.rightsign = bidirectional_search.rightsign THEN bidirectional_search.leftlist
+					ELSE list_append (bidirectional_search.leftlist, 2 * extensionleft.target + CAST(extensionleft.rightsign = -1 AS INTEGER))
 				END,
 				bidirectional_search.rightlist
 			FROM
@@ -172,16 +175,17 @@ WITH RECURSIVE
 			WHERE
 				bidirectional_search.lastextension = 1
 				AND (
-					extensionleft.target NOT IN (
-						SELECT
-							node
-						FROM
-							bicoloured_nodes
+					(
+						extensionleft.target = bidirectional_search.rightnode
+						AND extensionleft.rightsign = bidirectional_search.rightsign
 					)
-					OR (
-						extensionleft.target = bidirectional_search.targetnode
-						AND extensionleft.rightsign = bidirectional_search.targetsign
-					)
+					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * extensionleft.target + CAST(extensionleft.rightsign = -1 AS INTEGER))
+				)
+				AND extensionleft.target NOT IN (
+					SELECT
+						node
+					FROM
+						bicoloured_nodes
 				)
 				AND (
 					bidirectional_search.leftnode <> bidirectional_search.rightnode
@@ -189,16 +193,40 @@ WITH RECURSIVE
 				)
 		)
 	),
-	-- Complete paths
-	paths AS (
+	-- Complete paths with at least one internal node
+	longpaths AS (
 		SELECT
-			*,
-			leftlist || list_reverse (rightlist) AS nodelist
+			sourcenode,
+			sourcesign,
+			targetnode,
+			targetsign,
+			colorid,
+			list_transform (leftlist || list_reverse (rightlist), lambda x: x // 2) AS nodelist
 		FROM
 			bidirectional_search
 		WHERE
 			leftnode = rightnode
 			AND leftsign = rightsign
+	),
+	-- Complete paths, and edges between two endpoints as paths of either colour
+	paths AS (
+		SELECT
+			*
+		FROM
+			longpaths
+		UNION ALL
+		SELECT
+			edges.source,
+			edges.leftsign,
+			edges.target,
+			edges.rightsign,
+			alltwocolors.id,
+			[edges.source, edges.target]
+		FROM
+			endpoints AS e1
+			JOIN edges ON edges.source = e1.node
+			JOIN endpoints AS e2 ON e2.node = edges.target
+			CROSS JOIN alltwocolors
 	)
 	-- Output
 SELECT

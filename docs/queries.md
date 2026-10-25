@@ -34,6 +34,7 @@ we implicitly use the bidirected path semantics.
 	Returns four columns: _s_, _t_, a colour among _:COLORTOP_ and _:COLORDOWN_, and the list of nodes of the path 
 	from _s_ to _t_ having this colour.
 	Only returns rows with _s_ < _t_.
+	A path does not go twice through a node in the same orientation; its list of nodes has a node twice if the path crosses it in both orientations.
 
 ## Query files and engines
 

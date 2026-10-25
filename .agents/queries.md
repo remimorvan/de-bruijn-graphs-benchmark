@@ -211,3 +211,24 @@ semantics of each class are in `docs/queries.md`.
   `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
   and 2 s. Wheat and barley carry only Exon labels, the largest holding
   ~400–520 (wheat) and ~2.5 k (barley) nodes of B.
+- `bicoloured_bubbles`' SQL never extends onto an endpoint: its recursion
+  finds the paths with an internal node, and an edge between two endpoints
+  is joined in at output as a path of either colour. Letting the search
+  step onto s or t gave walks through them (human chr21, `TMPRSS2`: a pair
+  whose GRCh38 "path" went back through s, 70 (s, t) pairs instead of 69;
+  fixed 2026-10-25).
+  Its lists hold signed states, projected onto node ids at output, and a
+  step onto a state already on the path is refused, except the one meeting
+  the other half's current state (as in the `.py`, LadybugDB's `ACYCLIC` and
+  Neo4j's `_all`). Before, the step was taken but not listed, so a walk with
+  a loop printed a list that was not its route. The extra membership test
+  costs SQLite 13–33 % (chr21 `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
+- DuckDB 1.5.5 prints a deprecation warning on stdout for the `x -> …`
+  lambda syntax, which the runner reads as output rows (4 extra rows,
+  `MISMATCH`): write `lambda x: …`.
+- `bicoloured_bubbles.params`' `:REGION` (2026-10-25): covid, human: the
+  largest label the SQLite query finished in 600 s on Grid'5000 with a row.
+  Wheat, barley: SQLite timed out even with 30 endpoints, so the label is the
+  largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
+  Python that matched the SQL's pair counts on covid and human; SQLite then
+  runs past 30 min (timeout) on the wheat and barley rows.
