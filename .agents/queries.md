@@ -122,10 +122,6 @@ semantics of each class are in `docs/queries.md`.
   filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
   pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
   each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
-- LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
-  not `[]` (0.21.0; `[]` since 0.22.0), and an empty list's type is
-  `SERIAL[]`, which `list_concat` will not join with `INT64[]`: hence the
-  `coalesce`/`CAST`s of `reachability_between_annotations.lbug.cypher`.
 - Neo4j 5.26: a quantified path pattern's `WHERE` can hold an `EXISTS {…}`
   subquery (2026-10-12). GDS 2.13 (`gds.graph.project`, Cypher aggregation)
   takes integer node ids, which must be positive: the virtual source and
