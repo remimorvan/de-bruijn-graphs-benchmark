@@ -20,7 +20,7 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.engines import NEO4J_ENGINE, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
                                graph_database_lines)
 from utils.execution import ENGINE_FAILURES
@@ -200,6 +200,7 @@ def warm_up(engines: list[str]) -> None:
                        ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
         # both exit nonzero when merely started, hence a plain read
         "virtuoso": [(["sh", "-c", 'cat "$0" "$1" > /dev/null', str(VIRTUOSO_T), str(ISQL)], None)],
+        QLEVER_ENGINE: [(["qlever", "--version"], None)],
     }
     py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
     for engine in engines:
@@ -251,7 +252,7 @@ class Stage:
 
 # the export stage that makes each engine's database
 ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
-                "virtuoso": "virtuoso",
+                "virtuoso": "virtuoso", QLEVER_ENGINE: "qlever",
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
 # in the order export_all.sh runs them
@@ -277,6 +278,11 @@ STAGES = (
     Stage("virtuoso", ("sqlite",), ("virtuoso",),
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], (".virtuoso",), False,
           listed=".virtuoso"),
+    Stage("rdf", ("sqlite",), None,
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"), "--db-path", f"${{DBG_DBS_DIR:?}}/{g}.sqlite", "--nt-output-dir", f"${{DBG_DBS_DIR:?}}"],
+          (".nt",), False, listed=".nt"),
+    Stage("qlever", ("rdf",), (QLEVER_ENGINE,),
+          lambda g: [str(EXPORT_DIR / "export_qlever.sh"), g], (".qlever",), False, listed=".qlever"),
 )
 STAGE_BY_NAME = {s.name: s for s in STAGES}
 

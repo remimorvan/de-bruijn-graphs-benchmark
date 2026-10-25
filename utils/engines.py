@@ -18,6 +18,7 @@ PY_ENGINES = {
     # PY_ENGINE: NETWORKDISK, PY_ENGINE_RAM: NETWORKDISK_RAM,
     NX_SQLITE_ENGINE: NX_SQLITE, NX_SQLITE_ENGINE_RAM: NX_SQLITE_RAM}
 NEO4J_ENGINE = "neo4j"
+QLEVER_ENGINE = "qlever"
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
 ENGINE_RANK = {"sqlite3": 1, "duckdb": 2,
@@ -25,13 +26,14 @@ ENGINE_RANK = {"sqlite3": 1, "duckdb": 2,
                "lbug": 4, NEO4J_ENGINE: 5,
                # PY_ENGINE: 6, PY_ENGINE_RAM: 7,
                NX_SQLITE_ENGINE: 8, NX_SQLITE_ENGINE_RAM: 9,
-               "virtuoso" : 10}
+               "virtuoso": 10,
+               QLEVER_ENGINE: 11}
 ALL_ENGINES = ("sqlite3", "duckdb",
                # "kuzu",
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
                NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
-               "virtuoso")
+               "virtuoso", QLEVER_ENGINE)
 SQL_ENGINES = ("sqlite3", "duckdb")
 CYPHER_ENGINES = (
     # "kuzu",
@@ -43,11 +45,16 @@ KUZU_ENGINES = (
 RDF_VIRTUOSO_ENGINE = ("virtuoso",)
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", "duckdb": ".duckdb",
                  # "kuzu": ".kuzu",
-                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso"}
+                 "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso",
+                 QLEVER_ENGINE: ".qlever"}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
 SIGNED_SQLITE_SUFFIX = "_signed.sqlite"
+# RDF engines
+RDF_ENGINES = (QLEVER_ENGINE, "virtuoso")
+RDF_VIRTUOSO_ENGINE = ("virtuoso",)
+RDF_QLEVER_ENGINE = (QLEVER_ENGINE,)
 # query-file suffix (before .sql/.cypher) restricting it to the engines it names
 QUERY_SUFFIX = ENGINE_SUFFIX
 # seconds past the timeout after which the server ends a transaction itself
