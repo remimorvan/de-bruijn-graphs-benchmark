@@ -498,14 +498,19 @@ its `before_engine`):
 Neo4j nor evicts. `utils/neo4j_server.py`'s command line stops its server
 on SIGTERM, so an export stopped mid-way does not leave one running;
 `export_virtuoso.py` does the same (SIGTERM/SIGHUP → `sys.exit`, so `with
-server:` and its work directory's cleanup run).
+server:` and its work directory's cleanup run; a second signal is then
+ignored, so that cleanup finishes).
 Each export stage (not the copy or build of the vizitig graph, `sync` or the
 deletes) is capped at `[full] export_timeout_min` (none when absent): past it,
-`_run_step` stops the group and records `TIMEOUT` (a Ctrl-C during that stop
-is re-raised once recorded). Its engine's queries get `ERROR`, not the
+`_run_step` stops the group and records `TIMEOUT` with the time at the cap,
+not including the stop (a Ctrl-C during that stop is re-raised once
+recorded). A failed stage's work directories (`dbs/.<graph><suffix>.*`, e.g.
+the Neo4j and Virtuoso exports') are removed with its outputs, in case the
+stop's SIGKILL cut their own cleanup short. Its engine's queries get `ERROR`, not the
 export's `TIMEOUT` (`lost_query_value`: only `OOM`/`DISKFULL` pass through),
 so no plot draws them in a query timeout band. A Python step (`_timed`) that
-raises any `Exception` is `ERROR` (only `BaseException` is `INTERRUPTED`); a
+raises any `Exception` is `ERROR`, its traceback in `errors.log` (only
+`BaseException` is `INTERRUPTED`); a
 stage that exits 0 without its main output (first suffix), or whose outputs
 cannot be moved into `dbs/` for any reason, becomes `ERROR`.
 

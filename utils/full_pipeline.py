@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -398,8 +399,11 @@ class FullHooks(GraphHooks):
             try:
                 proc.wait(timeout=timeout_s)
             except subprocess.TimeoutExpired:
-                interrupted = stop_group(proc)
-                self._record(graph, step, (time.perf_counter() - start) * 1000, "TIMEOUT", None, log)
+                ms = (time.perf_counter() - start) * 1000
+                try:
+                    interrupted = stop_group(proc)
+                finally:
+                    self._record(graph, step, ms, "TIMEOUT", None, log)
                 if interrupted:
                     raise KeyboardInterrupt
                 return False
@@ -420,9 +424,9 @@ class FullHooks(GraphHooks):
         start = time.perf_counter()
         try:
             action()
-        except Exception as exc:
+        except Exception:
             self._record(graph, step, (time.perf_counter() - start) * 1000, "ERROR", None)
-            STATE.errlog.write(f"{type(exc).__name__}: {exc}\n\n")
+            STATE.errlog.write(traceback.format_exc() + "\n")
             STATE.errlog.flush()
             return False
         except BaseException:
@@ -496,23 +500,23 @@ class FullHooks(GraphHooks):
                 main_output = stage.written(self.root, graph)[0]
                 problem = None
                 if not main_output.exists():
-                    problem = ("no output", f"it exited 0 without writing {main_output}")
+                    problem = f"it exited 0 without writing {main_output}"
                 else:
                     try:
                         self._move_into_dbs(stage, graph)
                     except Exception as exc:
-                        problem = (f"moving its outputs into {self.root.dbs}",
-                                   f"moving its outputs into {self.root.dbs}: {type(exc).__name__}: {exc}")
+                        problem = f"moving its outputs into {self.root.dbs}: {type(exc).__name__}: {exc}"
                 if problem is not None:
                     # the stage's row, recorded ok, becomes its failure
                     self.rows[-1].status, self.rows[-1].size = "ERROR", None
-                    print(red(f"  ✗ {stage.name}: ERROR ({problem[0]})"))
-                    STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} =====\n{problem[1]}\n\n")
+                    print(red(f"  ✗ {stage.name}: ERROR ({problem})"))
+                    STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} =====\n{problem}\n\n")
                     STATE.errlog.flush()
                     ok = False
             if not ok:
                 self.failed[stage.name] = (stage.name, self.rows[-1].status)
-                for path in stage.locations(self.root, graph):
+                work_dirs = [p for s in stage.suffixes for p in self.root.dbs.glob(f".{graph}{s}.*")]
+                for path in [*stage.locations(self.root, graph), *work_dirs]:
                     self.root.remove(path)
                 continue
             self.done.add(stage.name)
