@@ -42,6 +42,7 @@ class FullConfig:
     source: str          # "export": copy the vizitig graphs from vizitig_dir; "build": build them
     vizitig_dir: Path
     local_root: str      # "{job}" stands for $OAR_JOB_ID
+    export_timeout_s: float | None  # each export stage's cap; None: no cap
 
 
 @dataclass
@@ -219,9 +220,12 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
             raise ConfigError(f"{sub}: 'source' must be one of {', '.join(SOURCES)}, not '{source}'")
         vizitig_dir = Path(_take(full_table, "vizitig_dir", str, sub, default=DEFAULT_VIZITIG_DIR)).expanduser()
         local_root = _take(full_table, "local_root", str, sub, default=DEFAULT_LOCAL_ROOT)
+        export_timeout = _take(full_table, "export_timeout_min", (int, float), sub)
+        export_timeout_s = None if export_timeout is None else _minutes_as_s(export_timeout,
+                                                                             f"{sub}: export_timeout_min")
         if full_table:
             raise ConfigError(f"{sub}: unknown keys {', '.join(full_table)}")
-        full = FullConfig(source, vizitig_dir, local_root)
+        full = FullConfig(source, vizitig_dir, local_root, export_timeout_s)
     if table:
         raise ConfigError(f"{where}: unknown keys {', '.join(table)}")
     if full is not None and full.source == "build":

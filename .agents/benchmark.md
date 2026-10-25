@@ -496,7 +496,18 @@ its `before_engine`):
 `run_spec` gives each of its queries that status, unrun (blank
 `repetition`), and its block logs one `errors.log` entry and neither starts
 Neo4j nor evicts. `utils/neo4j_server.py`'s command line stops its server
-on SIGTERM, so an export stopped mid-way does not leave one running.
+on SIGTERM, so an export stopped mid-way does not leave one running;
+`export_virtuoso.py` does the same (SIGTERM/SIGHUP → `sys.exit`, so `with
+server:` and its work directory's cleanup run).
+Each export stage (not the copy or build of the vizitig graph, `sync` or the
+deletes) is capped at `[full] export_timeout_min` (none when absent): past it,
+`_run_step` stops the group and records `TIMEOUT` (a Ctrl-C during that stop
+is re-raised once recorded). Its engine's queries get `ERROR`, not the
+export's `TIMEOUT` (`lost_query_value`: only `OOM`/`DISKFULL` pass through),
+so no plot draws them in a query timeout band. A Python step (`_timed`) that
+raises any `Exception` is `ERROR` (only `BaseException` is `INTERRUPTED`); a
+stage that exits 0 without its main output (first suffix), or whose outputs
+cannot be moved into `dbs/` for any reason, becomes `ERROR`.
 
 `benchmark_full.py` turns SIGTERM, SIGHUP and SIGUSR2 into `KeyboardInterrupt`
 from its first line (`run.handle_stop_signals()`), so the local root is removed even when stopped during the

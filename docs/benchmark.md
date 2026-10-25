@@ -97,7 +97,9 @@ For each graph, on the node's local disk (`local_root`), it:
    reads;
 4. deletes what is left.
 
-Each of these steps is timed in `export.csv`. A failed export skips only the
+Each of these steps is timed in `export.csv`. An export running longer than
+`export_timeout_min` is stopped and recorded `TIMEOUT`; its engine's queries
+then get `ERROR`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
 database are not run, and get that export's status (`OOM`, `DISKFULL` or
 `ERROR`). A failed copy or build skips the graph.
@@ -159,6 +161,7 @@ reachability_between_annotations = { adjacent_exons = 10, distinct_genes = 120 }
 source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
+export_timeout_min = 120      # optional: no cap on an export
 ```
 
 A class's timeout in `class_timeout_min`, or one per group of its
@@ -193,7 +196,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced |
 | `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after

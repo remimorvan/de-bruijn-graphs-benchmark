@@ -509,6 +509,12 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
             break
 
 
+def lost_query_value(export_status: str) -> str:
+    """time.csv's value for a query whose database's export failed with `export_status`:
+    OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
+    return export_status if export_status in ("OOM", "DISKFULL") else "ERROR"
+
+
 def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) -> None:
     """Runs one query spec with one parameter combo on one of its engines,
     appending to STATE.rows (via emit, inside run_cli/run_py)."""
@@ -516,7 +522,7 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     lost = STATE.lost_exports.get((dbname, engine))
     if lost is not None:
-        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost[1], repetition=None)
+        emit(dbname, engine, spec.queryclass, spec.queryname, label, lost_query_value(lost[1]), repetition=None)
         return
     if spec.qtype == "py":
         run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
@@ -891,7 +897,7 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
     lost = (dbname, engine) in STATE.lost_exports
     if lost:
         stage, status = STATE.lost_exports[(dbname, engine)]
-        log_error(dbname, engine, "(all)", "(all)", value=status,
+        log_error(dbname, engine, "(all)", "(all)", value=lost_query_value(status),
                   note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
     # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
     #      Maybe that condition applies also to virtuoso

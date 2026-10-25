@@ -93,6 +93,8 @@ def main() -> None:
                       run_fields=[("mode", "full, graphs " + (f"copied from {full.vizitig_dir}"
                                                               if full.source == "export" else "built")),
                                   ("local root", str(root.root)),
+                                  ("export timeout", "none" if full.export_timeout_s is None
+                                   else f"{full.export_timeout_s / 60:g} min"),
                                   ("export stages", ", ".join(selected_stages(config.engines))),
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],
