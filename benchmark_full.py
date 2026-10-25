@@ -54,7 +54,10 @@ def main() -> None:
     full = config.full
     if full is None:
         fail(f"{config.path} has no [full] table")
-    specs = discover_queries()
+    try:
+        specs = discover_queries()
+    except ValueError as exc:
+        fail(str(exc))
     all_classes = sorted({s.queryclass for s in specs})
     unknown = [c for c in config.classes or [] if c not in all_classes]
     if unknown:

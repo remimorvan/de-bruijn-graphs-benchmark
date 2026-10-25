@@ -1,4 +1,4 @@
-# reachability_between_annotations.*.sql, reachability_between_annotations.lbug.cypher, reachability_between_annotations_*.neo4j.cypher, reachability_between_annotations.py
+# reachability_between_annotations.sqlite.sql, reachability_between_annotations_*.duckdb.sql, reachability_between_annotations.lbug.cypher, reachability_between_annotations_*.neo4j.cypher, reachability_between_annotations.py
 # <output>      length:int
 # <dbname>      :LEFT                                   :RIGHT                                  :BLOCK    :MAXDEPTH
 # Params below: human, wheat and barley, consecutive exons of a transcript; a short path without an exon in between, few unitigs reachable

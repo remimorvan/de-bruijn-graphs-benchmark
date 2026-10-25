@@ -70,6 +70,11 @@ Stages run in order, each consuming the previous one's output:
    (`<graph>_signed_data.graphdb`, built from the vizitig `.db` by
    `utils/signed_export.py`), is disabled but kept.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
+   Every export calls DuckDB 1.5.5 (`duckdb-1.5`, `export_neo4j.sh` too):
+   1.5.5 cannot open a file written by 2.0 ("version number 999"), whereas
+   2.0 reads 1.5.5's, and writing into it keeps its format (2026-10-25).
+   On covid 256, 2.0 ran `reachability_between_annotations_20` as fast on
+   the 1.5.5 file as on a native 2.0 one (0.250 against 0.248 s).
    `sqlite_to_parquet.sql` creates typed tables with keys, and
    `EXPORT DATABASE` writes Parquet plus `schema.sql`. CSV has tables only,
    plus the signed graph the property graphs are built on, computed by

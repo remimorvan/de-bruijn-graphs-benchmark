@@ -2,8 +2,8 @@
 """
 The test benchmark, for a laptop: runs the selected .sql/.cypher/.py queries
 of queries/ against graphs already exported into dbs/ ($DBG_DBS_DIR), on the
-selected engines among sqlite3, duckdb, lbug, neo4j, nx_sqlite_signed,
-nx_sqlite_signed_ram and virtuoso, and records
+selected engines among sqlite3, duckdb15, duckdb, lbug, neo4j,
+nx_sqlite_signed, nx_sqlite_signed_ram and virtuoso, and records
 timings, per-experiment row counts and output hashes, the queries as they were
 run, and cross-engine mismatches.
 Graphs, classes and engines are picked interactively, or read from a config
@@ -65,7 +65,10 @@ def main() -> None:
     usage = (f"Usage: {argv[0]} timeout_min [--repeat N] [--no-evict] [--no-commit] "
              f"[--results-dir DIR] [--docker]\n       {argv[0]} --config FILE [GRAPH ...] [--no-commit] "
              f"[--results-dir DIR] [--docker]")
-    specs = discover_queries()
+    try:
+        specs = discover_queries()
+    except ValueError as exc:
+        sys.exit(f"benchmark_test.py: {exc}")
     all_classes = sorted({s.queryclass for s in specs})
     all_graphs = discover_graphs()
 

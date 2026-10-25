@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
                            NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
@@ -592,7 +592,7 @@ def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
     for reading them (from NFS, in full mode) in its first timed run; warns about any that fails."""
     commands: dict[str, list[tuple[list[str], str | None]]] = {
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
-        "duckdb": [(["duckdb", ":memory:", "-c", "SELECT 1"], None)],
+        **{e: [([*cli, ":memory:", "-c", "SELECT 1"], None)] for e, cli in DUCKDB_CLI.items()},
         # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
         "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
         NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),

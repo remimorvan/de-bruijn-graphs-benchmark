@@ -24,7 +24,7 @@ from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
-from utils.engines import SIGNED_SQLITE_SUFFIX
+from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -201,14 +201,14 @@ def git_lines(repo: Path) -> tuple[list[str], Changes]:
              _kv("tree", describe_changes(changes))] + changed_file_lines(changes), changes)
 
 
-def _tool_version(name: str, *version_args: str) -> str:
-    """`name`'s version and the binary the run would use, one line."""
+def _tool_version(name: str, *version_args: str, key: str | None = None) -> str:
+    """`name`'s version and the binary the run would use, one line, under `key` (default `name`)."""
     path = shutil.which(name)
     if path is None:
-        return _kv(name, "not on PATH")
+        return _kv(key or name, "not on PATH")
     version = _cmd(name, *version_args)
     first = version.splitlines()[0] if version else UNAVAILABLE
-    return _kv(name, f"{first}   ({path})")
+    return _kv(key or name, f"{first}   ({path})")
 
 
 def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuoso_settings: str) -> list[str]:
@@ -237,20 +237,19 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
 
 
 def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
-    """DuckDB's settings, read through `duckdb_file` (see engine_settings_lines)."""
+    """Each DuckDB engine's settings, read through `duckdb_file` (see engine_settings_lines)."""
     lines = []
     opened = ["-readonly", str(duckdb_file)] if duckdb_file is not None else []
-    settings = _cmd("duckdb", "-csv", "-noheader", *opened, "-c",
-                    "SELECT current_setting('memory_limit'), current_setting('threads'),"
-                    " current_setting('temp_directory');")
-    fields = next(csv.reader([settings]), []) if settings else []
-    if len(fields) == 3:
-        lines.append(_kv("duckdb", f"memory_limit={fields[0]}   threads={fields[1]}"
-                                    f"   temp_directory={fields[2]}"))
+    for engine, cli in DUCKDB_CLI.items():
+        settings = _cmd(*cli, "-csv", "-noheader", *opened, "-c",
+                        "SELECT current_setting('memory_limit'), current_setting('threads'),"
+                        " current_setting('temp_directory');")
+        fields = next(csv.reader([settings]), []) if settings else []
+        lines.append(_kv(engine, f"memory_limit={fields[0]}   threads={fields[1]}   temp_directory={fields[2]}"
+                                 if len(fields) == 3 else UNAVAILABLE))
+    if any(not line.endswith(UNAVAILABLE) for line in lines):
         lines.append(" " * KEY_WIDTH + (f"(as read from {duckdb_file.name})" if duckdb_file
                                         else "(in-memory: no .duckdb among the graphs)"))
-    else:
-        lines.append(_kv("duckdb", UNAVAILABLE))
     return lines
 
 
@@ -270,7 +269,7 @@ def _cypher_settings(engine: str) -> str:
 def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
-        _tool_version("duckdb", "--version"),
+        *(_tool_version(cli[0], *cli[1:], "--version", key=e) for e, cli in DUCKDB_CLI.items()),
         # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
         *neo4j_lines(),

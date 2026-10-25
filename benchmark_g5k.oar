@@ -27,7 +27,7 @@ shift
 TOOLS="$HERE/tools"
 
 MISSING=()
-for path in "$TOOLS/bin/sqlite3" "$TOOLS/bin/duckdb" "$TOOLS/bin/lbug" \
+for path in "$TOOLS/bin/sqlite3" "$TOOLS/bin/duckdb-1.5" "$TOOLS/bin/duckdb-2.0" "$TOOLS/bin/lbug" \
 	"$TOOLS/neo4j/bin/neo4j" "$TOOLS/gds" "$TOOLS/java/bin/java" "$TOOLS/neo4j-venv/bin/python" "$HERE/venv/bin/python"; do
 	if [ ! -x "$path" ]; then
 		MISSING+=("$path")

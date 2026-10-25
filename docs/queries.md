@@ -45,6 +45,7 @@ the same query, and the benchmark checks that they agree.
 |---|---|
 | `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
+| `<q>_15.duckdb.sql`, `<q>_20.duckdb.sql` | `duckdb15` (DuckDB 1.5.5) and `duckdb` (2.0.0), as query `<q>` |
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |

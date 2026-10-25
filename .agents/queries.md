@@ -63,6 +63,13 @@ semantics of each class are in `docs/queries.md`.
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
+- `<q>_15.duckdb.sql` runs on `duckdb15` (DuckDB 1.5.5), `<q>_20.duckdb.sql`
+  and `<q>.duckdb.sql` on `duckdb` (2.0.0), all as query `<q>`
+  (`DUCKDB_VERSION_SUFFIX`); `duckdb15` is not in `SQL_ENGINES`, so it runs
+  nothing else. Two files giving one engine the same query (`<q>.duckdb.sql`
+  and `<q>_20.duckdb.sql`) stop the run (`ValueError` in `discover_queries`).
+  On covid 256, `tips.sql`, `simple_bubbles.sql` and
+  `bicoloured_bubbles.duckdb.sql` give 2.0 the same output as 1.5.5.
 - Kùzu is disabled (2026-10-12; see the gotchas). `<q>.kuzu.cypher` used to be
   both Kùzu's and LadybugDB's file; a leftover one now runs on `lbug` and
   `neo4j` as a generic `.cypher` query named `<q>.kuzu`.
@@ -142,10 +149,15 @@ semantics of each class are in `docs/queries.md`.
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
-  a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
-  only if the recursive step emits a key's row solely when it strictly
-  improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
-  favour of `UNION ALL`. SQLite has neither, so its queries bound an
+  a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this.
+  In 1.5 (`reachability_between_annotations_15.duckdb.sql`), only if the
+  recursive step emits a key's row solely when it strictly improves on
+  `recurring.<cte>`: `UNION` there is deprecated, runs as `UNION ALL` and
+  prints a warning on stdout (`MISMATCH`). In 2.0 (`…_20.duckdb.sql`), a
+  payload aggregate `USING KEY (…, MIN(length))` under `UNION`, which forwards
+  only new or changed keys; aggregates are a parse error in 1.5.5. On covid
+  256, `gp01 → gp11`: 0.29 s, against 0.65 s for `_15` on 2.0.0 and 1.07 s
+  on 1.5.5 (2026-10-25). SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
 - vizitig's own decoding of node data keys runs one SQL query per distinct
   metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so

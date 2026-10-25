@@ -20,7 +20,7 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
                                graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
@@ -221,8 +221,8 @@ class Stage:
 
 
 # the export stage that makes each engine's database
-ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
-                "virtuoso": "virtuoso",
+ENGINE_STAGE = {"sqlite3": "sqlite", "lbug": "lbug", NEO4J_ENGINE: "neo4j", "virtuoso": "virtuoso",
+                **{engine: "duckdb" for engine in DUCKDB_CLI},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
 # in the order export_all.sh runs them
@@ -236,7 +236,7 @@ STAGES = (
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_sqlite.py"), g],
           (SIGNED_SQLITE_SUFFIX,), True, listed=SIGNED_SQLITE_SUFFIX),
     Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], ("_csv",), True),
-    Stage("duckdb", ("sqlite",), ("duckdb",), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
+    Stage("duckdb", ("sqlite",), tuple(DUCKDB_CLI), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
           (".duckdb", "_parquet"), True, unread=("_parquet",), listed=".duckdb"),
     # Kùzu, disabled
     # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
