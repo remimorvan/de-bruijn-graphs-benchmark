@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -310,21 +311,26 @@ def _group_alive(proc: subprocess.Popen) -> bool:
     return True
 
 
-def stop_group(proc: subprocess.Popen) -> None:
+def stop_group(proc: subprocess.Popen) -> bool:
     """Stops a step's whole process group, leader and children alike: SIGTERM,
-    then SIGKILL if any is left after STOP_GRACE_S (or on a second Ctrl-C)."""
+    then SIGKILL if any is left after STOP_GRACE_S (or on a second Ctrl-C).
+    Returns whether a Ctrl-C (or a stop signal) cut the wait short."""
+    interrupted = False
     try:
         os.killpg(proc.pid, signal.SIGTERM)
         deadline = time.monotonic() + STOP_GRACE_S
         while _group_alive(proc) and time.monotonic() < deadline:
             time.sleep(0.2)
-    except (ProcessLookupError, PermissionError, KeyboardInterrupt):
+    except (ProcessLookupError, PermissionError):
         pass
+    except KeyboardInterrupt:
+        interrupted = True
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
         pass
     proc.wait()
+    return interrupted
 
 
 def failure_status(returncode: int, log: str) -> str:
@@ -375,8 +381,10 @@ class FullHooks(GraphHooks):
             STATE.errlog.flush()
         sys.stdout.flush()
 
-    def _run_step(self, graph: str, step: str, cmd: list[str], outputs: list[Path]) -> bool:
-        """Runs one step's command, its output logged in export_logs/<graph>/; records it."""
+    def _run_step(self, graph: str, step: str, cmd: list[str], outputs: list[Path],
+                  timeout_s: float | None = None) -> bool:
+        """Runs one step's command, its output logged in export_logs/<graph>/, stopped
+        (TIMEOUT) after `timeout_s` if given; records it."""
         log = self.run_dir / "export_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
         log.parent.mkdir(parents=True, exist_ok=True)
         start = time.perf_counter()
@@ -389,7 +397,16 @@ class FullHooks(GraphHooks):
                 self._record(graph, step, None, "ERROR", None, log)
                 return False
             try:
-                proc.wait()
+                proc.wait(timeout=timeout_s)
+            except subprocess.TimeoutExpired:
+                ms = (time.perf_counter() - start) * 1000
+                try:
+                    interrupted = stop_group(proc)
+                finally:
+                    self._record(graph, step, ms, "TIMEOUT", None, log)
+                if interrupted:
+                    raise KeyboardInterrupt
+                return False
             except BaseException:
                 stop_group(proc)
                 self._record(graph, step, (time.perf_counter() - start) * 1000, "INTERRUPTED", None, log)
@@ -407,9 +424,9 @@ class FullHooks(GraphHooks):
         start = time.perf_counter()
         try:
             action()
-        except (OSError, RuntimeError) as exc:
+        except Exception:
             self._record(graph, step, (time.perf_counter() - start) * 1000, "ERROR", None)
-            STATE.errlog.write(f"{exc}\n\n")
+            STATE.errlog.write(traceback.format_exc() + "\n")
             STATE.errlog.flush()
             return False
         except BaseException:
@@ -477,21 +494,29 @@ class FullHooks(GraphHooks):
                 self._record(graph, stage.name, None, "SKIPPED", None)
                 self.failed[stage.name] = self.failed.get(missing[0], (missing[0], "ERROR"))
                 continue
-            ok = self._run_step(graph, stage.name, stage.command(graph), stage.written(self.root, graph))
+            ok = self._run_step(graph, stage.name, stage.command(graph), stage.written(self.root, graph),
+                                self.full.export_timeout_s)
             if ok:
-                try:
-                    self._move_into_dbs(stage, graph)
-                except OSError as exc:
+                main_output = stage.written(self.root, graph)[0]
+                problem = None
+                if not main_output.exists():
+                    problem = f"it exited 0 without writing {main_output}"
+                else:
+                    try:
+                        self._move_into_dbs(stage, graph)
+                    except Exception as exc:
+                        problem = f"moving its outputs into {self.root.dbs}: {type(exc).__name__}: {exc}"
+                if problem is not None:
                     # the stage's row, recorded ok, becomes its failure
                     self.rows[-1].status, self.rows[-1].size = "ERROR", None
-                    print(red(f"  ✗ {stage.name}: ERROR (moving its outputs into {self.root.dbs})"))
-                    STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} =====\n"
-                                       f"moving its outputs into {self.root.dbs}: {exc}\n\n")
+                    print(red(f"  ✗ {stage.name}: ERROR ({problem})"))
+                    STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} =====\n{problem}\n\n")
                     STATE.errlog.flush()
                     ok = False
             if not ok:
                 self.failed[stage.name] = (stage.name, self.rows[-1].status)
-                for path in stage.locations(self.root, graph):
+                work_dirs = [p for s in stage.suffixes for p in self.root.dbs.glob(f".{graph}{s}.*")]
+                for path in [*stage.locations(self.root, graph), *work_dirs]:
                     self.root.remove(path)
                 continue
             self.done.add(stage.name)

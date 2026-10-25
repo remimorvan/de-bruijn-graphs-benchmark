@@ -41,17 +41,18 @@ if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 fi
 
 # Replace all occurrences of NAME with the given argument
-sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_CYPHER"
+sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "${TMP_CYPHER:?}"
 
 cd "$DBDIR"
 for ENGINE in "${ENGINES[@]}"; do
 	DB="${DBNAME}.${ENGINE}"
 	rm -f "${DB:?}" "${DB:?}.wal"
-	OUT=`"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER"`
-	if grep -q '^Error:' <<< "$OUT"; then
-		grep '^Error:' <<< "$OUT" >&2
+	STATUS=0
+	OUT=`"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER"` || STATUS=$?
+	if [ "$STATUS" -ne 0 ] || grep -q '^Error:' <<< "$OUT"; then
+		grep '^Error:' <<< "$OUT" >&2 || tail -n 20 <<< "$OUT" >&2
 		rm -f "${DB:?}" "${DB:?}.wal"
-		echo "$0: $ENGINE failed to build $DB" >&2
+		echo "$0: $ENGINE failed to build $DB (exit code $STATUS)" >&2
 		exit 1
 	fi
 done

@@ -59,9 +59,15 @@ sh:Annotation {
 }
 """
 
+def literal (value: str) -> str:
+    """The N-Triples literal of the string `value`."""
+    escaped = value.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r')
+    return f'"{escaped}"'
+
+
 def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     for row in cur.execute("SELECT name, k FROM graph_info"):
-        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> {row[0]} .'
+        yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> {literal(row[0])} .'
         yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_K_PRED_IRI}> {row[1]} .'
 
 
@@ -74,7 +80,7 @@ def iter_colours (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iter
                f'<{COLOUR_CLASS}> .')
         yield (f'<{colour_node}> '
                f'<{COLOUR_NAME_PRED_IRI}> '
-               f'"{row[1]}" .')
+               f'{literal(row[1])} .')
 
 
 def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
@@ -119,7 +125,7 @@ def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[
     """Constructs the sequence triples from the sequences table, and also adds the rdf:type triples for unitigs"""
     for row in cur.execute("SELECT node, sequence FROM nodes"):
         subject = make_unitig_node(row[0])
-        yield f'<{subject}> <{SEQUENCE_PRED_IRI}> "{row[1]}" .'
+        yield f'<{subject}> <{SEQUENCE_PRED_IRI}> {literal(row[1])} .'
         yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}> .'
 
 
@@ -150,9 +156,9 @@ def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
     for row in cur.execute("SELECT id, type, name, fullname FROM annotation_names"):
         annotation_node = make_annotation_node(row[0])
         yield f'<{annotation_node}> <{RDF_TYPE}> <{ANNOTATION_CLASS}> .'
-        yield f'<{annotation_node}> <{ANNOTATION_TYPE_PRED_IRI}> "{row[1]}" .'
-        yield f'<{annotation_node}> <{ANNOTATION_NAME_PRED_IRI}> "{row[2]}" .'
-        yield f'<{annotation_node}> <{ANNOTATION_FULLNAME_PRED_IRI}> "{row[3]}" .'
+        yield f'<{annotation_node}> <{ANNOTATION_TYPE_PRED_IRI}> {literal(row[1])} .'
+        yield f'<{annotation_node}> <{ANNOTATION_NAME_PRED_IRI}> {literal(row[2])} .'
+        yield f'<{annotation_node}> <{ANNOTATION_FULLNAME_PRED_IRI}> {literal(row[3])} .'
 
 
 def iter_annotation_triples (cur: Cursor, created_ports=None) -> Iterator[str]:

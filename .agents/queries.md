@@ -7,13 +7,16 @@ semantics of each class are in `docs/queries.md`.
 
 - `# <output>  name:int  name:str …`: one token per output column, mandatory
   in every class (even `tips/`); checked before anything runs.
-- `# <faster-monotonic>` (optional): opts into `--faster` (see
-  `.agents/benchmark.md`).
 - `# <dbname>  :A  :B …` then one row per (graph, parameter instance).
   A numeric value may be a union of ranges and values, `start:stop:step`
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
+- `# <group> NAME` (optional; `NAME` of `a-z`, `0-9`, `_`): the data rows below
+  it, up to the next `<group>` line, are in group `NAME`; rows above the first
+  are in none (`""`). A name may head several blocks. A group can get its own
+  timeout (`class_timeout_min`, see `.agents/benchmark.md`) and gets its own
+  plot; a parameter instance that rows of two groups give stops the run.
 - `:MAXDEPTH` bounds a class's recursions: write `*1..:MAXDEPTH` in LadybugDB
   files, `iter < :MAXDEPTH` in SQLite ones. Its value must be 2 × |nodes|
   (the signed graph's order; no smaller bound is known to be valid, see the
@@ -101,6 +104,17 @@ semantics of each class are in `docs/queries.md`.
   on `covid_000250g` from `Gene(gp01)` (3,710 states) to `Gene(gp02)` filled
   the buffer pool through `rels(path)`, and took 74 s with `cost(path)`
   (SQLite: 39 ms).
+- LadybugDB 0.21.0, plain `*1..d` (`variable_length_path.cpp`,
+  `output_writer.cpp`): the traversal ignores the node filter and
+  `TRAIL`/`ACYCLIC`, and records every walk of the whole graph up to d (one
+  parent entry per iteration and edge); both are checked only when paths are
+  read back from each destination, scanning all of a node's entries at each
+  step. On a cyclic graph this runs all d iterations: on `covid_000256g`,
+  from its bicoloured states, the filter `n.id < 0` (only 1-edge paths) took
+  1 s at d = 10, 8 s at d = 40, 102 s at d = 160, as long as the colour
+  filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
+  pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
+  each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
 - LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
   not `[]`, and an empty list's type is `SERIAL[]`, which `list_concat` will
   not join with `INT64[]`: hence the `coalesce`/`CAST`s of
@@ -113,6 +127,20 @@ semantics of each class are in `docs/queries.md`.
   `neo4j_prepare()` drops any projection left by a killed run. Dijkstra's
   `CALL` is `OPTIONAL`, or a graph with no path would end the statement
   before the projection is dropped.
+- `bicoloured_bubbles_gds` lists paths with Yen's k-shortest paths (GDS has
+  no all-paths procedure), one projection per colour: with
+  m = max `States.id` + 1, a bicoloured state's out copy is its id, its in
+  copy id + m, so it is only ever an endpoint; source 2m, sink 2m + 1.
+  Yen's allocates for `k` paths up front (~32 bytes each): `k` = 2³¹ − 1 is
+  refused (68.7 GB), and with `sudo: true` it crashed the server. Its time
+  does not depend on `k` (15 s on `covid_000256g` from 10⁴ to 10⁷), so
+  `k` = 10⁷, and the query fails with `/ by zero` (after dropping the
+  projections) when a colour returns `k` paths, since its output may then be
+  truncated; a `WHERE` reads the guard's column so that the planner cannot
+  drop it (2026-10-25). The paths are all held in the heap before filtering.
+  `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
+  repeated nodes) and drops those repeating a state afterwards: a cycle of
+  single-coloured states would make it list exponentially many trails.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
   only if the recursive step emits a key's row solely when it strictly
@@ -173,3 +201,13 @@ semantics of each class are in `docs/queries.md`.
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
+- `bicoloured_bubbles`'s SQL seeds its bidirectional search with every
+  ordered pair of endpoints and every pair of signs: 8 × |E|² rows, E the
+  nodes having both colours and tagged with `:REGION`. Without `:REGION`
+  (E = B, all nodes having both colours; 2026-10-24) |B| was 1.8 k–24 k on
+  covid 128–32768 (`BS007347.1`/`BS010629.1`), 0.42 M / 2.9 M on human
+  chr21 / chr01 (GRCh38/HG002_mat), 18 M / 28 M on wheat 2D / 3B, 33 M on
+  barley 1H; covid 256 (2.8 k) took 65 s in DuckDB, 155 s in SQLite. Hence
+  `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
+  and 2 s. Wheat and barley carry only Exon labels, the largest holding
+  ~400–520 (wheat) and ~2.5 k (barley) nodes of B.

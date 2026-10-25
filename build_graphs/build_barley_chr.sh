@@ -198,17 +198,17 @@ verify_gff() {
 	fi
 }
 
-# Appends to $CHECKS the records, length and MD5 of the gzipped FASTA $1
-# (local, pinned: one record of $2 bp, MD5 $3); exits if they differ.
+# Appends to $CHECKS the records, length and MD5 of the FASTA $1, decompressed
+# from $4 (local, pinned: one record of $2 bp, MD5 $3); exits if they differ.
 verify_fasta() {
 	local got_records got_md5
-	echo "Checking $(basename "$1")..."
-	got_records="$(gzip -cd "$1" | awk '/^>/ { r++; next } { n += length($0) } END { print r + 0, n + 0 }')"
-	got_md5="$(gzip -cd "$1" | stream_md5)"
-	CHECKS+="  $(basename "$1")"$'\n'"    records and bp $got_records, pinned 1 $2; MD5 $got_md5, pinned $3"$'\n'
+	echo "Checking $(basename "$4")..."
+	got_records="$(awk '/^>/ { r++; next } { n += length($0) } END { print r + 0, n + 0 }' "$1")"
+	got_md5="$(stream_md5 < "$1")"
+	CHECKS+="  $(basename "$4")"$'\n'"    records and bp $got_records, pinned 1 $2; MD5 $got_md5, pinned $3"$'\n'
 	if [ "$got_records" != "1 $2" ] || [ "$got_md5" != "$3" ]; then
 		printf '%s' "$CHECKS" >&2
-		echo "$0: $(basename "$1") differs from its pins" >&2
+		echo "$0: $(basename "$4") differs from its pins" >&2
 		exit 1
 	fi
 }
@@ -226,10 +226,6 @@ STEP="checks"
 START=$SECONDS
 CHECKS=""
 verify_gff "$GFF"
-for line in "${LINES[@]}"; do
-	read -r colour asm acc len md5 <<< "$line"
-	verify_fasta "$DATA/${colour}_chr$ID.fa.gz" "$len" "$md5"
-done
 record Checks
 
 # Every line in co_assemble/ for GGCAT, and in the manifest that colours it.
@@ -240,6 +236,7 @@ mkdir -p "$WORKDIR/in/co_assemble"
 for line in "${LINES[@]}"; do
 	read -r colour asm acc len md5 <<< "$line"
 	gzip -cd "$DATA/${colour}_chr$ID.fa.gz" > "${WORKDIR:?}/in/co_assemble/${colour:?}.fa"
+	verify_fasta "$WORKDIR/in/co_assemble/$colour.fa" "$len" "$md5" "$DATA/${colour}_chr$ID.fa.gz"
 	printf '%s\t%s\n' "$WORKDIR/in/co_assemble/$colour.fa" "$colour" >> "${WORKDIR:?}/manifest.tsv"
 done
 read -r MOREX _ MOREX_ACC _ <<< "${LINES[0]}"
@@ -293,8 +290,8 @@ fi
 
 STEP="move into $DEST"
 mkdir -p "$DEST/data" "$DEST/index"
-mv "$VIZITIG_DIR/data/$GRAPH.db" "${DEST:?}/data/"
-mv "$VIZITIG_DIR/index/$GRAPH" "${DEST:?}/index/"
+mv "${VIZITIG_DIR:?}/index/${GRAPH:?}" "${DEST:?}/index/"
+mv "${VIZITIG_DIR:?}/data/${GRAPH:?}.db" "${DEST:?}/data/"
 
 echo -e "\033[0;32mSuccessfully created, coloured and annotated DBG '$GRAPH'.\033[0m"
 printf '%s' "$TIMES"

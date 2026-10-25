@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
-from utils.config import ConfigError, load_config
+from utils.config import ConfigError, load_config, timeout_problems
 from utils.console import bold, dim, format_bytes
 from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
                                  vizitig_sources, warm_up, whole_node_problem)
@@ -58,6 +58,9 @@ def main() -> None:
     unknown = [c for c in config.classes or [] if c not in all_classes]
     if unknown:
         fail(f"unknown query classes: {', '.join(unknown)}")
+    problems = timeout_problems(config.timeouts, specs)
+    if problems:
+        fail(f"{config.path}: class_timeout_min: {'; '.join(problems)}")
     if full.source == "export":
         sources = {g: vizitig_sources(full.vizitig_dir, g) for g in config.graphs}
         missing = [g for g, found in sources.items() if not found]
@@ -84,12 +87,14 @@ def main() -> None:
         warm_up(config.engines)
         print()
         run(Selection(graphs=config.graphs, classes=config.classes or all_classes, engines=config.engines,
-                      specs=specs, timeout_s=config.timeout_min * 60, repeat=config.repeat,
-                      faster=config.faster, evict=config.evict, run_dir=run_dir, scratch_dir=root.scratch,
+                      specs=specs, timeouts=config.timeouts, repeat=config.repeat,
+                      evict=config.evict, run_dir=run_dir, scratch_dir=root.scratch,
                       no_commit=no_commit, scratch_results=scratch_results, known_graphs=None,
                       run_fields=[("mode", "full, graphs " + (f"copied from {full.vizitig_dir}"
                                                               if full.source == "export" else "built")),
                                   ("local root", str(root.root)),
+                                  ("export timeout", "none" if full.export_timeout_s is None
+                                   else f"{full.export_timeout_s / 60:g} min"),
                                   ("export stages", ", ".join(selected_stages(config.engines))),
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],

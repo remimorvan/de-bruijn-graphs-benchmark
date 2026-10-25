@@ -1,3 +1,4 @@
 [run]
 started       invented
 timeout       600000 ms
+timeout reachability_between_annotations.far  6000000 ms

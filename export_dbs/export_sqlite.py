@@ -94,13 +94,12 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
                 LEFT JOIN edge_data1
                     ON edge_data1.id = edges1.id AND edge_data1.key = '"sign"'
     """)
-    cur.execute("CREATE TABLE node_data (name INT, key INT, value)")
-    cur.execute("INSERT INTO node_data SELECT * FROM node_data1")
     db_connector.commit()
 
 # Create tables `color_names` and `colors`
 with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur = db_connector.cursor()
+    cur.execute("ATTACH DATABASE ? AS vz", (str(path_to_vz_db.absolute()),))
     # Colors are numbered from 1, in vizitig's metadata order.
     cur.execute("CREATE TABLE color_names (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     cur.executemany("INSERT INTO color_names VALUES (?, ?)",
@@ -108,7 +107,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     cur.execute("CREATE TEMP TABLE color_keys (key INT PRIMARY KEY, id INT)")
     cur.executemany("INSERT INTO color_keys VALUES (?, ?)",
                     [(k, i) for i, (k, _) in enumerate(colors, start=1)])
-    # (node, colorid, abundance) for every nonzero abundance, as in node_data.
+    # (node, colorid, abundance) for every nonzero abundance, as in node_data1.
     cur.execute("""
         CREATE TABLE colors (
             node INTEGER NOT NULL REFERENCES nodes(node),
@@ -118,12 +117,12 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
         ) WITHOUT ROWID""")
     cur.execute("""
         INSERT INTO colors
-            SELECT node_data.name, color_keys.id, CAST(node_data.value AS INTEGER)
-            FROM node_data
-                JOIN color_keys ON color_keys.key = node_data.key
-            ORDER BY node_data.name, color_keys.id
+            SELECT node_data1.name, color_keys.id, CAST(node_data1.value AS INTEGER)
+            FROM vz.node_data1
+                JOIN color_keys ON color_keys.key = node_data1.key
+            ORDER BY node_data1.name, color_keys.id
     """)
-    # A graph annotated with `vizitig annotate` has one node_data row per
+    # A graph annotated with `vizitig annotate` has one node_data1 row per
     # (node, annotation), keyed by the annotation's encoded key; the join
     # replaces that key by the annotation's id. The key table is dropped
     # again: `annotations` is the exported form, keys are vizitig-internal.
@@ -148,12 +147,12 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
         ) WITHOUT ROWID""")
     cur.execute("""
         INSERT INTO annotations
-            SELECT node_data.name, annotation_keys.id
-            FROM node_data
-                JOIN annotation_keys ON annotation_keys.key = node_data.key
+            SELECT node_data1.name, annotation_keys.id
+            FROM vz.node_data1
+                JOIN annotation_keys ON annotation_keys.key = node_data1.key
+            ORDER BY node_data1.name, annotation_keys.id
     """)
     cur.execute("DROP TABLE annotation_keys;")
-    cur.execute("DROP TABLE node_data;")
     # The graph's name and k-mer size, as recorded by vizitig; a single row.
     cur.execute("""
         CREATE TABLE graph_info (
@@ -172,8 +171,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     db_connector.commit()
 db_connector.close()
 
-# Packs the file, with 16 KiB pages like the signed data graph: dropping
-# node_data above leaves its pages free. A failure only warns.
+# Packs the file, with 16 KiB pages like the signed data graph. A failure only warns.
 try:
     compact_sqlite(path_to_db)
 except (sqlite3.Error, OSError, ValueError) as e:

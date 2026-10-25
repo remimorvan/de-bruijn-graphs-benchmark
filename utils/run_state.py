@@ -31,11 +31,39 @@ def db_dir() -> Path:
 
 
 @dataclass
+class Timeouts:
+    """A run's timeouts, in seconds: `by_class` maps a class to its timeout,
+    or to its groups' timeouts; `default_s` is every other query's."""
+    default_s: float
+    by_class: dict[str, float | dict[str, float]] = field(default_factory=dict)
+
+    def for_query(self, queryclass: str, group: str) -> float:
+        value = self.by_class.get(queryclass, self.default_s)
+        return value.get(group, self.default_s) if isinstance(value, dict) else value
+
+    def overrides(self) -> list[tuple[str, float]]:
+        """The timeouts of `by_class`, each named `<class>` or `<class>.<group>`."""
+        named: list[tuple[str, float]] = []
+        for queryclass, value in self.by_class.items():
+            if isinstance(value, dict):
+                named += [(f"{queryclass}.{group}", s) for group, s in value.items()]
+            else:
+                named.append((queryclass, value))
+        return named
+
+    def max_s(self) -> float:
+        return max([self.default_s, *(s for _, s in self.overrides())])
+
+
+@dataclass
 class RunState:
     db_dir: Path = field(default_factory=db_dir)
     query_dir: Path = Path()
     scratch_dir: Path = Path()
+    timeouts: Timeouts = field(default_factory=lambda: Timeouts(0.0))
+    # The running query's timeout and group, set before each combo by run_engine_block.
     timeout_s: float = 0.0
+    group: str = ""
     repeat: int = 1  # runs of each query
     errlog: TextIO = sys.stderr  # errors.log, once open
     env_log: Path = Path()
@@ -43,7 +71,6 @@ class RunState:
     # Per-class metadata, read once before any graph runs.
     placeholders: dict[str, list[str]] = field(default_factory=dict)
     output_types: dict[str, list[str]] = field(default_factory=dict)
-    faster_monotonic: dict[str, bool] = field(default_factory=dict)
     # One row per run of a query, in the order they ran.
     rows: "list[Row]" = field(default_factory=list)
     mismatch_log_blocks: list[str] = field(default_factory=list)
