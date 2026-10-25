@@ -92,7 +92,11 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
   worktrees: a checkout from before 2026-10-25 runs 2.0 as `duckdb`.
 - `kuzu.sh`: official Kùzu CLI 0.11.3 from `kuzudb/kuzu`; Kùzu is disabled,
   and `all.sh` no longer runs it.
-- `lbug.sh`: official LadybugDB CLI 0.21.0 from `LadybugDB/ladybug`.
+- `lbug.sh`: official LadybugDB CLI 0.22.0 from `LadybugDB/ladybug` (since
+  2026-10-25; 0.21.0 before). 0.22.0 reads 0.21.0's `.lbug` files (storage
+  version 47), but 0.21.0 rejects 0.22.0's (version 49). On covid 256, tips,
+  simple_bubbles and reachability_between_annotations gave 0.21.0's output,
+  on 0.22.0's own export too; bicoloured_bubbles fills the buffer pool on both.
 - `venv.sh`: sets up the main benchmark virtual environment at `code/venv`
   (Python ≥ 3.11), installing vizitig at commit `c9ae844` (from gitlab.inria.fr), `vizibridge>=0.6.2`,
   `networkdisk>=1.1.9`, `networkx>=2.8`, `mypy>=1.14`, and `types-networkx`.
