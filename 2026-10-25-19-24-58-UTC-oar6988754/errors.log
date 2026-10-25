@@ -1,0 +1,4 @@
+===== OOM | human_chr21_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338] =====
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+

@@ -1,0 +1,26 @@
+database,step,time (in ms),status,size (bytes)
+human_chr21_k31_f1,copy and decompress vizitig graph,2481,ok,598278144
+human_chr21_k31_f1,sqlite,11638,ok,166952960
+human_chr21_k31_f1,delete vizitig graph,64,ok,
+human_chr21_k31_f1,csv,3422,ok,216853077
+human_chr21_k31_f1,sync,452,ok,0
+human_chr21_k31_f1,duckdb,19715,ok,524541059
+human_chr21_k31_f1,delete parquet,6,ok,
+human_chr21_k31_f1,sync,2,ok,0
+human_chr21_k31_f1,sync,3,ok,0
+human_chr21_k31_f1,delete duckdb,2,ok,
+human_chr21_k31_f1,lbug,3783,ok,253468672
+human_chr21_k31_f1,sync,4,ok,0
+human_chr21_k31_f1,delete lbug,4,ok,
+human_chr21_k31_f1,neo4j,48346,ok,633849951
+human_chr21_k31_f1,sync,5,ok,0
+human_chr21_k31_f1,delete csv,21,ok,
+human_chr21_k31_f1,delete neo4j,26,ok,
+human_chr21_k31_f1,signed graph,5781,ok,170278912
+human_chr21_k31_f1,sync,3,ok,0
+human_chr21_k31_f1,delete signed graph,2,ok,
+human_chr21_k31_f1,virtuoso,67804,ok,887095481
+human_chr21_k31_f1,sync,4,ok,0
+human_chr21_k31_f1,delete sqlite,9,ok,
+human_chr21_k31_f1,delete virtuoso,3,ok,
+human_chr21_k31_f1,delete,0,ok,
