@@ -1,0 +1,124 @@
+\section{Engines}
+\label{sec:engines}
+
+In this section, we briefly present the engines we have benchmarked,
+and, more importantly, the high-level decisions we have made
+for schemas and query implementations.
+
+\subsection{Relational Model}
+
+\paragraph*{Schema.} 
+We store the pangenome graphs in the most natural way,
+with the following tables:
+\begin{itemize}
+	\item one for nodes (unitigs): their ids and nucleotide sequences;
+	\item one for edges, stored as quadruples of source, target, "left sign" and "right sign"---the whole quadruple is a primary key;
+	\item one that assigns ids to colour names, and another one that assigns ids to annotation names;
+	\item a two-column table to assign colour ids to nodes;
+	\item a two-column table to assign annotation ids to nodes.
+\end{itemize}
+
+\paragraph*{Engines.} We benchmark "SQLite"---a transactional, light and embedded SQL-based engine---
+as well as "DuckDB", which is also embedded but analytical.
+While an obvious choice, "PostgreSQL" was not included, mostly because (1) it is transactional,
+and so we do not expect it to be as efficient as an analytical engine, and (2) it shares the same issue that "SQLite" has regarding recursion, which we 
+discuss in the next paragraph.
+Notably, while we did not add any index in
+"DuckDB"---because it would not use them---we added (1) an index
+in "SQLite" on the nodes table, on ids and the \emph{length} of their sequences, to help with the "reachability between annotations query",
+and (2) an index on edge targets, to help with the two-sided breadth-first search done
+for the "bicoloured bubble query".
+
+\paragraph*{Query implementation.}
+The main subtlety for implementing our queries is to express the notion
+of "bidirected paths" in "SQL". This can only be done via recursive queries.
+To compute the bidirected paths from a node $u$,
+we recursively compute a set of pairs of nodes and "signs". The
+table/set is initialised as $\set{\tup{u,+}, \tup{u,-}}$, and iteratively, we
+add to this set any $\tup{w,t}$ "st" there is a pair $\tup{v,s}$ in the
+set, as well as a "bidirected edge" $v \edge{st} w$ in the graph.
+At step $n\in \Np$, this set hence contains all nodes reachable from $u$
+by a "bidirected path" of length at most $n$, together with the "right sign" of every such path.
+Multiple variations of this principle can be used: the recursive
+table can contain extra information (size of the path, total number of nucleotides seen along the path, etc.), or be adapted to
+make a two-sided breadth-first search---which we use for the "bicoloured bubble query".
+
+\paragraph*{SQL's recursion.}
+Our benchmark highlighted the peculiar semantics of recursive 
+queries in the SQL standard. In short, the recursive queries can be
+seen as an initial set/table $X_0$, together with a monotonic function
+$f$, transforming sets into sets.
+In the SQL:1999 standard, implemented by "SQLite" or "PostgreSQL",%
+an iterative step only has access to the \emph{delta} computed at the last
+step, "ie" $X_k$, and so the fixpoint is computed by the sequence
+\[
+X_0,\hspace{1em} X_1 \defeq X_0 \cup f(X_0),\hspace{1em}
+X_k \defeq X_0 \cup f(X_0) \cup f(f(X_0)),\; \hdots,
+\]
+see \cite{PostgreSQL2025RecursiveQueries}.
+The issue it raises is not one of expressiveness, but rather of
+complexity. Suppose we want to compute all nodes $v$ reachable from a node $u$,
+together with their minimal distance $d(u,v)$ from $u$.%
+\footnote{The graph can be either "directed" or "bidirected".}
+Under the SQL semantics, our recursive queries have access, at step $k+1$,
+only to the set of nodes reached by a path of length $k$ from the node---and not
+to the set of nodes at distance \emph{at most} $k$. Therefore, assume
+that node $v$ can be reached from $u$ by both a path of length $k-1$ 
+and a path of length $k+1$. At step $k-1$, the pair $\tup{v, k-1}$
+is added to the output. At step $k+1$, the fixpoint computation 
+only has access to the nodes added at step $k$, and does not know
+that node $v$ was already reached at step $k-1$. Hence, it must add 
+$\tup{v,k+1}$ to the set. This raises two issues: first, the query will not
+stop unless the graph is acyclic---which is never the case for us.
+This can be fixed by bounding the number of iterations,
+"eg" by its diameter. This raises the second issue: "SQLite" must necessarily
+compute all pairs $\tup{v,d}$ where $v$ is reachable by some path 
+of length $d$ from $u$, which has quadratic size in the size of the graph,
+while we were only interested in the linear-size set of reachable nodes
+together with their minimal distance. 
+
+\paragraph*{DuckDB's solution.} DuckDB fixes this issue in the SQL
+semantics by adding the \texttt{recurring} prefix for recursive queries \cite{DuckDB2026Recurring}: the table \texttt{recurring.<table>} contains not only the newly added 
+elements, but all elements computed so far $\bigcup_{i \leq k} X_i$.
+This leads to reachability queries that can efficiently be computed in linear time,
+as $f$ can test if a node already occurs in the result before adding a row.
+We moreover use another useful DuckDB feature: the \texttt{USING KEY} syntax \cite{DuckDB2026UsingKey}, which allows declaring a key for the recursive table---in our example, the nodes would be used as a key. This proves
+most useful for the "reachability between annotations query".
+Both constructs originate from Hirn and Grust \cite{HirnGrust2023Fixpoints},
+and were implemented in 2025 in "DuckDB" 1.3 \cite{BambergHirnGrust2025UsingKey}. "DuckDB" 2.0, released in 2026, enriches the semantics: we wrote our queries for both
+versions 1.5 and 2.0.\footnote{While the 2.0 syntax makes our queries slightly easier to express, it does not fundamentally change their nature.}
+
+\paragraph*{Diameter estimation.}
+We use the total number of nodes---or rather twice this number since we have "bidirected graphs"---as an upper bound on the number of iterations of recursive queries. This leads to inefficient SQL queries,
+but this bound actually cannot be improved. For our queries to be correct,
+since we add restrictions on the paths we consider (on annotations, colours, etc.), this bound must be greater than the diameter of \emph{all} subgraphs,
+and not just the diameter of the whole graph.
+Unfortunately, on our datasets, this value turned out to be within a few percent of the
+total number of nodes.
+
+\subsection{RDF Triple Store}
+
+\paragraph*{Schema.}
+
+\paragraph*{Engines.}
+
+\paragraph*{Query implementation.}
+
+
+\subsection{Property Graphs}
+
+\paragraph*{Schema.}
+
+\paragraph*{Engines.}
+
+\paragraph*{Query implementation.}
+
+
+\subsection{Hybrid Models}
+
+\paragraph*{Schema.}
+
+\paragraph*{Engines.}
+
+\paragraph*{Query implementation.}
+
