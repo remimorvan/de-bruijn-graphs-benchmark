@@ -1,0 +1,10 @@
+MATCH (x:States)-[:To]->(y1:States)-[:To]->(z:States),
+	(x)-[:To]->(y2:States)-[:To]->(z),
+	(y1)-[:Of]->(y1u:Unitigs),
+	(y2)-[:Of]->(y2u:Unitigs),
+	(g:GraphInfo)
+WHERE x.node <= z.node
+	AND y1u.node < y2u.node
+	AND SIZE(y1u.sequence) = 2 * g.k - 1
+	AND SIZE(y2u.sequence) = 2 * g.k - 1
+RETURN x.node, z.node, y1u.node, y2u.node;

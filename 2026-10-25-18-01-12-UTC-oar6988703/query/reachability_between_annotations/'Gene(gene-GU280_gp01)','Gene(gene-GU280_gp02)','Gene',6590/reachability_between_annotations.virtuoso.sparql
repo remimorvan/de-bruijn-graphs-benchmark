@@ -1,0 +1,23 @@
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Gene(gene-GU280_gp02)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'Gene' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Gene(gene-GU280_gp02)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(6590),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+};

@@ -1,0 +1,66 @@
+===== OOM | covid_000128g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp02)',6590] =====
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== ERROR | covid_000128g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',6590] =====
+http://dbgbench/unitig_3037                                                       http://dbgbench/unitig_338                                                        30
+http://dbgbench/unitig_3037                                                       http://dbgbench/unitig_1222                                                       126
+http://dbgbench/unitig_3037                                                       http://dbgbench/unitig_2197                                                       38
+http://dbgbench/unitig_3037                                                       http://dbgbench/unitig_3057                                                       105
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 1000000000 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-23 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Gene(gene-GU280_gp02)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'Gene' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Gene(gene-GU280_gp02)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(6590),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+}
+
+===== ERROR | covid_000128g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',6590] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 1000000000 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-23 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Gene(gene-GU280_gp11)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'None' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Gene(gene-GU280_gp11)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(6590),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+}
+
