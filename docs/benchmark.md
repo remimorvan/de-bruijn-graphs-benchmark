@@ -155,7 +155,7 @@ evict = true                  # optional: true
 
 [class_timeout_min]           # optional: timeouts other than timeout_min
 simple_bubbles = 120
-reachability_between_annotations = { adjacent_exons = 10, distinct_genes = 120 }
+reachability_between_annotations = { short = 10, long = 120 }
 
 [full]                        # benchmark_full.py only
 source = "export"             # or "build"
