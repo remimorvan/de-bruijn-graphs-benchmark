@@ -63,6 +63,13 @@ semantics of each class are in `docs/queries.md`.
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
+- `<q>_15.duckdb.sql` runs on `duckdb15` (DuckDB 1.5.5), `<q>_20.duckdb.sql`
+  and `<q>.duckdb.sql` on `duckdb` (2.0.0), all as query `<q>`
+  (`DUCKDB_VERSION_SUFFIX`); `duckdb15` is not in `SQL_ENGINES`, so it runs
+  nothing else. Two files giving one engine the same query (`<q>.duckdb.sql`
+  and `<q>_20.duckdb.sql`) stop the run (`ValueError` in `discover_queries`).
+  On covid 256, `tips.sql`, `simple_bubbles.sql` and
+  `bicoloured_bubbles.duckdb.sql` give 2.0 the same output as 1.5.5.
 - Kùzu is disabled (2026-10-12; see the gotchas). `<q>.kuzu.cypher` used to be
   both Kùzu's and LadybugDB's file; a leftover one now runs on `lbug` and
   `neo4j` as a generic `.cypher` query named `<q>.kuzu`.
@@ -115,10 +122,6 @@ semantics of each class are in `docs/queries.md`.
   filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
   pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
   each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
-- LadybugDB: `collect` over an `OPTIONAL MATCH` that matched nothing is NULL,
-  not `[]`, and an empty list's type is `SERIAL[]`, which `list_concat` will
-  not join with `INT64[]`: hence the `coalesce`/`CAST`s of
-  `reachability_between_annotations.lbug.cypher`.
 - Neo4j 5.26: a quantified path pattern's `WHERE` can hold an `EXISTS {…}`
   subquery (2026-10-12). GDS 2.13 (`gds.graph.project`, Cypher aggregation)
   takes integer node ids, which must be positive: the virtual source and
@@ -142,10 +145,15 @@ semantics of each class are in `docs/queries.md`.
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
-  a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this
-  only if the recursive step emits a key's row solely when it strictly
-  improves on `recurring.<cte>`; DuckDB 1.5 deprecates plain `UNION` there in
-  favour of `UNION ALL`. SQLite has neither, so its queries bound an
+  a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this.
+  In 1.5 (`reachability_between_annotations_15.duckdb.sql`), only if the
+  recursive step emits a key's row solely when it strictly improves on
+  `recurring.<cte>`: `UNION` there is deprecated, runs as `UNION ALL` and
+  prints a warning on stdout (`MISMATCH`). In 2.0 (`…_20.duckdb.sql`), a
+  payload aggregate `USING KEY (…, MIN(length))` under `UNION`, which forwards
+  only new or changed keys; aggregates are a parse error in 1.5.5. On covid
+  256, `gp01 → gp11`: 0.29 s, against 0.65 s for `_15` on 2.0.0 and 1.07 s
+  on 1.5.5 (2026-10-25). SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
 - vizitig's own decoding of node data keys runs one SQL query per distinct
   metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
@@ -211,3 +219,24 @@ semantics of each class are in `docs/queries.md`.
   `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
   and 2 s. Wheat and barley carry only Exon labels, the largest holding
   ~400–520 (wheat) and ~2.5 k (barley) nodes of B.
+- `bicoloured_bubbles`' SQL never extends onto an endpoint: its recursion
+  finds the paths with an internal node, and an edge between two endpoints
+  is joined in at output as a path of either colour. Letting the search
+  step onto s or t gave walks through them (human chr21, `TMPRSS2`: a pair
+  whose GRCh38 "path" went back through s, 70 (s, t) pairs instead of 69;
+  fixed 2026-10-25).
+  Its lists hold signed states, projected onto node ids at output, and a
+  step onto a state already on the path is refused, except the one meeting
+  the other half's current state (as in the `.py`, LadybugDB's `ACYCLIC` and
+  Neo4j's `_all`). Before, the step was taken but not listed, so a walk with
+  a loop printed a list that was not its route. The extra membership test
+  costs SQLite 13–33 % (chr21 `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
+- DuckDB 1.5.5 prints a deprecation warning on stdout for the `x -> …`
+  lambda syntax, which the runner reads as output rows (4 extra rows,
+  `MISMATCH`): write `lambda x: …`.
+- `bicoloured_bubbles.params`' `:REGION` (2026-10-25): covid, human: the
+  largest label the SQLite query finished in 600 s on Grid'5000 with a row.
+  Wheat, barley: SQLite timed out even with 30 endpoints, so the label is the
+  largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
+  Python that matched the SQL's pair counts on covid and human; SQLite then
+  runs past 30 min (timeout) on the wheat and barley rows.

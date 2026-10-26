@@ -14,7 +14,7 @@ OPTIONAL MATCH
   (su)-[:HasAnnotation]->(:Annotations {fullname: :LEFT}),
   (t)-[:Of]->(:Unitigs)-[:HasAnnotation]->(:Annotations {fullname: :RIGHT})
 WITH trivial, collect(SIZE(su.sequence) + CAST(cost(path) AS INT64)) AS paths
-UNWIND list_concat(coalesce(trivial, CAST([] AS INT64[])), coalesce(paths, CAST([] AS INT64[]))) AS length
+UNWIND list_concat(trivial, paths) AS length
 RETURN length
 ORDER BY length
 LIMIT 1;
