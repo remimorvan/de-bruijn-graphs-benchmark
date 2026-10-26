@@ -4,7 +4,7 @@ wheat_chr2D_k31_f1,duckdb,bicoloured_bubbles,,"bicoloured_bubbles['ChineseSpring
 wheat_chr2D_k31_f1,lbug,bicoloured_bubbles,,"bicoloured_bubbles['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348]",1,7200000,OOM
 wheat_chr2D_k31_f1,nx_sqlite_signed,bicoloured_bubbles,,"bicoloured_bubbles['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348]",1,7200000,910
 wheat_chr2D_k31_f1,neo4j,bicoloured_bubbles,,"bicoloured_bubbles_all['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348]",1,7200000,4924
-wheat_chr2D_k31_f1,neo4j,bicoloured_bubbles,,"bicoloured_bubbles_gds['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348]",1,7200000,ERROR
+wheat_chr2D_k31_f1,neo4j,bicoloured_bubbles,,"bicoloured_bubbles_gds['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348]",1,7200000,OOM
 wheat_chr2D_k31_f1,sqlite3,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,3600000,50
 wheat_chr2D_k31_f1,duckdb15,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,3600000,3975
 wheat_chr2D_k31_f1,duckdb,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-XM_044474545.1-11)','Exon(exon-XM_044474545.1-12)','Exon',41794348]",1,3600000,3061

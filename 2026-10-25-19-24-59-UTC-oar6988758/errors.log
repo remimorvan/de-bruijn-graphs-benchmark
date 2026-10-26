@@ -2,7 +2,7 @@
 
 Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
 
-===== ERROR | wheat_chr3B_k31_f1 | neo4j | bicoloured_bubbles | bicoloured_bubbles_gds['ChineseSpring','Paragon','Exon(exon-XR_006435198.1-1)',79197738] =====
+===== OOM | wheat_chr3B_k31_f1 | neo4j | bicoloured_bubbles | bicoloured_bubbles_gds['ChineseSpring','Paragon','Exon(exon-XR_006435198.1-1)',79197738] =====
 Error: Neo.ClientError.Procedure.ProcedureCallFailed: Failed to invoke procedure `gds.shortestPath.yens.stream`: Caused by: java.lang.IllegalStateException: Memory required to run Yens (27937842624b) exceeds available memory (19863807776b)
 
 ===== ERROR | wheat_chr3B_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006432879.1-9)','Exon(exon-XM_044489862.1-1)','Exon',79197738] =====
