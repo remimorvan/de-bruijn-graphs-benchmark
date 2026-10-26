@@ -27,21 +27,9 @@ class QLeverError(Exception):
     """The server could not be started, or did not answer."""
 
 
-def free_port() -> int:
-    """Find a free TCP port (QLever uses default, but we check for conflicts)."""
-    import socket
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port: int = s.getsockname()[1]
-        return port
-
-
 class QLeverServer:
     """A QLever SPARQL server on `data_dir`, started with `qlever start` from
-    within that directory. QLever uses a default port and serves SPARQL queries.
-    
-    Note: QLever commands (start, index, query, clear-cache) must be run from
-    the database directory. Only `qlever stop` works from outside."""
+    within that directory."""
 
     def __init__(self, data_dir: Path, *,
                  start_timeout_s: float = 30, stop_timeout_s: float = 10) -> None:
@@ -84,8 +72,14 @@ class QLeverServer:
         time.sleep(2)
 
     def alive(self) -> bool:
-        """Check if the server process is still running."""
-        return self.process is not None and self.process.poll() is None
+        """Check if the QLever server for this database is running."""
+        if self.process is None:
+            return False
+        # Use qlever status --cmdline-regex to check if the server is running
+        # The database name is the directory name without the .qlever suffix
+        db_name = self.data_dir.stem
+        result = self._run_qlever(["qlever", "status", "--cmdline-regex", db_name], timeout=5)
+        return result.returncode == 0
 
     def clear_cache(self) -> bool:
         """Clear the query cache with `qlever clear-cache` from the database directory.
@@ -94,37 +88,30 @@ class QLeverServer:
         return result.returncode == 0
 
     def stop(self) -> None:
-        """Stop QLever server with `qlever stop`. Can be run from any directory."""
-        if self.process is None:
-            return
-        
-        # Try to stop gracefully
+        db_name = self.data_dir.stem  # Database name without .qlever suffix
         try:
-            result = subprocess.run(
-                ["qlever", "stop"],
-                capture_output=True,
-                text=True,
-                timeout=self.stop_timeout_s
-            )
-            if result.returncode != 0 and self.process.poll() is None:
-                # Force kill if qlever stop didn't work
-                self.process.terminate()
-                try:
+            # Try graceful stop with --name flag
+            result = self._run_qlever(["qlever", "stop", "--name", db_name], timeout=self.stop_timeout_s)
+            if result.returncode == 0:
+                return  # Successfully stopped
+
+            # If stop command failed, try to kill the process
+            try:
+                if self.process.poll() is None:
+                    os.killpg(self.process.pid, signal.SIGKILL)
                     self.process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    self.process.kill()
-                    self.process.wait()
-        except (OSError, subprocess.SubprocessError):
-            # If qlever stop fails, just kill the process
-            if self.process.poll() is None:
-                self.process.terminate()
-                try:
+            except (ProcessLookupError, PermissionError):
+                pass
+        except (OSError, subprocess.TimeoutExpired):
+            # If we can't even run qlever stop, try process kill
+            try:
+                if self.process.poll() is None:
+                    os.killpg(self.process.pid, signal.SIGKILL)
                     self.process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    self.process.kill()
-                    self.process.wait()
-        finally:
-            self.process = None
+            except (ProcessLookupError, PermissionError):
+                pass
+            finally:
+                self.process = None
 
     def restart(self) -> None:
         """Stop then start the server."""

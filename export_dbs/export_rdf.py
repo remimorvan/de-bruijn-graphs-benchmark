@@ -116,9 +116,9 @@ def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]
         yield (f'<{make_port_node(src_unitig_id, src_port_sign)}> '
                f'<{SUCCESSOR_PRED_IRI}> '
                f'<{make_port_node(tgt_unitig_id, tgt_port_sign)}> .')
-        yield (f'<{make_port_node(tgt_unitig_id, not tgt_port_sign)}> '
-               f'<{SUCCESSOR_PRED_IRI}> '
-               f'<{make_port_node(src_unitig_id, not src_port_sign)}> .')
+#        yield (f'<{make_port_node(tgt_unitig_id, not tgt_port_sign)}> '
+#               f'<{SUCCESSOR_PRED_IRI}> '
+#               f'<{make_port_node(src_unitig_id, not src_port_sign)}> .')
 
 
 def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[str]:

@@ -97,7 +97,7 @@ def qlever_line_to_csv_row(line: str, queryclass: str) -> str:
     if queryclass == "tips":
         return unmake_unitig_node(line)
     elif queryclass == "simple_bubbles":
-        elts = line.split()
+        elts = line.split(",")
         if len(elts) != 4:
             raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
         return ",".join(map(unmake_unitig_node, elts))
@@ -167,6 +167,7 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
     elif qtype == "qlever.sparql":
         # QLever with --accept text/csv outputs clean CSV rows
+        rows = rows[1:]
         rows = [line.strip() for line in rows]
         rows = [qlever_line_to_csv_row(line, queryclass) for line in rows]
 
@@ -533,10 +534,11 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
                query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
     """Runs a .qlever.sparql query on the block's QLever server.
     
-    QLever commands must be run from the database directory. The workflow is:
+    QLever queries connect via --port and --host-name flags, so they can run
+    from any directory (like Neo4j). The workflow is:
     1. Ensure server is running (started by qlever_server context)
     2. Clear cache at start of each query class (handled by qlever_prepare)
-    3. Run query with qlever query --accept text/csv
+    3. Run query with qlever query --port 7531 --host-name localhost --accept text/csv
     4. Server is stopped after query class (handled by context manager)
     """
     record_query(queryclass, combo, qfile, query_text)
@@ -547,6 +549,9 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
         return
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    # QLever server port from Qleverfile.template
+    QLEVER_PORT = 7531
     
     for repetition in range(1, STATE.repeat + 1):
         note = qlever_prepare(dbname)
@@ -559,21 +564,16 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
         server = STATE.qlever_server
         assert server is not None
         
-        # Write query to a temporary file in the database directory
-        # QLever requires the query file to be in the database directory
-        import tempfile
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.sparql', dir=data_dir, delete=False) as f:
-            f.write(query_text)
-            query_file = Path(f.name)
-        
+        # Pass query text directly on the command line
+        # QLever accepts the query as a positional argument
         try:
-            # Execute: qlever query --accept text/csv <query_file>
-            # Redirect stdout to raw_path, stderr to /dev/null as requested
-            cmd = ["qlever", "query", "--accept", "text/csv", str(query_file)]
+            # Execute: qlever query --port 7531 --host-name localhost --accept text/csv <query_text>
+            query_text = query_text.replace("\n", " ")
+
+            cmd = ["qlever", "query", "--port", str(QLEVER_PORT), "--host-name", "localhost",
+                   "--accept", "text/csv", query_text]
             kind, ms, err = execute(cmd, None, raw_path, env=None)
-            
-            # QLever doesn't indicate errors via returncode in the same way
-            # If there's no output and no error, check if it's a valid empty result
+
             if kind == "ok" and not raw_path.exists():
                 # Empty result is valid
                 raw_path.write_text("")
@@ -581,9 +581,9 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             n_rows, sha, digest = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
             finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
                      repetition)
-        finally:
-            # Clean up the temporary query file
-            query_file.unlink(missing_ok=True)
+        except Exception:
+            advance_progress()
+            raise
         
         advance_progress()
         if kind != "ok":

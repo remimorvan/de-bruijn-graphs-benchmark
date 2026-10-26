@@ -4,7 +4,7 @@
 [data]
 NAME         = :DBNAME
 DESCRIPTION  = :DBNAME
-FORMAT       = ntriples
+FORMAT       = nt
 INPUT_FILES  = :INPUT_FILE
 
 [index]
@@ -15,6 +15,7 @@ SETTINGS_JSON   = { "num-triples-per-batch": 1000000 }
 [server]
 PORT         = 7531
 ACCESS_TOKEN = :ACCESS_TOKEN
+TIMEOUT = 3600s
 
 [runtime]
 SYSTEM = native

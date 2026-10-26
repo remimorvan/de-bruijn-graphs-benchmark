@@ -15,11 +15,6 @@ fi
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DBNAME="$1"
-case "$DBNAME" in
-	""|*[!A-Za-z0-9._-]*)
-		echo "$0: invalid graph name '$DBNAME' (letters, digits, '.', '_', '-' only)" >&2
-		exit 1 ;;
-esac
 
 DBDIR="${DBG_DBS_DIR:-$(cd "$HERE/.." && pwd)/dbs}"
 TEMPLATE="$HERE/templates/Qleverfile.template"
@@ -42,7 +37,8 @@ QLEVER_DIR="$DBDIR/${DBNAME}.qlever"
 mkdir -p "$QLEVER_DIR"
 
 # Copy the .nt file to the QLever directory
-cp "$NT_FILE" "$QLEVER_DIR/${DBNAME}.nt"
+# cp "$NT_FILE" "$QLEVER_DIR/${DBNAME}.nt"
+ln -s "$NT_FILE" "$QLEVER_DIR/${DBNAME}.nt"
 
 # Generate description from timestamp
 DESCRIPTION="QLever database for ${DBNAME} - $(date +%Y-%m-%d-%H-%M-%S)"
@@ -66,8 +62,5 @@ fi
 
 # Clean up the .nt file (it's been indexed, we don't need the original)
 rm -f "$QLEVER_DIR/${DBNAME}.nt"
-
-# Remove the original .nt file from dbs/
-rm -f "$NT_FILE"
 
 echo "QLever database created: $QLEVER_DIR"
