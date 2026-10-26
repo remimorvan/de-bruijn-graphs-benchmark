@@ -1,0 +1,26 @@
+SPARQL
+PREFIX : <http://dbgbench/>
+SELECT ?source ?target ?firstpath ?secondpath
+WHERE {
+    ?srcport :unitig ?source .
+    ?tgtport :unitig ?target .
+    ?fstport :unitig ?firstpath .
+    ?secport :unitig ?secondpath .
+
+    ?srcport :successor ?fstport .
+    ?fstport :successor ?tgtport .
+    ?srcport :successor ?secport .
+    ?secport :successor ?tgtport .
+
+    ?firstpath :sequence ?fstseq .
+    ?secondpath :sequence ?secseq .
+
+    :GraphInfo :k ?k .
+
+    BIND(xsd:integer(STRAFTER(STR(?source), '_')) AS ?numsrc)
+    BIND(xsd:integer(STRAFTER(STR(?target), '_')) AS ?numtgt)
+    BIND(xsd:integer(STRAFTER(STR(?firstpath), '_')) AS ?num1)
+    BIND(xsd:integer(STRAFTER(STR(?secondpath), '_')) AS ?num2)
+
+    FILTER (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1 && ?numsrc <= ?numtgt && ?num1 < ?num2)
+};

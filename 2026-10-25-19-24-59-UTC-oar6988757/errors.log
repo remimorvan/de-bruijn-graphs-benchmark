@@ -1,0 +1,39 @@
+===== OOM | wheat_chr2D_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348] =====
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | wheat_chr2D_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348] =====
+Error: Neo.TransientError.General.MemoryPoolOutOfMemoryError: The allocation of an extra 2.0 MiB would use more than the limit 18.9 GiB. Currently using 18.9 GiB. dbms.memory.transaction.total.max threshold reached
+
+===== ERROR | wheat_chr2D_k31_f1 | neo4j | bicoloured_bubbles | bicoloured_bubbles_gds['ChineseSpring','Paragon','Exon(id-LOC123054924)',41794348] =====
+Error: Neo.ClientError.Procedure.ProcedureCallFailed: Failed to invoke procedure `gds.shortestPath.yens.stream`: Caused by: java.lang.IllegalStateException: Memory required to run Yens (17354322432b) exceeds available memory (14480806024b)
+
+===== ERROR | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 1000000000 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-23 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?uleft ?uright ?dist
+WHERE {
+    ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006424447.1-3)' .
+    ?s :unitig ?uleft .
+    ?uright :annotation/:annotationFullname 'Exon(exon-XM_044477735.1-3)' .
+    ?o :unitig ?uright .
+    {
+        SELECT ?s ?o
+        WHERE {
+            { ?s :successor ?o . }
+            FILTER NOT EXISTS {
+                  ?o :unitig/:annotation ?a . ?a :annotationType 'Exon' .  ?a :annotationFullname ?n .
+                  FILTER (?n != 'Exon(exon-XM_044477735.1-3)') }
+        }
+    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(41794348),
+             T_STEP('step_no') as ?dist,
+             T_IN(?s), T_OUT(?o),
+             T_DISTINCT,
+             T_SHORTEST_ONLY, T_DIRECTION 3)
+}
+
