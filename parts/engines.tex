@@ -48,7 +48,7 @@ Our benchmark highlighted the peculiar semantics of recursive
 queries in the SQL standard. In short, the recursive queries can be
 seen as an initial set/table $X_0$, together with a monotonic function
 $f$, transforming sets into sets.
-In the SQL:1999 standard, implemented by "SQLite" or "PostgreSQL",%
+In the SQL:1999 standard, implemented by "SQLite" or "PostgreSQL", %
 an iterative step only has access to the \emph{delta} computed at the last
 step, "ie" $X_k$, and so the fixpoint is computed by the sequence
 \[
@@ -71,7 +71,7 @@ that node $v$ was already reached at step $k-1$. Hence, it must add
 $\tup{v,k+1}$ to the set. This raises two issues: first, the query will not
 stop unless the graph is acyclic---which is never the case for us.
 This can be fixed by bounding the number of iterations,
-"eg" by its diameter. This raises the second issue: "SQLite" must necessarily
+"eg" by the graph's diameter. This raises the second issue: "SQLite" must necessarily
 compute all pairs $\tup{v,d}$ where $v$ is reachable by some path 
 of length $d$ from $u$, which has quadratic size in the size of the graph,
 while we were only interested in the linear-size set of reachable nodes
@@ -93,7 +93,7 @@ We use the total number of nodes---or rather twice this number since we have "bi
 but this bound actually cannot be improved. For our queries to be correct,
 since we add restrictions on the paths we consider (on annotations, colours, etc.), this bound must be greater than the diameter of \emph{all} subgraphs,
 and not just the diameter of the whole graph.
-Unfortunately, on our datasets, this value turned out to be within a few percent of the
+Unfortunately, on our datasets, this value\ioio{which value?} turned out to be within a few percent of the
 total number of nodes.
 
 \subsection{RDF Triple Store}
