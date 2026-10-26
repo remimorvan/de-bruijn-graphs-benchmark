@@ -5,7 +5,7 @@ Read before changing `plot_results/`. The user-facing summary is the
 
 ## Running
 
-`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund]` creates `plot_results/venv` if it is
+`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--csv-size-only] [--dachshund]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), or
@@ -58,7 +58,9 @@ engines present.
 
 Per run: `time.csv`, `databases.csv` (graph sizes, shown under each
 database: nodes, colourings, annotations, total sequence length, then the
-CSV size in black; written by the benchmark; a run without it, or without
+CSV size in black; with `--csv-size-only`, only the CSV size, after the
+graph's name, e.g. `chr 21 (420 MB)`, the gap between rows of panels
+shrinking by `SIZE_ROWS_HEIGHT`; written by the benchmark; a run without it, or without
 one of its columns, is refused, there is no fallback to `dbs/`), and each
 `time.csv` row's `group` and `timeout (in ms)`; a run without these columns
 (before 2026-10-25) has no group and the `timeout` line of
@@ -100,8 +102,8 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
 - Unknown sizes (blank cells, or a graph in no `databases.csv` row) are
   shown as `?`, cell by cell, and the graph is still plotted. In a
   chromosome cluster, graphs of unknown node count come last, by name; a
-  cluster with an unknown genome count drops "N genomes each" from its
-  subtitle.
+  chromosome cluster's subtitle is "N genomes each", or empty when the
+  genome count is unknown; a covid cluster's is "by number of genomes".
 - A run's rows of one experiment are its repetitions: the experiment takes
   the failure of one of them if any, else the median time, and Q1–Q3 when
   there are at least 5 (`QUARTILES_FROM`, as in `utils/recording.py`), drawn under
@@ -132,8 +134,10 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   in that order, then "export failed" (`NOEXPORT` in `FAILURES`, not a
   `time.csv` value): every row with a blank `repetition`, which the runner
   writes for a query not run because its database's export failed, whatever
-  its value (`ERROR`, or the export's `OOM`/`DISKFULL`). The four bands are
-  always drawn, even when empty, and the
+  its value (`ERROR`, or the export's `OOM`/`DISKFULL`). The timeout band
+  is always drawn, as its label gives the timeout; another band is drawn
+  in every figure when some plotted result of the runs (any class or
+  group) is in it, and in none otherwise; the
   measured range always goes up to the timeout, and starts a decade boundary
   below the lowest drawn value divided by 1.5: the lowest median, or under
   `--all` the lowest Q1. Band heights are fixed in

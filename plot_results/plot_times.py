@@ -65,6 +65,7 @@ GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
 ROW_GAP = 1.4
+SIZE_ROWS_HEIGHT = 0.67  # in inches, the size rows under a row of panels
 # fewest repetitions of a query whose quartiles are drawn, as in utils/recording.py
 QUARTILES_FROM = 5
 DACHSHUND = HERE / "dachshund.png"
@@ -593,8 +594,8 @@ def describe(cluster: str, dbs: list[Database]) -> str:
         return "by number of genomes"
     genomes = {d.sizes.genomes for d in dbs}
     if len(genomes) == 1 and None not in genomes:
-        return f"by chromosome, {genomes.pop()} genomes each"
-    return "by chromosome"
+        return f"{genomes.pop()} genomes each"
+    return ""
 
 
 @dataclass
@@ -613,7 +614,7 @@ class TimeScale:
 
 
 def time_scale(
-    values: list[Result], timeout_s: float, quartiles: bool
+    values: list[Result], timeout_s: float, quartiles: bool, failures: list[str]
 ) -> TimeScale:
     measured = [
         v.median if v.q1 is None or not quartiles else v.q1
@@ -623,11 +624,11 @@ def time_scale(
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
     decades_per_inch = math.log10(hi / lo) / (
-        PLOT_HEIGHT - BAND_GAP - len(FAILURES) * BAND_HEIGHT
+        PLOT_HEIGHT - BAND_GAP - len(failures) * BAND_HEIGHT
     )
     band_factor = 10 ** (decades_per_inch * BAND_HEIGHT)
     bands, start = {}, hi * 10 ** (decades_per_inch * BAND_GAP)
-    for f in FAILURES:
+    for f in failures:
         bands[f] = (start, start * band_factor)
         start *= band_factor
     return TimeScale(lo, hi, bands, start, decades_per_inch)
@@ -737,8 +738,9 @@ def place(
     bottom: float,
     plot_height: float,
     num_rows: int,
+    row_gap: float,
 ) -> None:
-    height = top + num_rows * plot_height + (num_rows - 1) * ROW_GAP + bottom
+    height = top + num_rows * plot_height + (num_rows - 1) * row_gap + bottom
     width = fig.get_figwidth()
     fig.set_figheight(height)
     gs.update(
@@ -759,10 +761,11 @@ def fit(
     bottom: float,
     plot_height: float,
     num_rows: int,
+    row_gap: float,
     pad: float = 0.03,
 ) -> None:
     """Places the axes, growing the left and bottom margins to fit their labels."""
-    place(fig, gs, left, right, top, bottom, plot_height, num_rows)
+    place(fig, gs, left, right, top, bottom, plot_height, num_rows, row_gap)
     fig.canvas.draw()
     boxes = [ax.get_tightbbox() for ax in axes]
     x0 = min(b.x0 for b in boxes if b is not None) / fig.dpi
@@ -776,6 +779,7 @@ def fit(
         bottom - y0 + pad,
         plot_height,
         num_rows,
+        row_gap,
     )
 
 
@@ -923,11 +927,13 @@ def figure(
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
+    failures: list[str],
     engines: Engines,
     background: np.ndarray | None,
     all_columns: bool = False,
+    csv_size_only: bool = False,
 ) -> Figure:
-    scale = time_scale(list(times.values()), timeout_s, all_columns)
+    scale = time_scale(list(times.values()), timeout_s, all_columns, failures)
     styles = engines.styles
     present = [e for e in styles if e in {k[2] for k in times}]
     offset = {
@@ -944,19 +950,21 @@ def figure(
 
     rows_dbs = partition_databases(dbs, {name: len(qs) for name, qs in queries.items()})
     num_rows = len(rows_dbs)
+    size_rows = [] if csv_size_only else SIZE_ROWS
+    row_gap = ROW_GAP if size_rows else ROW_GAP - SIZE_ROWS_HEIGHT
 
     fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
     legend = legend_rows(styles, present)
     top_m = 0.66 + TITLE_HEIGHT + (len(legend) - 1) * LEGEND_ROW_HEIGHT
     bot_m = 0.3
-    total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * ROW_GAP + bot_m
+    total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * row_gap + bot_m
     fig.set_figheight(total_h)
 
     gs = fig.add_gridspec(
         nrows=num_rows,
         ncols=1,
         height_ratios=[PLOT_HEIGHT] * num_rows,
-        hspace=ROW_GAP / PLOT_HEIGHT if num_rows > 1 else 0.0,
+        hspace=row_gap / PLOT_HEIGHT if num_rows > 1 else 0.0,
     )
 
     row_spans = []
@@ -969,7 +977,7 @@ def figure(
         row_spans.append(cur_span)
     max_row_span = max(row_spans)
 
-    rows = [(header, colour) for header, _, colour in SIZE_ROWS]
+    rows = [(header, colour) for header, _, colour in size_rows]
 
     all_axes = []
     for row_idx, r_dbs in enumerate(rows_dbs):
@@ -1091,8 +1099,11 @@ def figure(
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
+                label = d.label
+                if csv_size_only:
+                    label += f" ({fmt_size(fmt_bytes, d.sizes.csv_bytes)})"
                 ax.annotate(
-                    d.label,
+                    label,
                     (x, 1),
                     xycoords=below,
                     xytext=(0, 3),
@@ -1102,7 +1113,7 @@ def figure(
                     fontsize=7,
                     color=INK2,
                 )
-                for j, (_, value, colour) in enumerate(SIZE_ROWS):
+                for j, (_, value, colour) in enumerate(size_rows):
                     ax.annotate(
                         value(d.sizes),
                         (x, 0),
@@ -1149,6 +1160,7 @@ def figure(
         bottom=bot_m,
         plot_height=PLOT_HEIGHT,
         num_rows=num_rows,
+        row_gap=row_gap,
     )
     x0 = all_axes[0].get_position().x0
     fig.text(
@@ -1209,6 +1221,11 @@ def main() -> None:
         help="draw each query parameter in its own column (default: compact single column per graph with merged points)",
     )
     parser.add_argument(
+        "--csv-size-only",
+        action="store_true",
+        help="give each graph's total CSV size next to its name, and none of its other sizes",
+    )
+    parser.add_argument(
         "--dachshund",
         action="store_true",
         help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it",
@@ -1219,6 +1236,8 @@ def main() -> None:
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     args.out.mkdir(parents=True, exist_ok=True)
+    # the timeout band, which gives the timeout, and the bands of the failures that occur in some figure
+    failures = [f for f in FAILURES if f == "TIMEOUT" or f in data.results.values()]
     for cls, group in sorted({(key[2], data.groups[key]) for key in data.results}):
         keys = [k for k in data.results if k[2] == cls and data.groups[k] == group]
         times = {(db, q, e): data.results[(db, e, c, q)] for db, e, c, q in keys}
@@ -1231,9 +1250,11 @@ def main() -> None:
             times,
             dbs,
             data.timeouts[keys[0]],
+            failures,
             engines,
             background,
             all_columns=args.all,
+            csv_size_only=args.csv_size_only,
         )
         name = figure_name(cls, group)
         pdf, png = args.out / f"{name}.pdf", args.out / f"{name}.png"
