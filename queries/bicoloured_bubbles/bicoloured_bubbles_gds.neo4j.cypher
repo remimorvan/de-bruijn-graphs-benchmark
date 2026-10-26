@@ -30,7 +30,7 @@ CALL (m, endpoints) {
 }
 WITH m, k, side, gds.graph.project('bicoloured_bubbles_' + side, tail, head) AS projection
 OPTIONAL CALL gds.shortestPath.yens.stream('bicoloured_bubbles_' + side, {
-	sourceNode: 2 * m, targetNode: 2 * m + 1, k: k
+	sourceNode: 2 * m, targetNode: 2 * m + 1, k: k, concurrency: 1
 })
 YIELD nodeIds
 WITH m, k, side, collect(nodeIds) AS paths

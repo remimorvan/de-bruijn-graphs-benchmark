@@ -147,6 +147,10 @@ semantics of each class are in `docs/queries.md`.
   projections) when a colour returns `k` paths, since its output may then be
   truncated; a `WHERE` reads the guard's column so that the planner cannot
   drop it (2026-10-25). The paths are all held in the heap before filtering.
+  Yen's runs with `concurrency: 1`: its memory estimate is concurrency ×
+  (8 bytes × `k` + ~56 bytes per projected node), and at the default 4 GDS
+  refused wheat chr 2D and 3B (17.4 and 27.9 GB needed, 14.5 and 19.9 GB
+  free; recorded `OOM`, 2026-10-25), which one thread brings to about a quarter.
   `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
