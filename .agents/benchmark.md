@@ -413,7 +413,8 @@ first sqlite3 queries (with `--no-evict`, or no eviction method). The file
 is rewritten after each graph; when the run ends (completed, interrupted
 or crashed; not after a SIGKILL), the selected graphs not counted yet whose
 `.sqlite` exists are counted too. The counts are `count(*)` of `nodes`,
-`color_names`, `colors` and `annotations`, and the summed length of
+`edges` (since 2026-10-26: each edge in both directions, as in the signed
+graph), `color_names`, `colors` and `annotations`, and the summed length of
 `nodes.sequence`, in `dbs/<graph>.sqlite` opened read-only (about 5 s
 for the six graphs of 2026-10-01); the CSV size is the bytes of
 `dbs/<graph>_csv/*.csv`, the signed graph's three files included since

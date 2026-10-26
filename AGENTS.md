@@ -50,7 +50,8 @@ Inside `code/`:
   `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files and
   on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
   `check_vzgraph.py`; `signed_export.py`, the signed data graph export
-  (NetworkDisk, disabled); `compact.py`, SQLite compaction.
+  (NetworkDisk, disabled); `compact.py`, SQLite compaction;
+  `database_sizes.py`, tables of the graphs' sizes in runs (CSV or LaTeX).
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
 - `docs/notes/`: findings of past investigations. `howto/` (French): procedures.
 - `venv`: symlink to the vizitig checkout's venv.

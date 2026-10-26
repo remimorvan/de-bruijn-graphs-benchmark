@@ -265,6 +265,7 @@ def query_outcomes() -> list[str]:
 # databases.csv columns after "database", and the SQL counting each in dbs/<graph>.sqlite
 DATABASE_COUNTS = {
     "nodes": "SELECT count(*) FROM nodes",
+    "edges": "SELECT count(*) FROM edges",
     "genomes": "SELECT count(*) FROM color_names",
     "colourings": "SELECT count(*) FROM colors",
     "annotations": "SELECT count(*) FROM annotations",

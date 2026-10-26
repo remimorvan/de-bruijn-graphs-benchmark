@@ -193,7 +193,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`DISKFULL` |
 | `mismatches.log` | the queries (class and parameters) on which engines, or the runs of one engine, disagreed |
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
-| `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
+| `databases.csv` | per graph: its numbers of nodes, edges, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
 | `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced, peak RSS of its largest process (MB), and the processes of the job the kernel's OOM killer killed meanwhile (blank where unknown) |
@@ -205,3 +205,8 @@ hashes of their sorted outputs agree. The console shows one progress bar per
 engine and graph; once all engines are done with a graph, it prints, for
 each query class, the engines from fastest to slowest and whether they agree.
 With `--repeat N`, it shows the median time, and Q1 and Q3 from N = 5 on.
+
+`venv/bin/python utils/database_sizes.py {csv,latex} ../results/<run>...`
+prints two tables of the graphs' sizes (counts, and each database's size from
+`export.csv`), covid graphs and chromosomes, one column per graph, each from
+the latest run holding it.
