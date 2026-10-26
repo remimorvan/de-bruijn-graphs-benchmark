@@ -99,10 +99,32 @@ total number of nodes.
 \subsection{RDF Triple Store}
 
 \paragraph*{Schema.}
+The RDF graph of a pangenome contains four types of nodes.
+\emph{Colour nodes} and \emph{annotation nodes} represents colours and annotations, respectively.
+\emph{Unitig nodes} have the nucleotide sequence as a property, and may have any number of coulours and annotations.
+\emph{Unitig port nodes} capture the bi-directional graph structure.
+They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for a unitig node $u$, and are related to each-other by a successor relation.
+More precisely, the "biderected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
+We benchmark the Virtuoso\cite{VirtuosoRDF2009} and QLever\cite{QLeverCIKM17} SPARQL-based engines.
+Our primary criterion of choice was the ability of the engine to compute complex paths.
+SPARQL natively supports property paths, "ie" paths defined by a regular expression to be matched by the edge labels along the path.
+However, the "reachability between annotations" and "bicoloured bubbles" queries both compute paths that cannot be defined using edge labels alone.
+To our knowledge, Virtuoso and QLever are the sole engines that provide the appropriate path extension, namely Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
+Note that MilleniumDB has a prototype implementation of graph algorithms, but we chose not to test prototypes.\ioio{Citation needed}
 
 \paragraph*{Query implementation.}
+The implementation of the conjunctive queries with aggregation "tips" and "simple bubbles" poses no challenge.
+We spent a fair amount of effort attempting to implement "reachability between annotations" using Virtuoso's transitive queries, without success.
+The difficulty is related to considering \emph{sets} of candidates for both the source and the target nodes of the paths.
+The engine's documentation presents only examples in which the source, or the target, or both, are explicitly given by a constant.
+While we succeeded in writing a query that enumerates paths between sets of source and target nodes, we were unable to correctly aggregate along them.
+As of today we do not know whether Virtuoso transitive queries' expressiveness covers our use cases.
+
+
+
+
 
 
 \subsection{Property Graphs}
