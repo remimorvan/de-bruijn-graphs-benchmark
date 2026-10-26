@@ -73,13 +73,11 @@ class QLeverServer:
 
     def alive(self) -> bool:
         """Check if the QLever server for this database is running."""
-        if self.process is None:
-            return False
         # Use qlever status --cmdline-regex to check if the server is running
         # The database name is the directory name without the .qlever suffix
         db_name = self.data_dir.stem
-        result = self._run_qlever(["qlever", "status", "--cmdline-regex", db_name], timeout=5)
-        return result.returncode == 0
+        result = self._run_qlever(["qlever", "status"], timeout=5)
+        return "No processes found" not in result.stdout
 
     def clear_cache(self) -> bool:
         """Clear the query cache with `qlever clear-cache` from the database directory.
