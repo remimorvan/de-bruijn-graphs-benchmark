@@ -1,0 +1,15 @@
+===== BUILD ERROR | covid_032768g_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-25-19-24-58-UTC-oar6988753/export_logs/covid_032768g_k31_f1/lbug.log)
+
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: lbug failed to build covid_032768g_k31_f1.lbug (exit code 137)
+
+===== ERROR | covid_032768g_k31_f1 | lbug | (all) | (all) =====
+no database: its lbug export failed (ERROR); its 4 queries are not run
+
+===== BUILD TIMEOUT | covid_032768g_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-25-19-24-58-UTC-oar6988753/export_logs/covid_032768g_k31_f1/virtuoso.log)
+
+
+===== ERROR | covid_032768g_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (TIMEOUT); its 3 queries are not run
+
