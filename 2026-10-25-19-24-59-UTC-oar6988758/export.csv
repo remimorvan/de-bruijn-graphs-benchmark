@@ -1,0 +1,26 @@
+database,step,time (in ms),status,size (bytes)
+wheat_chr3B_k31_f1,copy and decompress vizitig graph,97775,ok,28157018112
+wheat_chr3B_k31_f1,sqlite,486869,ok,7696678912
+wheat_chr3B_k31_f1,delete vizitig graph,2763,ok,
+wheat_chr3B_k31_f1,csv,165854,ok,11630216843
+wheat_chr3B_k31_f1,sync,5044,ok,0
+wheat_chr3B_k31_f1,duckdb,1031692,ok,21862371045
+wheat_chr3B_k31_f1,delete parquet,239,ok,
+wheat_chr3B_k31_f1,sync,4,ok,0
+wheat_chr3B_k31_f1,sync,4,ok,0
+wheat_chr3B_k31_f1,delete duckdb,94,ok,
+wheat_chr3B_k31_f1,lbug,94271,ok,12110098432
+wheat_chr3B_k31_f1,sync,3,ok,0
+wheat_chr3B_k31_f1,delete lbug,120,ok,
+wheat_chr3B_k31_f1,neo4j,401882,ok,31779104863
+wheat_chr3B_k31_f1,sync,5,ok,0
+wheat_chr3B_k31_f1,delete csv,650,ok,
+wheat_chr3B_k31_f1,delete neo4j,1193,ok,
+wheat_chr3B_k31_f1,signed graph,283873,ok,7391248384
+wheat_chr3B_k31_f1,sync,5,ok,0
+wheat_chr3B_k31_f1,delete signed graph,3,ok,
+wheat_chr3B_k31_f1,virtuoso,3873736,ok,24979177657
+wheat_chr3B_k31_f1,sync,8,ok,0
+wheat_chr3B_k31_f1,delete sqlite,95,ok,
+wheat_chr3B_k31_f1,delete virtuoso,131,ok,
+wheat_chr3B_k31_f1,delete,0,ok,

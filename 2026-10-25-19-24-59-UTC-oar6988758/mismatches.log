@@ -1,0 +1,8 @@
+reachability_between_annotations['Exon(exon-XM_044493508.1-6)','Exon(exon-XM_044493508.1-7)','Exon',79197738] on wheat_chr3B_k31_f1: outputs differ across engines or repetitions
+  reachability_between_annotations with sqlite3: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
+  reachability_between_annotations with nx_sqlite_signed: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
+  reachability_between_annotations with virtuoso: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  reachability_between_annotations with duckdb: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
+  reachability_between_annotations with duckdb15: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
+  reachability_between_annotations with lbug: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
+  reachability_between_annotations_gds with neo4j: 1 rows, sha256=04ac70e5b43f47d205e6483b65209eb41e2e951aa57bf17e5b466112bbed9def
