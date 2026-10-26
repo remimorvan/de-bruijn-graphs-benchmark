@@ -122,6 +122,12 @@ semantics of each class are in `docs/queries.md`.
   filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
   pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
   each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
+- Neo4j binds a relationship at most once per `MATCH`; LadybugDB (same
+  `.cypher`), SQL joins, the `.py` loops and SPARQL patterns may reuse an
+  edge. On barley chr 1H, `simple_bubbles` gave Neo4j 565,951 rows against
+  565,954 (bubbles going through one edge twice). Requiring x, y, y′, z
+  pairwise distinct (2026-10-26) makes the four edges distinct; barley was
+  not rerun since.
 - Neo4j 5.26: a quantified path pattern's `WHERE` can hold an `EXISTS {…}`
   subquery (2026-10-12). GDS 2.13 (`gds.graph.project`, Cypher aggregation)
   takes integer node ids, which must be positive: the virtual source and

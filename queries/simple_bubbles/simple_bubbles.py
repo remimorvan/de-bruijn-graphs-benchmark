@@ -20,13 +20,17 @@ for y_state, sequence in H.nodes(data="sequence"):
         continue
     for state in node_states(y):
         for x in H.predecessors(state):
+            if x == state:
+                continue
             for z in H.successors(state):
-                middles[(x, z)].append(y)
+                if z != state and z != x:
+                    middles[(x, z)].append(y)
 
 res = [
     (decode_state(x)[0], decode_state(z)[0], y1, y2)
     for (x, z), ys in middles.items()
     if decode_state(x)[0] <= decode_state(z)[0]
     for y1, y2 in combinations(sorted(ys), 2)
+    if y1 < y2
 ]
 print("\n".join(str(r) for r in res))

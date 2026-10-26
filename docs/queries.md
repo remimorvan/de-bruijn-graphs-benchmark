@@ -18,8 +18,8 @@ we implicitly use the bidirected path semantics.
 	  ↘   ↗
 	    y'
 	```
-	where $y < y'$ both have size $(2k-1)$.\
-	Returns all quadruplets $(x, z, y, y')$ with $x \leq z$.
+	where $y < y'$ (as nodes) both have size $(2k-1)$, both paths leave $x$ with the same sign and enter $z$ with the same sign, and the signed nodes $x$, $y$, $y'$, $z$ are pairwise distinct.\
+	Returns all quadruplets $(x, z, y, y')$ of nodes, signs dropped, with $x \leq z$.
 - **Reachability between annotations:**
 	Identify if there is a bidirected path starting from a unitig tagged with _:LEFT_, ending at a unitig tagged with _:RIGHT_, and such that no intermediate node in the path has an annotation whose type is _:BLOCK_ (`Exon` on the human graphs, `Gene` on the covid ones).\
 	Returns the total number of nucleobases in the shortest path if a path exists ; returns no row otherwise.

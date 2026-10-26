@@ -29,4 +29,9 @@ WHERE
 			graph_info
 	)
 	AND aboveleft.source <= aboveright.target
-	AND aboveleft.target < belowleft.target;
+	AND aboveleft.target < belowleft.target
+	AND (aboveleft.source, aboveleft.leftsign) <> (aboveleft.target, aboveleft.rightsign)
+	AND (aboveleft.source, aboveleft.leftsign) <> (belowleft.target, belowleft.rightsign)
+	AND (aboveleft.source, aboveleft.leftsign) <> (aboveright.target, aboveright.rightsign)
+	AND (aboveleft.target, aboveleft.rightsign) <> (aboveright.target, aboveright.rightsign)
+	AND (belowleft.target, belowleft.rightsign) <> (aboveright.target, aboveright.rightsign);

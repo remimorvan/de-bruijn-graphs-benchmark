@@ -7,4 +7,5 @@ WHERE x.node <= z.node
 	AND y1u.node < y2u.node
 	AND SIZE(y1u.sequence) = 2 * g.k - 1
 	AND SIZE(y2u.sequence) = 2 * g.k - 1
+	AND x <> z AND x <> y1 AND x <> y2 AND z <> y1 AND z <> y2
 RETURN x.node, z.node, y1u.node, y2u.node;
