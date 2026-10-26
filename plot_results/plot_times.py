@@ -55,7 +55,8 @@ DATA_NAME = {
     "barley": re.compile(r"barley_chr(?P<id>\w+)"),
 }
 
-FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory"}
+# NOEXPORT: not a time.csv value, but a query not run because its database's export failed
+FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory", "NOEXPORT": "export failed"}
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
@@ -145,8 +146,10 @@ class Data:
     instances: dict[tuple[str, str, str], set[str]]
 
 
-def note(message: str) -> None:
-    print(f"plot_times: {message}", file=sys.stderr)
+def note(title: str, message: str) -> None:
+    """A warning under its headline, bold and orange on a terminal, after an empty line."""
+    headline = f"\033[1;38;5;214m{title}\033[0m" if sys.stderr.isatty() else title
+    print(f"\n{headline}\n{message}", file=sys.stderr)
 
 
 def listing(items: list[str], limit: int = 12) -> str:
@@ -278,7 +281,8 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
         for (db, e, _, q), runs in sorted(duplicates.items())
     ]
     note(
-        f"WARNING: {len(lines)} experiment(s) appear in more than one run:\n{listing(lines)}\n"
+        "Experiments in several runs",
+        f"{len(lines)} experiment(s) appear in more than one run:\n{listing(lines)}\n"
         "Each takes its value (a time or a status) from the last of its runs on the command line; "
         "the values from the other runs are ignored."
     )
@@ -317,6 +321,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
     sizes: dict[str, Sizes] = {}
     size_runs: dict[str, Path] = {}
     unknown_engines, not_plotted, below_1ms = set(), [], 0
+    lost_exports: set[tuple[str, str]] = set()
+    mismatches: list[str] = []
     for run in runs:
         if not run.is_dir():
             sys.exit(
@@ -331,6 +337,10 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     f"and in {run} ({size})"
                 )
             sizes[name], size_runs[name] = size, run
+        log = run / "mismatches.log"
+        found = log.read_text().strip() if log.exists() else ""
+        if found:
+            mismatches.append(f"in {run}:\n{found}")
         repetitions: dict[Key, list[str]] = {}
         settings: dict[Key, tuple[str, float]] = {}
         with (run / "time.csv").open(newline="") as f:
@@ -353,6 +363,9 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 if engine not in engines.styles:
                     unknown_engines.add(engine)
                     continue
+                # a blank repetition: the query was not run, its export having failed
+                if row.get("repetition") == "":
+                    value = "NOEXPORT"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
                 settings[(db, engine, cls, query)] = (
                     row.get("group") or "",
@@ -371,6 +384,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 not_plotted.append(f"{query} on {db} with {engine}: {failure} ({run})")
                 results.pop(key, None)
             elif failure is not None:
+                if failure == "NOEXPORT":
+                    lost_exports.add((db, engine))
                 results[key] = failure
             else:
                 ms = [int(v) for v in values]
@@ -390,14 +405,24 @@ def load(runs: list[Path], engines: Engines) -> Data:
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
     if duplicates:
         confirm_duplicates(duplicates)
+    if mismatches:
+        note("Mismatches", "\n\n".join(f"engines disagree {found}" for found in mismatches))
     if unknown_engines:
-        note(f"unknown engines, not plotted: {', '.join(sorted(unknown_engines))}")
+        note("Unknown engines", f"not plotted: {', '.join(sorted(unknown_engines))}")
     if not_plotted:
         note(
+            "Errors",
             f"{len(not_plotted)} experiment(s) without a time are not plotted:\n{listing(not_plotted)}"
+        )
+    if lost_exports:
+        note(
+            "Failed exports",
+            f"{len(lost_exports)} graph and engine pair(s) whose export failed, in the 'export failed' band:\n"
+            + listing([f"{db} with {engine}" for db, engine in sorted(lost_exports)])
         )
     if below_1ms:
         note(
+            "Times of 0 ms",
             f"{below_1ms} time(s) of 0 ms are plotted at 1 ms, the resolution of time.csv"
         )
     databases, outside, unknown = {}, [], []
@@ -411,9 +436,10 @@ def load(runs: list[Path], engines: Engines) -> Data:
         if None in vars(size).values():
             unknown.append(name)
     if outside:
-        note(f"graphs outside the clusters, not plotted: {', '.join(outside)}")
+        note("Graphs outside the clusters", f"not plotted: {', '.join(outside)}")
     if unknown:
         note(
+            "Unknown sizes",
             f"graphs of partly or wholly unknown size, shown with '?': {', '.join(unknown)}"
         )
     for cluster in CLUSTERS:
@@ -885,6 +911,7 @@ def note_partial_columns(
     ]
     if partial:
         note(
+            "Partial columns",
             f"{figure_name(cls, group)}: {len(partial)} column(s) merge fewer parameter instances "
             f"than their graph has:\n"
             f"{listing(partial)}"

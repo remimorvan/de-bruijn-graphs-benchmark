@@ -316,7 +316,7 @@ RAM and disk are unbounded: queries run without memory or disk caps imposed
 by the benchmark. Neo4j and Virtuoso alone are given explicit sizes, chosen
 to use the RAM available at the run's start (see Engines); the other engines
 use what they take. RAM and disk are not measured either (user decision,
-2026-10-23): `time.csv`'s `max ram (MB)` and `max disk (MB)` columns, peaks
+2026-10-23; since 2026-10-26, export steps' peak RSS is measured, see Full mode): `time.csv`'s `max ram (MB)` and `max disk (MB)` columns, peaks
 sampled during each run (RSS of the process-group leader, free-space drop of
 the run and temp directories), are only in runs up to that date. Should caps
 come back: not with `RLIMIT_AS`, which counts virtual address space, and
@@ -504,13 +504,26 @@ class now runs warm; when all exports came before the first block, the later
 ones had pushed most earlier ones out.
 
 Each step's command runs in its own session, its output in
-`export_logs/<graph>/<step>.log`; a stopped step's group gets SIGTERM, then
+`export_logs/<graph>/<step>.log`, under `utils/peak_rss.py`, which writes
+the peak RSS of the largest process among the command and its reaped
+descendants (`os.wait4`; not a sum) and exits as the command did (same code,
+or the same signal re-raised on itself); it ignores SIGTERM/SIGINT/SIGHUP so
+that a stopped step is still reaped. `export.csv` has it as `peak rss (MB)`,
+and `oom kills`: the change, over the step, of the `oom_kill` counter of the
+job's memory cgroup (`oom_kills()`: cgroup v1 `memory.oom_control`, as on
+grappe, where OAR puts each job in `/sys/fs/cgroup/memory/oar/<user>_<job>`
+with about the node's RAM as limit; v2 `memory.events`); blank without a
+readable memory cgroup (macOS). `dmesg` is forbidden to users on grappe
+(`dmesg_restrict`), so this counter is the only sign of the OOM killer. A
+failed step's `errors.log` entry says whether the counter moved. A step's
+time includes the wrapper's Python start (some 30–50 ms) since 2026-10-26; a stopped step's group gets SIGTERM, then
 SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
 `Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
 session, outside the group, and only `neo4j_server.py` (in the group) can
 stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status: `OOM`/`DISKFULL` when the log matches
-`ENGINE_FAILURES`, `OOM` too for a SIGKILL without message (on a whole
-node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
+`ENGINE_FAILURES`, else `OOM` if the job's OOM-kill counter moved during
+the step and `ERROR` if it did not; without a counter, `OOM` too for a
+SIGKILL without message (on a whole node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
 took the node down to 3.4 GiB free on 2026-10-18), else `ERROR`, with the
 log's tail in `errors.log` (`BUILD` header). An engine whose database such
 a failure left missing (its stage in `ENGINE_STAGE`, through `SKIPPED`

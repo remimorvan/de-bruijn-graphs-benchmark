@@ -196,7 +196,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced |
+| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced, peak RSS of its largest process (MB), and the processes of the job the kernel's OOM killer killed meanwhile (blank where unknown) |
 | `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after

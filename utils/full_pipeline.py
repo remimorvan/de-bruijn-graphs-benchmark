@@ -28,6 +28,7 @@ from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
 
 BUILD_DIR = CODE_DIR / "build_graphs"
+PEAK_RSS = CODE_DIR / "utils" / "peak_rss.py"
 EXPORT_DIR = CODE_DIR / "export_dbs"
 # disk filesystems whose files posix_fadvise(DONTNEED) drops from the page cache
 LOCAL_FILESYSTEMS = ("ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs")
@@ -271,13 +272,45 @@ class BuildRow:
     ms: float | None
     status: str
     size: int | None
+    # the step's largest process, from utils/peak_rss.py; None for a step done in Python
+    peak_rss: int | None = None
+    # processes of the job the kernel's OOM killer killed during the step; None if not readable
+    oom_kills: int | None = None
 
 
-def failure_status(returncode: int, log: str) -> str:
-    """export.csv status of a step that exited with `returncode`, its output being `log`."""
+def oom_kills() -> int | None:
+    """How many processes of our memory cgroup (cgroup v1 or v2) the kernel's OOM
+    killer has killed so far; None without a readable memory cgroup."""
+    try:
+        lines = Path("/proc/self/cgroup").read_text().splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        _, controllers, path = line.split(":", 2)
+        if "memory" in controllers.split(","):
+            counters = Path("/sys/fs/cgroup/memory" + path) / "memory.oom_control"
+        elif controllers == "":
+            counters = Path("/sys/fs/cgroup" + path) / "memory.events"
+        else:
+            continue
+        try:
+            for counter in counters.read_text().splitlines():
+                name, _, value = counter.partition(" ")
+                if name == "oom_kill":
+                    return int(value)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def failure_status(returncode: int, log: str, oom_killed: int | None = None) -> str:
+    """export.csv status of a step that exited with `returncode`, its output being `log`,
+    during which the OOM killer killed `oom_killed` processes of the job (None: unknown)."""
     for failure, pattern in ENGINE_FAILURES:
         if failure in ("oom", "diskfull") and pattern.search(log):
             return failure.upper()
+    if oom_killed is not None:
+        return "OOM" if oom_killed > 0 else "ERROR"
     # on a whole node held by the run, a SIGKILL with no message comes from the OOM killer
     if returncode in SIGKILLED:
         return "OOM"
@@ -303,8 +336,8 @@ class FullHooks(GraphHooks):
         (run_dir / "export_logs").mkdir(exist_ok=True)
 
     def _record(self, graph: str, step: str, ms: float | None, status: str, size: int | None,
-                log: Path | None = None) -> None:
-        self.rows.append(BuildRow(graph, step, ms, status, size))
+                log: Path | None = None, peak_rss: int | None = None, oom_killed: int | None = None) -> None:
+        self.rows.append(BuildRow(graph, step, ms, status, size, peak_rss, oom_killed))
         timing = format_ms(ms) if ms is not None else ""
         detail = f"  {dim(format_bytes(size))}" if size else ""
         if status == "ok":
@@ -316,25 +349,46 @@ class FullHooks(GraphHooks):
             tail = ""
             if log is not None and log.exists():
                 tail = "\n".join(log.read_text(errors="replace").splitlines()[-LOG_TAIL_LINES:])
+            oom_line = ("" if oom_killed is None
+                        else f"the kernel's OOM killer killed {oom_killed} process(es) of the job during this step\n"
+                        if oom_killed else "no OOM kill counted during this step\n")
             STATE.errlog.write(f"===== BUILD {status} | {graph} | {step} =====\n"
-                               + (f"(last lines of {log})\n{tail}\n" if log is not None else "") + "\n")
+                               + (f"(last lines of {log})\n{tail}\n" if log is not None else "") + oom_line + "\n")
             STATE.errlog.flush()
         sys.stdout.flush()
 
     def _run_step(self, graph: str, step: str, cmd: list[str], outputs: list[Path],
                   timeout_s: float | None = None) -> bool:
         """Runs one step's command, its output logged in export_logs/<graph>/, stopped
-        (TIMEOUT) after `timeout_s` if given; records it."""
+        (TIMEOUT) after `timeout_s` if given; records it, with its peak RSS and the
+        OOM kills counted while it ran."""
         log = self.run_dir / "export_logs" / graph / (re.sub(r"\W+", "_", step) + ".log")
         log.parent.mkdir(parents=True, exist_ok=True)
+        fd, peak_path = tempfile.mkstemp(prefix="peak_rss.")
+        os.close(fd)
+        kills_before = oom_kills()
+
+        def killed() -> int | None:
+            kills_after = oom_kills()
+            return None if kills_before is None or kills_after is None else kills_after - kills_before
+
+        def record(ms: float | None, status: str, size: int | None, log: Path | None = None) -> None:
+            try:
+                peak = int(Path(peak_path).read_text())
+            except (OSError, ValueError):
+                peak = None
+            Path(peak_path).unlink(missing_ok=True)
+            self._record(graph, step, ms, status, size, log, peak, killed())
+
         start = time.perf_counter()
         with open(log, "wb") as out:
             try:
-                proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                proc = subprocess.Popen([str(PYTHON), "-I", str(PEAK_RSS), peak_path, *cmd],
+                                        stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                         start_new_session=True)
             except OSError as exc:
                 out.write(f"{exc}\n".encode())
-                self._record(graph, step, None, "ERROR", None, log)
+                record(None, "ERROR", None, log)
                 return False
             try:
                 proc.wait(timeout=timeout_s)
@@ -343,20 +397,21 @@ class FullHooks(GraphHooks):
                 try:
                     interrupted = stop_group(proc, STOP_GRACE_S)
                 finally:
-                    self._record(graph, step, ms, "TIMEOUT", None, log)
+                    record(ms, "TIMEOUT", None, log)
                 if interrupted:
                     raise KeyboardInterrupt
                 return False
             except BaseException:
-                stop_group(proc, STOP_GRACE_S)
-                self._record(graph, step, (time.perf_counter() - start) * 1000, "INTERRUPTED", None, log)
+                try:
+                    stop_group(proc, STOP_GRACE_S)
+                finally:
+                    record((time.perf_counter() - start) * 1000, "INTERRUPTED", None, log)
                 raise
         ms = (time.perf_counter() - start) * 1000
         if proc.returncode != 0:
-            self._record(graph, step, ms, failure_status(proc.returncode, log.read_text(errors="replace")),
-                         None, log)
+            record(ms, failure_status(proc.returncode, log.read_text(errors="replace"), killed()), None, log)
             return False
-        self._record(graph, step, ms, "ok", sum(_size(p) for p in outputs))
+        record(ms, "ok", sum(_size(p) for p in outputs))
         return True
 
     def _timed(self, graph: str, step: str, action: Callable[[], object], outputs: list[Path]) -> bool:
@@ -517,10 +572,13 @@ class FullHooks(GraphHooks):
     def write(self, run_dir: Path) -> None:
         with open(run_dir / "export.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
-            writer.writerow(["database", "step", "time (in ms)", "status", "size (bytes)"])
+            writer.writerow(["database", "step", "time (in ms)", "status", "size (bytes)", "peak rss (MB)",
+                             "oom kills"])
             for r in self.rows:
                 writer.writerow([r.graph, r.step, "" if r.ms is None else f"{r.ms:.0f}", r.status,
-                                 "" if r.size is None else r.size])
+                                 "" if r.size is None else r.size,
+                                 "" if r.peak_rss is None else f"{r.peak_rss / 2**20:.0f}",
+                                 "" if r.oom_kills is None else r.oom_kills])
 
 
 def selected_stages(engines: list[str]) -> list[str]:

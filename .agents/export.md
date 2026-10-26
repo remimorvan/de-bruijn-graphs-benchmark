@@ -70,6 +70,11 @@ Stages run in order, each consuming the previous one's output:
    (`<graph>_signed_data.graphdb`, built from the vizitig `.db` by
    `utils/signed_export.py`), is disabled but kept.
 3. **`export_csv.sh`, `export_parquet.sh`**: DuckDB reads the SQLite file.
+   `sqlite_to_parquet.sql` runs with `.echo on`, so its log names the
+   statement that failed, and `preserve_insertion_order = false` (since
+   2026-10-26, after barley's export ran out of memory at 74.3 GiB): DuckDB's
+   tables need not keep SQLite's row order, which may shift DuckDB's query
+   times against earlier runs.
    Every export calls DuckDB 1.5.5 (`duckdb-1.5`, `export_neo4j.sh` too):
    1.5.5 cannot open a file written by 2.0 ("version number 999"), whereas
    2.0 reads 1.5.5's, and writing into it keeps its format (2026-10-25).
@@ -90,7 +95,10 @@ Stages run in order, each consuming the previous one's output:
    `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher` (Kùzu, disabled,
    built `<graph>.kuzu` the same way, its CLI opening only its own files).
    The CLI exits 0 on a failed statement, so the script fails, and
-   deletes the partial database, when its output has an `Error:` line.
+   deletes the partial database, when its output has an `Error:` line, or
+   when the CLI fails, exiting with its status (137 for a SIGKILL, recorded
+   `OOM`). The output is printed as it comes (`tee`), so a killed CLI's last
+   lines are in the step's log.
 6. **`export_neo4j.sh`**: builds the Neo4j data directory `<graph>.neo4j/` in
    `dbs/` from `dbs/<graph>_csv/`, with the tools of `install/neo4j.sh`.
    In a work directory `dbs/.<graph>.neo4j.XXXXXX`

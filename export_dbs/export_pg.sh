@@ -33,7 +33,8 @@ esac
 DBDIR="${DBG_DBS_DIR:-$HERE/../dbs}"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
-trap 'rm -f "${TMP_CYPHER:?}"' EXIT
+TMP_OUT=`mktemp`
+trap 'rm -f "${TMP_CYPHER:?}" "${TMP_OUT:?}"' EXIT
 
 if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
@@ -47,12 +48,13 @@ cd "$DBDIR"
 for ENGINE in "${ENGINES[@]}"; do
 	DB="${DBNAME}.${ENGINE}"
 	rm -f "${DB:?}" "${DB:?}.wal"
+	# printed as it comes, so that what a killed engine printed is kept
 	STATUS=0
-	OUT=`"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER"` || STATUS=$?
-	if [ "$STATUS" -ne 0 ] || grep -q '^Error:' <<< "$OUT"; then
-		grep '^Error:' <<< "$OUT" >&2 || tail -n 20 <<< "$OUT" >&2
+	"$ENGINE" -m csv -s -b "$DB" < "$TMP_CYPHER" | tee "${TMP_OUT:?}" \
+		|| { CODES=("${PIPESTATUS[@]}"); STATUS=$(( CODES[0] != 0 ? CODES[0] : CODES[1] )); }
+	if [ "$STATUS" -ne 0 ] || grep -q '^Error:' "$TMP_OUT"; then
 		rm -f "${DB:?}" "${DB:?}.wal"
 		echo "$0: $ENGINE failed to build $DB (exit code $STATUS)" >&2
-		exit 1
+		exit $(( STATUS != 0 ? STATUS : 1 ))
 	fi
 done

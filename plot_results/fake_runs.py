@@ -40,6 +40,11 @@ SPECIAL = {
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
     ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",
 }
+# (graph, engine) whose export failed -> its export's status, given to each of its queries, not run
+LOST_EXPORTS = {
+    ("covid_100000g_k31_f1", "lbug"): "ERROR",
+    ("human_chr01_k31_f1", "duckdb"): "OOM",
+}
 # query class -> its groups -> their parameter instances -> factor on the class's time
 INSTANCES = {
     "reachability_between_annotations": {
@@ -91,7 +96,7 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
             w.writerow([g, nodes + (1 if run.name == "run-size-conflict" else 0), genomes, colourings, annotations,
                         bases, csv_bytes])
 
-    def row(g: str, e: str, cls: str, group: str, query: str, repetition: int, timeout_ms: int,
+    def row(g: str, e: str, cls: str, group: str, query: str, repetition: int | str, timeout_ms: int,
             value: str) -> list[str | int]:
         if old:
             return [g, e, cls, query, value, "", ""]
@@ -123,6 +128,9 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                 instances.items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
                             query = cls + suffix + query[len(cls):]
                             special = SPECIAL.get((g, e, query), "")
+                            if (g, e) in LOST_EXPORTS:
+                                w.writerow(row(g, e, cls, group, query, "", timeout_ms, LOST_EXPORTS[(g, e)]))
+                                continue
                             for repetition, draw in enumerate(draws, 1):
                                 ms = typical * factor * variant * draw
                                 if special == "0" or (special and repetition == min(3, repeats)):

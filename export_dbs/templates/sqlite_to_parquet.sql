@@ -1,3 +1,7 @@
+.echo on
+
+SET preserve_insertion_order = false;
+
 INSTALL sqlite;
 
 LOAD sqlite;
