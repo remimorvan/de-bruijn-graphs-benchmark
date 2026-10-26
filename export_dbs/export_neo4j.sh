@@ -49,7 +49,7 @@ trap 'rm -rf "${WORK:?}"' EXIT
 
 mkdir "$WORK/csv" "$WORK/conf"
 sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/csv|g" "$TEMPLATE" > "${WORK:?}/csv_to_neo4j.sql"
-(cd "$DBDIR" && duckdb < "$WORK/csv_to_neo4j.sql")
+(cd "$DBDIR" && duckdb-1.5 < "$WORK/csv_to_neo4j.sql")
 
 cat > "${WORK:?}/conf/neo4j.conf" <<EOF
 server.directories.data=$WORK/data

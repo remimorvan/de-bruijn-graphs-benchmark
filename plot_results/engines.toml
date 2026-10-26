@@ -13,8 +13,15 @@ marker = "o"
 filled = true
 legend_row = 1
 
+[duckdb15]
+name = "DuckDB 1.5"
+colour = "blue"
+marker = "D"
+filled = false
+legend_row = 1
+
 [duckdb]
-name = "DuckDB"
+name = "DuckDB 2.0"
 colour = "blue"
 marker = "o"
 filled = false

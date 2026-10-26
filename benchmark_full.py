@@ -23,8 +23,9 @@ from typing import NoReturn
 
 from utils.config import ConfigError, load_config, timeout_problems
 from utils.console import bold, dim, format_bytes
+from utils.execution import warm_up
 from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
-                                 vizitig_sources, warm_up, whole_node_problem)
+                                 vizitig_sources, whole_node_problem)
 from utils.query_specs import discover_queries
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE
@@ -53,7 +54,10 @@ def main() -> None:
     full = config.full
     if full is None:
         fail(f"{config.path} has no [full] table")
-    specs = discover_queries()
+    try:
+        specs = discover_queries()
+    except ValueError as exc:
+        fail(str(exc))
     all_classes = sorted({s.queryclass for s in specs})
     unknown = [c for c in config.classes or [] if c not in all_classes]
     if unknown:

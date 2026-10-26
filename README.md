@@ -8,7 +8,8 @@ when querying the same de Bruijn graph.
 
 Clone the repository and set up its worktrees and `venv` as described in the
 [root README](https://github.com/remimorvan/de-bruijn-graphs-benchmark).
-You also need `sqlite3`, `duckdb`, `lbug` and `aria2c` on `PATH`,
+You also need `sqlite3`, `duckdb-1.5` and `duckdb-2.0` (`install/duckdb.sh`),
+`lbug` and `aria2c` on `PATH`,
 and the venv activated (`source venv/bin/activate`).
 
 The other dependencies install into `tools/` (gitignored) with the scripts of

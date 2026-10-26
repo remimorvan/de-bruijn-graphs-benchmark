@@ -1,8 +1,8 @@
 """What a full run (benchmark_full.py) does around the queries: the checks
-that it has a whole node and a local disk, the warm-up of the engines, and,
-for each graph, getting its vizitig graph (copied or built), making each
-export just before the first engine block that reads it and deleting it
-after the last, each step timed in export.csv."""
+that it has a whole node and a local disk, and, for each graph, getting its
+vizitig graph (copied or built), making each export just before the first
+engine block that reads it and deleting it after the last, each step timed
+in export.csv."""
 
 import csv
 import os
@@ -20,14 +20,12 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
                                graph_database_lines)
-from utils.execution import ENGINE_FAILURES
-from utils.neo4j_server import CLIENT_PYTHON, JAVA_HOME
+from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
-from utils.virtuoso_server import ISQL, VIRTUOSO_T
 
 BUILD_DIR = CODE_DIR / "build_graphs"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -186,33 +184,6 @@ class LocalRoot:
         shutil.rmtree(self.root, ignore_errors=True)
 
 
-# --- warm-up -------------------------------------------------------------------
-
-def warm_up(engines: list[str]) -> None:
-    """Runs each selected engine's binaries once, untimed, so that none pays
-    for reading them from NFS in its first timed run."""
-    commands: dict[str, list[tuple[list[str], str | None]]] = {
-        "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
-        "duckdb": [(["duckdb", ":memory:", "-c", "SELECT 1"], None)],
-        # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
-        "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
-        NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),
-                       ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
-        # both exit nonzero when merely started, hence a plain read
-        "virtuoso": [(["sh", "-c", 'cat "$0" "$1" > /dev/null', str(VIRTUOSO_T), str(ISQL)], None)],
-    }
-    py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
-    for engine in engines:
-        for cmd, stdin in commands.get(engine, py if engine in PY_ENGINES else []):
-            try:
-                done = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=300)
-                failed = done.returncode != 0
-            except (OSError, subprocess.SubprocessError):
-                failed = True
-            if failed:
-                print(yellow(f"! warm-up of {engine} failed: {' '.join(cmd)}"))
-
-
 # --- the steps of each graph ------------------------------------------------------
 
 def _size(path: Path) -> int:
@@ -250,8 +221,8 @@ class Stage:
 
 
 # the export stage that makes each engine's database
-ENGINE_STAGE = {"sqlite3": "sqlite", "duckdb": "duckdb", "lbug": "lbug", NEO4J_ENGINE: "neo4j",
-                "virtuoso": "virtuoso",
+ENGINE_STAGE = {"sqlite3": "sqlite", "lbug": "lbug", NEO4J_ENGINE: "neo4j", "virtuoso": "virtuoso",
+                **{engine: "duckdb" for engine in DUCKDB_CLI},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
 # in the order export_all.sh runs them
@@ -265,7 +236,7 @@ STAGES = (
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_signed_sqlite.py"), g],
           (SIGNED_SQLITE_SUFFIX,), True, listed=SIGNED_SQLITE_SUFFIX),
     Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], ("_csv",), True),
-    Stage("duckdb", ("sqlite",), ("duckdb",), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
+    Stage("duckdb", ("sqlite",), tuple(DUCKDB_CLI), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
           (".duckdb", "_parquet"), True, unread=("_parquet",), listed=".duckdb"),
     # Kùzu, disabled
     # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
@@ -302,44 +273,13 @@ class BuildRow:
     size: int | None
 
 
-def _group_alive(proc: subprocess.Popen) -> bool:
-    proc.poll()
-    try:
-        os.killpg(proc.pid, 0)
-    except (ProcessLookupError, PermissionError):
-        return False
-    return True
-
-
-def stop_group(proc: subprocess.Popen) -> bool:
-    """Stops a step's whole process group, leader and children alike: SIGTERM,
-    then SIGKILL if any is left after STOP_GRACE_S (or on a second Ctrl-C).
-    Returns whether a Ctrl-C (or a stop signal) cut the wait short."""
-    interrupted = False
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-        deadline = time.monotonic() + STOP_GRACE_S
-        while _group_alive(proc) and time.monotonic() < deadline:
-            time.sleep(0.2)
-    except (ProcessLookupError, PermissionError):
-        pass
-    except KeyboardInterrupt:
-        interrupted = True
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-    proc.wait()
-    return interrupted
-
-
 def failure_status(returncode: int, log: str) -> str:
     """export.csv status of a step that exited with `returncode`, its output being `log`."""
     for failure, pattern in ENGINE_FAILURES:
         if failure in ("oom", "diskfull") and pattern.search(log):
             return failure.upper()
     # on a whole node held by the run, a SIGKILL with no message comes from the OOM killer
-    if returncode in (-signal.SIGKILL, 128 + signal.SIGKILL):
+    if returncode in SIGKILLED:
         return "OOM"
     return "ERROR"
 
@@ -401,14 +341,14 @@ class FullHooks(GraphHooks):
             except subprocess.TimeoutExpired:
                 ms = (time.perf_counter() - start) * 1000
                 try:
-                    interrupted = stop_group(proc)
+                    interrupted = stop_group(proc, STOP_GRACE_S)
                 finally:
                     self._record(graph, step, ms, "TIMEOUT", None, log)
                 if interrupted:
                     raise KeyboardInterrupt
                 return False
             except BaseException:
-                stop_group(proc)
+                stop_group(proc, STOP_GRACE_S)
                 self._record(graph, step, (time.perf_counter() - start) * 1000, "INTERRUPTED", None, log)
                 raise
         ms = (time.perf_counter() - start) * 1000

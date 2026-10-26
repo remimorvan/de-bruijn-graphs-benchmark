@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from utils.console import yellow
-from utils.engines import CYPHER_ENGINES, ENGINE_SUFFIX, PY_ENGINES, QUERY_SUFFIX, SQL_ENGINES, RDF_VIRTUOSO_ENGINE
+from utils.engines import (CYPHER_ENGINES, DUCKDB_VERSION_SUFFIX, ENGINE_SUFFIX, PY_ENGINES, QUERY_SUFFIX, SQL_ENGINES,
+                           RDF_VIRTUOSO_ENGINE)
 from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 
@@ -220,6 +221,10 @@ def classify(path: Path) -> QuerySpec:
             base, specific = base.with_name(base.name[: -len(suffix)]), True
             engines = tuple(e for e in language_engines if QUERY_SUFFIX.get(e) == suffix)
             break
+    if engines == ("duckdb",):
+        version = next((v for v in DUCKDB_VERSION_SUFFIX if base.name.endswith(v)), None)
+        if version is not None:
+            base, engines = base.with_name(base.name[: -len(version)]), (DUCKDB_VERSION_SUFFIX[version],)
     queryclass = path.parent.name
     return QuerySpec(
         path=path,
@@ -259,6 +264,13 @@ def discover_queries() -> list[QuerySpec]:
             kept.append(spec)
         else:
             print(yellow(f"! {spec.path.relative_to(HERE)} never runs: each of its engines has its own file"))
+    files_of: dict[tuple[str, str, str], Path] = {}
+    for spec in kept:
+        for engine in spec.engines:
+            other = files_of.setdefault((spec.queryclass, spec.queryname, engine), spec.path)
+            if other != spec.path:
+                raise ValueError(f"{other.relative_to(HERE)} and {spec.path.relative_to(HERE)} are both "
+                                 f"query {spec.queryname} on {engine}")
     return kept
 
 
