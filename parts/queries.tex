@@ -48,11 +48,11 @@ are pairwise distinct.
 Formally, given a total order $\preccurlyeq$, we define \AP$\querySB$ as follows:
 \[
 	\begin{aligned}
-		& \lBrack \intro*\querySB \rBrack^{\+G}_{\preccurlyeq} \defeq \bigl\{ \\
-		& \quad \tup{u, w, v, v'} \in \nodes{\+G}^4 \;\big\vert\; \exists r, s, s', t \in \set{+,-}, \\
+		& \lBrack \intro*\querySB \rBrack^{\+G}_{\preccurlyeq} \defeq \bigl\{ \tup{u, w, v, v'} \in \nodes{\+G}^4 \;\big\vert\; \\
+		& \quad \exists r, s, s', t \in \set{+,-},\; |v| = |v'| = 2\k-1, \\
 		& \quad (u \edge{rs} v \edge{st} w) \in \+G,\,
 		(u \edge{rs'} v' \edge{s't} w) \in \+G, \\
-		& \quad u \prec w,\; v \prec v',\;|\set{u,w,v,v'}|=4,\; \text{and } |v| = |v'| = 2\k-1
+		& \quad u \prec w,\; v \prec v',\; \text{and } |\set{\tup{u,r},\tup{w,t},\tup{v,s},\tup{v',s'}}|=4
 		\bigr\}.
 	\end{aligned}
 \]
