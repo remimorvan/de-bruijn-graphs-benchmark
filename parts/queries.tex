@@ -40,10 +40,10 @@ u \edge{rs'} v' \edge{s't} w
 \]
 where $|v| = |v'| = 2\k-1$.
 Because this query is symmetric in $u$ and $w$ (resp. $v$ and $v'$),
-to avoid repetitions in the output, we add the restriction that $u \prec w$ and
+to avoid repetitions in the output, we add the restriction that $u \preccurlyeq w$ and
 $v \prec v'$, where $\preccurlyeq$ is some arbitrary total order on the nodes, $\prec$ is its strict part, and $\preccurlyeq$
-parametrises the query. In practice, nodes have ids in our databases and $\preccurlyeq$ is the order on these ids, so the query has no parameter. We moreover ask that all four nodes
-are pairwise distinct.
+parametrises the query. In practice, nodes have ids in our databases and $\preccurlyeq$ is the order on these ids, so the query has no parameter. We moreover ask that the pairs
+$\tup{u,r}$, $\tup{w,t}$, $\tup{v,s}$ and $\tup{v',s'}$, each made of a node and a "sign@signs", be pairwise distinct.
 
 Formally, given a total order $\preccurlyeq$, we define \AP$\querySB$ as follows:
 \[
@@ -52,7 +52,7 @@ Formally, given a total order $\preccurlyeq$, we define \AP$\querySB$ as follows
 		& \quad \exists r, s, s', t \in \set{+,-},\; |v| = |v'| = 2\k-1, \\
 		& \quad (u \edge{rs} v \edge{st} w) \in \+G,\,
 		(u \edge{rs'} v' \edge{s't} w) \in \+G, \\
-		& \quad u \prec w,\; v \prec v',\; \text{and } |\set{\tup{u,r},\tup{w,t},\tup{v,s},\tup{v',s'}}|=4
+		& \quad u \preccurlyeq w,\; v \prec v',\; \text{and } |\set{\tup{u,r},\tup{w,t},\tup{v,s},\tup{v',s'}}|=4
 		\bigr\}.
 	\end{aligned}
 \]
