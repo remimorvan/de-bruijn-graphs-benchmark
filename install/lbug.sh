@@ -2,27 +2,27 @@
 set -euo pipefail
 
 # ---
-# Installs LadybugDB CLI into tools/lbug-0.21.0, reachable as tools/lbug,
+# Installs LadybugDB CLI into tools/lbug-0.22.0, reachable as tools/lbug,
 # and symlinks the binary into tools/bin/lbug.
 # Checks the SHA-256 of the download, and skips what is already installed.
 # ---
 
-VERSION="0.21.0"
+VERSION="0.22.0"
 PLATFORM="$(uname -s)-$(uname -m)"
 
 case "$PLATFORM" in
 	Darwin-arm64)
 		FILE="lbug_cli-osx-arm64.tar.gz"
-		SHA256="a6f813a1a129566699c9416465db43463fb48823b8de380ca6c6395f0179fccf" ;;
+		SHA256="6483fc94a4a4391b9805cadf19f48bd6cec0b1d23533cd5c744e12a30d62cab6" ;;
 	Darwin-x86_64)
 		FILE="lbug_cli-osx-x86_64.tar.gz"
-		SHA256="f8e1edc021f1470a0acc78781d355dcf970839ded565972efac397d6e5779803" ;;
+		SHA256="d66178741a6f89fffe128e8de4ad236447cea58f1a2ec917bfd02d1d51b9cf79" ;;
 	Linux-x86_64)
 		FILE="lbug_cli-linux-x86_64.tar.gz"
-		SHA256="95bcf4ea5c5dad4434e6057ca1a3e3b5d0ba7bbf8509ade968731eb15c231288" ;;
+		SHA256="bb05f37f93ea1f79eefef08ed4572bcd860f611674f0aa2ded801b0a8564c72b" ;;
 	Linux-aarch64)
 		FILE="lbug_cli-linux-aarch64.tar.gz"
-		SHA256="7027875caddd269a05dee76b2eac42de439516f2ff114bdc2e3a5574334e7686" ;;
+		SHA256="9606c55698d1148b839b2a656e40db013eef79a0024ab03587d2048acde6e9c2" ;;
 	*)
 		echo "$0: unsupported platform $PLATFORM" >&2
 		exit 1 ;;
@@ -62,12 +62,9 @@ download() {
 	fi
 }
 
-if [ -x "$BIN_DIR/lbug" ]; then
-	echo "$BIN_DIR/lbug already installed"
-	exit 0
-fi
-
-if [ ! -d "$DEST" ]; then
+if [ -d "$DEST" ]; then
+	echo "$DEST already installed"
+else
 	TMP="$(mktemp -d "$TOOLS/.download.XXXXXX")"
 	echo "Downloading $URL..."
 	download "$URL" "$TMP/archive.tar.gz"

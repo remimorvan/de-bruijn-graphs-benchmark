@@ -6,7 +6,7 @@ evict = true
 [class_timeout_min]
 simple_bubbles = 60
 bicoloured_bubbles = 120
-reachability_between_annotations = { adjacent_exons = 15, covid_adjacent_genes = 15, distinct_genes = 120, covid_first_last_genes = 120 }
+reachability_between_annotations = { short = 15, long = 120 }
 
 # Only read by benchmark_full.py.
 [full]

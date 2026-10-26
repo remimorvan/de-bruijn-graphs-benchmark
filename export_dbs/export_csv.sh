@@ -27,5 +27,5 @@ sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd "${VIZITIG_DIR:-$HOME/.vizitig}/data"
 mkdir -p "${DBNAME}_csv"
-duckdb < "$TMP_SQL"
+duckdb-1.5 < "$TMP_SQL"
 rm -f "${TMP_SQL:?}"

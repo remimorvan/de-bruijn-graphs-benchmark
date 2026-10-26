@@ -155,7 +155,7 @@ evict = true                  # optional: true
 
 [class_timeout_min]           # optional: timeouts other than timeout_min
 simple_bubbles = 120
-reachability_between_annotations = { adjacent_exons = 10, distinct_genes = 120 }
+reachability_between_annotations = { short = 10, long = 120 }
 
 [full]                        # benchmark_full.py only
 source = "export"             # or "build"
@@ -187,10 +187,10 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM`/`DISKFULL` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (including a query killed by the kernel's OOM killer)/`DISKFULL` |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
-| `errors.log` | the error message of each `ERROR`, and of each `OOM`/`DISKFULL` the engine reported itself |
+| `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`DISKFULL` |
 | `mismatches.log` | the queries (class and parameters) on which engines, or the runs of one engine, disagreed |
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
 | `databases.csv` | per graph: its numbers of nodes, genomes (colours), colourings and annotations, total sequence length, and CSV export size |

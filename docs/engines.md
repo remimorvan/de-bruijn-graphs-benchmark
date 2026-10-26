@@ -8,7 +8,8 @@ A graph is built once with vizitig, then exported by
 | engine | runs | on |
 |---|---|---|
 | `sqlite3` | `.sql` queries | `dbs/<graph>.sqlite`, read-only (16 KiB pages, compacted) |
-| `duckdb` | `.sql` queries | `dbs/<graph>.duckdb`, read-only |
+| `duckdb` | `.sql` queries, on DuckDB 2.0.0 | `dbs/<graph>.duckdb`, read-only (written by DuckDB 1.5.5, which cannot read 2.0's files) |
+| `duckdb15` | `<q>_15.duckdb.sql` queries only, on DuckDB 1.5.5 | the same file |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
@@ -43,7 +44,8 @@ Shared by SQLite and DuckDB:
 - An abundance of `-1` means the colour is present without an abundance.
 - No column is `NULL`.
 - SQLite only: the index `nodes_length` on `(node, length(sequence))` covers
-  the reads of node ids and sequence lengths. DuckDB has no covering index.
+  the reads of node ids and sequence lengths, and the index `edges_target` on
+  `target` finds a node's predecessors. DuckDB has neither.
 
 Kùzu is disabled: its node filter on recursive patterns is ignored under
 `SHORTEST`/`WSHORTEST` (LadybugDB issue #680), which

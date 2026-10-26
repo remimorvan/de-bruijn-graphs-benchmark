@@ -14,18 +14,21 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX)
+from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX, QLEVER_ENGINE)
 from utils.environment import append_eviction_failure
-from utils.neo4j_server import CLIENT, CLIENT_PYTHON, Neo4jError, Neo4jServer, GDS_DROP_ALL
-from utils.qlever_server import QLeverError, QLeverServer
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
+from utils.qlever_server import QLeverServer, QLeverError
+
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
-from utils.virtuoso_server import ISQL_ERROR, VirtuosoError as VirtuosoServerError, VirtuosoServer, isql_env
+from utils.virtuoso_server import (ISQL, ISQL_ERROR, VIRTUOSO_T, VirtuosoError as VirtuosoServerError,
+                                   VirtuosoServer, isql_env)
 from utils.query_specs import QuerySpec, combo_dirname, maxdepth_value, to_int_safe
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
@@ -38,6 +41,10 @@ from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
 # so this doesn't add latency to the common case of a query finishing well
 # under STATE.timeout_s -- it only bounds how stale a TIMEOUT detection can be.
 POLL_S = 0.05
+# seconds a timed-out query's process group gets to exit after SIGTERM, before SIGKILL
+KILL_GRACE_S = 2
+# exit status of a process killed by SIGKILL, directly or under a shell
+SIGKILLED = (-signal.SIGKILL, 128 + signal.SIGKILL)
 
 # isql's errors when the Virtuoso server goes away during a query
 LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
@@ -213,18 +220,36 @@ def save_result(kind: str, raw_path: Path, qtype: str,
         raw_path.unlink(missing_ok=True)
 
 
-def _kill_process_group(proc: subprocess.Popen) -> None:
-    """Terminates the whole process group (in case the query spawned
-    children), escalating to SIGKILL if it ignores SIGTERM."""
+def group_alive(proc: subprocess.Popen) -> bool:
+    proc.poll()
+    try:
+        os.killpg(proc.pid, 0)
+    except (ProcessLookupError, PermissionError):
+        return False
+    return True
+
+
+def stop_group(proc: subprocess.Popen, grace_s: float) -> bool:
+    """Stops proc's whole process group, leader and children alike: SIGTERM,
+    then SIGKILL if any is left after `grace_s` (or on a second Ctrl-C).
+    Returns whether a Ctrl-C (or a stop signal) cut the wait short."""
+    interrupted = False
     try:
         os.killpg(proc.pid, signal.SIGTERM)
-        proc.wait(timeout=2)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
-        try:
+        deadline = time.monotonic() + grace_s
+        while group_alive(proc) and time.monotonic() < deadline:
+            time.sleep(POLL_S)
+    except (ProcessLookupError, PermissionError):
+        pass
+    except KeyboardInterrupt:
+        interrupted = True
+    try:
+        if group_alive(proc):
             os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        proc.wait()
+    except (ProcessLookupError, PermissionError):
+        pass
+    proc.wait()
+    return interrupted
 
 
 def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
@@ -233,7 +258,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
     can be killed early on TIMEOUT rather than only on wall time.
-    Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'error'."""
+    Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'oom'/'error'."""
     stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
     if stdin_path is not None and input_text is not None:
         stdin_path.write_text(input_text)
@@ -266,16 +291,19 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                         STATE.progress.draw()
                     tick += 1
                     if kind is not None:
-                        _kill_process_group(proc)
+                        if stop_group(proc, KILL_GRACE_S):
+                            raise KeyboardInterrupt
                         break
             except BaseException:
-                _kill_process_group(proc)
+                stop_group(proc, KILL_GRACE_S)
                 raise
             elapsed_ms = (time.perf_counter() - start) * 1000
     finally:
         if stdin_path is not None:
             stdin_path.unlink(missing_ok=True)
 
+    if kind is None and elapsed_ms > STATE.timeout_s * 1000:
+        kind = "timeout"
     if kind is not None:
         err_path.unlink(missing_ok=True)
         return kind, None, None
@@ -283,6 +311,10 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
     err_path.unlink(missing_ok=True)
     if proc.returncode == 0:
         return "ok", elapsed_ms, None
+    # a SIGKILL with no message comes from the OOM killer
+    if proc.returncode in SIGKILLED and engine_failure("error", stderr_text) == "error":
+        return "oom", None, "\n".join(filter(None, (stderr_text.rstrip("\n"),
+                                                     "killed by SIGKILL with no message: likely the OOM killer")))
     return "error", None, stderr_text
 
 
@@ -598,40 +630,77 @@ def lost_query_value(export_status: str) -> str:
 
 def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) -> None:
     """Runs one query spec with one parameter combo on one of its engines,
-    appending to STATE.rows (via emit, inside run_cli/run_py)."""
+    appending to STATE.rows (via emit, inside run_cli/run_py). An exception
+    raised meanwhile makes the running repetition ERROR, its traceback in errors.log."""
     vals = list(combo)
     label = f"{spec.queryname}[{','.join(vals)}]" if vals else spec.queryname
     lost = STATE.lost_exports.get((dbname, engine))
     if lost is not None:
         emit(dbname, engine, spec.queryclass, spec.queryname, label, lost_query_value(lost[1]), repetition=None)
         return
-    if spec.qtype == "py":
-        run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
-    # elif spec.qtype == "generator":  # .sql.sh generators, disabled
-    #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
-    elif spec.qtype == "virtuoso.sparql":
-        text = spec.path.read_text()
-        if vals:
-            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                v1 = v.replace("'", "")
-                v1 = v1.replace('"', '\\"')
-                text = text.replace(ph, v1)
-        run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
-        run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
-    elif spec.qtype == "qlever.sparql":
-        text = spec.path.read_text()
-        if vals:
-            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                v1 = v.replace("'", "")
-                v1 = v1.replace('"', '\\"')
-                text = text.replace(ph, v1)
-        run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
-    else:
-        text = spec.path.read_text()
-        if vals:
-            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                text = text.replace(ph, v)
-        run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+    n_before = len(STATE.rows)
+    try:
+        if spec.qtype == "py":
+            run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
+        # elif spec.qtype == "generator":  # .sql.sh generators, disabled
+        #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
+        elif spec.qtype == "virtuoso.sparql":
+            text = spec.path.read_text()
+            if vals:
+                for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                    v1 = v.replace("'", "")
+                    v1 = v1.replace('"', '\\"')
+                    text = text.replace(ph, v1)
+            run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
+            run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+        elif spec.qtype == "qlever.sparql":
+            text = spec.path.read_text()
+            if vals:
+                for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                    v1 = v.replace("'", "")
+                    v1 = v1.replace('"', '\\"')
+                    text = text.replace(ph, v1)
+            run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+        else:
+            text = spec.path.read_text()
+            if vals:
+                for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                    text = text.replace(ph, v)
+            run_cli(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+    except Exception:
+        repetition = len(STATE.rows) - n_before + 1
+        if repetition <= STATE.repeat:
+            emit(dbname, engine, spec.queryclass, spec.queryname, label, "ERROR", repetition=repetition)
+        log_error(dbname, engine, spec.queryclass, label, traceback.format_exc(),
+                  note="an exception in the benchmark while running this query; the run went on")
+
+# --- warm-up -------------------------------------------------------------------
+
+def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
+    """Runs each selected engine's binaries once, untimed, so that none pays
+    for reading them (from NFS, in full mode) in its first timed run; warns about any that fails."""
+    commands: dict[str, list[tuple[list[str], str | None]]] = {
+        "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
+        **{e: [([*cli, ":memory:", "-c", "SELECT 1"], None)] for e, cli in DUCKDB_CLI.items()},
+        # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled
+        "lbug": [(["lbug", "-m", "csv", "-s", "-b"], "RETURN 1;")],
+        NEO4J_ENGINE: [([str(CLIENT_PYTHON), "-c", "import neo4j"], None),
+                       ([str(JAVA_HOME / "bin" / "java"), "-version"], None)],
+        # both exit nonzero when merely started, hence a plain read
+        "virtuoso": [(["sh", "-c", 'cat "$0" "$1" > /dev/null', str(VIRTUOSO_T), str(ISQL)], None)],
+    }
+    if virtuoso_docker:
+        commands["virtuoso"] = [(["docker", "--version"], None)]
+    py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
+    for engine in engines:
+        for cmd, stdin in commands.get(engine, py if engine in PY_ENGINES else []):
+            try:
+                done = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=300)
+                failed = done.returncode != 0
+            except (OSError, subprocess.SubprocessError):
+                failed = True
+            if failed:
+                print(yellow(f"! warm-up of {engine} failed: {' '.join(cmd)}"))
 
 
 # --- cache eviction ----------------------------------------------------------

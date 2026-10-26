@@ -21,7 +21,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils.config import Build, ConfigError, load_build_config
 from utils.console import bold, dim, format_ms, green, red, yellow
-from utils.full_pipeline import local_root_path, local_root_problem, stop_group
+from utils.execution import stop_group
+from utils.full_pipeline import STOP_GRACE_S, local_root_path, local_root_problem
 from utils.run import handle_stop_signals
 
 USAGE = "Usage: build_g5k.py CONFIG"
@@ -39,9 +40,9 @@ def build(b: Build, root: Path, dest: Path) -> bool:
     try:
         proc.wait()
     except BaseException:
-        stop_group(proc)
+        stop_group(proc, STOP_GRACE_S)
         raise
-    stop_group(proc)
+    stop_group(proc, STOP_GRACE_S)
     db = vizitig_dir / "data" / f"{b.graph}.db"
     built = proc.returncode == 0 and db.is_file()
     dest.mkdir(parents=True, exist_ok=True)
