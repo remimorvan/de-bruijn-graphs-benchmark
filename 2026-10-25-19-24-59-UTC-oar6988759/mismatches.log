@@ -1,0 +1,4 @@
+simple_bubbles[] on barley_chr1H_k31_f1: outputs differ across engines or repetitions
+  simple_bubbles with sqlite3: 565954 rows, sha256=cf428c5af0ae5410b355866ac8f2be9659a9b67e8f38915cf5aaadc5889ccd80
+  simple_bubbles with nx_sqlite_signed: 565954 rows, sha256=cf428c5af0ae5410b355866ac8f2be9659a9b67e8f38915cf5aaadc5889ccd80
+  simple_bubbles with neo4j: 565951 rows, sha256=63ad92ef63bbb1fcaecd6133aa206ff39fbdb01d1176812306ecaa1f3880b7e8

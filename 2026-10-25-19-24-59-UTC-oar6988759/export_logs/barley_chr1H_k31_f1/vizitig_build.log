@@ -1,0 +1,11 @@
+Command:             build_barley_chr.sh 1H
+Started:             2026-10-24 15:26:21 CEST
+Cores:               128
+Download:            0m 00s
+Checks:              0m 01s
+Preparation:         2m 53s
+Build:               60m 44s
+Colouring:           109m 15s (19 shards: colour 55m 56s, register 0m 04s, copy 38m 53s, index 8m 43s)
+Annotation:          3m 01s
+Compaction:          8m 02s
+Finished:            2026-10-24 18:30:17 CEST

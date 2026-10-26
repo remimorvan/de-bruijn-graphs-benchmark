@@ -1,0 +1,61 @@
+===== BUILD ERROR | barley_chr1H_k31_f1 | duckdb =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-25-19-24-59-UTC-oar6988759/export_logs/barley_chr1H_k31_f1/duckdb.log)
+TransactionContext Error: Failed to commit: could not allocate block of size 256.0 KiB (74.3 GiB/74.3 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+
+===== ERROR | barley_chr1H_k31_f1 | duckdb15 | (all) | (all) =====
+no database: its duckdb export failed (ERROR); its 2 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | duckdb | (all) | (all) =====
+no database: its duckdb export failed (ERROR); its 4 queries are not run
+
+===== BUILD ERROR | barley_chr1H_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-25-19-24-59-UTC-oar6988759/export_logs/barley_chr1H_k31_f1/lbug.log)
+
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: lbug failed to build barley_chr1H_k31_f1.lbug (exit code 137)
+
+===== ERROR | barley_chr1H_k31_f1 | lbug | (all) | (all) =====
+no database: its lbug export failed (ERROR); its 4 queries are not run
+
+===== BUILD DISKFULL | barley_chr1H_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-10-25-19-24-59-UTC-oar6988759/export_logs/barley_chr1H_k31_f1/virtuoso.log)
+OSError: [Errno 28] No space left on device
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py", line 78, in <module>
+    main()
+    ~~~~^^
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py", line 72, in main
+    export(dbname, db_dir())
+    ~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py", line 35, in export
+    process_db(dbname, sqlite_file, work)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_rdf.py", line 244, in process_db
+    export_no_colour_edges(cur, output_nt_path)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_rdf.py", line 226, in export_no_colour_edges
+    _export(cur, output_nt_path,
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+            [iter_graph_info, iter_colours, iter_annotations,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    iter_successor_triples, iter_sequence_rdftype_triples,
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    iter_colour_triples, iter_annotation_triples])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_rdf.py", line 219, in _export
+    with open(output_nt_path, 'w') as f:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device
+
+===== DISKFULL | barley_chr1H_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (DISKFULL); its 3 queries are not run
+

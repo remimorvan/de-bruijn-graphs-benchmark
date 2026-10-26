@@ -1,0 +1,22 @@
+database,step,time (in ms),status,size (bytes)
+barley_chr1H_k31_f1,copy and decompress vizitig graph,331185,ok,119306420224
+barley_chr1H_k31_f1,sqlite,2701222,ok,31963627520
+barley_chr1H_k31_f1,delete vizitig graph,2413,ok,
+barley_chr1H_k31_f1,csv,708500,ok,42369891099
+barley_chr1H_k31_f1,sync,10132,ok,0
+barley_chr1H_k31_f1,duckdb,5662058,ERROR,
+barley_chr1H_k31_f1,sync,18,ok,0
+barley_chr1H_k31_f1,sync,2,ok,0
+barley_chr1H_k31_f1,lbug,556722,ERROR,
+barley_chr1H_k31_f1,sync,23,ok,0
+barley_chr1H_k31_f1,neo4j,1565645,ok,161776748639
+barley_chr1H_k31_f1,sync,23,ok,0
+barley_chr1H_k31_f1,delete csv,685,ok,
+barley_chr1H_k31_f1,delete neo4j,3603,ok,
+barley_chr1H_k31_f1,signed graph,1153177,ok,31313739776
+barley_chr1H_k31_f1,sync,15,ok,0
+barley_chr1H_k31_f1,delete signed graph,18,ok,
+barley_chr1H_k31_f1,virtuoso,2331020,DISKFULL,
+barley_chr1H_k31_f1,sync,55,ok,0
+barley_chr1H_k31_f1,delete sqlite,712,ok,
+barley_chr1H_k31_f1,delete,673,ok,
