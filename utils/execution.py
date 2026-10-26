@@ -51,7 +51,8 @@ LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
 ENGINE_FAILURES = (
     ("diskfull", re.compile(r"No space left on device|database or disk is full")),
     ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
-                       r"|MemoryPoolOutOfMemoryError|OutOfMemoryError", re.IGNORECASE)),
+                       r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
+                       r"|Memory required to run .* exceeds available memory", re.IGNORECASE)),
     ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut")),
 )
 

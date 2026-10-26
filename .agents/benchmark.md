@@ -327,7 +327,9 @@ the engine itself fails for lack of memory or disk: an error whose message
 matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
-`MemoryPoolOutOfMemoryError`/`OutOfMemoryError`), and `TIMEOUT` for Neo4j's
+`MemoryPoolOutOfMemoryError`/`OutOfMemoryError`, GDS's `Memory required to
+run … exceeds available memory`, its refusal to start an algorithm whose
+estimate exceeds the free heap: wheat's Yen's runs, 2026-10-25), and `TIMEOUT` for Neo4j's
 `Neo.ClientError.Transaction.TransactionTimedOut…`; also `OOM` for a
 Neo4j run whose server died of a Java `OutOfMemoryError`, and for a query
 killed by SIGKILL with no such message, likely by the kernel's OOM killer
