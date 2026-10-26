@@ -66,11 +66,12 @@ Bread wheat: one chromosome (1A to 7D) of the cultivars listed in
 ./export_dbs/export_all.sh wheat_chr1A_k31_f1
 ```
 
-Barley: chromosome 1H of Morex V3 and 37 lines of the barley pan-genome
-listed in `build_graphs/build_barley_chr.sh` (details in
-`data/barley/INFO.md`), about 170 MB to download per line into
-`data/barley/`. Built on a Grid'5000 node with a large local disk
-(`configs/build_barley.toml`; the `.db` is expected around 70–130 GB).
+Barley: chromosome 1H of the 76 genomes of the barley pangenome (Morex V3
+and the 75 BPGv2 lines), listed in `build_graphs/build_barley_chr.sh`
+(details in `data/barley/INFO.md`), about 170 MB to download per line into
+the build's temporary directory. Built on a Grid'5000 granite node, with a
+large local disk (`configs/build_barley.toml`; the `.db` is expected around
+200–220 GB).
 
 ```bash
 ./build_graphs/build_barley_chr.sh 1H    # graph barley_chr1H_k31_f1

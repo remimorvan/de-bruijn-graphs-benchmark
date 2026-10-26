@@ -271,23 +271,35 @@ GenBank column 5 for `GCA_`), since record names differ across assemblies
 so early chromosomes are read without decompressing the whole file.
 
 `data/barley/` is gitignored except `INFO.md`. `build_barley_chr.sh`
-downloads one chromosome per line, not whole genomes: 38 genomes at
-~1.3 GB gzipped would not fit the NFS home quota next to the graphs. NCBI
+downloads one chromosome per line, not whole genomes (~1.3 GB gzipped
+each), into its temporary directory, without a cache: on Grid'5000 that is
+the build node's local disk, and the NFS home quota is kept for the graphs
+(~13 GB gzipped per build for 76 lines). NCBI
 Datasets' per-chromosome download (`?chromosomes=1H`) answers an archive
 without any FASTA for the BPGv2 assemblies (it works for Morex V3), so the
 script uses E-utilities `efetch` by versioned accession (one sequence each,
 ~50 s for 520 Mbp, 2026-10-23), which publishes no MD5. `LINES_1H` pins
 each chromosome's accession, length and the MD5 of the FASTA `efetch`
-returned on 2026-10-23; the script checks all three, so a change in
+returned (2026-10-23 for the first 38 lines, 2026-10-26 for the others);
+the script checks all three, so a change in
 `efetch`'s formatting (line width, header) shows up as an MD5 mismatch
 with the right length. Morex V3's 1H is fetched by its RefSeq accession,
 which names it in the GFF: `annotate` looks GFF seqids up among the genome
-FASTA's record names. The 38 lines are the GGCAT pilot's 16 (Morex V3 and
-15 BPGv2 lines, drawn with seed 20261023, 4 wild and 11 domesticated) and
-22 more (seed 20261024, 6 wild), so that 10 of the 37 BPGv2 lines are
-wild, as 21 of BPGv2's 75 are. Colouring is sharded as for covid; each
+FASTA's record names. The lines are Morex V3 and all 75 BPGv2 assemblies on
+NCBI (BioProjects PRJEB57567: 70, PRJEB58554: 5): the 76 genomes of the
+barley pangenome paper (Jayakodi et al. 2024, *Nature* 636), whose third
+BioProject, PRJEB40587, holds Morex V3's reads (user decision, 2026-10-26).
+Until then the graph held 38 of them, Morex V3 and 37 lines drawn at random
+to approach a CSV-size target; that build, below, is the reference for this
+one. Colouring is sharded as for covid; each
 shard copies the uncoloured graph and its index, so on a small disk
-`shard_color.py`'s space check stops the build before colouring. Built on
+`shard_color.py`'s space check stops the build before colouring, and the
+script caps the shards at 19: 4 lines each for 76 (19 to 25 shards give the
+same 4), and 19 copies of an estimated 80–100 GB fill about 1.5–1.9 TB of
+granite's 3.2 TB. The 76-line graph is built on granite with a 16 h walltime
+(user decision, 2026-10-26).
+
+The 38-line build ran on
 granite (3.2 TB local SSD, 377 GB RAM) with `BARLEY_SHARDS=19`, since all
 7 gres nodes were held until 26–29 Oct by week-long GPU jobs. One uncoloured
 copy (`.db` + index) is ≈ 62 GB (76.6 M nodes, 238.7 M edges). Before
