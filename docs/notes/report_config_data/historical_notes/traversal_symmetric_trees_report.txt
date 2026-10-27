@@ -1,0 +1,91 @@
+Saucisse et arbre symétriques — 25 octobre 2026
+
+B8191,k256. Sans cycle : N2104831,M8386560. Avec cycle déconnecté :
+N6314493,M16805884. Résultat attendu2104830 hors racine. Distances maximales
+depuis la racine16380 pour la saucisse,24 pour l'arbre ; pas de maximum
+de longueur des promenades arbitraires avec retours.
+
+Chaque arête u->v est complétée par v->u. Les sommets et leurs ids sont
+identiques aux références orientées. Le flux des arêtes d'origine conserve
+son ordre relatif, vérifié par les hashes forward_* ; retours intercalés
+par un RNG indépendant. Neo4j --symmetric exclut explicitement la racine
+avec WHERE t <> s, conformément à l'approbation précédente. Ladybug SHORTEST
+et DuckDB UNION restent inchangés. La grille symétrique précédente est conservée.
+
+Médianes en secondes : forme/cycle/ingestion/moteur/threads/statut/temps
+chain  cycle=False ordered    neo4j         t=1 OK       1.0571
+chain  cycle=False ordered    lbug_shortest t=1 TIMEOUT  warmup
+chain  cycle=False ordered    lbug_shortest t=6 OK       20.4848
+chain  cycle=False ordered    duckdb        t=1 OK       50.0626
+chain  cycle=False ordered    duckdb        t=6 OK       15.5438
+binary cycle=False ordered    neo4j         t=1 OK       1.3133
+binary cycle=False ordered    lbug_shortest t=1 OK       1.6708
+binary cycle=False ordered    lbug_shortest t=6 OK       0.8948
+binary cycle=False ordered    duckdb        t=1 OK       0.6387
+binary cycle=False ordered    duckdb        t=6 OK       0.3355
+chain  cycle=False order_only neo4j         t=1 OK       2.1982
+chain  cycle=False order_only lbug_shortest t=1 TIMEOUT  warmup
+chain  cycle=False order_only lbug_shortest t=6 OK       20.9946
+chain  cycle=False order_only duckdb        t=1 TIMEOUT  warmup
+chain  cycle=False order_only duckdb        t=6 OK       25.2223
+binary cycle=False order_only neo4j         t=1 OK       2.7484
+binary cycle=False order_only lbug_shortest t=1 OK       1.7692
+binary cycle=False order_only lbug_shortest t=6 OK       1.0194
+binary cycle=False order_only duckdb        t=1 OK       0.7893
+binary cycle=False order_only duckdb        t=6 OK       0.4835
+chain  cycle=False randomids  neo4j         t=1 OK       2.1823
+chain  cycle=False randomids  lbug_shortest t=1 TIMEOUT  warmup
+chain  cycle=False randomids  lbug_shortest t=6 OK       20.9044
+chain  cycle=False randomids  duckdb        t=1 TIMEOUT  warmup
+chain  cycle=False randomids  duckdb        t=6 OK       42.8887
+binary cycle=False randomids  neo4j         t=1 OK       2.7847
+binary cycle=False randomids  lbug_shortest t=1 OK       1.7702
+binary cycle=False randomids  lbug_shortest t=6 OK       1.0130
+binary cycle=False randomids  duckdb        t=1 OK       1.5097
+binary cycle=False randomids  duckdb        t=6 OK       0.5902
+chain  cycle=True ordered    neo4j         t=1 OK       1.0310
+chain  cycle=True ordered    lbug_shortest t=1 TIMEOUT  warmup
+chain  cycle=True ordered    lbug_shortest t=6 OK       58.9304
+chain  cycle=True ordered    duckdb        t=1 OK       50.9643
+chain  cycle=True ordered    duckdb        t=6 OK       16.1223
+binary cycle=True ordered    neo4j         t=1 OK       1.2803
+binary cycle=True ordered    lbug_shortest t=1 OK       1.8561
+binary cycle=True ordered    lbug_shortest t=6 OK       0.8781
+binary cycle=True ordered    duckdb        t=1 OK       0.6584
+binary cycle=True ordered    duckdb        t=6 OK       0.3699
+chain  cycle=True randomids  neo4j         t=1 OK       2.3035
+chain  cycle=True randomids  lbug_shortest t=1 TIMEOUT  warmup
+chain  cycle=True randomids  lbug_shortest t=6 OK       59.3749
+chain  cycle=True randomids  duckdb        t=1 TIMEOUT  warmup
+chain  cycle=True randomids  duckdb        t=6 TIMEOUT  warmup
+binary cycle=True randomids  neo4j         t=1 OK       2.9264
+binary cycle=True randomids  lbug_shortest t=1 OK       2.0688
+binary cycle=True randomids  lbug_shortest t=6 OK       1.0789
+binary cycle=True randomids  duckdb        t=1 OK       2.6083
+binary cycle=True randomids  duckdb        t=6 OK       0.8310
+
+30 imports,50 configurations. 205 mesures réussies, 9 événements d'échec bruts.
+Exclusions E/S des mesures réussies : 0.
+Un échec de setup commun peut affecter plusieurs configurations, mais n'est
+pas dupliqué dans les données brutes. Les succès partiels avant timeout
+restent conservés sans médiane pour la configuration censurée.
+Profils séparés : 26 réussis, 0 échoués ; 0 non éligibles RAM.
+Leurs durées ne servent jamais aux médianes. Compteurs logiques conservés.
+Protocole inchangé : deux échauffements,cinq répétitions,ordre1/6 mélangé,
+timeout60s,watchdog1800s,CPU0..5. Import/indexation/démarrage hors mesure ;
+execute et consommation du scalaire chronométrés. Cas/moteurs séquentiels.
+Neo4j Community5.26.31 séquentiel,heap1GiB/cache2GiB,tmpfs ; Ladybug0.21.0
+SHORTEST auto1000,pool2GiB,:memory: ; DuckDB1.5.5,mémoire2GiB,:memory: et
+ART Edge.source,Vertex.id PRIMARY KEY,débordement temporaire interdit.
+Scopes16/18GiB,sans swap ni événement high/max/oom/oom_kill.
+Pic maximal de scope : 13283500032 octets.
+Même graine20261023 et un store par cas. Les contrôles orientés et la grille
+viennent de sessions précédentes ; le filtre racine Neo4j est aussi une
+différence explicite de requête. Ne pas surinterpréter les petits écarts.
+Tous les résultats réussis sont vérifiés et hashés ; entrées identiques entre
+moteurs, identités/anciens flux vérifiés contre les références orientées.
+Le cycle conserve la topologie canonique accessible, mais pas forcément
+l'ordre global de toutes les arêtes aller/retour. Import parallèle Ladybug
+susceptible de réordonner des blocs. DB Hits,scans,sommets atteints sont
+des compteurs distincts ; aucun profil matériel de cache mesuré.
+Aucun fichier data/ ni graphe vizitig modifié ; aucun commit/push.

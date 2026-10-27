@@ -1,0 +1,74 @@
+DuckDB2.0.0 compared with1.5.5 — local RAM graph traversal
+
+30 imports,60 configurations;3 shapes,2 orientations,5 conditions,threads1/6.
+Unchanged traversal_ram.py,query,indexes,settings,inputs;historical1.5.5 references.
+Execute+scalar fetch timed;import/index/startup/warmups/profiles excluded.
+2 warmups,5 repetitions,60s query timeout,1800s block watchdog.
+2GiB managed memory,no spill;directed scopes10/12GiB,symmetric16/18GiB,no swap/events.
+Every success checked/hashed;ordinary samples gated on physical reads/major faults.
+Censored configurations have no median;raw failures and profiles retained.
+Successful ordinary samples:270;failure events:6;I/O exclusions:0.
+Profiles:54;failed:0;non-RAM:0.
+Repeated queries use one store/seed;small differences are not paired causal effects.
+No data/ or vizitig graph modified;no commit/push.
+
+chain sym=True cycle=True randomids t=1 OOM median=None ratio_to_1.5.5=None
+chain sym=True cycle=True randomids t=6 OOM median=None ratio_to_1.5.5=None
+binary sym=True cycle=True randomids t=1 OOM median=None ratio_to_1.5.5=None
+binary sym=True cycle=True randomids t=6 OOM median=None ratio_to_1.5.5=None
+grid sym=True cycle=True randomids t=1 OOM median=None ratio_to_1.5.5=None
+grid sym=True cycle=True randomids t=6 OOM median=None ratio_to_1.5.5=None
+chain sym=True cycle=False ordered t=1 OK median=0.527371353993658 ratio_to_1.5.5=0.010534235139581011
+chain sym=True cycle=False ordered t=6 OK median=0.4212551189993974 ratio_to_1.5.5=0.027101252958878524
+binary sym=True cycle=False ordered t=1 OK median=0.4079564780113287 ratio_to_1.5.5=0.6387105727126507
+binary sym=True cycle=False ordered t=6 OK median=0.2477195030078292 ratio_to_1.5.5=0.7383985130614467
+grid sym=True cycle=False ordered t=1 OK median=0.39853676699567586 ratio_to_1.5.5=0.10290912093020423
+grid sym=True cycle=False ordered t=6 OK median=0.2935860089783091 ratio_to_1.5.5=0.24798483396391244
+chain sym=True cycle=False order_only t=1 OK median=1.050621907983441 ratio_to_1.5.5=None
+chain sym=True cycle=False order_only t=6 OK median=0.8780323429964483 ratio_to_1.5.5=0.03481175651502063
+binary sym=True cycle=False order_only t=1 OK median=0.5469226429995615 ratio_to_1.5.5=0.6928854919171932
+binary sym=True cycle=False order_only t=6 OK median=0.3213958339765668 ratio_to_1.5.5=0.6647242113978706
+grid sym=True cycle=False order_only t=1 OK median=0.5459849830076564 ratio_to_1.5.5=0.0994492061518571
+grid sym=True cycle=False order_only t=6 OK median=0.37621986799058504 ratio_to_1.5.5=0.23237610300870754
+chain sym=True cycle=False randomids t=1 OK median=1.0354594840027858 ratio_to_1.5.5=None
+chain sym=True cycle=False randomids t=6 OK median=0.8692958439933136 ratio_to_1.5.5=0.020268664063698073
+binary sym=True cycle=False randomids t=1 OK median=0.5615695059823338 ratio_to_1.5.5=0.3719626132086411
+binary sym=True cycle=False randomids t=6 OK median=0.33035922099952586 ratio_to_1.5.5=0.5597286967095984
+grid sym=True cycle=False randomids t=1 OK median=0.5786112929927185 ratio_to_1.5.5=0.05904888341128252
+grid sym=True cycle=False randomids t=6 OK median=0.45020831300644204 ratio_to_1.5.5=0.1730379109211306
+chain sym=True cycle=True ordered t=1 OK median=0.7340182900079526 ratio_to_1.5.5=0.01440260859446405
+chain sym=True cycle=True ordered t=6 OK median=0.4964602200197987 ratio_to_1.5.5=0.030793336312344086
+binary sym=True cycle=True ordered t=1 OK median=0.6858384319930337 ratio_to_1.5.5=1.0416580991949709
+binary sym=True cycle=True ordered t=6 OK median=0.3290906230104156 ratio_to_1.5.5=0.889660727301754
+grid sym=True cycle=True ordered t=1 OK median=0.6863978990004398 ratio_to_1.5.5=0.17007872678544925
+grid sym=True cycle=True ordered t=6 OK median=0.3795740060159005 ratio_to_1.5.5=0.2916273186263027
+chain sym=False cycle=True randomids t=1 OK median=0.7366798790171742 ratio_to_1.5.5=None
+chain sym=False cycle=True randomids t=6 OK median=0.5727032999857329 ratio_to_1.5.5=0.014316808827528347
+binary sym=False cycle=True randomids t=1 OK median=0.43244826601585373 ratio_to_1.5.5=0.30798737271314675
+binary sym=False cycle=True randomids t=6 OK median=0.23923887498676777 ratio_to_1.5.5=0.4910902771709671
+grid sym=False cycle=True randomids t=1 OK median=0.4587983870005701 ratio_to_1.5.5=0.04940061309908026
+grid sym=False cycle=True randomids t=6 OK median=0.2750580449937843 ratio_to_1.5.5=0.1115086992899059
+chain sym=False cycle=False ordered t=1 OK median=0.3575957379944157 ratio_to_1.5.5=0.013895553884996342
+chain sym=False cycle=False ordered t=6 OK median=0.3013105670106597 ratio_to_1.5.5=0.032324721383631246
+binary sym=False cycle=False ordered t=1 OK median=0.2675505650113337 ratio_to_1.5.5=0.6733059679337545
+binary sym=False cycle=False ordered t=6 OK median=0.17503525299252942 ratio_to_1.5.5=0.8161921707086018
+grid sym=False cycle=False ordered t=1 OK median=0.2443256030092016 ratio_to_1.5.5=0.10830308714022577
+grid sym=False cycle=False ordered t=6 OK median=0.18894235999323428 ratio_to_1.5.5=0.24925199346905133
+chain sym=False cycle=False order_only t=1 OK median=0.5658848579914775 ratio_to_1.5.5=0.014470688105125492
+chain sym=False cycle=False order_only t=6 OK median=0.5108627849840559 ratio_to_1.5.5=0.03700060748364112
+binary sym=False cycle=False order_only t=1 OK median=0.30788953200681135 ratio_to_1.5.5=0.6991932684189885
+binary sym=False cycle=False order_only t=6 OK median=0.19840455500525422 ratio_to_1.5.5=0.6700266323841825
+grid sym=False cycle=False order_only t=1 OK median=0.3033165640081279 ratio_to_1.5.5=0.10651550684315783
+grid sym=False cycle=False order_only t=6 OK median=0.2889502990001347 ratio_to_1.5.5=0.3146816830143776
+chain sym=False cycle=False randomids t=1 OK median=0.6156123770051636 ratio_to_1.5.5=None
+chain sym=False cycle=False randomids t=6 OK median=0.5252639920217916 ratio_to_1.5.5=0.02297921199932503
+binary sym=False cycle=False randomids t=1 OK median=0.3165859169967007 ratio_to_1.5.5=0.39098150519980845
+binary sym=False cycle=False randomids t=6 OK median=0.18425620699417777 ratio_to_1.5.5=0.5319934193227401
+grid sym=False cycle=False randomids t=1 OK median=0.3018802030128427 ratio_to_1.5.5=0.06100916051822414
+grid sym=False cycle=False randomids t=6 OK median=0.22058244398795068 ratio_to_1.5.5=0.15222092677015395
+chain sym=False cycle=True ordered t=1 OK median=0.4526132719765883 ratio_to_1.5.5=0.016430838199793477
+chain sym=False cycle=True ordered t=6 OK median=0.3405417739995755 ratio_to_1.5.5=0.03350236654401822
+binary sym=False cycle=True ordered t=1 OK median=0.3794143089908175 ratio_to_1.5.5=0.857056410241421
+binary sym=False cycle=True ordered t=6 OK median=0.21318532899022102 ratio_to_1.5.5=0.9485197309935897
+grid sym=False cycle=True ordered t=1 OK median=0.3459879480069503 ratio_to_1.5.5=0.1473507401891045
+grid sym=False cycle=True ordered t=6 OK median=0.23127805499825627 ratio_to_1.5.5=0.26708782341172405

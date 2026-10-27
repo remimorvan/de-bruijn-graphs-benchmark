@@ -1,0 +1,95 @@
+Parcours synthétiques en RAM — 23 octobre 2026
+
+Résultat
+Sur cette machine et cette requête, LadybugDB profite nettement de plusieurs
+threads sur les arbres, très peu sur la chaîne. L'hypothèse d'un effet de
+la topologie sur la parallélisation est donc soutenue par cet essai.
+Le coût absolu et le gain parallèle sont deux observations différentes :
+l'arbre étiré est le plus lent et celui qui gagne le plus avec les threads.
+
+Série retenue
+experiments/results/traversal-ram-20261023-validated/
+450 répétitions mesurées, toutes OK et avec le même hash pour une taille
+donnée, tous moteurs/topologies/threads confondus. Deux tailles, trois
+topologies, quatre nombres de threads LadybugDB, un témoin Neo4j.
+15 répétitions après 10 échauffements pour chaque configuration.
+Les médianes et Q1/Q3 sont dans summary.csv ; les données brutes sont dans
+time.csv ; les plans et versions sont dans chaque sous-répertoire.
+Les figures traversal.png et traversal.pdf résument cette série.
+
+Machine et mesure
+AMD Ryzen 5 8500G, 6 cœurs physiques, 30 Gio de RAM, Linux, Python 3.13.5.
+Affinité fixée aux CPU 0..5, un thread matériel par cœur physique.
+LadybugDB 0.21.0, mode mémoire, pool de 2 Gio ; Neo4j Community 5.26.31,
+Java système 21.0.11, fichiers dans /dev/shm, heap de 1 Gio, cache de 2 Gio.
+Les deux moteurs tournent successivement. Les pools ne plafonnent pas la
+mémoire totale des processus. La somme des RSS inclut des pages partagées.
+Connexions persistantes ; temps d'exécution et consommation du résultat,
+hors création/import, démarrage serveur/client et échauffement. Le temps
+Neo4j inclut Bolt local ; celui de Ladybug inclut le binding Python.
+Zéro octet de lecture physique, zéro défaut majeur et zéro page de swap
+entrée/sortie relevés sur les répétitions de la série retenue.
+
+Requête
+Parcourir les arêtes sortantes depuis la racine 0 et compter les sommets
+distincts atteints par un chemin non vide. Chaque graphe est un arbre
+orienté : N sommets, N-1 arêtes, un seul chemin vers chaque sommet.
+Résultat attendu N-1. Chaque graphe est importé depuis la même liste
+d'arêtes dans les deux moteurs. Aucun chemin n'est retourné au client.
+Neo4j utilise NodeUniqueIndexSeek et VarLengthExpand(Pruning,BFS,All),
+avec runtime SLOTTED. Ladybug utilise notamment RECURSIVE_EXTEND.
+
+À N = 65535, les profondeurs/frontières maximales sont :
+chaîne 65534/1 ; arbre binaire 15/32768 ; arbre étiré 352/1024.
+Les branches de l'arbre étiré font jusqu'à 32 arêtes entre bifurcations.
+
+Médianes à 65535 sommets (millisecondes)
+Topologie       Ladybug 1 thread   Ladybug 6 threads   Gain     Neo4j
+Chaîne                  34.75               32.58      1.07      13.26
+Arbre binaire           50.81               21.01      2.42      12.82
+Arbre étiré            353.23               94.48      3.74      14.89
+
+À 16383 sommets, les gains Ladybug 1 vers 6 threads sont respectivement
+1.06, 2.17 et 2.78. La tendance est donc présente aux deux tailles.
+À 65535 sommets, CPU cumulé / temps écoulé pour Ladybug à 6 threads :
+1.33 sur la chaîne, 3.77 sur l'arbre binaire, 4.86 sur l'arbre étiré.
+Ces rapports soutiennent l'observation d'une utilisation de plusieurs
+cœurs dans les cas arborescents. Ils couvrent l'ensemble de la requête.
+
+Interprétation et limites
+Le parcours linéaire ne gagne presque rien avec davantage de threads.
+Les arbres bénéficient du parallélisme ; l'arbre binaire devient même
+plus rapide que la chaîne à 6 threads, alors qu'il est plus lent à 1.
+La largeur seule n'explique pas tout : l'arbre étiré est moins large que
+l'arbre binaire mais gagne davantage. Profondeur, synchronisations,
+matérialisation et agrégation peuvent intervenir. Un profilage par
+opérateur serait nécessaire pour attribuer les gains au seul parcours.
+Neo4j Community est ici un témoin séquentiel, pas un test du runtime
+parallèle Enterprise. Le CPU serveur inclut JIT, GC et tâches de fond ;
+un rapport CPU/temps supérieur à 1 ne démontre pas un Cypher parallèle.
+Les temps absolus incluent des surcoûts clients différents. Les gains
+internes à Ladybug sont plus directement interprétables.
+Une seule machine, des arbres synthétiques sans cycle ni reconvergence,
+et un ordre fixe des moteurs : cet essai ne permet pas de généraliser
+aux bulles de DBG ni à tous les plans d'exécution.
+
+Exploration conservée
+La série traversal-ram-20261023 est exploratoire et ne doit pas être
+agrégée avec la série retenue. Le pool initial Ladybug de 512 Mio sature
+sur certains arbres étirés à plusieurs threads (OOM enregistrés).
+Sur la chaîne de 262143 sommets, Ladybug retourne 65534 au lieu de 262142
+malgré la profondeur configurée. La validation l'a enregistrée MISMATCH
+dès l'échauffement ; aucun temps de ce cas n'est présenté comme correct.
+Cela suggère une troncature de profondeur à investiguer séparément.
+Les premiers relevés CPU Neo4j omettaient le serveur lancé par un thread
+du lanceur ; la série retenue découvre les descendants de tous les threads.
+
+Vérification
+Validation structurelle des générateurs, smoke test sur 127 sommets,
+450 résultats contrôlés et hashés, inspection des plans et des figures.
+Un essai Ladybug avec timeout de 1 ms interrompt effectivement le travail
+et produit TIMEOUT. Les erreurs mémoire et de résultat ont aussi été
+observées et enregistrées pendant l'exploration. Compilation Python et
+vérification des espaces du diff effectuées. Aucun commit/push.
+
+Reproduction : README.txt ; spécification : traversal_ram_spec.txt.

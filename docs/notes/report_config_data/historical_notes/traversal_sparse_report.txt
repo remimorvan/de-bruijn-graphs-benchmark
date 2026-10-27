@@ -1,0 +1,102 @@
+LadybugDB SHORTEST sparse imposé — 23 octobre 2026
+
+Résultat
+Sur ces graphes, imposer sparse ne résout pas le coût de la chaîne profonde.
+Il est nettement plus lent sur la petite chaîne et dépasse 60 s sur les
+deux grands volumes, à un comme à six threads. L'accélération avec six
+threads disparaît presque entièrement dans cette implémentation sparse.
+
+Réglage et requête
+  CALL sparse_frontier_threshold=1000000000;
+
+Le seuil effectif a été relu pour chacun des six graphes et vaut bien
+1000000000. Il dépasse leur nombre total de sommets et empêche la bascule
+vers dense. La requête SHORTEST est identique à celle de la série automatique :
+  MATCH (s:Vertex {id: 0})-[:Edge* SHORTEST 1..16380]->(t:Vertex)
+  RETURN count(DISTINCT t) AS reached;
+La borne de l'arbre est 24. Aucun autre changement de requête n'a été fait.
+Le nom lbug_shortest_sparse distingue ce réglage de lbug_shortest, qui
+utilise le seuil automatique par défaut de 1000. Automatique ne signifie
+pas dense dès le début du parcours : il commence en sparse puis bascule.
+
+Les mêmes squelettes B=8191 sont utilisés, avec n->{i_1,...,i_k}->p pour
+chaque arête. Pour chaque k, la chaîne et l'arbre ont les mêmes nombres
+de sommets et d'arêtes. La profondeur reste fixe par famille quand k varie.
+
+Temps médians en secondes
+Forme    Sommets    Auto 1 thread   Auto 6 threads   Sparse 1 thread   Sparse 6 threads
+Chaîne     73711           4.158            1.162            13.179             13.152
+Chaîne    532351          30.497            5.378           TIMEOUT            TIMEOUT
+Chaîne   2104831         TIMEOUT           20.340           TIMEOUT            TIMEOUT
+Arbre      73711           0.062            0.029             0.059              0.055
+Arbre     532351           0.377            0.174             0.705              0.674
+Arbre    2104831           1.477            0.733             1.935              1.922
+
+Tous les TIMEOUT indiquent un échec à la limite native de 60 s dès un
+échauffement. Ils ne sont ni des médianes de 60 s, ni des succès tronqués.
+Aucune accélération n'est calculée quand la référence à un thread échoue.
+
+Effet des threads
+Sur la chaîne de 73711 sommets, sparse gagne seulement 1.002 de 1 à 6
+threads, contre 3.58 en automatique. Le CPU cumulé/temps écoulé est de
+1.00 dans les deux configurations sparse.
+Sur l'arbre de 2104831 sommets, sparse gagne 1.007, contre 2.02 en
+automatique. Le CPU/temps sparse vaut environ 1.00 à un thread et 1.15
+à six threads. Les valeurs légèrement supérieures à 1 couvrent toute
+la requête, dont l'agrégation et les tâches annexes.
+
+Explication compatible avec le code et les observations
+Dans LadybugDB 0.21.0, le chemin sparse de scheduleFrontierTask appelle
+runSparse directement, sans distribuer cette tâche entre les workers.
+Pour SHORTEST, getActiveNodesOnCurrentFrontier parcourt aussi la table
+des sommets déjà mémorisés et filtre leur numéro d'itération pour obtenir
+les actifs. Le mode sparse ne se contente donc pas de lire une petite
+liste des seuls sommets actifs. Une longue suite de couches répète ce
+travail. Ce mécanisme est compatible avec le coût lié à la profondeur
+observé et avec la perte de l'avantage du traitement dense parallèle.
+Le poids précis des différentes opérations demanderait un profilage CPU.
+
+Sources primaires de la version testée :
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/function/gds/gds_utils.cpp#L37-L57
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/function/gds/gds_frontier.cpp#L332-L341
+
+Protocole et vérifications
+Série nouvelle : 2 échauffements puis 5 répétitions par configuration,
+à 1 et 6 threads, ordre des configurations mélangé à chaque répétition.
+40 mesures réussies avec résultat/empreinte SHA-256 attendus et 4 TIMEOUT.
+La série automatique de référence a le même protocole pour k=64 et 256 ;
+k=8 avait 10 échauffements et 15 répétitions. Les effectifs sont conservés,
+sans pooling des échantillons. Les séries ont tourné successivement.
+LadybugDB 0.21.0, même machine, CPU physiques 0..5, base mémoire et pool
+de 2 Gio, CSV temporaires sur tmpfs, connexion persistante. Import,
+démarrage, réglage du seuil et échauffement hors chronométrage.
+Timeout natif 60 s, watchdog de bloc 1200 s dans les deux séries.
+Le pool n'est pas un plafond global de mémoire du processus.
+Les compteurs des 40 mesures réussies sont nuls pour les lectures physiques
+du processus et ses défauts majeurs. Le compteur de swap est global au
+système : il signale 35 pages entrées (environ 140 Kio) pendant deux mesures
+de la petite chaîne, sans lecture physique ni défaut majeur du processus
+de benchmark. Il ne permet pas d'attribuer cette activité au benchmark.
+Les résultats restent conservés ; global-swap-sensitivity.json compare
+aussi les médianes après exclusion de ces deux intervalles. Les conclusions
+restent les mêmes. Aucun swap sorti n'est relevé. Les échecs d'échauffement
+n'ont pas de compteurs d'E/S mesurés et restent explicitement des échecs.
+Les médianes ne permettent pas d'attribuer les écarts à une opération
+unique. C'est une expérience sur ce moteur, cette requête et ces graphes.
+
+Les profils Neo4j également demandés dans cette investigation ont été
+collectés avant la série sparse, avec deux captures par graphe. Ils
+conservent les mêmes lignes et compteurs entre captures : voir
+experiments/neo4j_profiles_report.txt pour les 12 profils et leur détail.
+
+Fichiers
+Nouvelle série : experiments/results/traversal-gadgets-20261023-lbug-sparse/
+Comparaison : experiments/results/traversal-sparse-20261023/
+  time.csv : référence précédente + nouvelles mesures, échecs compris.
+  summary.csv : médianes, quartiles, accélérations et statuts par configuration.
+  gadgets.png/pdf : courbes comparatives ; configurations échouées exclues
+  des courbes et indiquées dans les titres. Échelles d'accélération communes.
+  sources.txt : provenance des séries agrégées.
+L'agrégation contient 285 succès et 5 échecs, dont le timeout de la
+référence automatique. Les originaux précédents sont conservés.
+Reproduction : experiments/README.txt. Aucun commit/push.

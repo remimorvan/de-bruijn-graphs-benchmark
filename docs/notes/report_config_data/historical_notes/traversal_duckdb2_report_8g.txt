@@ -1,0 +1,23 @@
+DuckDB2.0.0 8GiB — local RAM graph traversal
+
+3 imports,6 configurations;threads1/6.
+Query,indexes,inputs unchanged;settings differ only by memory_limit at8GiB;reference:2.0.0 at2GiB.
+Execute+scalar fetch timed;import/index/startup/warmups/profiles excluded.
+2 warmups,5 repetitions,60s query timeout,1800s block watchdog.
+8GiB managed memory,no spill;directed scopes10/12GiB,symmetric16/18GiB,no swap/events.
+Every success checked/hashed;ordinary samples gated on physical reads/major faults.
+Censored configurations have no median;raw failures and profiles retained.
+Successful ordinary samples:30;failure events:0;I/O exclusions:0.
+Profiles:6;failed:0;non-RAM:0.
+Repeated queries use one store/seed;small differences are not paired causal effects.
+No data/ or vizitig graph modified;no commit/push.
+
+chain sym=True cycle=True randomids t=1 OK median=1.2749295680000614 ratio_to_1.5.5=None
+chain sym=True cycle=True randomids t=6 OK median=0.9927366110000548 ratio_to_1.5.5=None
+binary sym=True cycle=True randomids t=1 OK median=0.8782183520002036 ratio_to_1.5.5=None
+binary sym=True cycle=True randomids t=6 OK median=0.4173960440002702 ratio_to_1.5.5=None
+grid sym=True cycle=True randomids t=1 OK median=0.8317631429999892 ratio_to_1.5.5=None
+grid sym=True cycle=True randomids t=6 OK median=0.46889782300013394 ratio_to_1.5.5=None
+
+8GiB retry of the6 OOM configurations at2GiB;historical2GiB outcomes preserved.
+Memory budget differs from the2GiB reference engines;no equal-budget ranking inferred.

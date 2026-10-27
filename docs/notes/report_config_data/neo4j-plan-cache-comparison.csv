@@ -1,0 +1,5 @@
+query_key,target,mode,repetitions,median_s,min_s,max_s
+reachability_between_annotations_gds.neo4j-4ef73778a4cd8cd8,gp11,clear,5,0.4963838830590248,0.4827902019023895,0.5187445469200611
+reachability_between_annotations_gds.neo4j-4ef73778a4cd8cd8,gp11,retain,5,0.29608704149723053,0.27656884118914604,0.3146384283900261
+reachability_between_annotations_gds.neo4j-be3c0dd20aab6c4a,gp02,clear,5,0.7551198862493038,0.5201979167759418,1.1360396333038807
+reachability_between_annotations_gds.neo4j-be3c0dd20aab6c4a,gp02,retain,5,0.5098855718970299,0.312656968832016,0.6435158550739288

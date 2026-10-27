@@ -1,0 +1,101 @@
+Grille symétrique — 25 octobre 2026
+
+Chaque arête orientée u->v reçoit une arête retour v->u distincte.
+Le squelette reste64x64 ; gadgets260/261. Sommets, ids et racine inchangés.
+Sans cycle : N2104831,M8402940. Avec cycle déconnecté : N6314493,M16822264.
+Distance maximale depuis la racine252, front BFS maximal32824. Le graphe
+accessible est désormais cyclique. 252 est une distance maximale, pas une
+borne de longueur des parcours avec retours ; elle couvre les plus courts chemins.
+
+Racine : le pilote sans changer les requêtes donne100 pour Neo4j contre99
+pour Ladybug SHORTEST et DuckDB sur un composant de100 sommets. La racine
+peut désormais être atteinte par un chemin non vide. Le filtre WHERE t <> s
+a été approuvé explicitement par l'utilisateur et ajouté uniquement au
+Cypher Neo4j de cette variante symétrique. Les autres requêtes et les
+anciens graphes orientés restent inchangés. Résultat attendu commun2104830.
+
+Médianes en secondes, cinq répétitions par configuration réussie :
+Moteur / threads       Base ord.  Ordre seul  Ordre+ids  Cycle ord.  Cycle ordre+ids
+neo4j           1 t      1.3517      2.9591      2.9209      1.3743      3.2389
+lbug_shortest   1 t      3.2416      3.5874      3.6136      5.4060      5.9363
+lbug_shortest   6 t      1.0851      1.2306      1.2363      1.5551      1.7121
+duckdb          1 t      3.8727      5.4901      9.7989      4.0358     18.5430
+duckdb          6 t      1.1839      1.6190      2.6018      1.3016      4.5571
+
+Comparaison au même dataset orienté, sessions précédentes :
+cycle=False ordered    neo4j         t=1 ratio=1.746
+cycle=False ordered    lbug_shortest t=1 ratio=1.061
+cycle=False ordered    lbug_shortest t=6 ratio=1.136
+cycle=False ordered    duckdb        t=1 ratio=1.717
+cycle=False ordered    duckdb        t=6 ratio=1.562
+cycle=False order_only neo4j         t=1 ratio=1.787
+cycle=False order_only lbug_shortest t=1 ratio=1.085
+cycle=False order_only lbug_shortest t=6 ratio=1.189
+cycle=False order_only duckdb        t=1 ratio=1.928
+cycle=False order_only duckdb        t=6 ratio=1.763
+cycle=False randomids  neo4j         t=1 ratio=1.749
+cycle=False randomids  lbug_shortest t=1 ratio=1.084
+cycle=False randomids  lbug_shortest t=6 ratio=1.174
+cycle=False randomids  duckdb        t=1 ratio=1.980
+cycle=False randomids  duckdb        t=6 ratio=1.795
+cycle=True ordered    neo4j         t=1 ratio=1.755
+cycle=True ordered    lbug_shortest t=1 ratio=1.052
+cycle=True ordered    lbug_shortest t=6 ratio=1.049
+cycle=True ordered    duckdb        t=1 ratio=1.719
+cycle=True ordered    duckdb        t=6 ratio=1.503
+cycle=True randomids  neo4j         t=1 ratio=1.827
+cycle=True randomids  lbug_shortest t=1 ratio=1.027
+cycle=True randomids  lbug_shortest t=6 ratio=1.067
+cycle=True randomids  duckdb        t=1 ratio=1.997
+cycle=True randomids  duckdb        t=6 ratio=1.847
+
+PROFILE Neo4j : DB Hits et mémoire suivie, octets :
+cycle=False ordered    DBHits=16818171 mémoire=100856704
+cycle=False order_only DBHits=16818171 mémoire=100856704
+cycle=False randomids  DBHits=16818171 mémoire=100856704
+cycle=True ordered    DBHits=16818171 mémoire=100856704
+cycle=True randomids  DBHits=16818171 mémoire=100856704
+
+DuckDB : lignes examinées cumulées de Edge, six threads :
+cycle=False ordered    rows_scanned=1520458220
+cycle=False order_only rows_scanned=1991563468
+cycle=False randomids  rows_scanned=1991563468
+cycle=True ordered    rows_scanned=1452675584
+cycle=True randomids  rows_scanned=3717987096
+
+Mesure et contrôles
+15 imports,25 configurations,125 mesures réussies,0 échecs.
+Exclusions RAM : 0.
+Même protocole : deux échauffements, cinq répétitions, configurations1/6
+mélangées, CPU0..5, connexions persistantes, cas/moteurs séquentiels.
+Import, démarrage, indexation et échauffement hors chronomètre ; execute
+et consommation du résultat chronométrés. Timeout60s, watchdog1800s.
+Neo4j Community5.26.31 : heap1GiB,cache2GiB,tmpfs. Ladybug0.21.0 :
+SHORTEST auto1000,pool2GiB,:memory:. DuckDB1.5.5 : mémoire2GiB,:memory:,
+index ART Edge.source et clé Vertex.id, débordement temporaire interdit.
+Le plafond global des scopes est élargi : high16GiB,max18GiB,swap interdit,
+contre10/12GiB précédemment. Cela permet de conserver plus de stores/CSV
+et journaux en RAM ; les réglages internes des moteurs ne changent pas.
+Pic de scope maximal : 13078654976 octets.
+Aucun événement high/max/oom/oom_kill et aucun swap du scope.
+15 profils séparés ; 4 non éligibles RAM.
+Les temps instrumentés ne servent jamais aux médianes ; compteurs logiques
+conservés. Les compteurs globaux de swap ne sont pas attribués au benchmark.
+
+Les anciennes arêtes conservent topologie, ids et ordre relatif dans chaque
+condition. Les retours sont mélangés par un flux indépendant puis intercalés.
+Les hashes forward_* sont vérifiés contre les imports orientés correspondants.
+Les CSV de sommets restent identiques aux précédents ; entrées complètes
+identiques entre les trois moteurs. L'ajout du cycle conserve la topologie
+canonique symétrique accessible, mais pas nécessairement l'ordre relatif
+global de toutes ses arêtes aller/retour. Les positions physiques changent.
+Une graine20261023 et un store par cas. Les références orientées viennent
+d'une session précédente ; le filtre racine Neo4j est aussi une différence
+explicite. Ne pas attribuer les petits écarts de temps à la seule symétrie.
+Le premier pilote avait une erreur de génération des indices du cycle,
+corrigée avant toute grande mesure. Le second a révélé l'écart sur la racine.
+Ces diagnostics restent conservés hors comparaison ; le pilote corrigé et
+aligné donne le bon résultat dans les trois moteurs.
+Générateur vérifié sur32 paires de petits graphes : retours, distances BFS,
+frontières, absence de doublons et conservation des anciens flux d'arêtes.
+Aucun fichier data/ ni graphe vizitig modifié ; aucun commit ni push.

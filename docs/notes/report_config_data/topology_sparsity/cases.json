@@ -1,0 +1,89 @@
+[
+  {
+    "name": "small-chain",
+    "shape": "chain",
+    "base_nodes": 8191,
+    "fanout": 8,
+    "target_nodes": null,
+    "thresholds": [
+      0,
+      64,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 30
+  },
+  {
+    "name": "small-binary",
+    "shape": "binary",
+    "base_nodes": 8191,
+    "fanout": 8,
+    "target_nodes": null,
+    "thresholds": [
+      0,
+      64,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 30
+  },
+  {
+    "name": "small-grid",
+    "shape": "grid",
+    "base_nodes": 4096,
+    "fanout": 8,
+    "target_nodes": 73711,
+    "thresholds": [
+      0,
+      64,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 30
+  },
+  {
+    "name": "large-chain",
+    "shape": "chain",
+    "base_nodes": 8191,
+    "fanout": 256,
+    "target_nodes": null,
+    "thresholds": [
+      0,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 60
+  },
+  {
+    "name": "large-binary",
+    "shape": "binary",
+    "base_nodes": 8191,
+    "fanout": 256,
+    "target_nodes": null,
+    "thresholds": [
+      0,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 60
+  },
+  {
+    "name": "large-grid",
+    "shape": "grid",
+    "base_nodes": 4096,
+    "fanout": 260,
+    "target_nodes": 2104831,
+    "thresholds": [
+      0,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 60
+  }
+]

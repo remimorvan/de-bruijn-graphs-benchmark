@@ -1,0 +1,125 @@
+Volume variable à profondeur fixe — gadgets — 23 octobre 2026
+
+Construction demandée
+Chaque arête n->p d'un squelette est remplacée par les 2k arêtes
+n->i_j et i_j->p, j=1..k, avec des sommets intermédiaires propres à l'arête.
+Le squelette a B=8191 sommets et B-1=8190 arêtes, soit une chaîne ou un arbre
+binaire. Le graphe final a B+k(B-1) sommets et 2k(B-1) arêtes.
+Pour un k donné, les deux formes ont exactement les mêmes volumes logiques.
+
+k       Sommets      Arêtes       Profondeur chaîne     Profondeur arbre
+8          73711       131040                    16380                    24
+64        532351      1048320                    16380                    24
+256      2104831      4193280                    16380                    24
+
+La profondeur reste fixe dans chaque famille quand k augmente. Elle n'est
+pas égale entre les deux familles. La frontière maximale de la chaîne vaut
+k ; celle de l'arbre vaut 4096k. Les deux formes ont des reconvergences et
+des chemins multiples. Augmenter k fait varier à la fois volume et degré.
+
+Neo4j : requête et résultats
+La requête est restée identique à celle du premier essai, hormis la borne
+qui couvre exactement la profondeur du graphe. Pour la chaîne :
+
+  MATCH (s:Vertex {id: 0})-[:Edge*1..16380]->(t:Vertex)
+  RETURN count(DISTINCT t) AS reached;
+
+Pour l'arbre, remplacer 16380 par 24. Le plan est SLOTTED avec
+NodeUniqueIndexSeek et VarLengthExpand(Pruning,BFS,All).
+Neo4j Community 5.26.31, Java 21.0.11, 1 Gio de heap et 2 Gio de page cache.
+Chaque configuration : 10 échauffements, puis 15 répétitions.
+
+Médianes Neo4j (ms)
+k       Chaîne         Arbre       Arbre/chaîne
+8         19.77         21.31              1.08
+64       135.52        185.74              1.37
+256      686.04        862.19              1.26
+
+L'arbre est plus lent de 8 à 37 % selon le volume ; l'écart n'est pas
+monotone. La forme a donc un effet mesurable, mais aucun effondrement
+comparable à celui observé avec certaines stratégies Ladybug.
+Tous les résultats Neo4j valent exactement sommets-1.
+Il s'agit du même volume de sommets distincts atteints et d'arêtes
+accessibles, pas d'une mesure du nombre réel de lectures internes.
+Les plans EXPLAIN ne fournissent pas les DB Hits d'un PROFILE.
+
+LadybugDB : variante approuvée et résultats
+La requête initiale échoue déjà sur une chaîne B=127,k=4 (631 sommets) :
+elle remplit le pool de 2 Gio. L'arbre de même volume termine. Ces résultats
+sont conservés dans traversal-gadgets-20261023-smoke ; aucune modification
+de cette requête initiale n'a été faite pour masquer cet échec.
+
+Le user a explicitement approuvé la variante séparée lbug_shortest :
+
+  MATCH (s:Vertex {id: 0})-[:Edge* SHORTEST 1..16380]->(t:Vertex)
+  RETURN count(DISTINCT t) AS reached;
+
+La borne de l'arbre est toujours 24. Le résultat reste le même ensemble de
+sommets accessibles. Le plan contient SINGLE_SP_DESTINATIONS. Ce changement
+de stratégie est volontaire et les résultats ne sont pas mélangés à ceux
+de lbug, l'implémentation initiale. LadybugDB 0.21.0, mode mémoire, pool 2 Gio.
+
+Médianes Ladybug SHORTEST (ms)
+k       Chaîne 1 thread   Chaîne 6 threads   Arbre 1 thread   Arbre 6 threads
+8              4157.63            1161.69            61.70             29.08
+64            30496.74            5378.40           376.95            174.03
+256       TIMEOUT 60 s           20339.56          1477.42            732.51
+
+À k=8, 10 échauffements puis 15 répétitions, à 1,2,4,6 threads.
+Les blocs terminés sont conservés. Le lancement suivant de k=64 a été
+interrompu pour raccourcir la série avant de prendre ses mesures.
+À k=64 et k=256 : 2 échauffements puis 5 répétitions à 1 et 6 threads.
+Le timeout de k=256/chaîne/1 thread se produit dès le premier échauffement :
+aucune médiane ni accélération n'est calculée pour cette configuration.
+À k=64, le gain de 1 vers 6 threads vaut 5.67 pour la chaîne, 2.17 pour
+l'arbre. À k=256, l'arbre gagne 2.02. Les temps des deux familles diffèrent
+énormément pour cette stratégie, malgré le même nombre de sommets/arêtes.
+
+Piste explicative issue du code officiel de la version testée
+SINGLE_SP_DESTINATIONS utilise SPFrontierPair. Sa représentation sparse
+conserve les sommets déjà vus, et la bascule dense teste la taille de ce
+conteneur. Le seuil par défaut est 1000. En mode dense, FrontierTask::run
+itère sur la plage entière des offsets et teste lesquels sont actifs.
+Le pilotage répète le traitement par couche. Cela fournit un mécanisme
+pouvant coûter de l'ordre de N fois la profondeur pour une région dense
+de la recherche, même si très peu de sommets sont actifs à chaque couche.
+C'est une explication compatible avec les mesures ; aucun profilage
+instrumenté ne quantifie ici la part exacte de ce mécanisme.
+
+Sources primaires, tag v0.21.0 :
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/function/gds/ssp_destinations.cpp
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/include/function/gds/gds_frontier.h#L237-L239
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/include/main/client_config.h#L47-L52
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/function/gds/gds_task.cpp#L41-L60
+https://github.com/LadybugDB/ladybug/blob/v0.21.0/src/function/gds/gds_utils.cpp#L103-L122
+
+Conditions et vérifications
+Même machine locale, six cœurs physiques (CPU 0..5, un thread matériel par
+cœur). Moteurs exécutés successivement, connexions persistantes. Bases/CSV
+temporaires sur /dev/shm ; Ladybug en mémoire. Le temps couvre l'exécution
+et la consommation du résultat, pas l'import, le démarrage, EXPLAIN ou
+l'échauffement. Bolt local est inclus pour Neo4j. Les protocoles
+d'échauffement/répétition ne sont pas identiques aux grands volumes ; les
+médianes proviennent du nombre de répétitions indiqué, non d'un pooling.
+Timeout natif 60 s et watchdog de bloc 1200 s pour les deux moteurs.
+
+245 mesures réussies, toutes avec le résultat attendu et le même SHA-256
+pour un volume donné, et un TIMEOUT conservé dans le résumé principal.
+Zéro octet lu physiquement, zéro défaut majeur et zéro swap entrée/sortie
+sur les 245 mesures réussies. Somme des RSS client/serveur au plus 1992 Mio
+pour Neo4j et 642 Mio pour Ladybug ; cette somme peut compter deux fois
+des pages partagées. Les pools ne sont pas des plafonds mémoire globaux.
+27 petits graphes ont été vérifiés indépendamment par BFS : volumes,
+unicité des arêtes, accessibilité, profondeur et largeur de frontière.
+Smoke SHORTEST : 12 résultats corrects. Les échecs OOM, TIMEOUT et
+l'interruption de la série longue sont conservés dans leurs séries sources.
+Figures inspectées, compilation Python et vérifications des sources passées.
+Aucun fichier biologique/vizitig modifié, aucun commit/push.
+
+Fichiers
+Résumé principal : experiments/results/traversal-gadgets-20261023/
+time.csv, summary.csv, gadgets.png, gadgets.pdf et sources.txt.
+Les plans, versions, commandes et répétitions d'origine sont dans les
+répertoires listés par sources.txt. L'interruption n'est pas incluse comme
+une mesure dans le résumé ; son enregistrement reste dans la série longue.
+Reproduction : experiments/README.txt, section gadgets.

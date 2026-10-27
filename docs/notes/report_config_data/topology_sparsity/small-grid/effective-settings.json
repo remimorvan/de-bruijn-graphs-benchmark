@@ -1,0 +1,282 @@
+[
+  {
+    "order": 0,
+    "threshold": 1000,
+    "threads": 6,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 1,
+    "threshold": 10000,
+    "threads": 6,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 2,
+    "threshold": 1000000000,
+    "threads": 1,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 3,
+    "threshold": 64,
+    "threads": 6,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 4,
+    "threshold": 10000,
+    "threads": 1,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 5,
+    "threshold": 1000,
+    "threads": 1,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 6,
+    "threshold": 0,
+    "threads": 6,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 7,
+    "threshold": 1000000000,
+    "threads": 6,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 8,
+    "threshold": 0,
+    "threads": 1,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 9,
+    "threshold": 64,
+    "threads": 1,
+    "phase": "warmup",
+    "repetition": 1
+  },
+  {
+    "order": 10,
+    "threshold": 64,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 11,
+    "threshold": 0,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 12,
+    "threshold": 1000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 13,
+    "threshold": 1000000000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 14,
+    "threshold": 1000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 15,
+    "threshold": 10000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 16,
+    "threshold": 64,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 17,
+    "threshold": 10000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 18,
+    "threshold": 1000000000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 19,
+    "threshold": 0,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 1
+  },
+  {
+    "order": 20,
+    "threshold": 0,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 21,
+    "threshold": 10000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 22,
+    "threshold": 1000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 23,
+    "threshold": 1000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 24,
+    "threshold": 0,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 25,
+    "threshold": 1000000000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 26,
+    "threshold": 64,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 27,
+    "threshold": 1000000000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 28,
+    "threshold": 10000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 29,
+    "threshold": 64,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 2
+  },
+  {
+    "order": 30,
+    "threshold": 0,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 31,
+    "threshold": 1000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 32,
+    "threshold": 64,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 33,
+    "threshold": 10000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 34,
+    "threshold": 0,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 35,
+    "threshold": 1000000000,
+    "threads": 6,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 36,
+    "threshold": 1000000000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 37,
+    "threshold": 1000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 38,
+    "threshold": 64,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 3
+  },
+  {
+    "order": 39,
+    "threshold": 10000,
+    "threads": 1,
+    "phase": "measured",
+    "repetition": 3
+  }
+]

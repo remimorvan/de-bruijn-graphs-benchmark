@@ -1,0 +1,38 @@
+{
+  "version": "0.21.0",
+  "query": "MATCH (s:Vertex {id: 0})-[:Edge* SHORTEST 1..16380]->(t:Vertex) RETURN count(DISTINCT t) AS reached",
+  "buffer_pool_bytes": 2147483648,
+  "in_memory": true,
+  "sparse_frontier_threshold": 1000,
+  "root_id": 0,
+  "root_internal_id": {
+    "offset": 11197,
+    "table": 0
+  },
+  "strategy": "shortest",
+  "case": {
+    "name": "small-chain",
+    "shape": "chain",
+    "base_nodes": 8191,
+    "fanout": 8,
+    "target_nodes": null,
+    "thresholds": [
+      0,
+      64,
+      1000,
+      10000,
+      1000000000
+    ],
+    "timeout_s": 30
+  },
+  "cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "setting_span": "Threshold and thread configuration excluded from timing",
+  "statement_reused": true
+}

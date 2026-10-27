@@ -1,0 +1,6 @@
+{"case": "small-chain", "returncode": 0, "wall_s": 199.81706437499815, "watchdog_s": 1800}
+{"case": "small-binary", "returncode": 0, "wall_s": 2.1702563430008013, "watchdog_s": 1800}
+{"case": "small-grid", "returncode": 0, "wall_s": 5.122726629000681, "watchdog_s": 1800}
+{"case": "large-chain", "returncode": 0, "wall_s": 550.7344844840045, "watchdog_s": 1800}
+{"case": "large-binary", "returncode": 0, "wall_s": 46.9074451589986, "watchdog_s": 1800}
+{"case": "large-grid", "returncode": 0, "wall_s": 148.6359472299955, "watchdog_s": 1800}

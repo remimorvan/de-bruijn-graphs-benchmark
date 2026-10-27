@@ -1,0 +1,72 @@
+Grille orientée — 24 octobre 2026
+
+Grille complète 64x64, racine en haut à gauche, arêtes vers droite/bas.
+Pas de diagonale ni de rebouclage. Squelette : 4096 sommets, 8064 arêtes.
+Gadgets n->{i1,...,ik}->p : 260 intermédiaires par arête, plus un sur les
+4095 premières arêtes, soit des largeurs 260/261. Total : 2104831 sommets
+et 4201470 arêtes. Même nombre de sommets que les autres formes, mais
+8190 arêtes supplémentaires (+0.1953%). Profondeur252, front maximal32824.
+Le cycle déconnecté ajoute 4209662 sommets et autant d'arêtes :
+total6314493 sommets et8411132 arêtes. Résultat constant :2104830 hors racine.
+Les requêtes Neo4j, Ladybug SHORTEST et DuckDB UNION ne changent pas.
+
+Médianes en secondes, cinq répétitions par configuration réussie :
+Moteur / threads       Base ord.  Ordre seul  Ordre+ids  Cycle ord.  Cycle ordre+ids
+neo4j           1 t      0.7742      1.6561      1.6703      0.7831      1.7731
+lbug_shortest   1 t      3.0553      3.3070      3.3336      5.1403      5.7800
+lbug_shortest   6 t      0.9553      1.0348      1.0534      1.4829      1.6047
+duckdb          1 t      2.2559      2.8476      4.9481      2.3481      9.2873
+duckdb          6 t      0.7580      0.9182      1.4491      0.8659      2.4667
+
+Neo4j PROFILE : DB Hits et mémoire suivie, octets :
+cycle=False ordered    DBHits=10515962 mémoire=100856704
+cycle=False order_only DBHits=10515962 mémoire=100856704
+cycle=False randomids  DBHits=10515962 mémoire=100856704
+cycle=True ordered    DBHits=10515962 mémoire=100856704
+cycle=True randomids  DBHits=10515962 mémoire=100856704
+
+DuckDB : lignes examinées cumulées dans Edge, profils à six threads :
+cycle=False ordered    rows_scanned=759023936
+cycle=False order_only rows_scanned=991584432
+cycle=False randomids  rows_scanned=991584432
+cycle=True ordered    rows_scanned=734376336
+cycle=True randomids  rows_scanned=1850590752
+
+Mesure et validation
+15 imports, 25 configurations, 125 mesures réussies, 0 échecs.
+Exclusions RAM des médianes : 0. Résultats et SHA-256 vérifiés.
+Dimensions, degrés, accessibilité, profondeur et frontières vérifiés sur
+30 petits cas par coordonnées/BFS indépendant ; pilote des trois moteurs.
+Anciens CSV/générateurs vérifiés identiques sans l'option grille.
+Même CSV de sommets, ids et racine que les formes précédentes dans chaque
+condition. CSV complets identiques entre moteurs. L'ajout du cycle conserve
+les sous-séquences CSV et la topologie du composant accessible.
+Scopes temporaires high10GiB/max12GiB, swap interdit : aucun incrément
+high/max/oom/oom_kill et aucun swap dans les quinze blocs.
+Pic de scope maximal : 7979409408 octets.
+Neo4j Community5.26.31 séquentiel : heap1GiB,pagecache2GiB,tmpfs.
+LadybugDB0.21.0 SHORTEST : pool2GiB, seuil auto1000, base mémoire.
+DuckDB1.5.5 : mémoire gérée2GiB, :memory:, Vertex.id PRIMARY KEY,
+ART Edge.source, import1thread, débordement temporaire interdit.
+Un thread matériel par coeur, CPU0..5. Deux échauffements puis cinq
+répétitions, ordre des configurations1/6 mélangé. Timeout60s, watchdog1800s.
+Import, indexation, réglages et échauffement exclus ; execute et consommation
+du scalaire chronométrés. Connexions persistantes. Cas/moteurs séquentiels.
+Les pools ne constituent pas des plafonds globaux de RSS comparables.
+15 profils séparés, 0 intervalles instrumentés non éligibles RAM.
+Leurs temps ne servent jamais aux médianes ; compteurs logiques conservés.
+Compteurs de scans, DB Hits et sommets atteints sont des grandeurs distinctes.
+Aucun profil matériel de cache. Les compteurs globaux de swap ne sont pas
+attribuables au benchmark et ne servent pas de filtre d'E/S du processus.
+
+Limites : une graine20261023 et un store par cas. Les anciens graphes ne
+sont pas réimportés dans cette session ; comparer prudemment les petits écarts
+de temps entre formes. Largeur, profondeur et reconvergences varient ensemble.
+L'ordre interne de COPY Ladybug peut varier malgré des CSV reproductibles.
+Les arêtes de grille sont légèrement plus nombreuses et les gadgets ont
+260/261 intermédiaires, contre256 pour les formes précédentes.
+
+Données : experiments/results/traversal-grid-20261024/ et sources.json.
+Lancement/reprise : experiments/run_grid_ram.py. Résumé : summarize_grid_ram.py.
+Rapport HTML : experiments/build_topology_report.py, publié à query_topo.html.
+Aucun fichier data/ ni graphe vizitig modifié ; aucun commit/push.

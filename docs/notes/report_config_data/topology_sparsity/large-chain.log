@@ -1,0 +1,17 @@
+large-chain 1000000000 6 warmup 1 TIMEOUT 60.0291
+large-chain 1000000000 1 warmup 1 TIMEOUT 60.0339
+large-chain 1000 6 warmup 1 OK 20.2864
+large-chain 10000 1 warmup 1 TIMEOUT 60.0036
+large-chain 10000 6 warmup 1 OK 20.2679
+large-chain 0 6 warmup 1 OK 20.2703
+large-chain 0 1 warmup 1 TIMEOUT 60.0029
+large-chain 1000 1 warmup 1 TIMEOUT 60.0043
+large-chain 1000 6 measured 1 OK 20.2012
+large-chain 10000 6 measured 1 OK 20.4422
+large-chain 0 6 measured 1 OK 20.1326
+large-chain 10000 6 measured 2 OK 20.0952
+large-chain 1000 6 measured 2 OK 20.5815
+large-chain 0 6 measured 2 OK 20.3006
+large-chain 0 6 measured 3 OK 20.1455
+large-chain 10000 6 measured 3 OK 21.6163
+large-chain 1000 6 measured 3 OK 21.2839

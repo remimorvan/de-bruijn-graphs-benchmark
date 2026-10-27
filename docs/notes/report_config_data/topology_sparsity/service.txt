@@ -1,0 +1,6 @@
+Result=success
+ExecMainStatus=0
+CPUQuotaPerSecUSec=infinity
+MemoryMax=infinity
+MemorySwapMax=infinity
+ActiveState=inactive

@@ -1,0 +1,98 @@
+[
+  {
+    "label": "t1-r3",
+    "query": "SELECT 1;",
+    "version": "v1.5.5 (Variegata) d8cdaa33fd",
+    "runs": [
+      {
+        "repetition": 1,
+        "time_s": 0.05009160935878754
+      },
+      {
+        "repetition": 2,
+        "time_s": 0.05008774250745773
+      },
+      {
+        "repetition": 3,
+        "time_s": 0.05011908337473869
+      },
+      {
+        "repetition": 4,
+        "time_s": 0.05323002487421036
+      },
+      {
+        "repetition": 5,
+        "time_s": 0.05009575933218002
+      },
+      {
+        "repetition": 6,
+        "time_s": 0.050086602568626404
+      },
+      {
+        "repetition": 7,
+        "time_s": 0.057290345430374146
+      },
+      {
+        "repetition": 8,
+        "time_s": 0.05323983356356621
+      },
+      {
+        "repetition": 9,
+        "time_s": 0.05117902159690857
+      },
+      {
+        "repetition": 10,
+        "time_s": 0.05730675160884857
+      }
+    ],
+    "median_s": 0.05064905248582363
+  },
+  {
+    "label": "v2-t1-r3",
+    "query": "SELECT 1;",
+    "version": "v2.0.0 (Cyanoptera) d54cbbe3df",
+    "runs": [
+      {
+        "repetition": 1,
+        "time_s": 0.15349842607975006
+      },
+      {
+        "repetition": 2,
+        "time_s": 0.1576123759150505
+      },
+      {
+        "repetition": 3,
+        "time_s": 0.15024366974830627
+      },
+      {
+        "repetition": 4,
+        "time_s": 0.15024081617593765
+      },
+      {
+        "repetition": 5,
+        "time_s": 0.1574556864798069
+      },
+      {
+        "repetition": 6,
+        "time_s": 0.15026289597153664
+      },
+      {
+        "repetition": 7,
+        "time_s": 0.18157149851322174
+      },
+      {
+        "repetition": 8,
+        "time_s": 0.18162430077791214
+      },
+      {
+        "repetition": 9,
+        "time_s": 0.16550514101982117
+      },
+      {
+        "repetition": 10,
+        "time_s": 0.1502612978219986
+      }
+    ],
+    "median_s": 0.15547705627977848
+  }
+]

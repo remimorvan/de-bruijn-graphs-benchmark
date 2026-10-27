@@ -1,0 +1,2918 @@
+{
+  "versions": {
+    "neo4j": "neo4j 5.26.31",
+    "java": "openjdk version \"21.0.12.1\" 2026-08-18 LTS\nOpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)\n",
+    "gds": "2.13.13",
+    "driver": "6.3.1"
+  },
+  "memory_recommendations": {
+    "host_mem_available_mb": 61768,
+    "as_repo": {
+      "heap": "23200m",
+      "pagecache": "26800m",
+      "available_mb": 61768
+    },
+    "for_48gib": {
+      "heap": "18g",
+      "pagecache": "20g",
+      "available_mb": 49152
+    },
+    "cgroup_memory_max_bytes": 51539607552
+  },
+  "dataset": {
+    "nodes": 20224,
+    "edges": 58633,
+    "annotation_names": 56,
+    "annotations": 37294,
+    "color_names": 2048,
+    "colors": 21510694
+  },
+  "raw": [
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 10.377,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.603,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.512,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.554,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.554,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.385,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/cap48-gds-results/2026-10-26-17-19-49-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-all",
+      "query": "reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "TIMEOUT",
+      "failure_phase": "query",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/heap4-page4-all-results/2026-10-26-17-16-18-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-all",
+      "query": "reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "TIMEOUT",
+      "failure_phase": "query",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/heap4-page4-all-results/2026-10-26-17-16-18-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 9.908,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.736,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.672,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.553,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.505,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.354,
+      "timeout_s": 60,
+      "rows": "1",
+      "sha256": "a77def540e243945010dccff94ab8ca0390468067f1b6b586b9388d1b0e37eb2",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "simple_bubbles",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 6.683,
+      "timeout_s": 60,
+      "rows": "548",
+      "sha256": "6453b3438aab268faecfc9ec87d24c363f0b35c9f731c56cb9e4b5f09417cbce",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "simple_bubbles",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.636,
+      "timeout_s": 60,
+      "rows": "548",
+      "sha256": "6453b3438aab268faecfc9ec87d24c363f0b35c9f731c56cb9e4b5f09417cbce",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "simple_bubbles",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 1.435,
+      "timeout_s": 60,
+      "rows": "548",
+      "sha256": "6453b3438aab268faecfc9ec87d24c363f0b35c9f731c56cb9e4b5f09417cbce",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "tips",
+      "repetition": "1",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 4.062,
+      "timeout_s": 60,
+      "rows": "60",
+      "sha256": "c3054ae5b048b0cd4b7ae65cb3757f1d6ce922e061bb934b09a90ed6ff8c5782",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "tips",
+      "repetition": "2",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 0.533,
+      "timeout_s": 60,
+      "rows": "60",
+      "sha256": "c3054ae5b048b0cd4b7ae65cb3757f1d6ce922e061bb934b09a90ed6ff8c5782",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "tips",
+      "repetition": "3",
+      "executed": true,
+      "status": "OK",
+      "failure_phase": "",
+      "time_s": 0.483,
+      "timeout_s": 60,
+      "rows": "60",
+      "sha256": "c3054ae5b048b0cd4b7ae65cb3757f1d6ce922e061bb934b09a90ed6ff8c5782",
+      "matches_duckdb": true,
+      "source_time_csv": "neo4j-audit/heap4-page4-gds-results/2026-10-26-17-13-59-UTC/time.csv"
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetition": "1",
+      "executed": false,
+      "status": "ERROR",
+      "failure_phase": "server_startup",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/repo-auto-gds-results/2026-10-26-17-13-50-UTC/time.csv"
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetition": "1",
+      "executed": false,
+      "status": "ERROR",
+      "failure_phase": "server_startup",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/repo-auto-gds-results/2026-10-26-17-13-50-UTC/time.csv"
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "simple_bubbles",
+      "repetition": "1",
+      "executed": false,
+      "status": "ERROR",
+      "failure_phase": "server_startup",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/repo-auto-gds-results/2026-10-26-17-13-50-UTC/time.csv"
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "tips",
+      "repetition": "1",
+      "executed": false,
+      "status": "ERROR",
+      "failure_phase": "server_startup",
+      "time_s": null,
+      "timeout_s": 60,
+      "rows": "",
+      "sha256": "",
+      "matches_duckdb": null,
+      "source_time_csv": "neo4j-audit/repo-auto-gds-results/2026-10-26-17-13-50-UTC/time.csv"
+    }
+  ],
+  "aggregates": [
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 1.603,
+      "min_s": 1.512,
+      "max_s": 10.377,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "cap48-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 1.554,
+      "min_s": 1.385,
+      "max_s": 1.554,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-all",
+      "query": "reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "TIMEOUT": 1
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-all",
+      "query": "reachability_between_annotations_all['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "TIMEOUT": 1
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 1.736,
+      "min_s": 1.672,
+      "max_s": 9.908,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 1.505,
+      "min_s": 1.354,
+      "max_s": 1.553,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "simple_bubbles",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 1.636,
+      "min_s": 1.435,
+      "max_s": 6.683,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "heap4-page4-gds",
+      "query": "tips",
+      "repetitions_recorded": 3,
+      "successful": 3,
+      "median_s": 0.533,
+      "min_s": 0.483,
+      "max_s": 4.062,
+      "statuses": {
+        "OK": 3
+      },
+      "executed": true
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448]",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "ERROR": 1
+      },
+      "executed": false
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "reachability_between_annotations_gds['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448]",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "ERROR": 1
+      },
+      "executed": false
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "simple_bubbles",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "ERROR": 1
+      },
+      "executed": false
+    },
+    {
+      "configuration": "repo-auto-gds",
+      "query": "tips",
+      "repetitions_recorded": 1,
+      "successful": 0,
+      "median_s": null,
+      "min_s": null,
+      "max_s": null,
+      "statuses": {
+        "ERROR": 1
+      },
+      "executed": false
+    }
+  ],
+  "plan_cache_diagnostic": [
+    {
+      "query_key": "reachability_between_annotations_gds.neo4j-4ef73778a4cd8cd8",
+      "target": "gp11",
+      "mode": "clear",
+      "repetitions": 5,
+      "median_s": 0.4963838830590248,
+      "min_s": 0.4827902019023895,
+      "max_s": 0.5187445469200611
+    },
+    {
+      "query_key": "reachability_between_annotations_gds.neo4j-4ef73778a4cd8cd8",
+      "target": "gp11",
+      "mode": "retain",
+      "repetitions": 5,
+      "median_s": 0.29608704149723053,
+      "min_s": 0.27656884118914604,
+      "max_s": 0.3146384283900261
+    },
+    {
+      "query_key": "reachability_between_annotations_gds.neo4j-be3c0dd20aab6c4a",
+      "target": "gp02",
+      "mode": "clear",
+      "repetitions": 5,
+      "median_s": 0.7551198862493038,
+      "min_s": 0.5201979167759418,
+      "max_s": 1.1360396333038807
+    },
+    {
+      "query_key": "reachability_between_annotations_gds.neo4j-be3c0dd20aab6c4a",
+      "target": "gp02",
+      "mode": "retain",
+      "repetitions": 5,
+      "median_s": 0.5098855718970299,
+      "min_s": 0.312656968832016,
+      "max_s": 0.6435158550739288
+    }
+  ],
+  "profiles": [
+    {
+      "source": "neo4j-audit/diagnostics/reachability_between_annotations_gds.neo4j-4ef73778a4cd8cd8-profile.json",
+      "wall_s": 0.9944656789302826,
+      "operators": [
+        {
+          "operator": "ProduceResults@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Order": "length ASC",
+            "GlobalMemory": 1230832,
+            "planner-impl": "IDP",
+            "Memory": 0,
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26.31\n\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| Operator                 | Id | Details                                                                                              | Estimated Rows | Rows  | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by |\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +ProduceResults          |  0 | length                                                                                               |              1 |     1 |       0 |              0 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Top                     |  1 | length ASC LIMIT 1                                                                                   |              1 |     1 |       0 |                |                    0/0 | length ASC |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Unwind                  |  2 | trivial + paths AS length                                                                            |          17415 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +ProcedureCall           |  3 | gds.graph.drop($autostring_13) :: (graphName :: STRING)                                              |           1742 |     1 |         |              0 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        |  4 | trivial, collect(toInteger(totalCost)) AS paths                                                      |            174 |     1 |       0 |            872 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   |  5 |                                                                                                      |          30329 |     1 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Optional              |  6 | trivial, source, sink, projection                                                                    |          30329 |     1 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +ProcedureCall         |  7 | gds.shortestPath.dijkstra.stream($autostring_11, {sourceNode: source, targetNode: sink, relationship |          30329 |     1 |         |              0 |                    0/0 |            |\n| | |                      |    | WeightProperty: $autostring_12}) :: (totalCost :: FLOAT)                                             |                |       |         |                |                        |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Argument              |  8 | source, trivial, sink, projection                                                                    |           3033 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        |  9 | trivial, source, sink, gds.graph.project($autostring_10, tail, head, {relationshipProperties: {weigh |           3033 |     1 |       1 |            824 |                    0/0 |            |\n| |                        |    | t: weight}}) AS projection                                                                           |                |       |         |                |                        |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   | 10 |                                                                                                      |        9198256 | 73083 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 11 |                                                                                                      |        9198256 | 73083 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 12 | tail, head, weight                                                                                   |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 13 | NULL AS head, $autoint_9 AS weight                                                                   |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Unwind              | 14 | [source, sink] AS tail                                                                               |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 15 | source, sink                                                                                         |            201 |     1 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 16 | tail, head, weight                                                                                   |        9197854 | 73081 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 17 |                                                                                                      |        9197854 | 73081 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 18 | tail, head, weight                                                                                   |         267873 |    90 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 19 | t.id AS tail, sink AS head, $autoint_8 AS weight                                                     |         267873 |    90 |      90 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 20 | t:States                                                                                             |         267873 |    90 |      90 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 21 | (anon_15)<-[anon_14:Of]-(t)                                                                          |         267873 |    90 |     270 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 22 | anon_15:Unitigs                                                                                      |         133937 |    45 |      45 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 23 | (anon_17)<-[anon_16:HasAnnotation]-(anon_15)                                                         |         133937 |    45 |      46 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +NodeUniqueIndexSeek | 24 | UNIQUE anon_17:Annotations(fullname) WHERE fullname = $autostring_7                                  |            201 |     1 |       2 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 25 | tail, head, weight                                                                                   |        8929980 | 72991 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 26 |                                                                                                      |        8929980 | 72991 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 27 | tail, head, weight                                                                                   |         267873 | 14358 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 28 | source AS tail, s.id AS head, size(cache[su.sequence]) AS weight                                     |         267873 | 14358 |   14358 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 29 | s:States                                                                                             |         267873 | 14358 |   14358 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 30 | (su)<-[anon_11:Of]-(s)                                                                               |         267873 | 14358 |   43074 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +CacheProperties     | 31 | cache[su.sequence]                                                                                   |         133937 |  7179 |    7179 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 32 | su:Unitigs                                                                                           |         133937 |  7179 |    7179 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 33 | (anon_13)<-[anon_12:HasAnnotation]-(su)                                                              |         133937 |  7179 |    7181 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +NodeUniqueIndexSeek | 34 | UNIQUE anon_13:Annotations(fullname) WHERE fullname = $autostring_6                                  |            201 |     1 |       2 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 35 | tail, head, weight                                                                                   |        8662107 | 58633 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 36 | a.id AS tail, cache[n.id] AS head, e.weight AS weight                                                |        8662107 | 58633 |  117266 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Filter                | 37 | a:States                                                                                             |        8662107 | 58633 |   58633 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Expand(All)           | 38 | (n)<-[e:To]-(a)                                                                                      |        8662107 | 58633 |  198161 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +CacheProperties       | 39 | cache[n.id]                                                                                          |        8134776 | 40448 |   40448 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +SelectOrSemiApply     | 40 | anon_48                                                                                              |        8134776 | 40448 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 41 | anon_10.fullname = $autostring_5 AND anon_10:Annotations                                             |         267873 |     0 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 42 | (anon_8)-[anon_9:HasAnnotation]->(anon_10)                                                           |       15000906 |     0 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 43 | anon_8:Unitigs                                                                                       |        8134776 |     0 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 44 | (n)-[anon_7:Of]->(anon_8)                                                                            |        8134776 |     0 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 45 | n                                                                                                    |        8134776 |     0 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +LetAntiSemiApply      | 46 |                                                                                                      |        8134776 | 40448 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 47 | b.type = $autostring_4 AND b:Annotations                                                             |        2500151 |     0 |   74588 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 48 | (anon_5)-[anon_6:HasAnnotation]->(b)                                                                 |       15000906 | 74588 |  266272 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 49 | anon_5:Unitigs                                                                                       |        8134776 | 40448 |   40448 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 50 | (n)-[anon_4:Of]->(anon_5)                                                                            |        8134776 | 40448 |  198161 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 51 | n                                                                                                    |        8134776 | 40448 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeByLabelScan       | 52 | n:States                                                                                             |        8134776 | 40448 |   40449 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Projection              | 53 | anon_39 + $autoint_2 AS source, anon_39 + $autoint_3 AS sink                                         |            201 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        | 54 | trivial, max(state.id) AS anon_39                                                                    |            201 |     1 |   40448 |            672 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   | 55 |                                                                                                      |          40448 | 40448 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeByLabelScan       | 56 | state:States                                                                                         |          40448 | 40448 |   40449 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        | 57 | collect(size(u.sequence)) AS trivial                                                                 |              1 |     1 |       0 |            224 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Optional                | 58 |                                                                                                      |             22 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Filter                  | 59 | NOT anon_0 = anon_2                                                                                  |             22 |     0 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +NodeHashJoin            | 60 | u                                                                                                    |             22 |     0 |       0 |        1230536 |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Expand(All)           | 61 | (anon_3)<-[anon_2:HasAnnotation]-(u)                                                                 |            666 |    45 |      46 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeUniqueIndexSeek   | 62 | UNIQUE anon_3:Annotations(fullname) WHERE fullname = $autostring_1                                   |              1 |     1 |       2 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Filter                  | 63 | u:Unitigs                                                                                            |            666 |  7179 |    7179 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Expand(All)             | 64 | (anon_1)<-[anon_0:HasAnnotation]-(u)                                                                 |            666 |  7179 |    7181 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +NodeUniqueIndexSeek     | 65 | UNIQUE anon_1:Annotations(fullname) WHERE fullname = $autostring_0                                   |              1 |     1 |       2 |                |                    0/0 |            |\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n\nTotal database accesses: 1223608 + ?, total allocated memory: 1230832\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": 0,
+            "Details": "length",
+            "planner-version": "5.26.31",
+            "runtime-version": "5.26.31",
+            "Id": 0,
+            "EstimatedRows": 1.0,
+            "planner": "COST",
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Top@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Order": "length ASC",
+            "Details": "length ASC LIMIT 1",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Unwind@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial + paths AS length",
+            "Id": 2,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 17415.11605000575,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "ProcedureCall@neo4j",
+          "rows": null,
+          "db_hits": null,
+          "args": {
+            "Details": "gds.graph.drop($autostring_13) :: (graphName :: STRING)",
+            "Memory": 0,
+            "Id": 3,
+            "EstimatedRows": 1741.5116050005747,
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial, collect(toInteger(totalCost)) AS paths",
+            "Memory": 872,
+            "Id": 4,
+            "EstimatedRows": 174.15116050005747,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Id": 5,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 30328.626703516777,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 1,
+          "args": {
+            "Details": "trivial, source, sink, gds.graph.project($autostring_10, tail, head, {relationshipProperties: {weight: weight}}) AS projection",
+            "Memory": 824,
+            "Id": 9,
+            "EstimatedRows": 3032.8626703516775,
+            "PageCacheMisses": 0,
+            "DbHits": 1,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 73083,
+          "db_hits": 0,
+          "args": {
+            "Id": 10,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9198255.977212707,
+            "DbHits": 0,
+            "Rows": 73083,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_39 + $autoint_2 AS source, anon_39 + $autoint_3 AS sink",
+            "Id": 53,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 40448,
+          "args": {
+            "Details": "trivial, max(state.id) AS anon_39",
+            "Memory": 672,
+            "Id": 54,
+            "EstimatedRows": 201.11688143962456,
+            "PageCacheMisses": 0,
+            "DbHits": 40448,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Id": 55,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "collect(size(u.sequence)) AS trivial",
+            "Memory": 224,
+            "Id": 57,
+            "EstimatedRows": 1.0,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Optional@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "",
+            "Id": 58,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 21.710509570236816,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "NOT anon_0 = anon_2",
+            "Id": 59,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 21.710509570236816,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeHashJoin@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "u",
+            "Memory": 1230536,
+            "Id": 60,
+            "EstimatedRows": 21.929807646703853,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "u:Unitigs",
+            "Id": 63,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 7179,
+          "db_hits": 7181,
+          "args": {
+            "Details": "(anon_1)<-[anon_0:HasAnnotation]-(u)",
+            "Id": 64,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 7181,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_1:Annotations(fullname) WHERE fullname = $autostring_0",
+            "Id": 65,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 45,
+          "db_hits": 46,
+          "args": {
+            "Details": "(anon_3)<-[anon_2:HasAnnotation]-(u)",
+            "Id": 61,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 46,
+            "Rows": 45,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_3:Annotations(fullname) WHERE fullname = $autostring_1",
+            "Id": 62,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 40448,
+          "db_hits": 40449,
+          "args": {
+            "Details": "state:States",
+            "Id": 56,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 40449,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 73083,
+          "db_hits": 0,
+          "args": {
+            "Id": 11,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9198255.977212707,
+            "DbHits": 0,
+            "Rows": 73083,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 73081,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 16,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9197853.743449828,
+            "DbHits": 0,
+            "Rows": 73081,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 73081,
+          "db_hits": 0,
+          "args": {
+            "Id": 17,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9197853.743449828,
+            "DbHits": 0,
+            "Rows": 73081,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 72991,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 25,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8929980.42286378,
+            "DbHits": 0,
+            "Rows": 72991,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 72991,
+          "db_hits": 0,
+          "args": {
+            "Id": 26,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8929980.42286378,
+            "DbHits": 0,
+            "Rows": 72991,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 58633,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 35,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 0,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 58633,
+          "db_hits": 117266,
+          "args": {
+            "Details": "a.id AS tail, cache[n.id] AS head, e.weight AS weight",
+            "Id": 36,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 117266,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 58633,
+          "db_hits": 58633,
+          "args": {
+            "Details": "a:States",
+            "Id": 37,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 58633,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 58633,
+          "db_hits": 198161,
+          "args": {
+            "Details": "(n)<-[e:To]-(a)",
+            "Id": 38,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 198161,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 40448,
+          "db_hits": 40448,
+          "args": {
+            "Details": "cache[n.id]",
+            "Id": 39,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 40448,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "SelectOrSemiApply@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_48",
+            "Id": 40,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "LetAntiSemiApply@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Id": 46,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 40448,
+          "db_hits": 40449,
+          "args": {
+            "Details": "n:States",
+            "Id": 52,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 40449,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 74588,
+          "args": {
+            "Details": "b.type = $autostring_4 AND b:Annotations",
+            "Id": 47,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 2500150.9921364533,
+            "DbHits": 74588,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 74588,
+          "db_hits": 266272,
+          "args": {
+            "Details": "(anon_5)-[anon_6:HasAnnotation]->(b)",
+            "Id": 48,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 15000905.952818716,
+            "DbHits": 266272,
+            "Rows": 74588,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 40448,
+          "db_hits": 40448,
+          "args": {
+            "Details": "anon_5:Unitigs",
+            "Id": 49,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 40448,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 40448,
+          "db_hits": 198161,
+          "args": {
+            "Details": "(n)-[anon_4:Of]->(anon_5)",
+            "Id": 50,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 198161,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Details": "n",
+            "Id": 51,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_10.fullname = $autostring_5 AND anon_10:Annotations",
+            "Id": 41,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "(anon_8)-[anon_9:HasAnnotation]->(anon_10)",
+            "Id": 42,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 15000905.952818716,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_8:Unitigs",
+            "Id": 43,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "(n)-[anon_7:Of]->(anon_8)",
+            "Id": 44,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "n",
+            "Id": 45,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 14358,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 27,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 0,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 14358,
+          "db_hits": 14358,
+          "args": {
+            "Details": "source AS tail, s.id AS head, size(cache[su.sequence]) AS weight",
+            "Id": 28,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 14358,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 14358,
+          "db_hits": 14358,
+          "args": {
+            "Details": "s:States",
+            "Id": 29,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 14358,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 14358,
+          "db_hits": 43074,
+          "args": {
+            "Details": "(su)<-[anon_11:Of]-(s)",
+            "Id": 30,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 43074,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "cache[su.sequence]",
+            "Id": 31,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "su:Unitigs",
+            "Id": 32,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 7179,
+          "db_hits": 7181,
+          "args": {
+            "Details": "(anon_13)<-[anon_12:HasAnnotation]-(su)",
+            "Id": 33,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7181,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_13:Annotations(fullname) WHERE fullname = $autostring_6",
+            "Id": 34,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 90,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 18,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 0,
+            "Rows": 90,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 90,
+          "db_hits": 90,
+          "args": {
+            "Details": "t.id AS tail, sink AS head, $autoint_8 AS weight",
+            "Id": 19,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 90,
+            "Rows": 90,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 90,
+          "db_hits": 90,
+          "args": {
+            "Details": "t:States",
+            "Id": 20,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 90,
+            "Rows": 90,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 90,
+          "db_hits": 270,
+          "args": {
+            "Details": "(anon_15)<-[anon_14:Of]-(t)",
+            "Id": 21,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 270,
+            "Rows": 90,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 45,
+          "db_hits": 45,
+          "args": {
+            "Details": "anon_15:Unitigs",
+            "Id": 22,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 45,
+            "Rows": 45,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 45,
+          "db_hits": 46,
+          "args": {
+            "Details": "(anon_17)<-[anon_16:HasAnnotation]-(anon_15)",
+            "Id": 23,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 46,
+            "Rows": 45,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_17:Annotations(fullname) WHERE fullname = $autostring_7",
+            "Id": 24,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 12,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "NULL AS head, $autoint_9 AS weight",
+            "Id": 13,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Unwind@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "[source, sink] AS tail",
+            "Id": 14,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "source, sink",
+            "Id": 15,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Optional@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial, source, sink, projection",
+            "Id": 6,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 30328.626703516777,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "ProcedureCall@neo4j",
+          "rows": null,
+          "db_hits": null,
+          "args": {
+            "Details": "gds.shortestPath.dijkstra.stream($autostring_11, {sourceNode: source, targetNode: sink, relationshipWeightProperty: $autostring_12}) :: (totalCost :: FLOAT)",
+            "Memory": 0,
+            "Id": 7,
+            "EstimatedRows": 30328.626703516777,
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "source, trivial, sink, projection",
+            "Id": 8,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 3032.8626703516775,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        }
+      ],
+      "operator_timing": "No per-operator time field returned by these SLOTTED profiles; procedure time is not isolated."
+    },
+    {
+      "source": "neo4j-audit/diagnostics/reachability_between_annotations_gds.neo4j-be3c0dd20aab6c4a-profile.json",
+      "wall_s": 4.069386031478643,
+      "operators": [
+        {
+          "operator": "ProduceResults@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Order": "length ASC",
+            "GlobalMemory": 1230832,
+            "planner-impl": "IDP",
+            "Memory": 0,
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26.31\n\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| Operator                 | Id | Details                                                                                              | Estimated Rows | Rows  | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by |\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +ProduceResults          |  0 | length                                                                                               |              1 |     1 |       0 |              0 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Top                     |  1 | length ASC LIMIT 1                                                                                   |              1 |     1 |       0 |                |                    0/0 | length ASC |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Unwind                  |  2 | trivial + paths AS length                                                                            |          17415 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +ProcedureCall           |  3 | gds.graph.drop($autostring_13) :: (graphName :: STRING)                                              |           1742 |     1 |         |              0 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        |  4 | trivial, collect(toInteger(totalCost)) AS paths                                                      |            174 |     1 |       0 |            872 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   |  5 |                                                                                                      |          30329 |     1 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Optional              |  6 | trivial, source, sink, projection                                                                    |          30329 |     1 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +ProcedureCall         |  7 | gds.shortestPath.dijkstra.stream($autostring_11, {sourceNode: source, targetNode: sink, relationship |          30329 |     1 |         |              0 |                    0/0 |            |\n| | |                      |    | WeightProperty: $autostring_12}) :: (totalCost :: FLOAT)                                             |                |       |         |                |                        |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Argument              |  8 | source, trivial, sink, projection                                                                    |           3033 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        |  9 | trivial, source, sink, gds.graph.project($autostring_10, tail, head, {relationshipProperties: {weigh |           3033 |     1 |       1 |            824 |                    0/0 |            |\n| |                        |    | t: weight}}) AS projection                                                                           |                |       |         |                |                        |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   | 10 |                                                                                                      |        9198256 | 46815 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 11 |                                                                                                      |        9198256 | 46815 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 12 | tail, head, weight                                                                                   |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 13 | NULL AS head, $autoint_9 AS weight                                                                   |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Unwind              | 14 | [source, sink] AS tail                                                                               |            402 |     2 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 15 | source, sink                                                                                         |            201 |     1 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 16 | tail, head, weight                                                                                   |        9197854 | 46813 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 17 |                                                                                                      |        9197854 | 46813 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 18 | tail, head, weight                                                                                   |         267873 |  2566 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 19 | t.id AS tail, sink AS head, $autoint_8 AS weight                                                     |         267873 |  2566 |    2566 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 20 | t:States                                                                                             |         267873 |  2566 |    2566 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 21 | (anon_15)<-[anon_14:Of]-(t)                                                                          |         267873 |  2566 |    7698 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 22 | anon_15:Unitigs                                                                                      |         133937 |  1283 |    1283 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 23 | (anon_17)<-[anon_16:HasAnnotation]-(anon_15)                                                         |         133937 |  1283 |    1285 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +NodeUniqueIndexSeek | 24 | UNIQUE anon_17:Annotations(fullname) WHERE fullname = $autostring_7                                  |            201 |     1 |       2 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 25 | tail, head, weight                                                                                   |        8929980 | 44247 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Union                 | 26 |                                                                                                      |        8929980 | 44247 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 27 | tail, head, weight                                                                                   |         267873 | 14358 |       0 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Projection          | 28 | source AS tail, s.id AS head, size(cache[su.sequence]) AS weight                                     |         267873 | 14358 |   14358 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 29 | s:States                                                                                             |         267873 | 14358 |   14358 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 30 | (su)<-[anon_11:Of]-(s)                                                                               |         267873 | 14358 |   43074 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +CacheProperties     | 31 | cache[su.sequence]                                                                                   |         133937 |  7179 |    7179 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 32 | su:Unitigs                                                                                           |         133937 |  7179 |    7179 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 33 | (anon_13)<-[anon_12:HasAnnotation]-(su)                                                              |         133937 |  7179 |    7181 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +NodeUniqueIndexSeek | 34 | UNIQUE anon_13:Annotations(fullname) WHERE fullname = $autostring_6                                  |            201 |     1 |       2 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 35 | tail, head, weight                                                                                   |        8662107 | 29889 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Projection            | 36 | a.id AS tail, cache[n.id] AS head, e.weight AS weight                                                |        8662107 | 29889 |   59778 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Filter                | 37 | a:States                                                                                             |        8662107 | 29889 |   29889 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Expand(All)           | 38 | (n)<-[e:To]-(a)                                                                                      |        8662107 | 29889 |  104789 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +CacheProperties       | 39 | cache[n.id]                                                                                          |        8134776 | 22506 |   22506 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +SelectOrSemiApply     | 40 | anon_48                                                                                              |        8134776 | 22506 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 41 | anon_10.fullname = $autostring_5 AND anon_10:Annotations                                             |         267873 |     0 |   74158 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 42 | (anon_8)-[anon_9:HasAnnotation]->(anon_10)                                                           |       15000906 | 71592 |  156184 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 43 | anon_8:Unitigs                                                                                       |        8134776 | 20508 |   20508 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 44 | (n)-[anon_7:Of]->(anon_8)                                                                            |        8134776 | 20508 |  106768 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 45 | n                                                                                                    |        8134776 | 20508 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +LetAntiSemiApply      | 46 |                                                                                                      |        8134776 | 40448 |       0 |                |                    0/0 |            |\n| | |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 47 | b.type = $autostring_4 AND b:Annotations                                                             |        2500151 |     0 |   64960 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 48 | (anon_5)-[anon_6:HasAnnotation]->(b)                                                                 |       15000906 | 44452 |  256624 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Filter              | 49 | anon_5:Unitigs                                                                                       |        8134776 | 40448 |   40448 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Expand(All)         | 50 | (n)-[anon_4:Of]->(anon_5)                                                                            |        8134776 | 40448 |  198161 |                |                    0/0 |            |\n| | | |                    +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | | +Argument            | 51 | n                                                                                                    |        8134776 | 40448 |       0 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeByLabelScan       | 52 | n:States                                                                                             |        8134776 | 40448 |   40449 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Projection              | 53 | anon_39 + $autoint_2 AS source, anon_39 + $autoint_3 AS sink                                         |            201 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        | 54 | trivial, max(state.id) AS anon_39                                                                    |            201 |     1 |   40448 |            672 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Apply                   | 55 |                                                                                                      |          40448 | 40448 |       0 |                |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeByLabelScan       | 56 | state:States                                                                                         |          40448 | 40448 |   40449 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +EagerAggregation        | 57 | collect(size(u.sequence)) AS trivial                                                                 |              1 |     1 |       0 |            224 |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Optional                | 58 |                                                                                                      |             22 |     1 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Filter                  | 59 | NOT anon_0 = anon_2                                                                                  |             22 |     0 |       0 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +NodeHashJoin            | 60 | u                                                                                                    |             22 |     0 |       0 |        1230536 |                    0/0 |            |\n| |\\                       +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +Expand(All)           | 61 | (anon_3)<-[anon_2:HasAnnotation]-(u)                                                                 |            666 |  1283 |    1285 |                |                    0/0 |            |\n| | |                      +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| | +NodeUniqueIndexSeek   | 62 | UNIQUE anon_3:Annotations(fullname) WHERE fullname = $autostring_1                                   |              1 |     1 |       2 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Filter                  | 63 | u:Unitigs                                                                                            |            666 |  7179 |    7179 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +Expand(All)             | 64 | (anon_1)<-[anon_0:HasAnnotation]-(u)                                                                 |            666 |  7179 |    7181 |                |                    0/0 |            |\n| |                        +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +NodeUniqueIndexSeek     | 65 | UNIQUE anon_1:Annotations(fullname) WHERE fullname = $autostring_0                                   |              1 |     1 |       2 |                |                    0/0 |            |\n+--------------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n\nTotal database accesses: 1380500 + ?, total allocated memory: 1230832\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": 0,
+            "Details": "length",
+            "planner-version": "5.26.31",
+            "runtime-version": "5.26.31",
+            "Id": 0,
+            "EstimatedRows": 1.0,
+            "planner": "COST",
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Top@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Order": "length ASC",
+            "Details": "length ASC LIMIT 1",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Unwind@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial + paths AS length",
+            "Id": 2,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 17415.11605000575,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "ProcedureCall@neo4j",
+          "rows": null,
+          "db_hits": null,
+          "args": {
+            "Details": "gds.graph.drop($autostring_13) :: (graphName :: STRING)",
+            "Memory": 0,
+            "Id": 3,
+            "EstimatedRows": 1741.5116050005747,
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial, collect(toInteger(totalCost)) AS paths",
+            "Memory": 872,
+            "Id": 4,
+            "EstimatedRows": 174.15116050005747,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Id": 5,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 30328.626703516777,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 1,
+          "args": {
+            "Details": "trivial, source, sink, gds.graph.project($autostring_10, tail, head, {relationshipProperties: {weight: weight}}) AS projection",
+            "Memory": 824,
+            "Id": 9,
+            "EstimatedRows": 3032.8626703516775,
+            "PageCacheMisses": 0,
+            "DbHits": 1,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 46815,
+          "db_hits": 0,
+          "args": {
+            "Id": 10,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9198255.977212707,
+            "DbHits": 0,
+            "Rows": 46815,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_39 + $autoint_2 AS source, anon_39 + $autoint_3 AS sink",
+            "Id": 53,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 40448,
+          "args": {
+            "Details": "trivial, max(state.id) AS anon_39",
+            "Memory": 672,
+            "Id": 54,
+            "EstimatedRows": 201.11688143962456,
+            "PageCacheMisses": 0,
+            "DbHits": 40448,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Apply@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Id": 55,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "EagerAggregation@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "collect(size(u.sequence)) AS trivial",
+            "Memory": 224,
+            "Id": 57,
+            "EstimatedRows": 1.0,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Optional@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "",
+            "Id": 58,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 21.710509570236816,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "NOT anon_0 = anon_2",
+            "Id": 59,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 21.710509570236816,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeHashJoin@neo4j",
+          "rows": 0,
+          "db_hits": 0,
+          "args": {
+            "Details": "u",
+            "Memory": 1230536,
+            "Id": 60,
+            "EstimatedRows": 21.929807646703853,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "u:Unitigs",
+            "Id": 63,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 7179,
+          "db_hits": 7181,
+          "args": {
+            "Details": "(anon_1)<-[anon_0:HasAnnotation]-(u)",
+            "Id": 64,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 7181,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_1:Annotations(fullname) WHERE fullname = $autostring_0",
+            "Id": 65,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 1283,
+          "db_hits": 1285,
+          "args": {
+            "Details": "(anon_3)<-[anon_2:HasAnnotation]-(u)",
+            "Id": 61,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 665.9642857142857,
+            "DbHits": 1285,
+            "Rows": 1283,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_3:Annotations(fullname) WHERE fullname = $autostring_1",
+            "Id": 62,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1.0,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 40448,
+          "db_hits": 40449,
+          "args": {
+            "Details": "state:States",
+            "Id": 56,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 40449,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 46815,
+          "db_hits": 0,
+          "args": {
+            "Id": 11,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9198255.977212707,
+            "DbHits": 0,
+            "Rows": 46815,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 46813,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 16,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9197853.743449828,
+            "DbHits": 0,
+            "Rows": 46813,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 46813,
+          "db_hits": 0,
+          "args": {
+            "Id": 17,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 9197853.743449828,
+            "DbHits": 0,
+            "Rows": 46813,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 44247,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 25,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8929980.42286378,
+            "DbHits": 0,
+            "Rows": 44247,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Union@neo4j",
+          "rows": 44247,
+          "db_hits": 0,
+          "args": {
+            "Id": 26,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8929980.42286378,
+            "DbHits": 0,
+            "Rows": 44247,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 29889,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 35,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 0,
+            "Rows": 29889,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 29889,
+          "db_hits": 59778,
+          "args": {
+            "Details": "a.id AS tail, cache[n.id] AS head, e.weight AS weight",
+            "Id": 36,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 59778,
+            "Rows": 29889,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 29889,
+          "db_hits": 29889,
+          "args": {
+            "Details": "a:States",
+            "Id": 37,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 29889,
+            "Rows": 29889,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 29889,
+          "db_hits": 104789,
+          "args": {
+            "Details": "(n)<-[e:To]-(a)",
+            "Id": 38,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8662107.10227773,
+            "DbHits": 104789,
+            "Rows": 29889,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 22506,
+          "db_hits": 22506,
+          "args": {
+            "Details": "cache[n.id]",
+            "Id": 39,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 22506,
+            "Rows": 22506,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "SelectOrSemiApply@neo4j",
+          "rows": 22506,
+          "db_hits": 0,
+          "args": {
+            "Details": "anon_48",
+            "Id": 40,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 22506,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "LetAntiSemiApply@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Id": 46,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 40448,
+          "db_hits": 40449,
+          "args": {
+            "Details": "n:States",
+            "Id": 52,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 40449,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 64960,
+          "args": {
+            "Details": "b.type = $autostring_4 AND b:Annotations",
+            "Id": 47,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 2500150.9921364533,
+            "DbHits": 64960,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 44452,
+          "db_hits": 256624,
+          "args": {
+            "Details": "(anon_5)-[anon_6:HasAnnotation]->(b)",
+            "Id": 48,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 15000905.952818716,
+            "DbHits": 256624,
+            "Rows": 44452,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 40448,
+          "db_hits": 40448,
+          "args": {
+            "Details": "anon_5:Unitigs",
+            "Id": 49,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 40448,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 40448,
+          "db_hits": 198161,
+          "args": {
+            "Details": "(n)-[anon_4:Of]->(anon_5)",
+            "Id": 50,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 198161,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 40448,
+          "db_hits": 0,
+          "args": {
+            "Details": "n",
+            "Id": 51,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 0,
+          "db_hits": 74158,
+          "args": {
+            "Details": "anon_10.fullname = $autostring_5 AND anon_10:Annotations",
+            "Id": 41,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 74158,
+            "Rows": 0,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 71592,
+          "db_hits": 156184,
+          "args": {
+            "Details": "(anon_8)-[anon_9:HasAnnotation]->(anon_10)",
+            "Id": 42,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 15000905.952818716,
+            "DbHits": 156184,
+            "Rows": 71592,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 20508,
+          "db_hits": 20508,
+          "args": {
+            "Details": "anon_8:Unitigs",
+            "Id": 43,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 20508,
+            "Rows": 20508,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 20508,
+          "db_hits": 106768,
+          "args": {
+            "Details": "(n)-[anon_7:Of]->(anon_8)",
+            "Id": 44,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 106768,
+            "Rows": 20508,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 20508,
+          "db_hits": 0,
+          "args": {
+            "Details": "n",
+            "Id": 45,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 8134775.620469934,
+            "DbHits": 0,
+            "Rows": 20508,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 14358,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 27,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 0,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 14358,
+          "db_hits": 14358,
+          "args": {
+            "Details": "source AS tail, s.id AS head, size(cache[su.sequence]) AS weight",
+            "Id": 28,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 14358,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 14358,
+          "db_hits": 14358,
+          "args": {
+            "Details": "s:States",
+            "Id": 29,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 14358,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 14358,
+          "db_hits": 43074,
+          "args": {
+            "Details": "(su)<-[anon_11:Of]-(s)",
+            "Id": 30,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 43074,
+            "Rows": 14358,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "cache[su.sequence]",
+            "Id": 31,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 7179,
+          "db_hits": 7179,
+          "args": {
+            "Details": "su:Unitigs",
+            "Id": 32,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7179,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 7179,
+          "db_hits": 7181,
+          "args": {
+            "Details": "(anon_13)<-[anon_12:HasAnnotation]-(su)",
+            "Id": 33,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 7181,
+            "Rows": 7179,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_13:Annotations(fullname) WHERE fullname = $autostring_6",
+            "Id": 34,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2566,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 18,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 0,
+            "Rows": 2566,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2566,
+          "db_hits": 2566,
+          "args": {
+            "Details": "t.id AS tail, sink AS head, $autoint_8 AS weight",
+            "Id": 19,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 2566,
+            "Rows": 2566,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 2566,
+          "db_hits": 2566,
+          "args": {
+            "Details": "t:States",
+            "Id": 20,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 2566,
+            "Rows": 2566,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 2566,
+          "db_hits": 7698,
+          "args": {
+            "Details": "(anon_15)<-[anon_14:Of]-(t)",
+            "Id": 21,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 267873.3205860485,
+            "DbHits": 7698,
+            "Rows": 2566,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 1283,
+          "db_hits": 1283,
+          "args": {
+            "Details": "anon_15:Unitigs",
+            "Id": 22,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 1283,
+            "Rows": 1283,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 1283,
+          "db_hits": 1285,
+          "args": {
+            "Details": "(anon_17)<-[anon_16:HasAnnotation]-(anon_15)",
+            "Id": 23,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 133936.66029302424,
+            "DbHits": 1285,
+            "Rows": 1283,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeUniqueIndexSeek@neo4j",
+          "rows": 1,
+          "db_hits": 2,
+          "args": {
+            "Details": "UNIQUE anon_17:Annotations(fullname) WHERE fullname = $autostring_7",
+            "Id": 24,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 2,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "tail, head, weight",
+            "Id": 12,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "NULL AS head, $autoint_9 AS weight",
+            "Id": 13,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Unwind@neo4j",
+          "rows": 2,
+          "db_hits": 0,
+          "args": {
+            "Details": "[source, sink] AS tail",
+            "Id": 14,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 402.2337628792491,
+            "DbHits": 0,
+            "Rows": 2,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "source, sink",
+            "Id": 15,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 201.11688143962456,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Optional@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "trivial, source, sink, projection",
+            "Id": 6,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 30328.626703516777,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "ProcedureCall@neo4j",
+          "rows": null,
+          "db_hits": null,
+          "args": {
+            "Details": "gds.shortestPath.dijkstra.stream($autostring_11, {sourceNode: source, targetNode: sink, relationshipWeightProperty: $autostring_12}) :: (totalCost :: FLOAT)",
+            "Memory": 0,
+            "Id": 7,
+            "EstimatedRows": 30328.626703516777,
+            "PageCacheMisses": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Argument@neo4j",
+          "rows": 1,
+          "db_hits": 0,
+          "args": {
+            "Details": "source, trivial, sink, projection",
+            "Id": 8,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 3032.8626703516775,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          }
+        }
+      ],
+      "operator_timing": "No per-operator time field returned by these SLOTTED profiles; procedure time is not isolated."
+    },
+    {
+      "source": "neo4j-audit/diagnostics/simple_bubbles-7bf2c306ca541abb-profile.json",
+      "wall_s": 0.8037377670407295,
+      "operators": [
+        {
+          "operator": "ProduceResults@neo4j",
+          "rows": 548,
+          "db_hits": 0,
+          "args": {
+            "GlobalMemory": 3394648,
+            "planner-impl": "IDP",
+            "Memory": 0,
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26.31\n\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| Operator           | Id | Details                                                                                              | Estimated Rows | Rows  | DB Hits | Memory (Bytes) | Page Cache Hits/Misses |\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +ProduceResults    |  0 | `x.node`, `z.node`, `y1u.node`, `y2u.node`                                                           |              0 |   548 |       0 |              0 |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Projection        |  1 | cache[x.node] AS `x.node`, cache[z.node] AS `z.node`, cache[y1u.node] AS `y1u.node`,                 |              0 |   548 |       0 |                |                    0/0 |\n| |                  |    | cache[y2u.node] AS `y2u.node`                                                                        |                |       |         |                |                        |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            |  2 | (SIZE(cache[y1u.sequence]) = cache[g.k] * $autoint_0 - $autoint_1 AND SIZE(cache[y2u.sequence]) = ca |              0 |   548 |     550 |                |                    0/0 |\n| |                  |    | che[g.k] * $autoint_2 - $autoint_3)                                                                  |                |       |         |                |                        |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +CartesianProduct  |  3 |                                                                                                      |              0 |   550 |       0 |                |                    0/0 |\n| |\\                 +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| | +NodeByLabelScan |  4 | g:GraphInfo                                                                                          |              0 |   550 |    1100 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +CacheProperties   |  5 | cache[y1u.sequence], cache[y2u.sequence]                                                             |              0 |   550 |    1100 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            |  6 | NOT anon_0 = anon_3 AND NOT anon_1 = anon_3 AND NOT anon_3 = anon_2                                  |              0 |   550 |       0 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(Into)      |  7 | (y2)-[anon_3:To]->(z)                                                                                |              0 |   550 |   91755 |        3394568 |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            |  8 | NOT anon_1 = anon_0 AND NOT anon_1 = anon_2 AND cache[x.node] <= cache[z.node] AND z:States          |           1420 | 17389 |   47966 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(All)       |  9 | (y1)-[anon_1:To]->(z)                                                                                |           3622 | 30581 |   97225 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +CacheProperties   | 10 | cache[x.node]                                                                                        |           2499 | 19734 |   19734 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            | 11 | NOT anon_4 = anon_5 AND cache[y1u.node] < cache[y2u.node] AND y1u:Unitigs                            |           2499 | 19734 |   59202 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(All)       | 12 | (y1)-[anon_4:Of]->(y1u)                                                                              |          84144 | 39468 |  188983 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            | 13 | NOT anon_0 = anon_2 AND y1:States                                                                    |          84144 | 39468 |   39468 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(All)       | 14 | (x)-[anon_0:To]->(y1)                                                                                |          84994 | 98101 |  301577 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            | 15 | x:States                                                                                             |          58633 | 58633 |   58633 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(All)       | 16 | (y2)<-[anon_2:To]-(x)                                                                                |          58633 | 58633 |  198161 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Filter            | 17 | y2:States                                                                                            |          40448 | 40448 |   40448 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +Expand(All)       | 18 | (y2u)<-[anon_5:Of]-(y2)                                                                              |          40448 | 40448 |  120268 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +CacheProperties   | 19 | cache[y2u.node]                                                                                      |          20224 | 20224 |   20224 |                |                    0/0 |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n| +NodeByLabelScan   | 20 | y2u:Unitigs                                                                                          |          20224 | 20224 |   20225 |                |                    0/0 |\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+-------+---------+----------------+------------------------+\n\nTotal database accesses: 1306619, total allocated memory: 3394648\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": 0,
+            "Details": "`x.node`, `z.node`, `y1u.node`, `y2u.node`",
+            "planner-version": "5.26.31",
+            "runtime-version": "5.26.31",
+            "Id": 0,
+            "EstimatedRows": 0.27778507895844484,
+            "planner": "COST",
+            "PageCacheMisses": 0,
+            "Rows": 548,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 548,
+          "db_hits": 0,
+          "args": {
+            "Details": "cache[x.node] AS `x.node`, cache[z.node] AS `z.node`, cache[y1u.node] AS `y1u.node`, cache[y2u.node] AS `y2u.node`",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.27778507895844484,
+            "DbHits": 0,
+            "Rows": 548,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 548,
+          "db_hits": 550,
+          "args": {
+            "Details": "(SIZE(cache[y1u.sequence]) = cache[g.k] * $autoint_0 - $autoint_1 AND SIZE(cache[y2u.sequence]) = cache[g.k] * $autoint_2 - $autoint_3)",
+            "Id": 2,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.27778507895844484,
+            "DbHits": 550,
+            "Rows": 548,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CartesianProduct@neo4j",
+          "rows": 550,
+          "db_hits": 0,
+          "args": {
+            "Id": 3,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.4938401403705686,
+            "DbHits": 0,
+            "Rows": 550,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 550,
+          "db_hits": 1100,
+          "args": {
+            "Details": "cache[y1u.sequence], cache[y2u.sequence]",
+            "Id": 5,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.04938401403705686,
+            "DbHits": 1100,
+            "Rows": 550,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 550,
+          "db_hits": 0,
+          "args": {
+            "Details": "NOT anon_0 = anon_3 AND NOT anon_1 = anon_3 AND NOT anon_3 = anon_2",
+            "Id": 6,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.04938401403705686,
+            "DbHits": 0,
+            "Rows": 550,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(Into)@neo4j",
+          "rows": 550,
+          "db_hits": 91755,
+          "args": {
+            "Details": "(y2)-[anon_3:To]->(z)",
+            "Memory": 3394568,
+            "Id": 7,
+            "EstimatedRows": 0.050895666219440465,
+            "PageCacheMisses": 0,
+            "DbHits": 91755,
+            "Rows": 550,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 17389,
+          "db_hits": 47966,
+          "args": {
+            "Details": "NOT anon_1 = anon_0 AND NOT anon_1 = anon_2 AND cache[x.node] <= cache[z.node] AND z:States",
+            "Id": 8,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 1420.1453378166289,
+            "DbHits": 47966,
+            "Rows": 17389,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 30581,
+          "db_hits": 97225,
+          "args": {
+            "Details": "(y1)-[anon_1:To]->(z)",
+            "Id": 9,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 3622.4501015626693,
+            "DbHits": 97225,
+            "Rows": 30581,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 19734,
+          "db_hits": 19734,
+          "args": {
+            "Details": "cache[x.node]",
+            "Id": 10,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 2498.9487440179905,
+            "DbHits": 19734,
+            "Rows": 19734,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 19734,
+          "db_hits": 59202,
+          "args": {
+            "Details": "NOT anon_4 = anon_5 AND cache[y1u.node] < cache[y2u.node] AND y1u:Unitigs",
+            "Id": 11,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 2498.9487440179905,
+            "DbHits": 59202,
+            "Rows": 19734,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 39468,
+          "db_hits": 188983,
+          "args": {
+            "Details": "(y1)-[anon_4:Of]->(y1u)",
+            "Id": 12,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 84143.84894457081,
+            "DbHits": 188983,
+            "Rows": 39468,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 39468,
+          "db_hits": 39468,
+          "args": {
+            "Details": "NOT anon_0 = anon_2 AND y1:States",
+            "Id": 13,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 84143.84894457081,
+            "DbHits": 39468,
+            "Rows": 39468,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 98101,
+          "db_hits": 301577,
+          "args": {
+            "Details": "(x)-[anon_0:To]->(y1)",
+            "Id": 14,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 84993.78681269778,
+            "DbHits": 301577,
+            "Rows": 98101,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 58633,
+          "db_hits": 58633,
+          "args": {
+            "Details": "x:States",
+            "Id": 15,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 58633.0,
+            "DbHits": 58633,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 58633,
+          "db_hits": 198161,
+          "args": {
+            "Details": "(y2)<-[anon_2:To]-(x)",
+            "Id": 16,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 58633.0,
+            "DbHits": 198161,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 40448,
+          "db_hits": 40448,
+          "args": {
+            "Details": "y2:States",
+            "Id": 17,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 40448,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 40448,
+          "db_hits": 120268,
+          "args": {
+            "Details": "(y2u)<-[anon_5:Of]-(y2)",
+            "Id": 18,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 120268,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "CacheProperties@neo4j",
+          "rows": 20224,
+          "db_hits": 20224,
+          "args": {
+            "Details": "cache[y2u.node]",
+            "Id": 19,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 20224.0,
+            "DbHits": 20224,
+            "Rows": 20224,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 20224,
+          "db_hits": 20225,
+          "args": {
+            "Details": "y2u:Unitigs",
+            "Id": 20,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 20224.0,
+            "DbHits": 20225,
+            "Rows": 20224,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 550,
+          "db_hits": 1100,
+          "args": {
+            "Details": "g:GraphInfo",
+            "Id": 4,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 0.4938401403705686,
+            "DbHits": 1100,
+            "Rows": 550,
+            "PageCacheHits": 0
+          }
+        }
+      ],
+      "operator_timing": "No per-operator time field returned by these SLOTTED profiles; procedure time is not isolated."
+    },
+    {
+      "source": "neo4j-audit/diagnostics/tips-aebda0aa5789b4b1-profile.json",
+      "wall_s": 0.1224379912018776,
+      "operators": [
+        {
+          "operator": "ProduceResults@neo4j",
+          "rows": 60,
+          "db_hits": 0,
+          "args": {
+            "Order": "x ASC",
+            "GlobalMemory": 88,
+            "planner-impl": "IDP",
+            "Memory": 0,
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26.31\n\n+---------------------+----+--------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| Operator            | Id | Details                        | Estimated Rows | Rows  | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by |\n+---------------------+----+--------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n| +ProduceResults     |  0 | `x.node`                       |             24 |    60 |       0 |              0 |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Projection         |  1 | x.node AS `x.node`             |             24 |    60 |      60 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Filter             |  2 | degree = $autoint_0            |             24 |    60 |       0 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +OrderedAggregation |  3 | x, count(*) AS degree          |            242 | 20224 |       0 |             24 |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Filter             |  4 | anon_3:States                  |          58633 | 58633 |   58633 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Expand(All)        |  5 | (anon_1)-[anon_2:To]->(anon_3) |          58633 | 58633 |  198161 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Filter             |  6 | anon_1:States                  |          40448 | 40448 |   40448 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +Expand(All)        |  7 | (x)<-[anon_0:Of]-(anon_1)      |          40448 | 40448 |  120268 |                |                    0/0 |            |\n| |                   +----+--------------------------------+----------------+-------+---------+----------------+------------------------+            |\n| +NodeByLabelScan    |  8 | x:Unitigs                      |          20224 | 20224 |   20225 |                |                    0/0 | x ASC      |\n+---------------------+----+--------------------------------+----------------+-------+---------+----------------+------------------------+------------+\n\nTotal database accesses: 437795, total allocated memory: 88\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": 0,
+            "Details": "`x.node`",
+            "planner-version": "5.26.31",
+            "runtime-version": "5.26.31",
+            "Id": 0,
+            "EstimatedRows": 24.21425200166216,
+            "planner": "COST",
+            "PageCacheMisses": 0,
+            "Rows": 60,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Projection@neo4j",
+          "rows": 60,
+          "db_hits": 60,
+          "args": {
+            "Order": "x ASC",
+            "Details": "x.node AS `x.node`",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 24.21425200166216,
+            "DbHits": 60,
+            "Rows": 60,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 60,
+          "db_hits": 0,
+          "args": {
+            "Order": "x ASC",
+            "Details": "degree = $autoint_0",
+            "Id": 2,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 24.21425200166216,
+            "DbHits": 0,
+            "Rows": 60,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "OrderedAggregation@neo4j",
+          "rows": 20224,
+          "db_hits": 0,
+          "args": {
+            "Order": "x ASC",
+            "Details": "x, count(*) AS degree",
+            "Memory": 24,
+            "Id": 3,
+            "EstimatedRows": 242.1425200166216,
+            "PageCacheMisses": 0,
+            "DbHits": 0,
+            "Rows": 20224,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 58633,
+          "db_hits": 58633,
+          "args": {
+            "Order": "x ASC",
+            "Details": "anon_3:States",
+            "Id": 4,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 58633.0,
+            "DbHits": 58633,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 58633,
+          "db_hits": 198161,
+          "args": {
+            "Order": "x ASC",
+            "Details": "(anon_1)-[anon_2:To]->(anon_3)",
+            "Id": 5,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 58633.0,
+            "DbHits": 198161,
+            "Rows": 58633,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Filter@neo4j",
+          "rows": 40448,
+          "db_hits": 40448,
+          "args": {
+            "Order": "x ASC",
+            "Details": "anon_1:States",
+            "Id": 6,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 40448,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "Expand(All)@neo4j",
+          "rows": 40448,
+          "db_hits": 120268,
+          "args": {
+            "Order": "x ASC",
+            "Details": "(x)<-[anon_0:Of]-(anon_1)",
+            "Id": 7,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 40448.0,
+            "DbHits": 120268,
+            "Rows": 40448,
+            "PageCacheHits": 0
+          }
+        },
+        {
+          "operator": "NodeByLabelScan@neo4j",
+          "rows": 20224,
+          "db_hits": 20225,
+          "args": {
+            "Order": "x ASC",
+            "Details": "x:Unitigs",
+            "Id": 8,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 20224.0,
+            "DbHits": 20225,
+            "Rows": 20224,
+            "PageCacheHits": 0
+          }
+        }
+      ],
+      "operator_timing": "No per-operator time field returned by these SLOTTED profiles; procedure time is not isolated."
+    }
+  ],
+  "timing": "Benchmark: server startup excluded, client startup and query compilation/execution/output included; server restarted and data evicted per class, query caches cleared per repetition. Warm-session cache diagnostic: persistent client, four warmups, five paired clear/retain repetitions, no client startup, projection rebuilt each time.",
+  "failures": {
+    "TIMEOUT": 2,
+    "ERROR": 4
+  },
+  "all_successful_hashes_match": true
+}

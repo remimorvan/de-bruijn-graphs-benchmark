@@ -1,0 +1,42 @@
+{
+  "timestamp": 1793098217.227928,
+  "platform": "Linux-6.12.96+deb13-amd64-x86_64-with-glibc2.41",
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "meminfo": "MemTotal:       32032052 kB\nMemFree:         5684396 kB\nMemAvailable:   22617828 kB\nBuffers:          621204 kB\nCached:         16492404 kB\nSwapCached:         5108 kB\nActive:         11247284 kB\nInactive:       13630760 kB\nActive(anon):    7879508 kB\nInactive(anon):   183420 kB\nActive(file):    3367776 kB\nInactive(file): 13447340 kB\nUnevictable:         284 kB\nMlocked:             284 kB\nSwapTotal:       1000444 kB\nSwapFree:         910340 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:               376 kB\nWriteback:             0 kB\nAnonPages:       7352788 kB\nMapped:          1704000 kB\nShmem:            298868 kB\nKReclaimable:     581688 kB\nSlab:             815544 kB\nSReclaimable:     581688 kB\nSUnreclaim:       233856 kB\nKernelStack:       26656 kB\nPageTables:        86132 kB\nSecPageTables:      4856 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    17016468 kB\nCommitted_AS:   14847696 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       87900 kB\nVmallocChunk:          0 kB\nPercpu:            15120 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:   2662400 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      545312 kB\nDirectMap2M:    20625408 kB\nDirectMap1G:    12582912 kB\n",
+  "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/topology-sparsity-20261027.service\n",
+  "code_sha256": "ef4f4a296e6b9df1c92fe9c68f7a4feebda55fedea44cd05f52b45eafc981fa6",
+  "original_harness_sha256": "c435ac2321b6448bf25c478217a0f4c5b8851907be10d0744c1450e1b932eb45",
+  "warmup": 1,
+  "repetitions": 3,
+  "configuration_order": "Seeded shuffle of threshold/thread pairs for warmup and each repetition",
+  "memory": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/topology-sparsity-20261027.service",
+    "memory.high": "17179869184",
+    "memory.max": "19327352832",
+    "memory.current": "8572928",
+    "memory.peak": "8736768",
+    "memory.swap.max": "0",
+    "memory.swap.current": "0",
+    "memory.events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    }
+  },
+  "topology": "Original query_topo generator, ordered insertion, sequential identifiers, in-memory Ladybug database, 2 GiB buffer pool",
+  "timing": "Original engine execute through scalar consumption, threshold/thread setup and warmup excluded. One imported database per graph shared by all thresholds; original query and prepared statement unchanged. Each failed configuration stops; other configurations continue.",
+  "sources": {
+    "old_sparse_comparison": "experiments/traversal_sparse_report.txt"
+  }
+}

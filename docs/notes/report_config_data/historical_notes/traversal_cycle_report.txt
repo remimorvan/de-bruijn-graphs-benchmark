@@ -1,0 +1,178 @@
+Cycle déconnecté : taille de la base et coût du parcours — 24 octobre 2026
+
+Expérience terminée après l'arrêt demandé puis la reprise.
+Ajouter un cycle déconnecté conserve le résultat du parcours, mais peut
+augmenter le travail du moteur : Neo4j garde ses accès logiques inchangés,
+LadybugDB est fortement pénalisé sur la chaîne profonde, et DuckDB examine
+presque deux fois plus de lignes lorsque l'ingestion et les ids sont mélangés.
+
+Graphes
+Composant initial : N=2104831 sommets, M=4193280 arêtes, B=8191,k=256.
+Ajouter un cycle orienté de 2N=4209662 nouveaux sommets et autant d'arêtes,
+sans aucune liaison au composant initial. Total : 6314493 sommets et
+8402942 arêtes. Le nombre de sommets triple ; celui d'arêtes est multiplié
+par 2.00391, pas par trois. La profondeur depuis la racine reste 16380
+sur la saucisse et 24 sur l'arbre. Le résultat reste 2104830, hors racine.
+Le graphe global contient un cycle, mais le composant accessible reste un DAG.
+
+Résultats avec cycle : médianes en secondes, cinq répétitions réussies
+Moteur                    Saucisse ord.   Arbre ord.   Saucisse aléat.   Arbre aléat.
+Neo4j séquentiel                  0.838        0.896             1.459          1.910
+Ladybug SHORTEST 1 t            TIMEOUT        1.822           TIMEOUT          1.877
+Ladybug SHORTEST 6 t            TIMEOUT        0.734            58.957          0.846
+DuckDB UNION 1 t                27.547        0.443           TIMEOUT          1.404
+DuckDB UNION 6 t                10.165        0.225            40.002          0.487
+
+« Aléatoire » combine ordre d'ingestion et ids aléatoires sur 63 bits.
+Les quatre TIMEOUT ont eu lieu à l'échauffement, à la limite de 60 s.
+Ce ne sont pas des mesures réussies de 60 s ; aucune médiane ne leur est
+attribuée. Tous les blocs réussis comportent cinq répétitions propres.
+
+Comparaison aux séries précédentes sans cycle
+Moteur                    Saucisse ord.   Arbre ord.   Saucisse aléat.   Arbre aléat.
+Neo4j séquentiel                  0.916        1.060             1.662          2.249
+Ladybug SHORTEST 1 t            TIMEOUT        1.457           TIMEOUT          1.568
+Ladybug SHORTEST 6 t             20.260        0.721            20.699          0.821
+DuckDB UNION 1 t                25.735        0.397           TIMEOUT          0.810
+DuckDB UNION 6 t                 9.321        0.214            22.858          0.346
+
+Neo4j : les temps restent du même ordre et sont ici 9 à 16 % plus bas.
+Ces écarts ne prouvent pas que le cycle accélère le parcours : ce sont
+des importations et des sessions différentes, et les échauffements ne
+sont pas aussi nombreux. Le résultat fort est l'identité des profils.
+
+Ladybug : sur la saucisse aléatoire à six threads, 20.699 -> 58.957 s,
+soit x2.85. CPU cumulé/temps écoulé=4.84 : plusieurs cœurs travaillent
+effectivement. Sur l'arbre, l'effet est beaucoup plus faible : +2 % en
+ordonné et +3 % en aléatoire à six threads ; +25 % et +20 % à un thread.
+La forte profondeur rend le coût supplémentaire beaucoup plus visible.
+Cela est cohérent avec les plages d'offsets de la frontière dense portant
+sur toute la table Vertex, même pour les sommets jamais activés. Aucun
+compteur d'opérateur Ladybug n'a été collecté pour mesurer exactement ce
+travail. Ne pas confondre tests de frontière et sommets effectivement visités.
+
+Le cas Ladybug ordonné à six threads a échoué au premier échauffement,
+tandis que le cas aléatoire a réussi entre 58.697 et 59.161 s. Ils sont
+au voisinage de la limite. Ne pas en déduire un gain causal du mélange :
+le premier est censuré, et les deux blocs ont été exécutés à des moments
+différents, avec un arrêt entre les sessions.
+
+DuckDB : l'effet dépend fortement de l'ingestion. En ordonné, +7 % / +9 %
+sur la saucisse à 1 / 6 threads ; +11 % / +5 % sur l'arbre. En aléatoire,
+la saucisse à six threads passe de 22.858 à 40.002 s (+75 %), et l'arbre
+augmente de 73 % / 41 % à 1 / 6 threads. Les scans donnent une explication
+plus directe que les seuls temps muraux.
+
+Profils Neo4j : accès logiques inchangés dans les quatre cas
+Forme       DB Hits sans / avec cycle     Mémoire suivie sans / avec cycle
+Saucisse      10507772 / 10507772          100665016 / 100665016 octets
+Arbre         10499582 / 10499582          105614456 / 105614456 octets
+Les nombres sont identiques pour l'ingestion ordonnée et aléatoire.
+Mêmes opérateurs : NodeUniqueIndexSeek, VarLengthExpand(Pruning,BFS,All),
+Filter, EagerAggregation, ProduceResults. Le parcours produit 2104830
+lignes, l'agrégation une ligne. Le cycle n'ajoute aucun DB Hit au parcours.
+Les DB Hits sont des accès logiques, pas des défauts de cache matériel.
+
+Profils DuckDB : lignes examinées cumulées dans le scan Edge
+Condition   Forme          Sans cycle        Avec cycle       Ratio
+Ordonnée    Saucisse       17491322368       18371911168        1.050
+Ordonnée    Arbre             59865600          61370880        1.025
+Aléatoire   Saucisse       34345059840       68822191620        2.004
+Aléatoire   Arbre             88066560         168074712        1.908
+Ces valeurs sont identiques à un et six threads lorsque les deux profils
+sont disponibles. La saucisse aléatoire n'a qu'un profil à six threads.
+Les compteurs ne sont ni des sommets uniques, ni des octets, ni des DB Hits.
+Une même ligne peut être examinée à de nombreuses itérations récursives.
+La jointure produit toujours 4193280 lignes au total, et REC_CTE 2104831 ids
+avant exclusion de la racine. Le résultat constant ne signifie donc pas
+un volume constant de travail en mémoire.
+
+En ordonné, l'augmentation des scans reste faible malgré les nouvelles
+arêtes, ce qui est compatible avec les filtres de scan et l'élimination
+de plages de données. Avec ids et lignes dispersés, le moteur réexamine
+presque deux fois le volume de lignes sur la saucisse ; ce ratio correspond
+presque à la croissance de la table Edge. Le cycle est alors présent dans
+les scans SQL sans devenir accessible depuis la racine.
+Un seul profil par configuration réussie, aucune mesure de cache matériel.
+
+Construction et égalité des entrées
+Le générateur conserve la bijection d'ids du composant initial. Les ids du
+cycle sont produits par un flux RNG indépendant, avec rejet des collisions.
+Les anciennes lignes sont mélangées exactement comme auparavant, puis les
+lignes du cycle sont intercalées sans changer leur ordre relatif. Les cinq
+empreintes du composant accessible correspondent aux sources précédentes :
+topologie, id-map, arêtes remappées canoniques, sous-séquence CSV des sommets
+et sous-séquence CSV des arêtes. Les empreintes CSV complètes concordent
+entre les trois moteurs pour chacune des quatre entrées forme/condition.
+Graine 20261023 ; une réalisation et une importation par cas retenu.
+Le mélange change néanmoins les positions physiques, et l'import parallèle
+Ladybug peut aussi réordonner des blocs. Il ne fige pas un layout interne.
+Les requêtes et leurs bornes de profondeur sont identiques aux précédentes.
+Seul l'oracle du résultat distingue désormais taille totale et accessible.
+
+Protocole et contrôle RAM
+Neo4j Community 5.26.31, runtime séquentiel SLOTTED, heap 1 Gio et page
+cache 2 Gio, stores et journaux sur tmpfs. LadybugDB 0.21.0 SHORTEST,
+seuil automatique 1000, base en mémoire et pool 2 Gio. DuckDB 1.5.5,
+CTE récursive UNION, Vertex.id PRIMARY KEY et ART Edge.source, :memory:,
+mémoire gérée 2 Gio, fichiers de débordement interdits. Les limites des
+pools ne sont pas des plafonds de RSS identiques entre moteurs.
+Un thread matériel de chacun des six cœurs physiques, CPU 0..5.
+Chaque bloc part d'un processus et d'une base neufs. Import, indexation,
+préparation et réglages sont hors chronomètre. Deux échauffements par
+configuration, cinq répétitions, ordre des configurations 1/6 mélangé.
+Le temps couvre exécution et consommation du scalaire. Même timer/interrupt
+DuckDB que précédemment, timeout natif 60 s ; watchdog de bloc 1800 s.
+Les moteurs et les cas sont exécutés successivement ; scratch libéré par cas.
+
+Scopes temporaires : high=10 Gio, max=12 Gio, swap interdit. Aucun incrément
+high/max/oom/oom_kill, swap du scope nul dans les douze blocs retenus.
+Pic maximal de scope : 8211386368 octets, soit environ 7.65 Gio.
+80 mesures réussies, 4 timeouts d'échauffement. Aucun intervalle mesuré
+réussi n'est exclu : read_bytes=0 et major_faults=0 pour les 80 mesures.
+Les compteurs de swap du système entier augmentent de 209 pages entrantes
+et 61 pages sortantes durant certaines fenêtres. Ces compteurs globaux ne
+sont pas attribuables au benchmark ; ils n'ont pas servi de filtre RAM.
+Les échecs d'échauffement n'ont pas de fenêtre individuelle d'E/S mesurée.
+
+Onze profils séparés, tous avec le bon résultat. Quatre ont des lectures
+physiques non nulles, total 344064 octets, avec un défaut majeur dans le
+profil DuckDB ordonné à un thread sur la saucisse. Les trois autres sont
+des profils Neo4j (ordonné saucisse/arbre, aléatoire saucisse). Leur origine
+n'est pas attribuée ici. profiles.csv marque leur ram_eligible=False.
+Ces durées instrumentées ne sont jamais utilisées dans les médianes ;
+les compteurs logiques sont conservés. Tous les profils DuckDB indiquent
+zéro octet de débordement temporaire.
+
+Arrêt, reprise et limites de comparaison
+L'arrêt explicite a conservé les blocs ordonnés Neo4j et Ladybug sur la
+saucisse. Le bloc DuckDB interrompu contenait six mesures ; il reste en
+diagnostic, hors synthèse. La reprise le relance entièrement sur une base
+neuve, puis termine les dix blocs manquants. Aucun mélange entre tentatives.
+Les deux assemblages complete-ordered/complete-randomids copient les blocs
+retenus et enregistrent leur provenance dans sources.json. Toutes les
+commandes, versions, plans, entrées et métriques sources sont conservés.
+Les références sans cycle sont les séries du 23 octobre, pas des contrôles
+contemporains appariés. Elles ont deux échauffements pour Ladybug/DuckDB,
+mais dix pour Neo4j au lieu de deux ici ; 5 répétitions pour Ladybug/DuckDB,
+15 pour Neo4j (14 éligibles dans l'ancien arbre aléatoire). La machine et
+les réglages sont identiques, mais ces différences, l'arrêt et la charge
+du système limitent les conclusions sur de petits écarts de temps.
+
+Vérification : pilote sur les trois moteurs, neuf graphes minuscules
+vérifiés par BFS indépendant, degrés du cycle et séparation, compatibilité
+exacte des anciens CSV sans cycle, hashes de tous les résultats réussis,
+empreintes des douze imports, mémoire, profils, compilation Python,
+espaces finaux et figure inspectée. Aucun fichier data/ ni graphe vizitig
+modifié ; aucun commit ni push.
+
+Fichiers
+experiments/results/traversal-cycle-20261024/
+  comparison.csv : vingt configurations, médianes, références et ratios.
+  time.csv : 80 mesures et 4 timeouts, éligibilité RAM explicite.
+  profiles.csv : onze profils, DB Hits/mémoire Neo4j et statut RAM.
+  profile-scans.csv : scans DuckDB, compteurs précédents et ratios.
+  disconnected-cycle.png/pdf : comparaison aux séries sans cycle.
+  sources.json : sources des assemblages et références.
+Reproduction et reprise : experiments/README.txt ;
+experiments/resume_disconnected_cycle.py orchestre les blocs restants.

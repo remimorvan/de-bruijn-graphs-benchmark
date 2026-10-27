@@ -1,0 +1,148 @@
+Neo4j : ordre d'ingestion et identifiants aléatoires — 23 octobre 2026
+
+Résultat
+Dans cette réalisation, mélanger l'ordre d'ingestion ralentit le parcours
+d'environ un facteur deux, sans changer le plan, les lignes produites,
+les DB Hits ou la mémoire déclarée par PROFILE. Au grand volume, changer
+en plus les valeurs d'identifiants donne presque les mêmes temps que
+l'ordre aléatoire seul. L'ordre est donc le facteur principal observé ici.
+Cela est compatible avec un effet de placement/localité et d'ordre de
+visite des voisins ; ces profils ne mesurent pas directement les défauts
+de cache CPU et ne permettent pas de départager ces mécanismes.
+
+Construction et conditions comparées
+Les graphes et leurs paramètres sont ceux des essais précédents : B=8191,
+k=8,64,256, chaîne/arbre à gadgets, mêmes sommets et arêtes à isomorphisme
+près, profondeurs constantes de 16380 et 24. Le résultat attendu est N-1.
+La requête reste le même count(DISTINCT t) après parcours variable : seule
+la constante de racine est remappée lorsque les valeurs d'id changent.
+
+Trois conditions récentes sont distinguées :
+1. Contrôle ordonné, identifiants d'origine 0..N-1, aux trois volumes.
+2. Ordres de sommets/arêtes aléatoires et identifiants uniques aléatoires
+   positifs sur 63 bits, aux trois volumes.
+3. Ordres aléatoires avec les identifiants d'origine, au grand volume.
+
+Les ids, les permutations de sommets et les permutations d'arêtes utilisent
+trois flux RNG indépendants dérivés de la graine 20261023. Les mêmes
+permutations d'indices sont utilisées dans les conditions 2 et 3.
+Pour une famille/volume donnés, l'empreinte SHA-256 de la topologie
+canonique est identique dans les trois conditions. Le contrôle ordre seul
+conserve également les empreintes de la bijection d'ids et des arêtes
+remappées avant mélange du contrôle ordonné.
+
+La racine d'origine 0 devient 4136467283401889515 dans la condition 2.
+Au grand volume, sa position d'insertion et son id interne Neo4j valent
+2207 dans les deux conditions aléatoires, contre 0 dans le contrôle.
+Le mélange est donc bien appliqué à l'import effectif, pas seulement
+aux étiquettes logiques. Tous les résultats valent exactement N-1.
+
+Temps retenus, en millisecondes
+Sommets    Chaîne ordonnée  Chaîne ordre+ids random  Rapport    Arbre ordonné  Arbre ordre+ids random  Rapport
+73711               24.46                    45.05     1.84            27.22                  51.81     1.90
+532351             186.19                   371.59     2.00           243.82                 466.37     1.91
+2104831            916.30                  1662.45     1.81          1060.34                2249.37     2.12
+
+Contrôle du grand volume, en millisecondes
+Forme        Ordonné      Ordre random seul       Ordre+ids random
+Chaîne        916.30                1693.98                1662.45
+Arbre        1060.34                2246.75                2249.37
+
+Les deux conditions aléatoires diffèrent de moins de 2 % sur leurs
+médianes du grand volume. Cela ne prouve pas l'absence d'effet des valeurs
+d'id en général : le contrôle porte sur ce graphe, cette graine et ce
+layout aléatoire. Le cas ids aléatoires + ingestion ordonnée n'est pas testé.
+
+Profils
+Deux captures après les mesures ordinaires pour chacun des 14 cas nouveaux,
+soit 28 profils. Les deux captures d'un cas ont les mêmes opérateurs,
+lignes, DB Hits et mémoire déclarée. Pour chaque forme/volume, les
+compteurs sont également identiques entre contrôle et conditions aléatoires.
+Le plan reste NodeUniqueIndexSeek -> VarLengthExpand(Pruning,BFS,All)
+-> Filter t:Vertex -> EagerAggregation count(t) -> ProduceResults.
+
+Au grand volume, dans toutes les conditions :
+Forme      Lignes BFS    DB Hits totaux    GlobalMemory (octets)
+Chaîne        2104830          10507772                 100665016
+Arbre         2104830          10499582                 105614456
+
+Le ralentissement ne s'accompagne donc pas d'une augmentation des accès
+logiques comptés. Les DB Hits ne sont pas des octets ni des lectures
+physiques. Les temps PROFILE sont instrumentés et ne remplacent pas
+les mesures ordinaires du tableau.
+
+Protocole
+Neo4j Community 5.26.31, Java 21.0.11, heap 1 Gio, page cache 2 Gio,
+même machine et affinité aux CPU physiques 0..5. Connexion persistante.
+Dix échauffements, quinze répétitions ordinaires, puis deux PROFILE.
+Toutes les créations, permutations, empreintes, imports, démarrages,
+diagnostics et échauffements sont hors chronométrage. Limite native 60 s,
+watchdog de bloc 1200 s. Aucun autre moteur de benchmark ne tourne en même
+temps. Ladybug n'est pas relancé dans cette investigation Neo4j.
+
+Les contrôles ordonnés contemporains sont utilisés pour tous les rapports.
+Ils diffèrent de 23 à 37 % des anciens temps selon le cas, d'où l'intérêt
+de ne pas attribuer les écarts au mélange par comparaison au seul historique.
+Les anciens résultats restent tracés dans les figures pour contexte.
+
+RAM, limites effectives et exclusion d'un intervalle
+La première tentative de grandes données random a subi de nombreuses
+lectures physiques/défauts majeurs et des erreurs de connexion. Ce ne
+sont pas des temps de parcours RAM de 60 s. La limite du scope Codex
+était memory.high=6 Gio et memory.max=8 Gio, indépendamment de la RAM
+libre du système. Retenir tous les stores scratch d'une série pouvait
+augmenter la mémoire chargée à ce groupe. Cette tentative reste conservée
+comme diagnostic, hors comparaison finale.
+
+La série finale tourne dans des scopes temporaires dédiés avec
+memory.high=10 Gio, memory.max=12 Gio, memory.swap.max=0. Chaque store/CSV
+scratch est libéré après son bloc. Les paramètres internes Neo4j n'ont
+pas changé. Le maximum des pics enregistrés est 4.59 Gio. Les 14 cas
+n'ont aucun incrément high/max/oom/oom_kill et aucun swap dans leur scope.
+
+210 nouvelles répétitions ordinaires réussissent. Une seule (arbre
+ordre+ids random, k=256, répétition 13) rapporte 32768 octets lus et un
+défaut majeur côté processus. Elle reste dans les données brutes, mais
+--ram-only l'exclut des médianes, comme il exclurait tout intervalle avec
+lecture physique ou défaut majeur, dans n'importe quelle condition.
+La provenance de cet événement ponctuel n'est pas identifiée.
+Il reste 14 répétitions pour ce cas et 15 pour chacun des treize autres.
+Sa médiane passe de 2254.62 ms (tout) à 2249.37 ms (RAM), soit 0.23 %.
+Les 209 intervalles retenus ont zéro lecture physique et zéro défaut majeur.
+Un autre intervalle signale une page de swap-in globale, sans E/S/défaut
+du processus et avec swap du scope nul : ce compteur système n'est pas
+attribué au benchmark. Les 28 captures PROFILE signalent 24576 octets lus
+au total, sans défaut majeur ; elles ne servent pas au chronométrage.
+
+Vérifications et limites
+Huit petites constructions ont été vérifiées par BFS indépendant :
+bijection, ensembles d'arêtes, racine, accessibilité et profondeur.
+Le smoke test Neo4j vérifie la racine remappée et son id interne.
+Les empreintes de topologie des 14 nouvelles importations sont vérifiées.
+Les résultats ordinaires et PROFILE sont contrôlés et hashés. Les
+permutations sont reproductibles, les originaux ordonnés restent conservés.
+Les figures ont été inspectées et les sources compilées/vérifiées.
+
+Il n'y a qu'une graine d'ingestion et un store/JVM par condition et cas.
+Les quinze répétitions mesurent la variabilité d'exécution, pas celle
+de quinze layouts indépendants. Fréquence CPU, placement des threads,
+JIT/GC et activité du poste peuvent contribuer à la dispersion. Les
+résultats restent une investigation locale, pas une généralisation
+statistique à tous les graphes ou à toutes les graines.
+
+Fichiers
+experiments/results/traversal-randomized-20261023/ :
+  comparison.csv : médianes, quartiles, rapports aux témoins, compteurs
+  mémoire/E/S, racines et nombres d'exclusions par condition.
+  time.csv : 300 répétitions brutes, dont 90 historiques et 210 nouvelles,
+  avec le drapeau ram_eligible ; 299 sont éligibles à l'analyse RAM.
+  profiles.csv : synthèse des 40 profils, dont 12 historiques et 28 nouveaux.
+  input-manifests.json : les 14 empreintes et paramètres d'ingestion.
+  randomized.png/pdf : temps et rapports, conditions non poolées.
+  sources.json et options.json : provenance et règle de sélection.
+
+Les contrôles récents sont rassemblés sans duplication dans
+traversal-randomized-20261023-ram-controls-all/ ; son sources.json liste
+les deux sources, conservées intactes. Les profils complets et leurs
+résumés sont dans les répertoires sources de chaque condition.
+Reproduction : experiments/README.txt. Aucun commit/push.
