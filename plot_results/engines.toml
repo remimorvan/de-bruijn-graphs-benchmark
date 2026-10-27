@@ -21,7 +21,7 @@ marker = "o"
 fill = "none"
 legend_row = 1
 
-[duckdb]
+[duckdb20]
 name = "DuckDB 2.0"
 colour = "blue"
 marker = "o"

@@ -103,15 +103,15 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
 ## Engines
 
 - `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite`,
-  `duckdb-2.0 -no-agent -readonly dbs/<graph>.duckdb` (`duckdb`) and
-  `duckdb-1.5 -readonly dbs/<graph>.duckdb` (`duckdb15`, `_15` files only:
-  `.agents/queries.md`), so a query that writes gets `ERROR` instead of
-  altering the database every export derives from. `CREATE TEMP TABLE`
+  `duckdb-2.0 -no-agent -readonly dbs/<graph>.duckdb` (`duckdb20`) and
+  `duckdb-1.5 -readonly dbs/<graph>.duckdb` (`duckdb15`; which DuckDB files
+  each runs: `.agents/queries.md`), so a query that writes gets `ERROR`
+  instead of altering the database every export derives from. `CREATE TEMP TABLE`
   still works. DuckDB 2.0's CLI enters an agent mode when `CLAUDECODE` or
   `AI_AGENT` is set and stdout is not a terminal: `.mode csv` still sets the
   output, but errors are printed as JSON, which `ENGINE_FAILURES` would not
   match (2026-10-25), hence `-no-agent`. The two DuckDB engines have a block
-  each, so each starts cold through eviction; without it, `duckdb` starts on
+  each, so each starts cold through eviction; without it, `duckdb20` starts on
   the file `duckdb15`, run just before, left cached. Full mode exports
   `.duckdb` before the first and deletes it after the last (`ENGINE_STAGE`).
 - `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`. Kùzu, disabled

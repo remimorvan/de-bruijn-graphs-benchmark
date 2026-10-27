@@ -221,7 +221,7 @@ def classify(path: Path) -> QuerySpec:
             base, specific = base.with_name(base.name[: -len(suffix)]), True
             engines = tuple(e for e in language_engines if QUERY_SUFFIX.get(e) == suffix)
             break
-    if engines == ("duckdb",):
+    if set(engines) == set(DUCKDB_VERSION_SUFFIX.values()):
         version = next((v for v in DUCKDB_VERSION_SUFFIX if base.name.endswith(v)), None)
         if version is not None:
             base, engines = base.with_name(base.name[: -len(version)]), (DUCKDB_VERSION_SUFFIX[version],)

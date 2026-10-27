@@ -9,12 +9,12 @@ from pathlib import Path
 
 TIMEOUT_MS = 600_000
 # Kùzu and NetworkDisk, disabled: their entries are commented out below.
-ENGINES = ["sqlite3", "duckdb", "lbug", "neo4j",
+ENGINES = ["sqlite3", "duckdb20", "lbug", "neo4j",
            # "networkdisk_signed", "networkdisk_signed_ram",
            "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
-    "duckdb": (0.04, 4.0e-7, 1.5e-7),
+    "duckdb20": (0.04, 4.0e-7, 1.5e-7),
     # "kuzu": (0.08, 9.0e-7, 4.0e-7),
     "lbug": (0.09, 1.1e-6, 4.5e-7),
     "neo4j": (0.35, 1.5e-6, 8.0e-7),
@@ -43,7 +43,7 @@ SPECIAL = {
 # (graph, engine) whose export failed -> its export's status, given to each of its queries, not run
 LOST_EXPORTS = {
     ("covid_100000g_k31_f1", "lbug"): "ERROR",
-    ("human_chr01_k31_f1", "duckdb"): "OOM",
+    ("human_chr01_k31_f1", "duckdb20"): "OOM",
 }
 # query class -> its groups -> their parameter instances -> factor on the class's time
 INSTANCES = {

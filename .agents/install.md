@@ -94,7 +94,7 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
   or installs via Homebrew.
 - `sqlite.sh`: official SQLite CLI 3.53.4 (`sqlite-tools-*`) from `sqlite.org`.
 - `duckdb.sh`: official DuckDB CLIs v1.5.5 and v2.0.0 from `duckdb/duckdb`,
-  as `tools/bin/duckdb-1.5` and `duckdb-2.0` (the `duckdb15` and `duckdb`
+  as `tools/bin/duckdb-1.5` and `duckdb-2.0` (the `duckdb15` and `duckdb20`
   engines; exports call `duckdb-1.5`, see `.agents/export.md`);
   `tools/bin/duckdb` is 2.0.0, for people only. 2.0's assets are
   `duckdb-cli-<platform>.tar.gz`, no longer `duckdb_cli-<platform>.zip`; their

@@ -4,11 +4,11 @@ barley_chr1H_k31_f1,sqlite3,tips,,tips,1,1200000,185305
 barley_chr1H_k31_f1,sqlite3,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1200000,384930
 barley_chr1H_k31_f1,sqlite3,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",1,1200000,392629
 barley_chr1H_k31_f1,sqlite3,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",1,12000000,3849302
-barley_chr1H_k31_f1,duckdb,simple_bubbles,,simple_bubbles,1,1200000,20478
-barley_chr1H_k31_f1,duckdb,tips,,tips,1,1200000,15406
-barley_chr1H_k31_f1,duckdb,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1200000,57490
-barley_chr1H_k31_f1,duckdb,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",1,1200000,58640
-barley_chr1H_k31_f1,duckdb,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",1,12000000,574902
+barley_chr1H_k31_f1,duckdb20,simple_bubbles,,simple_bubbles,1,1200000,20478
+barley_chr1H_k31_f1,duckdb20,tips,,tips,1,1200000,15406
+barley_chr1H_k31_f1,duckdb20,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1200000,57490
+barley_chr1H_k31_f1,duckdb20,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",1,1200000,58640
+barley_chr1H_k31_f1,duckdb20,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",1,12000000,574902
 barley_chr1H_k31_f1,lbug,simple_bubbles,,simple_bubbles,1,1200000,79055
 barley_chr1H_k31_f1,lbug,tips,,tips,1,1200000,47816
 barley_chr1H_k31_f1,lbug,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1200000,226865

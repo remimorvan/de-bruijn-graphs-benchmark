@@ -63,13 +63,17 @@ semantics of each class are in `docs/queries.md`.
   that engine away from `<q>.sql` / `<q>.cypher`, which keeps the others
   (`discover_queries`); a generic file left with no engine is not run, and
   a warning names it when the run starts.
-- `<q>_15.duckdb.sql` runs on `duckdb15` (DuckDB 1.5.5), `<q>_20.duckdb.sql`
-  and `<q>.duckdb.sql` on `duckdb` (2.0.0), all as query `<q>`
-  (`DUCKDB_VERSION_SUFFIX`); `duckdb15` is not in `SQL_ENGINES`, so it runs
-  nothing else. Two files giving one engine the same query (`<q>.duckdb.sql`
-  and `<q>_20.duckdb.sql`) stop the run (`ValueError` in `discover_queries`).
-  On covid 256, `tips.sql`, `simple_bubbles.sql` and
+- `<q>.duckdb.sql` runs on both `duckdb15` (DuckDB 1.5.5) and `duckdb20`
+  (2.0.0), `<q>_15.duckdb.sql` on `duckdb15` only and `<q>_20.duckdb.sql` on
+  `duckdb20` only, all as query `<q>` (`DUCKDB_VERSION_SUFFIX`). Two files
+  giving one engine the same query (`<q>.duckdb.sql` beside
+  `<q>_15.duckdb.sql` or `<q>_20.duckdb.sql`) stop the run (`ValueError` in
+  `discover_queries`). On covid 256, `tips.sql`, `simple_bubbles.sql` and
   `bicoloured_bubbles.duckdb.sql` give 2.0 the same output as 1.5.5.
+- Before 2026-10-27, `duckdb15` ran only `<q>_15.duckdb.sql`, and the engine
+  now `duckdb20` was called `duckdb` (DuckDB 1.5.5 before 2026-10-25, 2.0.0
+  from then): `plot_results/` no longer plots older runs' `duckdb` rows, and
+  `load_config` refuses a run's `config.toml` that lists it.
 - Kùzu is disabled (2026-10-12; see the gotchas). `<q>.kuzu.cypher` used to be
   both Kùzu's and LadybugDB's file; a leftover one now runs on `lbug` and
   `neo4j` as a generic `.cypher` query named `<q>.kuzu`.
