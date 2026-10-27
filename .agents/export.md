@@ -297,7 +297,11 @@ shard copies the uncoloured graph and its index, so on a small disk
 script caps the shards at 19: 4 lines each for 76 (19 to 25 shards give the
 same 4), and 19 copies of an estimated 80–100 GB fill about 1.5–1.9 TB of
 granite's 3.2 TB. The 76-line graph is built on granite with a 16 h walltime
-(user decision, 2026-10-26).
+(user decision, 2026-10-26). Its build (granite-10, job 6989765,
+2026-10-27) took 532 min: download 118 min (76 sequential `efetch` calls),
+preparation 6 min, `vizitig create` 86 min, colouring 289 min with 19 shards
+(colour 165 min, row copy 96 min, index 20 min), annotation 4 min,
+compaction 23 min; the `.db.gz` is 75.2 GB.
 
 The 38-line build ran on
 granite (3.2 TB local SSD, 377 GB RAM) with `BARLEY_SHARDS=19`, since all
