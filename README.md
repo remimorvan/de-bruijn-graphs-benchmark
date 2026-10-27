@@ -19,10 +19,12 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
 ./install/gds.sh        # Neo4j's Graph Data Science plugin
 ./install/virtuoso.sh   # Virtuoso Open Source: its server and isql
+./install/scipy.sh      # scipy, for the graphs' diameter in databases.csv
 ```
 
 `export_all.sh` needs `install/neo4j.sh` and `install/virtuoso.sh` to have
-run, and the benchmark's Neo4j queries `install/gds.sh`.
+run, the benchmark's Neo4j queries `install/gds.sh`, and the benchmark itself
+`install/scipy.sh`.
 
 ## Run
 

@@ -16,6 +16,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
 | `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
 | `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
+| `utils/diameter.py` | `databases.csv`'s diameter estimate, run in `tools/scipy-venv` |
 | `utils/results_git.py` | results worktree, commit, push, interrupted runs |
 | `utils/console.py` | colours, formatting, progress line, menus |
 | `utils/config.py` | the TOML config file |
@@ -420,6 +421,33 @@ for the six graphs of 2026-10-01); the CSV size is the bytes of
 `dbs/<graph>_csv/*.csv`, the signed graph's three files included since
 2026-10-12 (larger than in earlier runs for the same graph). A graph whose counts fail
 gets blank fields and a warning, never an abort.
+
+`diameter (signed graph)` (since 2026-10-27, after the CSV size) estimates
+the diameter of the signed graph, in edges: the largest finite directed
+distance found by a 2-dSweep (Crescenzi et al. 2012: forward and backward
+BFS from a start vertex r, then a backward BFS from the vertex the forward
+one reached last, and a forward BFS from the one the backward one reached
+last) from each of 4 start vertices with an out-edge (`SEEDS`), drawn with
+`numpy`'s seed 0. It is a real distance, so a lower bound; on covid 256 it
+is the exact diameter (3,098, against networkx's all-pairs BFS), and one
+start vertex already gives it, whereas a single BFS from a random vertex
+gives 236 to 2,678. The graph is read from `dbs/<graph>.sqlite`'s `edges`
+(state `2 * node + (sign = -1)`, as in `export_signed_sqlite.py`), so the
+page cache sees no other file than for the counts. `utils/diameter.py` runs
+in its own process with `tools/scipy-venv`'s Python (`install/scipy.sh`):
+`scipy.sparse.csgraph.breadth_first_order` is in C, whereas a level-by-level
+BFS in numpy pays about 8 µs per level, so hours over the sweeps on a
+chromosome whose diameter is in the millions. On a random graph of 40 M
+edges, one BFS takes 1 s and building the two adjacency matrices about 25 s
+each (the sort); its memory is about 5 int64 or float64 arrays of the edge
+count, in that process, not the benchmark's. A failure (missing venv,
+killed process, error, or more than an hour, `DIAMETER_TIMEOUT_S`) leaves
+the field blank with a warning. A run that is
+stopping (interrupted or crashed) leaves it blank for the graphs it counts
+from then on (the graph whose block was cut, then the final counting), so
+that an OAR job stopped near its walltime still writes its CSVs in time;
+an estimate running when the run is interrupted is killed by
+`subprocess.run`.
 `plot_results/` reads this file, which is how a run's figures survive the
 removal of its `dbs/`.
 

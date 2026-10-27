@@ -71,6 +71,16 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   error), which would break SPARQL property paths (`p+`); a query read from
   stdin is kept as is.
 
+## `scipy.sh`
+
+- numpy 2.4.4 and scipy 1.17.1 into `tools/scipy-venv`, from
+  `scipy-requirements.txt` with `--require-hashes --only-binary :all:` (the
+  hashes of the CPython 3.11 to 3.14 wheels for macOS and manylinux), for
+  `utils/diameter.py`; reinstalled whenever that file differs from its copy
+  in the venv, as for `neo4j-venv`. scipy 1.18 needs Python ≥ 3.12, and
+  `venv.sh` accepts 3.11. `$PYTHON` creates the venv, by default `code/venv`'s
+  Python (so `all.sh` runs it after `venv.sh`), which `venv.sh` found or installed.
+
 ## `tools/bin`
 
 All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,

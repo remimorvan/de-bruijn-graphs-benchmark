@@ -302,16 +302,17 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
     # graph -> its databases.csv fields, counted after its last engine block
     db_counts: dict[str, list[str]] = {}
 
-    def count(dbname: str) -> None:
+    def count(dbname: str, diameter: bool = True) -> None:
         if dbname not in db_counts and (STATE.db_dir / f"{dbname}.sqlite").exists():
-            db_counts[dbname] = database_sizes(dbname)
+            db_counts[dbname] = database_sizes(dbname, diameter)
 
-    def write_csvs(final: bool = False) -> None:
-        """Rewrites the CSVs; once the run ends, counting the graphs not counted yet."""
+    def write_csvs(final: bool = False, stopping: bool = False) -> None:
+        """Rewrites the CSVs; once the run ends, counting the graphs not counted yet,
+        without their diameter if the run is stopping (interrupted or crashed)."""
         write_result_csvs(run_dir)
         if final:
             for dbname in graphs:
-                count(dbname)
+                count(dbname, diameter=not stopping)
         write_databases_csv(run_dir, [(g, db_counts[g]) for g in graphs if g in db_counts])
         hooks.write(run_dir)
 
@@ -321,6 +322,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
             STATE.errlog = errlog
             hooks.start(run_dir)
             for dbname in graphs:
+                stopping = False
                 try:
                     if not hooks.before_graph(dbname):
                         continue
@@ -344,16 +346,19 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                         for combo in combos:
                             if print_section(dbname, queryclass, combo, sections.get((queryclass, combo), [])):
                                 n_mismatches += 1
+                except BaseException:
+                    stopping = True
+                    raise
                 finally:
                     try:
-                        count(dbname)
+                        count(dbname, diameter=not stopping)
                     finally:
                         hooks.after_graph(dbname)
                         write_csvs()
     except KeyboardInterrupt:
         shutil.rmtree(STATE.scratch_dir, ignore_errors=True)
         append_interrupted(env_log, started, len(query_outcomes()), "interrupted (Ctrl-C, SIGTERM, SIGHUP or SIGUSR2)")
-        write_csvs(final=True)
+        write_csvs(final=True, stopping=True)
         print(yellow(bold(f"\n⚠ Interrupted after {len(query_outcomes())} experiments; "
                            "their timings are recorded.")))
         finish_interrupted(run_dir, can_commit=not sel.scratch_results and not sel.no_commit)
@@ -361,7 +366,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
     except Exception as exc:
         shutil.rmtree(STATE.scratch_dir, ignore_errors=True)
         append_interrupted(env_log, started, len(query_outcomes()), f"{type(exc).__name__}: {exc}")
-        write_csvs(final=True)
+        write_csvs(final=True, stopping=True)
         # No question asked: a crash is a bug to look at, not a decision, so
         # the directory stays put, uncommitted, with what it had recorded.
         marked = mark_run_dir(run_dir, CRASHED_SUFFIX)

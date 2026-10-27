@@ -8,7 +8,9 @@ import shlex
 import shutil
 import sqlite3
 import statistics
+import subprocess
 import sys
+import time
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +19,7 @@ from typing import NamedTuple
 from utils.console import bold, cyan_bold, dim, format_ms, green, magenta, red, yellow
 from utils.engines import ENGINE_RANK
 from utils.query_specs import combo_dirname
-from utils.run_state import STATE
+from utils.run_state import CODE_DIR, SCIPY_PYTHON, STATE
 
 # fewest runs of a query whose quartiles the console shows
 QUARTILES_FROM = 5
@@ -273,9 +275,9 @@ DATABASE_COUNTS = {
 }
 
 
-def database_sizes(dbname: str) -> list[str]:
-    """The DATABASE_COUNTS of dbs/<graph>.sqlite, then the bytes of dbs/<graph>_csv/;
-    blank if unreadable."""
+def database_sizes(dbname: str, diameter: bool = True) -> list[str]:
+    """The DATABASE_COUNTS of dbs/<graph>.sqlite, the bytes of dbs/<graph>_csv/, then the
+    estimated diameter of its signed graph (if `diameter`); blank if unreadable."""
     path = STATE.db_dir / f"{dbname}.sqlite"
     try:
         with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as con:
@@ -286,13 +288,36 @@ def database_sizes(dbname: str) -> list[str]:
     csv_files = list((STATE.db_dir / f"{dbname}_csv").glob("*.csv"))
     if not csv_files:
         print(yellow(f"! databases.csv: no CSV export of {dbname} in {STATE.db_dir}{os.sep}"))
-    return counts + [str(sum(p.stat().st_size for p in csv_files)) if csv_files else ""]
+    csv_size = str(sum(p.stat().st_size for p in csv_files)) if csv_files else ""
+    if not diameter:
+        print(dim(f"{dbname}: signed graph diameter not estimated, the run is stopping"))
+    return [*counts, csv_size, signed_diameter(dbname, path) if diameter else ""]
+
+
+# longest an estimate of utils/diameter.py may take before it is killed
+DIAMETER_TIMEOUT_S = 3600
+
+
+def signed_diameter(dbname: str, path: Path) -> str:
+    """utils/diameter.py's estimate for dbs/<graph>.sqlite, run by tools/scipy-venv; blank if it failed."""
+    start = time.monotonic()
+    try:
+        done = subprocess.run([str(SCIPY_PYTHON), "-I", str(CODE_DIR / "utils" / "diameter.py"), str(path)],
+                              capture_output=True, text=True, check=True, timeout=DIAMETER_TIMEOUT_S)
+        diameter = str(int(done.stdout))
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        stderr = getattr(exc, "stderr", None)
+        detail = stderr.strip().splitlines()[-1] if isinstance(stderr, str) and stderr.strip() else str(exc)
+        print(yellow(f"! databases.csv: could not estimate the diameter of {dbname}: {detail}"))
+        return ""
+    print(dim(f"{dbname}: signed graph diameter {diameter}, estimated in {format_ms((time.monotonic() - start) * 1000)}"))
+    return diameter
 
 
 def write_databases_csv(run_dir: Path, graphs: list[tuple[str, list[str]]]) -> None:
-    """databases.csv: the contents and CSV size of each graph, from database_sizes()."""
+    """databases.csv: the contents, CSV size and diameter of each graph, from database_sizes()."""
     with open(run_dir / "databases.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", *DATABASE_COUNTS, "csv size (bytes)"])
+        writer.writerow(["database", *DATABASE_COUNTS, "csv size (bytes)", "diameter (signed graph)"])
         for dbname, sizes in graphs:
             writer.writerow([dbname, *sizes])

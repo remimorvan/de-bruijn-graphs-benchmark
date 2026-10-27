@@ -28,6 +28,7 @@ CHROMOSOMES = {
 COUNT_ROWS = {
     "nodes": "nodes",
     "edges": "edges",
+    "diameter (lower bound)": "diameter (signed graph)",
     "colourings": "colourings",
     "annotations": "annotations",
     "sequences (total bp)": "sequences (bp)",

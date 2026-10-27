@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 CODE_DIR = Path(__file__).resolve().parent.parent  # code worktree root
 PYTHON = CODE_DIR / "venv" / "bin" / "python"      # venv with vizitig + networkx
+SCIPY_PYTHON = CODE_DIR / "tools" / "scipy-venv" / "bin" / "python"  # utils/diameter.py's, by install/scipy.sh
 # queries/ is fixed rather than relative to the caller, so where a run was
 # launched from doesn't change what ran. results/ is the worktree beside this
 # one, not a directory inside it.

@@ -37,16 +37,16 @@ ensure_base_tools() {
 	fi
 }
 
-echo "=== 1/8 aria2c ==="
+echo "=== 1/9 aria2c ==="
 ensure_base_tools
 "$HERE/aria2.sh"
 
 echo
-echo "=== 2/8 SQLite ==="
+echo "=== 2/9 SQLite ==="
 "$HERE/sqlite.sh"
 
 echo
-echo "=== 3/8 DuckDB ==="
+echo "=== 3/9 DuckDB ==="
 "$HERE/duckdb.sh"
 
 # Kùzu, disabled
@@ -55,24 +55,28 @@ echo "=== 3/8 DuckDB ==="
 # "$HERE/kuzu.sh"
 
 echo
-echo "=== 4/8 LadybugDB ==="
+echo "=== 4/9 LadybugDB ==="
 "$HERE/lbug.sh"
 
 echo
-echo "=== 5/8 Neo4j Community, Java & Driver ==="
+echo "=== 5/9 Neo4j Community, Java & Driver ==="
 "$HERE/neo4j.sh"
 
 echo
-echo "=== 6/8 Neo4j Graph Data Science ==="
+echo "=== 6/9 Neo4j Graph Data Science ==="
 "$HERE/gds.sh"
 
 echo
-echo "=== 7/8 Virtuoso ==="
+echo "=== 7/9 Virtuoso ==="
 "$HERE/virtuoso.sh" || echo "! Virtuoso not installed: the benchmark's Virtuoso queries will fail"
 
 echo
-echo "=== 8/8 Python Virtual Environment ==="
+echo "=== 8/9 Python Virtual Environment ==="
 "$HERE/venv.sh"
+
+echo
+echo "=== 9/9 scipy ==="
+"$HERE/scipy.sh"
 
 echo
 echo "=========================================================="
@@ -95,6 +99,7 @@ if [ -x "$BIN_DIR/virtuoso-t" ]; then
 else
 	echo "  virtuoso:  not installed"
 fi
+echo "  scipy:     $("$TOOLS/scipy-venv/bin/python" -c 'import scipy; print(scipy.__version__)')"
 echo "  python:    $("$CODE_DIR/venv/bin/python" --version)"
 echo "  vizitig:   $("$CODE_DIR/venv/bin/python" -c "import importlib.metadata; print(importlib.metadata.version('vizitig'))")"
 echo "=========================================================="

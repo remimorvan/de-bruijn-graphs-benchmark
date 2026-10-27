@@ -25,6 +25,7 @@ from pathlib import Path
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX
+from utils.run_state import SCIPY_PYTHON
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -274,6 +275,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
         virtuoso_line(),
+        scipy_line(),
     ]
     if not python.exists():
         lines.append(_kv("python", f"venv interpreter not found: {python}"))
@@ -291,6 +293,12 @@ def virtuoso_line() -> str:
     done = _run(str(VIRTUOSO_T), "+help")
     version = done.stderr.splitlines()[1] if done is not None and len(done.stderr.splitlines()) > 1 else None
     return _kv("virtuoso", f"{version or UNAVAILABLE}   ({VIRTUOSO_T.resolve()})")
+
+
+def scipy_line() -> str:
+    """The scipy of utils/diameter.py, as install/scipy.sh puts it in tools/."""
+    version = _cmd(str(SCIPY_PYTHON), "-c", "import scipy; print(scipy.__version__)")
+    return _kv("scipy", f"{version or UNAVAILABLE}   ({SCIPY_PYTHON})")
 
 
 def neo4j_lines() -> list[str]:
