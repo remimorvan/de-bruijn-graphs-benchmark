@@ -127,9 +127,10 @@ per query class, or per group of its `.params` rows, into
 ```
 
 Each graph gets one column, its parameter instances merged; `--all` gives
-each instance its own column, with Q1–Q3 bars. `--csv-size-only` shows
-only each graph's total CSV size, next to its name. `--dachshund` draws
-`plot_results/dachshund.png` behind the plots. Which engines are plotted,
+each instance its own column, with Q1–Q3 bars. Each graph's total CSV size
+is shown next to its name. `--dachshund` draws
+`plot_results/dachshund.png` behind the plots. `--legend right` puts the
+engine legend on the right, one engine per line, under its category. Which engines are plotted,
 and their names, colours and markers, come from `plot_results/engines.toml`
 (`--engines FILE` to use another file).
 

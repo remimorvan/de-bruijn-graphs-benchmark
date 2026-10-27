@@ -63,11 +63,13 @@ NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
 LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
+# in inches: between the panels and the right-hand legend, and between its categories
+LEGEND_GAP, LEGEND_CATEGORY_GAP = 0.4, 0.08
+RIGHT_MARGIN = 0.03
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
-ROW_GAP = 1.4
-SIZE_ROWS_HEIGHT = 0.67  # in inches, the size rows under a row of panels
+ROW_GAP = 0.73
 # fewest repetitions of a query whose quartiles are drawn, as in utils/recording.py
 QUARTILES_FROM = 5
 DACHSHUND = HERE / "dachshund.png"
@@ -121,21 +123,24 @@ class Database:
 
 @dataclass(frozen=True)
 class Style:
-    """How an engine is drawn: its legend name and row, and its marker."""
+    """How an engine is drawn: its legend name, row and category, and its marker."""
 
     name: str
     colour: str
     marker: str
     fill: str
     legend_row: int
+    category: str
 
 
 @dataclass(frozen=True)
 class Engines:
-    """The engines to plot, in order, and the distance between neighbours in a column."""
+    """The engines to plot, in order, the distance between neighbours in a column,
+    and the categories of the right-hand legend, in order."""
 
     styles: dict[str, Style]
     offset_step: float
+    categories: list[str]
 
 
 @dataclass
@@ -214,6 +219,11 @@ def read_engines(path: Path) -> Engines:
         or offset_step <= 0
     ):
         fail(f"offset_step must be a positive number, not {offset_step!r}")
+    categories = doc.pop("categories", {})
+    if not isinstance(categories, dict) or not all(
+        isinstance(t, str) for t in categories.values()
+    ):
+        fail(f"[categories] must map colours to titles, not {categories!r}")
     types = {
         "name": str,
         "colour": str,
@@ -257,12 +267,22 @@ def read_engines(path: Path) -> Engines:
             fail(
                 f"[{engine}] legend_row must be at least 1, not {entry['legend_row']}"
             )
+        if entry["colour"] not in categories:
+            fail(f"[{engine}] colour {entry['colour']!r} has no title in [categories]")
         styles[engine] = Style(
-            entry["name"], colour, entry["marker"], entry["fill"], entry["legend_row"]
+            entry["name"],
+            colour,
+            entry["marker"],
+            entry["fill"],
+            entry["legend_row"],
+            categories[entry["colour"]],
         )
     if not styles:
         fail("no engines")
-    return Engines(styles, float(offset_step))
+    unused = [c for c in categories if all(doc[e]["colour"] != c for e in styles)]
+    if unused:
+        fail(f"[categories] {', '.join(unused)}: no engine has this colour")
+    return Engines(styles, float(offset_step), list(dict.fromkeys(categories.values())))
 
 
 def parse_database(name: str, sizes: Sizes) -> Database | None:
@@ -582,15 +602,6 @@ def fmt_size(fmt: Callable[[int], str], n: int | None) -> str:
     return "?" if n is None else fmt(n)
 
 
-SIZE_ROWS: list[tuple[str, Callable[[Sizes], str], str]] = [
-    ("nodes", lambda s: fmt_size(fmt_count, s.nodes), MUTED),
-    ("colourings", lambda s: fmt_size(fmt_count, s.colourings), MUTED),
-    ("annotations", lambda s: fmt_size(fmt_count, s.annotations), MUTED),
-    ("sequences (total bp)", lambda s: fmt_size(fmt_count, s.bases), MUTED),
-    ("total CSV size", lambda s: fmt_size(fmt_bytes, s.csv_bytes), INK),
-]
-
-
 def class_title(cls: str) -> str:
     return " ".join(w.capitalize() for w in cls.split("_"))
 
@@ -673,6 +684,20 @@ def draw_time_axis(
         ax.axhline(b, color="white", lw=1.0, zorder=0.5, path_effects=[])
 
 
+def align_time_labels(fig: Figure, axes: list[Axes]) -> None:
+    fig.canvas.draw()
+    for ax in axes:
+        if not ax.get_ylabel():
+            continue
+        labels = [t.get_window_extent() for t in ax.get_yticklabels() if t.get_text()]
+        distance = (ax.get_window_extent().x0 - min(b.x0 for b in labels)) * 72 / fig.dpi
+        ax.yaxis.label.set_rotation_mode("anchor")
+        ax.yaxis.label.set_verticalalignment("top")
+        ax.yaxis.set_label_coords(
+            0.0, 0.5, transform=offset_copy(ax.transAxes, fig=fig, x=-distance, units="points")
+        )
+
+
 def marker_face(style: Style) -> dict[str, Any]:
     """The face of `style`'s marker: its colour on the filled part, white elsewhere."""
     if style.fill == "none":
@@ -715,6 +740,53 @@ def legend_rows(styles: dict[str, Style], engines: list[str]) -> list[list[str]]
     for e in engines:
         rows.setdefault(styles[e].legend_row, []).append(e)
     return [rows[r] for r in sorted(rows)]
+
+
+def legend_categories(engines: Engines, present: list[str]) -> list[tuple[str, list[str]]]:
+    """The right-hand legend's categories, in order, each with its engines of `present`; empty ones are dropped."""
+    return [
+        (c, es)
+        for c in engines.categories
+        if (es := [e for e in present if engines.styles[e].category == c])
+    ]
+
+
+def right_legend(
+    fig: Figure,
+    styles: dict[str, Style],
+    categories: list[tuple[str, list[str]]],
+    first_title: float,
+) -> tuple[float, float, float]:
+    """Draws the legend at the figure's right edge, the middle of its first title `first_title`
+    below the figure's top, one category under the other; returns its width, and how far below
+    the figure's top it starts and ends, in inches."""
+    legends = [
+        fig.legend(
+            handles=[engine_handle(styles[e]) for e in es],
+            loc="upper left",
+            title=c,
+            title_fontproperties={"family": "Linux Libertine O SC", "size": 7.5},
+            alignment="left",
+            borderaxespad=0.0,
+            borderpad=0.0,
+            handlelength=0.5,
+            handletextpad=1,
+        )
+        for c, es in categories
+    ]
+    boxes = [lg.get_window_extent() for lg in legends]
+    width = max(b.width for b in boxes) / fig.dpi
+    start = y = first_title - legends[0].get_title().get_window_extent().height / 2 / fig.dpi
+    for lg, b in zip(legends, boxes):
+        lg.get_title().set_color(INK)
+        lg.set_bbox_to_anchor(
+            (1.0, 1.0),
+            transform=offset_copy(
+                fig.transFigure, fig=fig, x=-RIGHT_MARGIN - width, y=-y, units="inches"
+            ),
+        )
+        y += b.height / fig.dpi + LEGEND_CATEGORY_GAP
+    return width, start, y - LEGEND_CATEGORY_GAP
 
 
 def engine_handle(style: Style) -> Line2D:
@@ -776,8 +848,10 @@ def fit(
     num_rows: int,
     row_gap: float,
     pad: float = 0.03,
+    min_height: float = 0.0,
 ) -> None:
-    """Places the axes, growing the left and bottom margins to fit their labels."""
+    """Places the axes, growing the left and bottom margins to fit their labels, and the
+    bottom one further to make the figure at least `min_height` tall."""
     place(fig, gs, left, right, top, bottom, plot_height, num_rows, row_gap)
     fig.canvas.draw()
     boxes = [ax.get_tightbbox() for ax in axes]
@@ -789,7 +863,10 @@ def fit(
         left - x0 + pad,
         right,
         top,
-        bottom - y0 + pad,
+        max(
+            bottom - y0 + pad,
+            min_height - top - num_rows * plot_height - (num_rows - 1) * row_gap,
+        ),
         plot_height,
         num_rows,
         row_gap,
@@ -944,7 +1021,7 @@ def figure(
     engines: Engines,
     background: np.ndarray | None,
     all_columns: bool = False,
-    csv_size_only: bool = False,
+    legend_right: bool = False,
 ) -> Figure:
     scale = time_scale(list(times.values()), timeout_s, all_columns, failures)
     styles = engines.styles
@@ -963,12 +1040,21 @@ def figure(
 
     rows_dbs = partition_databases(dbs, {name: len(qs) for name, qs in queries.items()})
     num_rows = len(rows_dbs)
-    size_rows = [] if csv_size_only else SIZE_ROWS
-    row_gap = ROW_GAP if size_rows else ROW_GAP - SIZE_ROWS_HEIGHT
+    row_gap = ROW_GAP
 
     fig = plt.figure(figsize=(TEXT_WIDTH, 2.5))
-    legend = legend_rows(styles, present)
-    top_m = 0.66 + TITLE_HEIGHT + (len(legend) - 1) * LEGEND_ROW_HEIGHT
+    legend = [] if legend_right else legend_rows(styles, present)
+    top_m = 0.66 + TITLE_HEIGHT + (
+        -LEGEND_ROW_HEIGHT if legend_right else (len(legend) - 1) * LEGEND_ROW_HEIGHT
+    )
+    right_m, legend_top, legend_bottom = RIGHT_MARGIN, 0.0, 0.0
+    if legend_right:
+        highest_band = scale.position(list(scale.bands)[-1])
+        band_depth = PLOT_HEIGHT * math.log(scale.top / highest_band) / math.log(scale.top / scale.lo)
+        legend_w, legend_top, legend_bottom = right_legend(
+            fig, styles, legend_categories(engines, present), top_m + band_depth
+        )
+        right_m += legend_w + LEGEND_GAP
     bot_m = 0.3
     total_h = top_m + num_rows * PLOT_HEIGHT + (num_rows - 1) * row_gap + bot_m
     fig.set_figheight(total_h)
@@ -989,8 +1075,6 @@ def figure(
                 cur_span += len(queries[d.name])
         row_spans.append(cur_span)
     max_row_span = max(row_spans)
-
-    rows = [(header, colour) for header, _, colour in size_rows]
 
     all_axes = []
     for row_idx, r_dbs in enumerate(rows_dbs):
@@ -1112,11 +1196,8 @@ def figure(
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
-                label = d.label
-                if csv_size_only:
-                    label += f" ({fmt_size(fmt_bytes, d.sizes.csv_bytes)})"
                 ax.annotate(
-                    label,
+                    f"{d.label} ({fmt_size(fmt_bytes, d.sizes.csv_bytes)})",
                     (x, 1),
                     xycoords=below,
                     xytext=(0, 3),
@@ -1126,31 +1207,6 @@ def figure(
                     fontsize=7,
                     color=INK2,
                 )
-                for j, (_, value, colour) in enumerate(size_rows):
-                    ax.annotate(
-                        value(d.sizes),
-                        (x, 0),
-                        xycoords=below,
-                        xytext=(0, -10 - 8 * j),
-                        textcoords="offset points",
-                        ha="center",
-                        va="top",
-                        fontsize=6,
-                        color=colour,
-                    )
-            if i == 0:
-                for j, (header, colour) in enumerate(rows):
-                    ax.annotate(
-                        header,
-                        (0, 0),
-                        xycoords="axes fraction",
-                        xytext=(-4, -10 - 8 * j),
-                        textcoords="offset points",
-                        ha="right",
-                        va="top",
-                        fontsize=6,
-                        color=colour,
-                    )
             ax.set_title(CLUSTER_NAMES[cluster], loc="left", color=INK, pad=24)
             ax.annotate(
                 describe(cluster, group),
@@ -1163,18 +1219,37 @@ def figure(
                 va="bottom",
             )
 
+    align_time_labels(fig, all_axes)
     fit(
         fig,
         gs,
         all_axes,
         left=0.6,
-        right=0.03,
+        right=right_m,
         top=top_m,
         bottom=bot_m,
         plot_height=PLOT_HEIGHT,
         num_rows=num_rows,
         row_gap=row_gap,
+        min_height=legend_bottom + RIGHT_MARGIN if legend_right else 0.0,
     )
+    if legend_right:
+        x = 1 - (RIGHT_MARGIN + legend_w + LEGEND_GAP / 2) / fig.get_figwidth()
+        fig.add_artist(
+            Line2D(
+                [x, x],
+                [
+                    min(
+                        [ax.get_position().y0 for ax in all_axes]
+                        + [1 - legend_bottom / fig.get_figheight()]
+                    ),
+                    1 - legend_top / fig.get_figheight(),
+                ],
+                transform=fig.transFigure,
+                color=AXIS,
+                lw=0.6,
+            )
+        )
     x0 = all_axes[0].get_position().x0
     fig.text(
         x0,
@@ -1234,14 +1309,16 @@ def main() -> None:
         help="draw each query parameter in its own column (default: compact single column per graph with merged points)",
     )
     parser.add_argument(
-        "--csv-size-only",
-        action="store_true",
-        help="give each graph's total CSV size next to its name, and none of its other sizes",
-    )
-    parser.add_argument(
         "--dachshund",
         action="store_true",
         help=f"draw {DACHSHUND.name} behind the plots, and a white halo around everything on it",
+    )
+    parser.add_argument(
+        "--legend",
+        choices=["top", "right"],
+        default="top",
+        help="the engine legend: in rows above the plots, or on their right, one engine per line "
+        "under its category's title (default: %(default)s)",
     )
     args = parser.parse_args()
     engines = read_engines(args.engines)
@@ -1267,7 +1344,7 @@ def main() -> None:
             engines,
             background,
             all_columns=args.all,
-            csv_size_only=args.csv_size_only,
+            legend_right=args.legend == "right",
         )
         name = figure_name(cls, group)
         pdf, png = args.out / f"{name}.pdf", args.out / f"{name}.png"

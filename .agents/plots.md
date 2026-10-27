@@ -5,7 +5,7 @@ Read before changing `plot_results/`. The user-facing summary is the
 
 ## Running
 
-`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--csv-size-only] [--dachshund]` creates `plot_results/venv` if it is
+`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund] [--legend top|right]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), or
@@ -16,7 +16,13 @@ and the group, underscores as spaces) in Linux Libertine Small Caps
 and the engine legend (left-aligned with the title and panel; one row per
 `legend_row` of `engines.toml`, now the database engines but GDS, then GDS,
 the networkx-based ones and Soufflé, the panels moving down by `LEGEND_ROW_HEIGHT` per row
-after the first),
+after the first; with `--legend right`, at the figure's right edge instead:
+one engine per line, under its category's title in small caps (7.5 pt), the
+first title level with the highest failure band's label, `LEGEND_CATEGORY_GAP`
+between categories, the panels narrowing to leave it `LEGEND_GAP`, a thin rule
+in the middle of that gap (from the legend's top down to the lower of the
+panels and the legend), and the figure growing at the bottom when the legend
+goes below the panels),
 as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
@@ -45,8 +51,11 @@ matplotlib colour; the palette names win over matplotlib's), `marker` (a key of
 face, or the filled half, `left`, `right`, `top`, `bottom`, the other half
 white) and `legend_row` (≥ 1). An optional
 top-level `offset_step` (default `OFFSET_STEP`, 0.08) must come before the
-tables. A missing or unknown key, a wrong type, an invalid colour, marker or
-fill is an error naming the engine; an engine in `time.csv` but not in the file
+tables. A `[categories]` table maps each colour, as written in the engines'
+`colour`, to its category's title for `--legend right`, in that legend's
+order. A missing or unknown key, a wrong type, an invalid colour, marker or
+fill, or a colour without a category, is an error naming the engine, and a
+category whose colour no engine has is an error naming it; an engine in `time.csv` but not in the file
 is reported as unknown and not plotted.
 
 The file's order is the legend order, the drawing order, and the
@@ -54,15 +63,14 @@ left-to-right order within a column. Offsets are per figure: the engines
 present in the class, in file order, `offset_step` apart, centred on the
 column; so an engine's position may differ between figures. Legend rows
 are the distinct `legend_row` values, in increasing order, keeping only the
-engines present.
+engines present; so are the right-hand legend's categories.
 
 ## Inputs
 
-Per run: `time.csv`, `databases.csv` (graph sizes, shown under each
-database: nodes, colourings, annotations, total sequence length, then the
-CSV size in black; with `--csv-size-only`, only the CSV size, after the
-graph's name, e.g. `chr 21 (420 MB)`, the gap between rows of panels
-shrinking by `SIZE_ROWS_HEIGHT`; written by the benchmark; a run without it, or without
+Per run: `time.csv`, `databases.csv` (graph sizes, of which only the CSV
+size is shown, after the graph's name, e.g. `chr 21 (420 MB)`; the size
+rows once shown under each database (nodes, colourings, annotations, total
+sequence length, CSV size) were dropped by the user; written by the benchmark; a run without it, or without
 one of its columns, is refused, there is no fallback to `dbs/`), and each
 `time.csv` row's `group` and `timeout (in ms)`; a run without these columns
 (before 2026-10-25) has no group and the `timeout` line of
@@ -102,7 +110,7 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   `databases.csv` counts as a value, so unknown in one run and known in
   another is a conflict too.
 - Unknown sizes (blank cells, or a graph in no `databases.csv` row) are
-  shown as `?`, cell by cell, and the graph is still plotted. In a
+  shown as `?`, and the graph is still plotted. In a
   chromosome cluster, graphs of unknown node count come last, by name; a
   chromosome cluster's subtitle is "N genomes each", or empty when the
   genome count is unknown; a covid cluster's is "by number of genomes".
@@ -144,7 +152,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   below the lowest drawn value divided by 1.5: the lowest median, or under
   `--all` the lowest Q1. Band heights are fixed in
   inches (`BAND_HEIGHT`), not in decades, so they match across figures whose
-  time axes span different ranges. `0 ms` is drawn at 1 ms, the resolution of `time.csv`.
+  time axes span different ranges. `0 ms` is drawn at 1 ms, the resolution of `time.csv`. The `query time` label is
+  left-aligned with the widest tick label (`align_time_labels()`),
+  usually the timeout band's.
 - Clusters come from graph names: `covid_<n>g_…` (ordered by genomes),
   `human_chr<id>_…`, `wheat_chr<id>_…` and `barley_chr<id>_…` (ordered by node count). Other
   graphs, such as `cic_k31_f1`, are skipped. All graphs of a cluster must

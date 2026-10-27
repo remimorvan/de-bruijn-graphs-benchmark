@@ -3,9 +3,18 @@
 # colour: blue, pink, orange, green, purple (the paper's palette) or any matplotlib colour.
 # marker: a matplotlib marker; fill: full, none (hollow), or the filled half
 # (left, right, top, bottom).
+# [categories]: the title of each colour's category, in the order of the
+# right-hand legend (--legend right).
 
 # distance between neighbouring engines in a column, in column widths
 offset_step = 0.07
+
+[categories]
+blue = "Relational engines"
+purple = "Relational/graph hybrid"
+pink = "Graph DB engines"
+orange = "Graph algos over DBs"
+green = "Datalog engines"
 
 [sqlite3]
 name = "SQLite"
