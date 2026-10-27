@@ -26,56 +26,56 @@
 	\item Rémi: \url{https://arxiv.org/abs/2610.32015}
 \end{itemize}
 
-\section*{SCRATCHPAD: Query semantics}
+% \section*{SCRATCHPAD: Query semantics}
 
-\subsection*{Bidirected Graphs}
+% \subsection*{Bidirected Graphs}
 
-Two different definitions of bidirected graphs:
-\begin{itemize}
-	\item the undirected one: 
-		vertices have two sides $+$ and $-$;
-		edges are unordered pairs of vertex sides;
-		a path that enters through a side
-		must exit by the opposite one.
-		This is the model used in
-		\cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
-	\itemAP the directed and symmetric one:
-		edges are annotated by a pair
-		of $\set{+,-}$-signs denoted by
-		$u \intro*\edge{st} v$;
-		an $st$-edge can only be followed
-		by a $tx$-edge.
-		This is the model used in BCALM
-		and GGCAT.
-\end{itemize}
-The signed vertex model (undirected, opposite side condition)
-corresponds to focusing on
-unitig extremities;
-the edge annotated model (directed symmetric,
-same sign condition) essentially encodes the ``which strand I am reading this on'' information.
+% Two different definitions of bidirected graphs:
+% \begin{itemize}
+% 	\item the undirected one: 
+% 		vertices have two sides $+$ and $-$;
+% 		edges are unordered pairs of vertex sides;
+% 		a path that enters through a side
+% 		must exit by the opposite one.
+% 		This is the model used in
+% 		\cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+% 	\itemAP the directed and symmetric one:
+% 		edges are annotated by a pair
+% 		of $\set{+,-}$-signs denoted by
+% 		$u \intro*\edge{st} v$;
+% 		an $st$-edge can only be followed
+% 		by a $tx$-edge.
+% 		This is the model used in BCALM
+% 		and GGCAT.
+% \end{itemize}
+% The signed vertex model (undirected, opposite side condition)
+% corresponds to focusing on
+% unitig extremities;
+% the edge annotated model (directed symmetric,
+% same sign condition) essentially encodes the ``which strand I am reading this on'' information.
 
-De Bruijn Graphs naturally exist for both models.
-\cite{SchmidtAlanko2023Eulertigs} uses the following terminology:
-\begin{itemize}
-	\item ``node-centric DBG'' for the edge-annotated model;
-	\item ``arc-centric DBG'' for the signed vertex model.
-\end{itemize}
-The reason is, in the node-centric model, unitigs corresponds to nodes,
-while in the arc-centric models, unitigs corresponds to arcs/arrows.
+% De Bruijn Graphs naturally exist for both models.
+% \cite{SchmidtAlanko2023Eulertigs} uses the following terminology:
+% \begin{itemize}
+% 	\item ``node-centric DBG'' for the edge-annotated model;
+% 	\item ``arc-centric DBG'' for the signed vertex model.
+% \end{itemize}
+% The reason is, in the node-centric model, unitigs corresponds to nodes,
+% while in the arc-centric models, unitigs corresponds to arcs/arrows.
 
-There are easy translations from one model to the other:
-\begin{itemize}
-	\item Encoding of the edge-annotated model to the signed vertex model:
-		split each $u$ into $u+$, $u-$ and replace a $u \edge{st} v$
-		arrow by an $\set{us, v\hat{t}}$-arrow.
-	\item Encoding of the signed vertex model to the edge-annotated model:
-		for each $u+$, $u-$ in the graph, keep a single vertex $u$,
-		and replace every a $\{us, vt\}$-edge by an
-		$(u \edge{s \hat{t}} v)$ arrow.
-		Note that since $\set{us, vt} = \set{vt, us}$,
-		we also get the symmetric arrow
-		$v \edge{t \hat{s}} u$ at the same time.
-\end{itemize}
+% There are easy translations from one model to the other:
+% \begin{itemize}
+% 	\item Encoding of the edge-annotated model to the signed vertex model:
+% 		split each $u$ into $u+$, $u-$ and replace a $u \edge{st} v$
+% 		arrow by an $\set{us, v\hat{t}}$-arrow.
+% 	\item Encoding of the signed vertex model to the edge-annotated model:
+% 		for each $u+$, $u-$ in the graph, keep a single vertex $u$,
+% 		and replace every a $\{us, vt\}$-edge by an
+% 		$(u \edge{s \hat{t}} v)$ arrow.
+% 		Note that since $\set{us, vt} = \set{vt, us}$,
+% 		we also get the symmetric arrow
+% 		$v \edge{t \hat{s}} u$ at the same time.
+% \end{itemize}
 
 \section*{Scratchpad: Engines}
 
@@ -91,15 +91,15 @@ Similarly, encoding the bidirected graphs as they come in graph engines imply
 that our bidirected reachability queries can only be expressed in Cypher
 by queries that can be in ExpTime in the worst case \mimi{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
 
-\subsection*{Schemas for SQL}
+% \subsection*{Schemas for SQL}
 
-Nodes table has two columns: node and sequence.
-We added a covering index on this table on node and on length(sequence).
-Otherwise, queries that only need nodes (e.g. get total number of nodes)
-or length of sequence (e.g. get unitigs of size $2\k-1$) would be unecessarily
-has to lookup at the sequences, why are quite big.
-There is no such index in DuckDB because it wouldn't use it, and so
-it would only make the queries slower due to load time.
+% Nodes table has two columns: node and sequence.
+% We added a covering index on this table on node and on length(sequence).
+% Otherwise, queries that only need nodes (e.g. get total number of nodes)
+% or length of sequence (e.g. get unitigs of size $2\k-1$) would be unecessarily
+% has to lookup at the sequences, why are quite big.
+% There is no such index in DuckDB because it wouldn't use it, and so
+% it would only make the queries slower due to load time.
 
 \section*{Scratchpad: Graph Schemas \& Engines}
 
