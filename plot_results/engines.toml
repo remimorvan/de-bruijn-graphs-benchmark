@@ -1,30 +1,38 @@
 # Engines plotted by plot_times.py, in legend order and left-to-right order
 # within a column; engines left out are not plotted.
-# colour: blue, pink, orange, green (the paper's palette) or any matplotlib colour.
-# marker: a matplotlib marker; filled: false draws it hollow.
+# colour: blue, pink, orange, green, purple (the paper's palette) or any matplotlib colour.
+# marker: a matplotlib marker; fill: full, none (hollow), or the filled half
+# (left, right, top, bottom).
 
 # distance between neighbouring engines in a column, in column widths
-offset_step = 0.08
+offset_step = 0.07
 
 [sqlite3]
 name = "SQLite"
 colour = "blue"
-marker = "o"
-filled = true
+marker = "p"
+fill = "full"
 legend_row = 1
 
 [duckdb15]
 name = "DuckDB 1.5"
 colour = "blue"
-marker = "D"
-filled = false
+marker = "o"
+fill = "none"
 legend_row = 1
 
 [duckdb]
 name = "DuckDB 2.0"
 colour = "blue"
 marker = "o"
-filled = false
+fill = "full"
+legend_row = 1
+
+[duckpgq]
+name = "DuckPGQ"
+colour = "purple"
+marker = "o"
+fill = "left"
 legend_row = 1
 
 # Kùzu, disabled
@@ -32,47 +40,61 @@ legend_row = 1
 # name = "Kùzu"
 # colour = "pink"
 # marker = "^"
-# filled = true
+# fill = "full"
 # legend_row = 1
 
 [virtuoso]
 name = "Virtuoso"
 colour = "pink"
 marker = "s"
-filled = true
+fill = "none"
+legend_row = 1
+
+[qlever]
+name = "QLever"
+colour = "pink"
+marker = "s"
+fill = "full"
 legend_row = 1
 
 [lbug]
 name = "LadybugDB"
 colour = "pink"
 marker = "^"
-filled = false
+fill = "none"
 legend_row = 1
 
 [neo4j]
 name = "Neo4j"
 colour = "pink"
 marker = "D"
-filled = false
+fill = "none"
 legend_row = 1
 
 [neo4j_gds]
 name = "GDS/Neo4j"
 colour = "orange"
 marker = "D"
-filled = true
-legend_row = 1
+fill = "full"
+legend_row = 2
 
 [nx_sqlite_signed]
 name = "NetworkX/SQLite"
 colour = "orange"
 marker = "v"
-filled = true
+fill = "none"
 legend_row = 2
 
 [nx_sqlite_signed_ram]
 name = "NetworkX/SQLite in RAM"
 colour = "orange"
 marker = "v"
-filled = false
+fill = "full"
+legend_row = 2
+
+[souffle]
+name = "Soufflé"
+colour = "green"
+marker = "P"
+fill = "full"
 legend_row = 2

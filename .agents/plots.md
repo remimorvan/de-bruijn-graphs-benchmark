@@ -14,8 +14,8 @@ group)), one panel per cluster, under the class name as a title (then `, `
 and the group, underscores as spaces) in Linux Libertine Small Caps
 (10.5 pt, title-cased, left-aligned with the first panel, `TITLE_HEIGHT = 0.27`)
 and the engine legend (left-aligned with the title and panel; one row per
-`legend_row` of `engines.toml`, now the database engines, then the
-networkx-based ones, the panels moving down by `LEGEND_ROW_HEIGHT` per row
+`legend_row` of `engines.toml`, now the database engines but GDS, then GDS,
+the networkx-based ones and Soufflé, the panels moving down by `LEGEND_ROW_HEIGHT` per row
 after the first),
 as wide as the paper's `\textwidth`; default `plot_results/out/`
 (gitignored). A one-row-per-database layout at `\columnwidth` was tried and
@@ -39,12 +39,14 @@ Both modes write to the same output directory.
 
 `engines.toml` (or `--engines FILE`), read before the runs, lists the engines
 to plot as TOML tables `[<engine>]`, each with `name` (legend label),
-`colour` (`blue`, `pink`, `orange`, `green` from `PALETTE`, or any matplotlib
-colour; the palette names win over matplotlib's), `marker` (a key of
-`Line2D.markers`), `filled` (false: hollow) and `legend_row` (≥ 1). An optional
+`colour` (`blue`, `pink`, `orange`, `green`, `purple` from `PALETTE`, or any
+matplotlib colour; the palette names win over matplotlib's), `marker` (a key of
+`Line2D.markers`), `fill` (`FILLS`: `full`, `none` for hollow with a white
+face, or the filled half, `left`, `right`, `top`, `bottom`, the other half
+white) and `legend_row` (≥ 1). An optional
 top-level `offset_step` (default `OFFSET_STEP`, 0.08) must come before the
-tables. A missing or unknown key, a wrong type, an invalid colour or marker
-is an error naming the engine; an engine in `time.csv` but not in the file
+tables. A missing or unknown key, a wrong type, an invalid colour, marker or
+fill is an error naming the engine; an engine in `time.csv` but not in the file
 is reported as unknown and not plotted.
 
 The file's order is the legend order, the drawing order, and the
@@ -177,8 +179,11 @@ text is not selectable.
   need.
 - Engine colours (in `engines.toml`) are the paper's `mBlue`, `mPink`, `mOrange`
   (`paper/header/palette.tex`), one per query language (SQL, Cypher, Python;
-  user decision); within a family, the first engine is filled, the second
-  hollow, and Neo4j, the third Cypher engine, a filled diamond.
+  user decision), plus `mGreen` for Datalog (Soufflé) and `mPurple` for
+  DuckPGQ. SQLite is a filled pentagon, DuckDB 1.5 a hollow circle, DuckDB 2.0
+  a filled one, DuckPGQ a circle with its left half filled, Virtuoso a
+  hollow square, QLever a filled one, Soufflé a filled plus (user decision);
+  the other engines' styles are in `engines.toml`.
 - Libertine is loaded from TeX Live's `LinLibertine_*.otf` (found with
   `kpsewhich`) and embedded directly (`pdf.fonttype` 42, never Type 3).
   `pdffonts` warns "Mismatch between font type and embedded font file" on

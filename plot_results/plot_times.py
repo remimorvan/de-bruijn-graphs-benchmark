@@ -15,7 +15,7 @@ import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 import matplotlib
 
@@ -38,8 +38,10 @@ TEXT_WIDTH = 506.30 / 72.27
 
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#6f6e69"
 GRID, AXIS, BAND = "#e1e0d9", "#c3c2b7", "#f3f2ee"
-BLUE, PINK, ORANGE, GREEN = "#2196F3", "#E91E63", "#F59200", "#4CAF50"
-PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN}
+BLUE, PINK, ORANGE, GREEN, PURPLE = "#2196F3", "#E91E63", "#F59200", "#4CAF50", "#9C27B0"
+PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple": PURPLE}
+# a marker's fill: full, none (hollow), or the half that is filled
+FILLS = ("full", "none", "left", "right", "top", "bottom")
 ENGINES_FILE = HERE / "engines.toml"
 OFFSET_STEP = 0.08
 # Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
@@ -124,7 +126,7 @@ class Style:
     name: str
     colour: str
     marker: str
-    filled: bool
+    fill: str
     legend_row: int
 
 
@@ -216,7 +218,7 @@ def read_engines(path: Path) -> Engines:
         "name": str,
         "colour": str,
         "marker": str,
-        "filled": bool,
+        "fill": str,
         "legend_row": int,
     }
     styles = {}
@@ -247,12 +249,16 @@ def read_engines(path: Path) -> Engines:
             )
         if entry["marker"] not in Line2D.markers:
             fail(f"[{engine}] marker {entry['marker']!r} is not a matplotlib marker")
+        if entry["fill"] not in FILLS:
+            fail(
+                f"[{engine}] fill must be one of {', '.join(FILLS)}, not {entry['fill']!r}"
+            )
         if entry["legend_row"] < 1:
             fail(
                 f"[{engine}] legend_row must be at least 1, not {entry['legend_row']}"
             )
         styles[engine] = Style(
-            entry["name"], colour, entry["marker"], entry["filled"], entry["legend_row"]
+            entry["name"], colour, entry["marker"], entry["fill"], entry["legend_row"]
         )
     if not styles:
         fail("no engines")
@@ -667,6 +673,13 @@ def draw_time_axis(
         ax.axhline(b, color="white", lw=1.0, zorder=0.5, path_effects=[])
 
 
+def marker_face(style: Style) -> dict[str, Any]:
+    """The face of `style`'s marker: its colour on the filled part, white elsewhere."""
+    if style.fill == "none":
+        return {"fillstyle": "full", "mfc": "white"}
+    return {"fillstyle": style.fill, "mfc": style.colour, "mfcalt": "white"}
+
+
 def dot(ax: Axes, style: Style, x: float, y: float) -> None:
     ax.plot(
         [x],
@@ -674,9 +687,9 @@ def dot(ax: Axes, style: Style, x: float, y: float) -> None:
         ls="none",
         marker=style.marker,
         ms=3.1,
-        mfc=style.colour if style.filled else "white",
+        **marker_face(style),
         mec=style.colour,
-        mew=0.9,
+        mew=0.7,
         zorder=3,
         clip_on=False,
     )
@@ -711,9 +724,9 @@ def engine_handle(style: Style) -> Line2D:
         ls="none",
         marker=style.marker,
         ms=3.6,
-        mfc=style.colour if style.filled else "white",
+        **marker_face(style),
         mec=style.colour,
-        mew=0.9,
+        mew=0.7,
         label=style.name,
     )
 
