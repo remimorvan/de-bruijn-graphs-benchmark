@@ -129,21 +129,54 @@ As of today we do not know whether Virtuoso transitive queries' expressiveness c
 
 \subsection{Property Graphs}
 
-\paragraph*{Schema.}
 
 \paragraph*{Engines.}
+\mimi{todo}
 
-\paragraph*{Query implementation.}
-\mimi{Mention that GDS uses Yen's algorithm for
-bicoloured bubbles. With default parameters (concurrency = 4),
-the query refuses to launch (not enough memory), so we use concurrency = 1. Waiting for the results.}
+\paragraph*{Cypher \& Compositionality.}
+
+We will illustrate the constraint imposed by graph query languages on the schema choice on the "reachability between 
+annotations query".
+Recall that this query asks for the weight of a weighted shortest path in the "bidirected graph", where the weights are
+given by a function of the sequence length, and that the path holds constraints both at its extremities and on intermediate nodes. 
+
+"Coloured bidirected graphs" are, by definition, property graphs---"ie" 
+node- and edge- annotated directed graphs---, and in this model, the notion 
+"bidirected path" corresponds to the transitive closure of the "bidirected 
+edge" relation, where the "right sign" of any edge must equal the "left 
+sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in neither LBug not Neo4j's versions of Cypher, nor in the recently standardized GQL \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}.
+Actually, since these edge annotations can only take finitely many values, 
+the "bidirected path" condition could be expressed, both in GQL and in
+Neo4j's Cypher by means of a regular expression.\footnote{For instance, writing $E_{st}$ for a "bidirected edge" with signs $s,t$,
+the bidirected paths read from sign $+$ to $+$ are
+$\bigl( E_{++}^* E_{+-}E_{--}^* E_{-+}\bigr)^*$. \mimi{Vérifier la regexp: c'est vraiment plus de mon âge ces bêtises…}}
+This is however both tedious to write, and not expressible in LBug's Cypher,
+that can only express single edges, or bounded recursion.
+We hence decide to store the "bidirected graph" by its \AP""signed bigraph"":
+every node $u$ is duplicated into two nodes $\tup{u,+}$ and $\tup{u,-}$,
+and "bidirected edges" $u \edge{st} v$ become directed edges
+$\tup{u, s} \to \tup{t,v}$. This way, there is a "bidirected path"
+from $u$ to $v$ "iff" there exists signs $s, t \in \set{+,-}$
+"st" there is a "directed path" from $\tup{u,s}$ to $\tup{v,t}$
+in the "signed graph". Paths can hence be expressed as projections
+of a single Kleene star. We mimic this Kleene star in LBug
+using the same trick as for SQLite: we use a graph-depending upper bound to to mimic unbounded recursion.
+
+From there, the "reachability between annotation query" becomes expressible
+in "LBug": we consider paths in the "signed graph", filter-out on the fly
+the paths that do not respect the constraint, and ask for
+\texttt{WSHORTEST} path satisfying these conditions.%
+\footnote{The semantics of this keyword was actually broken when nested with filters, like we do, and was actually fixed a few weeks before this work was done \mimi{add cite: \url{https://github.com/LadybugDB/ladybug/issues/680}}.}
+"Neo4j" however does not handle natively weighted shortest paths.
+We hence have to collect all trails, and keep the lightest among them.
+\mimi{à finir: pointeur vers GDS de la prochaine ss-section}
 
 
 \subsection{Hybrid Models}
 
-\paragraph*{Schema.}
-
-\paragraph*{Engines.}
-
-\paragraph*{Query implementation.}
+\mimi{Mention that GDS uses Yen's algorithm for
+bicoloured bubbles. With default parameters (concurrency = 4),
+the query refuses to launch (not enough memory), so we use concurrency = 1. Waiting for the results.}
+\mimi{ We use
+\texttt{neo4j-admin server memory-recommendation}, as advised by the Neo4j operations manual \url{https://neo4j.com/docs/operations-manual/5/performance/memory-configuration/}}
 
