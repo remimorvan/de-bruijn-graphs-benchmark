@@ -27,6 +27,7 @@ from utils.execution import warm_up
 from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
                                  vizitig_sources, whole_node_problem)
 from utils.query_specs import discover_queries
+from utils.resource_cap import CapError, apply_cap
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE
 
@@ -82,7 +83,14 @@ def main() -> None:
     if problem is not None:
         fail(problem)
 
+    cap = None
     try:
+        if full.memory_gib is not None and full.threads is not None:
+            try:
+                cap = apply_cap(full.memory_gib, full.threads)
+            except (CapError, OSError) as exc:
+                fail(f"cannot cap the run at {full.memory_gib} GiB and {full.threads} threads: {exc}")
+            print(f"Resource cap: {cap.describe()}")
         root.create()
         STATE.db_dir = root.dbs
         print(f"Local root {bold(str(root.root))}: "
@@ -100,6 +108,7 @@ def main() -> None:
                                   ("export timeout", "none" if full.export_timeout_s is None
                                    else f"{full.export_timeout_s / 60:g} min"),
                                   ("export stages", ", ".join(selected_stages(config.engines))),
+                                  ("resource cap", "none" if cap is None else cap.describe()),
                                   ("whole node",
                                    "not checked (--not-whole-node)" if not_whole_node else "checked")],
                       storage=[("local root", root.root)], config=config.path, count_before_engines=True),

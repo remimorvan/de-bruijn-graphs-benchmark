@@ -21,7 +21,7 @@ From the `code` worktree, on a Grid'5000 frontend:
    done
    ```
 
-Each job reserves one whole grappe node for at most 16 h (see below for
+Each job reserves one whole granite node for at most 16 h (see below for
 more), runs every query class on every
 engine for that graph, with the settings of `configs/benchmark_full.toml`
 (see [Config file](#config-file)), and commits and pushes the results on the
@@ -33,7 +33,7 @@ For another walltime, submit without `-S`, so that OAR ignores the script's
 walltime):
 
 ```
-oarsub -n dbg-benchmark -p grappe -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+oarsub -n dbg-benchmark -p granite -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
 ```
 
 Follow the jobs with `oarstat -u`; a job's console output is in
@@ -162,6 +162,8 @@ source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
 export_timeout_min = 120      # optional: no cap on an export
+memory_gib = 64               # optional, with threads: the resource cap
+threads = 32
 ```
 
 A class's timeout in `class_timeout_min`, or one per group of its
@@ -174,6 +176,15 @@ takes none on the command line: `graphs = [[script, [arg, ...]], ...]`, one
 graph per argument, built by `build_graphs/<script> <arg>`, and `[script]` one
 graph built without argument, e.g.
 `graphs = [["build_human_chr.sh", ["1", "21"]], ["build_cic.sh"]]`.
+
+With `memory_gib` and `threads`, the whole run (copies, exports, queries,
+servers) runs in a cgroup holding it to that much memory, page cache
+included, and that many CPUs, whole cores, taken from NUMA node 0 on (one
+node if it has enough); DuckDB,
+LadybugDB, Neo4j and Virtuoso are sized as on a machine with that much
+(details in `.agents/benchmark.md`). This needs `sudo-g5k`, so the node is
+redeployed after the job. Builds are never capped, so `source = "build"`
+takes neither.
 
 The file is copied into the run directory as `config.toml`, with a first line
 `# graphs: …` naming the command line's graphs.

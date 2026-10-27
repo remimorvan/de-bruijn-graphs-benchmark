@@ -313,8 +313,8 @@ queries, not runs (`query_outcomes`).
 
 ## RAM and disk limits
 
-RAM and disk are unbounded: queries run without memory or disk caps imposed
-by the benchmark. Neo4j and Virtuoso alone are given explicit sizes, chosen
+Disk is unbounded. RAM and CPUs are unbounded too, except under full mode's
+resource cap (below). Without it, Neo4j and Virtuoso alone are given explicit sizes, chosen
 to use the RAM available at the run's start (see Engines); the other engines
 use what they take. RAM and disk are not measured either (user decision,
 2026-10-23; since 2026-10-26, export steps' peak RSS is measured, see Full mode): `time.csv`'s `max ram (MB)` and `max disk (MB)` columns, peaks
@@ -322,6 +322,69 @@ sampled during each run (RSS of the process-group leader, free-space drop of
 the run and temp directories), are only in runs up to that date. Should caps
 come back: not with `RLIMIT_AS`, which counts virtual address space, and
 DuckDB's large mmap reservations would then fail as false OOMs.
+
+### Resource cap
+
+With `[full] memory_gib` and `threads` (user decision, 2026-10-26: 64 GiB and
+32 threads, "a good personal computer in a few years"; never for builds, so
+`source = "build"` refuses them), `benchmark_full.py`, after its start-up
+checks (the whole-node check included, on the uncapped process) and before
+the local root, narrows its OAR job's own memory and cpuset cgroups
+(`utils/resource_cap.py`), which hold it and so everything after (copy,
+exports, servers, queries, warm-up):
+
+- Nancy's nodes (Debian 13, kernel 6.12; checked on grvingt, 2026-10-27) run
+  cgroup v1, and OAR's job cgroups belong to `oar`: writing into them needs
+  root, hence `sudo-g5k` (the node is then redeployed after the job). v2 is
+  refused.
+- Not child cgroups: in v1 a cgroup's `tasks` lists only its direct members,
+  so OAR's end-of-job cleanup, which finds the job's processes in its
+  cgroups, would likely miss them and fail to remove the job's cgroup (from a
+  code review, not seen; user decision, 2026-10-27). Nothing is undone at
+  the end: the job's end removes the cgroups. Anything else in the job (an
+  `oarsh` session) is capped too.
+- memory: `memory.limit_in_bytes`, then `memory.memsw.limit_in_bytes` (no
+  swap), at `memory_gib` GiB, refused if the job's limit is lower. The limit
+  counts the page cache, which the kernel reclaims within it, and what the
+  process held before the cap, being in the same cgroup.
+- cpuset: `threads` CPUs made of whole cores (all SMT siblings), filled NUMA
+  node by node from node 0, `cpuset.mems` the nodes used, so the memory
+  usable is also that of those nodes (about half the node's per socket on
+  granite in NPS1; to check); the process's affinity is checked to be that set.
+- Any failure while setting up stops the run before anything is made (the
+  cgroups may stay partly narrowed until the job ends).
+
+The cap holds the engines; their own sizing follows it, as their defaults
+would on such a machine, through environment variables set by `apply_cap`
+(`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_THREADS`), read by
+queries, export scripts and `environment.log`'s probes alike:
+
+- DuckDB: `-cmd "SET memory_limit='<80%>MiB'; SET threads=<threads>;"`
+  (`utils/engines.py`'s `cap_args`, and the `duckdb-1.5` calls of
+  `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). Its default
+  `threads` counts every CPU of the node, not the cpuset; `-cmd` prints nothing.
+- LadybugDB: `-d <80% in MiB>` (its default buffer pool ratio) and `CALL
+  threads=<threads>;` before the script (`cap_prefix`), inside the timed
+  process like the MAXDEPTH call (one blank line before the header, dropped);
+  `export_pg.sh` too. `query/` keeps the query file's text.
+- Neo4j and Virtuoso: `available_memory_mb()` is the smaller of MemAvailable
+  and what the memory cgroup's limit leaves (its usage less its file pages),
+  so both servers, for queries and for exports, are sized for the cap;
+  Virtuoso's `ThreadsPerQuery` and environment.log count the affinity mask
+  (`usable_cpus()`), as the JVM already does. `neo4j-admin import` keeps
+  its default, 90% of the memory left beside its heap: a fixed size would not
+  leave room for the heap. That relies on its JVM seeing the cgroup's limit
+  (to check in the import's log on Grid'5000).
+- sqlite3, the `.py` engines and `export_sqlite.py` are single-threaded.
+
+`oom_kills()` (now in `utils/resource_cap.py`) reads the process's own
+memory cgroup, so under the cap it counts the cap's. A Neo4j server that dies
+after that counter moved (since its start) makes the run `OOM`, like one
+dying of a Java `OutOfMemoryError` (`died_of_oom`): the cgroup's OOM killer
+SIGKILLs the JVM, which then logs nothing. Kwollect's agent runs outside the cap. Times measured under
+it are not comparable with grappe runs (earlier full runs, uncapped).
+Checked on the laptop (2026-10-27, covid 256, sqlite3/DuckDB/LadybugDB): the
+cap's settings give the same hashes. Not yet checked on Grid'5000.
 
 `OOM` and `DISKFULL` are recorded when
 the engine itself fails for lack of memory or disk: an error whose message

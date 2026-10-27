@@ -43,6 +43,8 @@ class FullConfig:
     vizitig_dir: Path
     local_root: str      # "{job}" stands for $OAR_JOB_ID
     export_timeout_s: float | None  # each export stage's cap; None: no cap
+    memory_gib: int | None  # the resource cap (utils/resource_cap.py); None for both: no cap
+    threads: int | None
 
 
 @dataclass
@@ -223,9 +225,18 @@ def load_config(path: Path, cli_graphs: list[str]) -> Config:
         export_timeout = _take(full_table, "export_timeout_min", (int, float), sub)
         export_timeout_s = None if export_timeout is None else _minutes_as_s(export_timeout,
                                                                              f"{sub}: export_timeout_min")
+        memory_gib = _take(full_table, "memory_gib", int, sub)
+        threads = _take(full_table, "threads", int, sub)
+        if (memory_gib is None) != (threads is None):
+            raise ConfigError(f"{sub}: 'memory_gib' and 'threads' go together")
+        if memory_gib is not None and (memory_gib <= 0 or threads <= 0):
+            raise ConfigError(f"{sub}: 'memory_gib' and 'threads' must be positive")
+        if memory_gib is not None and source == "build":
+            raise ConfigError(f"{sub}: no 'memory_gib' and 'threads' with source = \"build\": "
+                              "builds are not capped")
         if full_table:
             raise ConfigError(f"{sub}: unknown keys {', '.join(full_table)}")
-        full = FullConfig(source, vizitig_dir, local_root, export_timeout_s)
+        full = FullConfig(source, vizitig_dir, local_root, export_timeout_s, memory_gib, threads)
     if table:
         raise ConfigError(f"{where}: unknown keys {', '.join(table)}")
     if full is not None and full.source == "build":

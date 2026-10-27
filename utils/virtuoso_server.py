@@ -28,6 +28,7 @@ from pathlib import Path
 from types import TracebackType
 
 from utils.neo4j_server import Neo4jError, available_memory_mb, free_port
+from utils.resource_cap import usable_cpus
 
 CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
@@ -63,7 +64,7 @@ def memory_for(available_mb: int) -> VirtuosoMemory:
     allowed dirty, a quarter for query memory (at least the default 2 GB), the
     rest left to the OS."""
     buffers = available_mb * 1024 // 2 // 8
-    return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, available_mb // 4), os.cpu_count() or 1,
+    return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, available_mb // 4), usable_cpus(),
                           available_mb)
 
 

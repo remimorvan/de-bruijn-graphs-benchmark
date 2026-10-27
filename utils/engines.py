@@ -1,5 +1,8 @@
 """The engines a benchmark run can time, and how each one is invoked."""
 
+import os
+
+from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_THREADS_ENV
 
 # .py queries, on each graph's signed graph (see graph_backend.py), read
 # through a plain sqlite3 reader (utils/vzgraph.py), on disk or copied into
@@ -64,3 +67,20 @@ ENGINE_CMD = {
     # "kuzu": ["kuzu", "-r", "-m", "csv", "-s", "-b"],
     "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
 }
+
+
+def cap_args(engine: str) -> list[str]:
+    """`engine`'s CLI options setting its memory and threads to the resource
+    cap's (utils/resource_cap.py); none without a cap."""
+    if engine in DUCKDB_CLI and os.environ.get(DUCKDB_SETTINGS_ENV):
+        return ["-cmd", os.environ[DUCKDB_SETTINGS_ENV]]
+    if engine in KUZU_ENGINES and os.environ.get(LBUG_BUFFER_ENV):
+        return ["-d", os.environ[LBUG_BUFFER_ENV]]
+    return []
+
+
+def cap_prefix(engine: str) -> str:
+    """What `engine`'s script starts with under the resource cap: LadybugDB's
+    thread count, which no CLI option sets."""
+    threads = os.environ.get(LBUG_THREADS_ENV)
+    return f"CALL threads={threads};\n" if engine in KUZU_ENGINES and threads else ""

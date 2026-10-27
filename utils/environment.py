@@ -24,7 +24,8 @@ from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
-from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX
+from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix
+from utils.resource_cap import LBUG_BUFFER_ENV, usable_cpus
 from utils.run_state import SCIPY_PYTHON
 
 PROBE_TIMEOUT_S = 10
@@ -230,8 +231,10 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
     # for engine in ("kuzu", "lbug"):  # Kùzu, disabled
     for engine in ("lbug",):
         lines.append(_kv(engine, _cypher_settings(engine)))
-        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool size not queryable;"
-                     " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
+        buffer_pool = os.environ.get(LBUG_BUFFER_ENV)
+        lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool "
+                     + (f"{buffer_pool} MiB (-d);" if buffer_pool else "size not queryable;")
+                     + " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     lines.append(_kv("virtuoso", virtuoso_settings))
     return lines
@@ -242,7 +245,7 @@ def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
     lines = []
     opened = ["-readonly", str(duckdb_file)] if duckdb_file is not None else []
     for engine, cli in DUCKDB_CLI.items():
-        settings = _cmd(*cli, "-csv", "-noheader", *opened, "-c",
+        settings = _cmd(*cli, *cap_args(engine), "-csv", "-noheader", *opened, "-c",
                         "SELECT current_setting('memory_limit'), current_setting('threads'),"
                         " current_setting('temp_directory');")
         fields = next(csv.reader([settings]), []) if settings else []
@@ -259,9 +262,10 @@ CYPHER_SETTINGS = ("threads", "timeout", "var_length_extend_max_depth", "spill_t
 
 def _cypher_settings(engine: str) -> str:
     """`engine`'s `CYPHER_SETTINGS`, read in-memory, as `name=value` pairs."""
-    script = "".join(f"CALL current_setting('{name}') RETURN *;\n" for name in CYPHER_SETTINGS)
-    out = _cmd(engine, "-m", "csv", "-s", "-b", input=script)
-    lines = out.splitlines() if out else []
+    script = cap_prefix(engine) + "".join(f"CALL current_setting('{name}') RETURN *;\n"
+                                          for name in CYPHER_SETTINGS)
+    out = _cmd(engine, *cap_args(engine), "-m", "csv", "-s", "-b", input=script)
+    lines = [line for line in out.splitlines() if line] if out else []
     if lines[0::2] != list(CYPHER_SETTINGS) or len(lines) != 2 * len(CYPHER_SETTINGS):
         return UNAVAILABLE
     return "   ".join(f"{name}={value}" for name, value in zip(lines[0::2], lines[1::2]))
@@ -394,6 +398,8 @@ def machine_lines() -> list[str]:
     ram = _human_bytes(int(mem)) if mem and mem.isdigit() else _human_bytes(_linux_mem_bytes())
     physical = _cmd("sysctl", "-n", "hw.physicalcpu") if darwin else None
     cores = f"{os.cpu_count()} logical" + (f", {physical} physical" if physical else "")
+    if usable_cpus() != os.cpu_count():
+        cores += f", {usable_cpus()} usable"
     return [
         _kv("hostname", platform.node()),
         _kv("uname -a", _cmd("uname", "-a")),

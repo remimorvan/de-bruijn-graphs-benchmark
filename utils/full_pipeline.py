@@ -24,6 +24,7 @@ from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SU
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
                                graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
+from utils.resource_cap import oom_kills, usable_cpus
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
 
@@ -55,7 +56,7 @@ def whole_node_problem() -> str | None:
     if len(hosts) != 1:
         return f"the job holds {len(hosts)} hosts ({', '.join(sorted(hosts))}); a full run uses one"
     cpus = os.cpu_count() or 0
-    usable = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else cpus
+    usable = usable_cpus()
     if usable != cpus:
         return f"the job may use {usable} of the node's {cpus} CPUs"
     return None
@@ -276,31 +277,6 @@ class BuildRow:
     peak_rss: int | None = None
     # processes of the job the kernel's OOM killer killed during the step; None if not readable
     oom_kills: int | None = None
-
-
-def oom_kills() -> int | None:
-    """How many processes of our memory cgroup (cgroup v1 or v2) the kernel's OOM
-    killer has killed so far; None without a readable memory cgroup."""
-    try:
-        lines = Path("/proc/self/cgroup").read_text().splitlines()
-    except OSError:
-        return None
-    for line in lines:
-        _, controllers, path = line.split(":", 2)
-        if "memory" in controllers.split(","):
-            counters = Path("/sys/fs/cgroup/memory" + path) / "memory.oom_control"
-        elif controllers == "":
-            counters = Path("/sys/fs/cgroup" + path) / "memory.events"
-        else:
-            continue
-        try:
-            for counter in counters.read_text().splitlines():
-                name, _, value = counter.partition(" ")
-                if name == "oom_kill":
-                    return int(value)
-        except (OSError, ValueError):
-            continue
-    return None
 
 
 def failure_status(returncode: int, log: str, oom_killed: int | None = None) -> str:

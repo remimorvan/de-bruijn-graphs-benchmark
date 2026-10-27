@@ -28,5 +28,5 @@ TMP_SQL="$(mktemp)"
 sed -e "s/:DBNAME/${DBNAME}/g" "$TEMPLATE" > "$TMP_SQL"
 
 cd "${VIZITIG_DIR:-$HOME/.vizitig}/data"
-duckdb-1.5 < "$TMP_SQL"
+duckdb-1.5 ${DBG_DUCKDB_SETTINGS:+-cmd "$DBG_DUCKDB_SETTINGS"} < "$TMP_SQL"
 rm -f "${TMP_SQL:?}"

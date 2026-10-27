@@ -21,7 +21,7 @@ from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
@@ -351,6 +351,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     maxdepth = maxdepth_value(STATE.placeholders[queryclass], combo)
     if engine in KUZU_ENGINES and maxdepth is not None:
         exec_text = f"CALL var_length_extend_max_depth={maxdepth};\n" + exec_text
+    exec_text = cap_prefix(engine) + exec_text
     for repetition in range(1, STATE.repeat + 1):
         if engine == NEO4J_ENGINE:
             note = neo4j_prepare(dbname)
@@ -363,7 +364,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
             cmd = [str(CLIENT_PYTHON), str(CLIENT), STATE.neo4j_server.uri,
                    "--timeout", f"{STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
         else:
-            cmd = [*ENGINE_CMD[engine], str(dbfile)]
+            cmd = [*ENGINE_CMD[engine], *cap_args(engine), str(dbfile)]
         kind, ms, err = execute(cmd, exec_text, raw_path)
         if qtype == "cypher" and kind == "ok":
             err = cypher_error(raw_path)

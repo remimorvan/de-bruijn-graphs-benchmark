@@ -26,6 +26,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
+# so that the script, run by tools/neo4j-venv's Python, finds utils/
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils.resource_cap import cgroup_available_mb, oom_kills
+
 CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
 NEO4J = TOOLS / "neo4j" / "bin" / "neo4j"
@@ -64,13 +69,14 @@ class Neo4jMemory:
 
 
 def available_memory_mb() -> int:
-    """RAM available now: MemAvailable on Linux; free, inactive and
-    speculative pages on macOS."""
+    """RAM available now: MemAvailable on Linux, or less if our memory cgroup
+    leaves less; free, inactive and speculative pages on macOS."""
     try:
         if sys.platform == "linux":
             match = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
             if match:
-                return int(match[1]) // 1024
+                cgroup_mb = cgroup_available_mb()
+                return int(match[1]) // 1024 if cgroup_mb is None else min(int(match[1]) // 1024, cgroup_mb)
         elif sys.platform == "darwin":
             vm_stat = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10).stdout
             page = re.search(r"page size of (\d+) bytes", vm_stat)
@@ -156,6 +162,8 @@ class Neo4jServer:
         self.process: subprocess.Popen[bytes] | None = None
         # console.log's size when the running process started
         self.log_start = 0
+        # our memory cgroup's OOM kills when the running process started
+        self.oom_kills_start: int | None = None
         self.uri = ""
 
     def settings(self, bolt_port: int) -> dict[str, str]:
@@ -204,6 +212,7 @@ class Neo4jServer:
         try:
             with open(self.work / "console.log", "ab") as log:
                 self.log_start = log.tell()
+                self.oom_kills_start = oom_kills()
                 self.process = subprocess.Popen([str(NEO4J), "console"], stdin=subprocess.DEVNULL, stdout=log,
                                                 stderr=subprocess.STDOUT, env=env, start_new_session=True)
         except OSError as exc:
@@ -249,13 +258,17 @@ class Neo4jServer:
         return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
 
     def died_of_oom(self, wait_s: float = 0) -> bool:
-        """Whether the running process stopped, within `wait_s`, on a Java OutOfMemoryError."""
+        """Whether the running process stopped, within `wait_s`, on a Java
+        OutOfMemoryError, or after the kernel's OOM killer killed one of our cgroup's processes."""
         if self.process is None or self.work is None:
             return False
         try:
             self.process.wait(timeout=wait_s)
         except subprocess.TimeoutExpired:
             return False
+        kills = oom_kills()
+        if kills is not None and self.oom_kills_start is not None and kills > self.oom_kills_start:
+            return True
         with open(self.work / "console.log", "rb") as log:
             log.seek(self.log_start)
             return b"OutOfMemoryError" in log.read()
