@@ -1,10 +1,4 @@
 % Combined query figure. The paper loads header/tikz.tex and header/palette.tex.
-% CCR5 provenance: GRCh38 NC_000003.12:46373156-46373787, compared with
-% g.46373456_46373487del. Deleted DNA: GTCAGTATCAATTCTGGAAGAATTTCCAGACA.
-% Local two-allele checks include both DNA strands and all k-1 overlaps.
-% At k=21, 31, 51: one fork, one merge, and one exclusive unitig per branch.
-% Respective branch lengths: 69/37, 89/57, 129/97 bases.
-% Additional sequences in a complete pangenome may introduce further branches.
 \begin{figure*}[tp]
 \centering
 \begingroup
@@ -49,18 +43,40 @@
 
 \noindent\textbf{(a) Reachability Between Annotations}\par\vspace{1.5mm}
 \queryfigpanel{%
-  \queryfigdiamond[.8]{}{}{}{%
-    \queryfigends{mBlue}
-    \queryfighighlight{mPink}{x}
-    \queryfighighlight{mBlue}{y}
+  \begin{bidigraph}
+    \node[bivertex] (u) at (0,0) {};
+    \node[bivertex] (x1) at (.8,1.35) {};
+    \node[bivertex] (x1a) at (1.4,1.8) {};
+    \node[bivertex] (x1b) at (1.4,.9) {};
+    \node[bivertex] (x2) at (2,1.35) {};
+    \node[bivertex] (x2a) at (2.6,1.8) {};
+    \node[bivertex] (x2b) at (2.6,.9) {};
+    \node[bivertex] (x3) at (3.2,1.35) {};
+    \node[bivertex] (y) at (2,-.8) {};
+    \node[bivertex] (w) at (4,0) {};
+    \draw[biedge]
+      (u) to[pp] (x1)
+      (x1) to[pp] (x1a) (x1a) to[pp] (x2)
+      (x1) to[pp] (x1b) (x1b) to[pp] (x2)
+      (x2) to[pp] (x2a) (x2a) to[pp] (x3)
+      (x2) to[pp] (x2b) (x2b) to[pp] (x3)
+      (x3) to[pp] (w)
+      (u) to[pp] (y) (y) to[pp] (w);
     \node[font=\scriptsize, below=5pt of u] {$u$};
     \node[font=\scriptsize, below=5pt of w] {$w$};
-    \node[annotation, above=12pt of u] {$a_{\mathrm{src}}$: exon 44};
-    \node[annotation, above=12pt of w] {$a_{\mathrm{tgt}}$: exon 46};
-    \node[annotation, above=10pt of x] {$b\in B$: exon 45};
-    \node[font=\scriptsize, text=mPink!75!black, above=2pt of x] {$\times$};
-    \node[font=\scriptsize, text=mBlue!70!black, below=5pt of y] {deletion junction};
-  }
+    \draw[decorate, decoration={brace, amplitude=3pt}]
+      ([yshift=10pt]u.north west) -- ([yshift=10pt]u.north east)
+      node[midway, annotation, above=5pt, xshift=-20pt] {$a_{\mathrm{src}}$: exon 44};
+    \draw[decorate, decoration={brace, amplitude=3pt}]
+      ([yshift=10pt]w.north west) -- ([yshift=10pt]w.north east)
+      node[midway, annotation, above=5pt, xshift=20pt] {$a_{\mathrm{tgt}}$: exon 46};
+    \draw[decorate, decoration={brace, amplitude=3pt}]
+      ([yshift=10pt]x1.west |- x1a.north) -- ([yshift=10pt]x3.east |- x2a.north)
+      node[midway, annotation, above=5pt] {$b\in B$: exon 45};
+    \foreach \v in {x1,x2,x3}
+      \node[font=\scriptsize, below=4pt of \v] {$\times$};
+    \node[font=\scriptsize, below=5pt of y] {deletion junction};
+  \end{bidigraph}
 }{%
   In a gene that encodes a protein, \href{https://www.genome.gov/genetics-glossary/Exon}{exons}
   are the segments retained in its RNA message, which the cell uses to make the protein.\par\medskip
@@ -102,44 +118,81 @@ For instance, differences at a single DNA base are associated with perceiving a 
 \noindent{\color{mLightGrey}\rule{\linewidth}{.3pt}}\par\smallskip
 \noindent\textbf{(c) Bicoloured Bubbles}\par\vspace{1.5mm}
 \queryfigpanel{%
-  \queryfigdiamond{}{}{}{%
-    \queryfigends{mBlue}
-    \queryfighighlight{mBlue}{x}
-    \queryfighighlight{mOrange}{y}
+  \begin{bidigraph}
+    \node[bivertex] (u) at (0,0) {};
+    \node[bivertex] (xL) at (.8,1) {};
+    \node[bivertex] (x1a) at (1.4,1.4) {};
+    \node[bivertex] (x1b) at (1.4,.6) {};
+    \node[bivertex] (x) at (2,1) {};
+    \node[bivertex] (x2a) at (2.6,1.4) {};
+    \node[bivertex] (x2b) at (2.6,.6) {};
+    \node[bivertex] (xR) at (3.2,1) {};
+    \node[bivertex] (yL) at (1,-1) {};
+    \node[bivertex] (yAlt) at (2,-.6) {};
+    \node[bivertex] (y) at (2,-1.4) {};
+    \node[bivertex] (yR) at (3,-1) {};
+    \node[bivertex] (w) at (4,0) {};
+    \draw[biedge]
+      (u) to[pp] (xL)
+      (xL) to[pp] (x1a) (x1a) to[pp] (x)
+      (xL) to[pp] (x1b) (x1b) to[pp] (x)
+      (x) to[pp] (x2a) (x2a) to[pp] (xR)
+      (x) to[pp] (x2b) (x2b) to[pp] (xR)
+      (xR) to[pp] (w)
+      (u) to[pp] (yL)
+      (yL) to[pp] (yAlt) (yAlt) to[pp] (yR)
+      (yL) to[pp] (y) (y) to[pp] (yR)
+      (yR) to[pp] (w);
+    \foreach \n in {u,w}{%
+      \draw[highlight=mBlue]
+        ([xshift=-1pt, yshift=1.5pt]\n.west) -- ([xshift=1pt, yshift=1.5pt]\n.east);
+      \draw[highlight=mOrange]
+        ([xshift=-1pt, yshift=-1.5pt]\n.west) -- ([xshift=1pt, yshift=-1.5pt]\n.east);
+    }
+    \draw[highlight=mBlue]
+      (u) to[pp] (xL)
+      (xL) to[pp] (x1a) (x1a) to[pp] (x)
+      (xL) to[pp] (x1b) (x1b) to[pp] (x)
+      (x) to[pp] (x2a) (x2a) to[pp] (xR)
+      (x) to[pp] (x2b) (x2b) to[pp] (xR)
+      (xR) to[pp] (w);
+    \foreach \n in {xL,x1a,x1b,x,x2a,x2b,xR}
+      \draw[highlight=mBlue] (\n.west) -- (\n.east);
+    \draw[highlight=mOrange]
+      (u) to[pp] (yL)
+      (yL) to[pp] (yAlt) (yAlt) to[pp] (yR)
+      (yL) to[pp] (y) (y) to[pp] (yR)
+      (yR) to[pp] (w);
+    \foreach \n in {yL,yAlt,y,yR}
+      \draw[highlight=mOrange] (\n.west) -- (\n.east);
     \node[font=\scriptsize, below=5pt of u] {$u$};
     \node[font=\scriptsize, below=5pt of w] {$v$};
-    \node[font=\scriptsize, above=5pt of x] {$x$};
-    \node[font=\scriptsize, below=5pt of y] {$y$};
     \node[font=\scriptsize, above=18pt of u] {$\{c,c'\}$};
     \node[font=\scriptsize, above=18pt of w] {$\{c,c'\}$};
-    \node[font=\scriptsize, text=mBlue!70!black, above=16pt of x] {$\{c\}$};
+    \node[font=\scriptsize, text=mBlue!70!black, above=24pt of x] {$\{c\}$};
     \node[font=\scriptsize, text=mOrange!70!black, below=16pt of y] {$\{c'\}$};
-  }
+  \end{bidigraph}
 }{%
-  The previous example showed variation between the two chromosome copies of one individual. 
-  Here, the two paths illustrate variation between two individuals.\par\medskip
-  In this local \emph{CCR5} example, individual 1 carries an intact copy, while individual 2 has a deletion on its chromosome.\par\medskip
-  \begingroup
-  \setlength{\tabcolsep}{1.5pt}
-  \renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{}l@{\quad}ccc@{}}
-    \textcolor{mBlue!70!black}{Individual 1 ($c$)} &
-    \texttt{...ACA} & \textcolor{mBlue!70!black}{\texttt{GTC...ACA}} & \texttt{TTA...} \\
-    \textcolor{mOrange!70!black}{Individual 2 ($c'$)} &
-    \texttt{...ACA} & \texttt{-{}-{}-{}-{}-{}-{}-{}-{}-} & \texttt{TTA...}
-  \end{tabular}
-  \endgroup
+  Consider a genomic region in two individuals. Blue
+  (\textcolor{mBlue!70!black}{$c$}) denotes individual 1, and orange
+  (\textcolor{mOrange!70!black}{$c'$}) denotes individual 2.
+  For each individual, the same colour is used for both the paternal and maternal
+  chromosome copies.\par\medskip
+  Between the shared endpoints $u$ and $v$, the blue and orange routes illustrate
+  differences between individuals (\emph{inter-individual variation}).
+  The smaller bubbles within each colour illustrate differences between an
+  individual's paternal and maternal chromosome copies (\emph{intra-individual variation}).
 }
 \vspace{2mm}
 \noindent\textbf{Biological interest.}
-Comparing such alternative sequences across individuals helps catalogue variation in human populations \cite{liao-hprc-2023}.
-An example is the \emph{CCR5} gene, that encodes a cell-surface protein that certain HIV-1 strains use to enter immune cells. 
-A 32-base deletion disrupts this protein \cite{samson-ccr5-1996}.
+Extracting these patterns from a genomic region helps catalogue variation within and between individuals \cite{liao-hprc-2023}.
+This regional view allows several variable sites to be studied together, including
+regions where the individuals have different numbers of internal bubbles.
 \par
 \endgroup
 \caption{Biological motivations and examples for each query.
 (a) A genomic deletion connecting annotated protein-coding regions.
 (b) A single-base difference between the chromosome copies of one individual.
-(c) A local comparison of an intact gene and a a mutated gene from two individuals.}
+(c) Variation between two individuals and between each individual's paternal and maternal chromosome copies within a genomic region.}
 \label{fig:query-examples}
 \end{figure*}
