@@ -71,6 +71,36 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   error), which would break SPARQL property paths (`p+`); a query read from
   stdin is kept as is.
 
+## `qlever.sh`
+
+- QLever 0.6.0, native (its packages, not Docker): `qlever-index` and
+  `qlever-server` into `tools/qlever-0.6.0/` (`tools/qlever`), and
+  qlever-control 0.6.0, the `qlever` command the benchmark and the exports
+  call, into `tools/qlever-venv` from `qlever-requirements.txt`
+  (`--require-hashes`, made with `uv pip compile --generate-hashes --universal`),
+  reinstalled when that file changes, as for `neo4j-venv`. All three are linked
+  into `tools/bin`, where qlever-control finds the binaries (Qleverfile
+  `SYSTEM = native`). `$PYTHON` defaults to `code/venv`'s, as for `scipy.sh`.
+- macOS: arm64 only, the tarball of the `qlever-dev/qlever` Homebrew formula
+  (`packages.qlever.dev/mac/…`, its SHA-256 the formula's). Its binaries link
+  to Homebrew's `jemalloc`, `openssl@3`, `icu4c@78`, `xz` and `zstd` by
+  absolute path; the script `brew install`s any missing (jemalloc was, on
+  2026-10-31). System libraries are in the dyld cache, so only the
+  `/opt/homebrew` ones are checked.
+- Linux: x86_64, Debian 12 or 13 (`VERSION_CODENAME`; anything else stops
+  the script). `qlever-bin` from `packages.qlever.dev` (also bookworm's boost
+  1.83 backports), and boost 1.83 iostreams/program-options/url, jemalloc,
+  ICU and libgomp from `snapshot.debian.org` (permanent URLs), SHA-256 from
+  the repositories' `Packages` indexes, unpacked with `dpkg-deb` into
+  `libexec/` and `lib/`, no root. `bin/qlever-index` and `bin/qlever-server`
+  are bash wrappers setting `LD_LIBRARY_PATH` and `exec -a <name>`, so that
+  the process's command line still starts with `qlever-server`, which
+  `qlever stop` and `qlever status` match. `packages.qlever.dev` keeps only
+  current versions: a new release may remove the pinned `.deb` files.
+- Checked 2026-10-31 on the Mac (arm64) and in Debian 12 and 13 amd64
+  containers as a non-root user: install, rerun, and on Debian 13 `qlever
+  index`, `start`, `query`, `status`, `stop` on a two-triple graph.
+
 ## `scipy.sh`
 
 - numpy 2.4.4 and scipy 1.17.1 into `tools/scipy-venv`, from
@@ -84,7 +114,8 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
 ## `tools/bin`
 
 All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
-`duckdb-1.5`, `duckdb-2.0`, `duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`, `virtuoso-t`, `isql-vt`). Setting
+`duckdb-1.5`, `duckdb-2.0`, `duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`, `virtuoso-t`, `isql-vt`,
+`qlever`, `qlever-index`, `qlever-server`). Setting
 `export PATH="tools/bin:$PATH"` or activating `venv` puts them on `PATH`.
 
 ## Other scripts
