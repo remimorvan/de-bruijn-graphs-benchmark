@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from utils.console import yellow
-from utils.engines import (CYPHER_ENGINES, DUCKDB_VERSION_SUFFIX, ENGINE_SUFFIX, PY_ENGINES, QUERY_SUFFIX, SQL_ENGINES,
+from utils.engines import (CYPHER_ENGINES, DUCKDB_VERSION_SUFFIX, ENGINE_SUFFIX, PY_ENGINES, SQL_ENGINES,
                            RDF_VIRTUOSO_ENGINE)
 from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
@@ -55,29 +55,6 @@ def read_output_types(params_path: Path) -> list[str]:
             raise ValueError(f"{params_path}: invalid output type '{tok}' (want name:int or name:str)")
         types.append(t)
     return types
-
-
-# <digest-exclude>, disabled: output columns left out of the cross-engine comparison.
-# def read_output_names(params_path: Path) -> list[str]:
-#     """Column names from <output> (part before the colon) -- used only to
-#     resolve <digest-exclude> references by name."""
-#     tokens = read_header_tokens(params_path, "<output>") or []
-#     return [tok.partition(":")[0] for tok in tokens]
-#
-#
-# def read_digest_exclude(params_path: Path) -> set[int]:
-#     """Column indices named by <digest-exclude> -- columns that may
-#     legitimately differ across engines (e.g. one of several equally valid
-#     shortest paths) and so are left out of the cross-engine mismatch digest.
-#     Empty if the class doesn't declare it."""
-#     names = read_output_names(params_path)
-#     excluded = read_header_tokens(params_path, "<digest-exclude>") or []
-#     indices = set()
-#     for name in excluded:
-#         if name not in names:
-#             raise ValueError(f"{params_path}: <digest-exclude> names unknown output column '{name}'")
-#         indices.add(names.index(name))
-#     return indices
 
 
 def split_outside_quotes(s: str, delim: str | None = None) -> list[str]:
@@ -146,22 +123,18 @@ def read_groups(params_path: Path) -> set[str]:
 
 
 def seq_expand(start: str, step: str, stop: str) -> list[str]:
-    """Inclusive-both-ends range, mirroring `seq FIRST INCREMENT LAST`."""
-    start_f, step_f, stop_f = float(start), float(step), float(stop)
-    is_int = all(re.fullmatch(r"[+-]?\d+", s) for s in (start, step, stop))
-    if step_f == 0:
-        return [start]
-    eps = 1e-9
-    vals, i = [], 0
-    while True:
-        v = start_f + i * step_f
-        if (step_f > 0 and v > stop_f + eps) or (step_f < 0 and v < stop_f - eps):
-            break
-        vals.append(v)
-        i += 1
-    if is_int:
-        return [str(int(round(v))) for v in vals]
-    return [f"{v:g}" for v in vals]
+    """Inclusive-both-ends integer range, mirroring `seq FIRST INCREMENT LAST`;
+    raises ValueError unless it is a non-empty integer range."""
+    try:
+        first, inc, last = int(start), int(step), int(stop)
+    except ValueError:
+        raise ValueError("not an integer range") from None
+    if inc == 0:
+        raise ValueError("a range with step 0")
+    vals = [str(v) for v in range(first, last + (1 if inc > 0 else -1), inc)]
+    if not vals:
+        raise ValueError("an empty range")
+    return vals
 
 
 def expand_field(field: str) -> list[str]:
@@ -175,11 +148,12 @@ def expand_field(field: str) -> list[str]:
         if len(parts) > 1:
             start, stop = parts[0], parts[1]
             step = parts[2] if len(parts) > 2 else "1"
-            out.extend(seq_expand(start, step, stop))
+            try:
+                out.extend(seq_expand(start, step, stop))
+            except ValueError as exc:
+                raise ValueError(f"'{item}': {exc}") from None
         else:
             out.append(item)
-    if not out:
-        out = [field]
     return list(dict.fromkeys(out))
 
 
@@ -192,7 +166,7 @@ class QuerySpec:
     queryname: str
     qtype: str  # 'sql' | 'cypher' | 'py' (| 'generator', disabled)
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
-    engines: tuple[str, ...]  # <q>.<QUERY_SUFFIX>.sql / .cypher: those engines only
+    engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: those engines only
     specific: bool  # whether the file names its engine, overriding <q>.sql / <q>.cypher there
 
 
@@ -216,10 +190,10 @@ def classify(path: Path) -> QuerySpec:
     language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES, "virtuoso.sparql": RDF_VIRTUOSO_ENGINE}.get(qtype, tuple(PY_ENGINES))
     engines, specific = language_engines, False
     for engine in language_engines:
-        suffix = QUERY_SUFFIX.get(engine)
+        suffix = ENGINE_SUFFIX.get(engine)
         if suffix is not None and base.name.endswith(suffix):
             base, specific = base.with_name(base.name[: -len(suffix)]), True
-            engines = tuple(e for e in language_engines if QUERY_SUFFIX.get(e) == suffix)
+            engines = tuple(e for e in language_engines if ENGINE_SUFFIX.get(e) == suffix)
             break
     if set(engines) == set(DUCKDB_VERSION_SUFFIX.values()):
         version = next((v for v in DUCKDB_VERSION_SUFFIX if base.name.endswith(v)), None)
@@ -249,14 +223,6 @@ def discover_queries() -> list[QuerySpec]:
     overridden = {(s.queryclass, s.queryname, s.qtype, e) for s in specs if s.specific for e in s.engines}
     kept = []
     for spec in specs:
-        retired = None if spec.specific else next(
-            (e for e in spec.engines
-             if ENGINE_SUFFIX.get(e) != QUERY_SUFFIX.get(e) and spec.queryname.endswith(ENGINE_SUFFIX[e])), None)
-        if retired is not None:
-            name = spec.queryname[: -len(ENGINE_SUFFIX[retired])]
-            print(yellow(f"! {spec.path.relative_to(HERE)} never runs: "
-                         f"{retired}'s file is {name}{QUERY_SUFFIX[retired]}.{spec.qtype}"))
-            continue
         if not spec.specific:
             spec.engines = tuple(e for e in spec.engines
                                  if (spec.queryclass, spec.queryname, spec.qtype, e) not in overridden)
@@ -286,7 +252,11 @@ def combo_groups(params_path: Path, placeholders: list[str], dbname: str) -> dic
     for group, fields in read_grouped_rows(params_path):
         if fields[0] != dbname or len(fields) != len(placeholders) + 1:
             continue
-        for combo in itertools.product(*(expand_field(f) for f in fields[1:])):
+        try:
+            values = [expand_field(f) for f in fields[1:]]
+        except ValueError as exc:
+            raise ValueError(f"{params_path}: {dbname}: {exc}") from None
+        for combo in itertools.product(*values):
             if groups.setdefault(combo, group) != group:
                 raise ValueError(f"{params_path}: {dbname} [{','.join(combo)}] is in two groups, "
                                  f"'{groups[combo]}' and '{group}'")

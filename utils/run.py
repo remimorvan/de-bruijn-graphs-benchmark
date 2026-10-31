@@ -205,7 +205,6 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         class_params[queryclass] = params_path
         STATE.placeholders[queryclass] = read_placeholders(params_path)
         STATE.output_types[queryclass] = read_output_types(params_path)
-        # DIGEST_EXCLUDE[queryclass] = read_digest_exclude(params_path)  # <digest-exclude>, disabled
 
     for queryclass in classes:
         if not STATE.placeholders[queryclass]:
@@ -232,17 +231,15 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
             print(dim("  (those rows will not run)"))
             print()
 
-    orphans = orphaned_servers()
-    for pgid, work in orphans:
-        print(yellow(f"! a Neo4j server left by an earlier run is still running (process group {pgid}"
-                     + (f", {work}" if work else "") + f"): it holds memory, and may lock its database. "
+    orphans = [(name, locks, pgid, work)
+               for name, locks, find in (("Neo4j", "may lock", orphaned_servers),
+                                         ("Virtuoso", "locks", orphaned_virtuoso_servers))
+               for pgid, work in find()]
+    for name, locks, pgid, work in orphans:
+        print(yellow(f"! a {name} server left by an earlier run is still running (process group {pgid}"
+                     + (f", {work}" if work else "") + f"): it holds memory, and {locks} its database. "
                      f"Stop it with: kill -TERM -{pgid}"))
-    virtuoso_orphans = orphaned_virtuoso_servers()
-    for pgid, work in virtuoso_orphans:
-        print(yellow(f"! a Virtuoso server left by an earlier run is still running (process group {pgid}"
-                     + (f", {work}" if work else "") + f"): it holds memory, and locks its database. "
-                     f"Stop it with: kill -TERM -{pgid}"))
-    if orphans or virtuoso_orphans:
+    if orphans:
         sys.exit("benchmark: stop the servers above first")
     if NEO4J_ENGINE in STATE.selected_engines:
         try:

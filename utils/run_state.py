@@ -87,22 +87,16 @@ class RunState:
     # (graph, engine) -> (export stage, its status) for an engine whose database
     # a failed export left missing: its queries get that status, unrun.
     lost_exports: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
-    # The server of the running neo4j block, None outside it or if it did not
-    # start (neo4j_failure then says why).
-    neo4j_server: "Neo4jServer | None" = None
-    neo4j_failure: str = ""
+    # The server (or container) of the running neo4j or virtuoso block, None outside
+    # it or if it did not start (server_failure then says why), and whether a query
+    # that timed out may still run on it.
+    server: "Neo4jServer | VirtuosoServer | VirtuosoContainer | None" = None
+    server_failure: str = ""
+    server_stale: bool = False
     # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.
     neo4j_memory: "Neo4jMemory | None" = None
     # Whether virtuoso runs in Docker (benchmark_test.py --docker) rather than from tools/.
     virtuoso_docker: bool = False
-    # The container of the running virtuoso block, None outside it or if it did not
-    # start (virtuoso_failure then says why).
-    virtuoso_container: "VirtuosoContainer | None" = None
-    virtuoso_failure: str = ""
-    # The server of the running virtuoso block, as for neo4j, and whether a query
-    # that timed out may still run on it.
-    virtuoso_server: "VirtuosoServer | None" = None
-    virtuoso_stale: bool = False
     # The virtuoso blocks' buffers and query memory, sized once per run; None without virtuoso.
     virtuoso_memory: "VirtuosoMemory | None" = None
 

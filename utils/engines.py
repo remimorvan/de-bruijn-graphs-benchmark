@@ -26,18 +26,13 @@ DUCKDB15_ENGINE = "duckdb15"
 DUCKDB20_ENGINE = "duckdb20"
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
-ENGINE_RANK = {"sqlite3": 1, DUCKDB15_ENGINE: 2, DUCKDB20_ENGINE: 3,
-               # "kuzu": 4,
-               "lbug": 5, NEO4J_ENGINE: 6,
-               # PY_ENGINE: 7, PY_ENGINE_RAM: 8,
-               NX_SQLITE_ENGINE: 9, NX_SQLITE_ENGINE_RAM: 10,
-               "virtuoso" : 11}
 ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE,
                # "kuzu",
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
                NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
                "virtuoso")
+ENGINE_RANK = {e: i for i, e in enumerate(ALL_ENGINES)}
 SQL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE)
 CYPHER_ENGINES = (
     # "kuzu",
@@ -45,8 +40,8 @@ CYPHER_ENGINES = (
 KUZU_ENGINES = (
     # "kuzu",
     "lbug",)
-# the extension of each engine's database in dbs/
 RDF_VIRTUOSO_ENGINE = ("virtuoso",)
+# the extension of each engine's database in dbs/
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGINE: ".duckdb",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso"}
@@ -54,8 +49,6 @@ ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGI
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
 SIGNED_SQLITE_SUFFIX = "_signed.sqlite"
-# query-file suffix (before .sql/.cypher) restricting it to the engines it names
-QUERY_SUFFIX = ENGINE_SUFFIX
 # the engine running a `<q><suffix>.duckdb.sql` file, as query `<q>`
 DUCKDB_VERSION_SUFFIX = {"_15": DUCKDB15_ENGINE, "_20": DUCKDB20_ENGINE}
 # seconds past the timeout after which the server ends a transaction itself

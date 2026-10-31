@@ -10,6 +10,8 @@ semantics of each class are in `docs/queries.md`.
 - `# <dbname>  :A  :B …` then one row per (graph, parameter instance).
   A numeric value may be a union of ranges and values, `start:stop:step`
   with step defaulting to 1 and both ends inclusive, e.g. `1:20:1,20:30:2`.
+  Ranges are of integers; a non-integer, zero-step or empty one (`10:1`)
+  stops the run before any graph.
   Text in single quotes is a literal: `:` and `,` inside it are not
   delimiters.
 - `# <group> NAME` (optional; `NAME` of `a-z`, `0-9`, `_`): the data rows below
@@ -137,7 +139,7 @@ semantics of each class are in `docs/queries.md`.
   takes integer node ids, which must be positive: the virtual source and
   sink of `reachability_between_annotations_gds` get the ids above every
   `States.id`. They exist only in the projection, never in the database;
-  `neo4j_prepare()` drops any projection left by a killed run. Dijkstra's
+  `_neo4j_ready()` drops any projection left by a killed run. Dijkstra's
   `CALL` is `OPTIONAL`, or a graph with no path would end the statement
   before the projection is dropped.
 - `bicoloured_bubbles_gds` lists paths with Yen's k-shortest paths (GDS has

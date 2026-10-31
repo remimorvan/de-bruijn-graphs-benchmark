@@ -28,7 +28,6 @@ from utils.resource_cap import oom_kills, usable_cpus
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE
 
-BUILD_DIR = CODE_DIR / "build_graphs"
 PEAK_RSS = CODE_DIR / "utils" / "peak_rss.py"
 EXPORT_DIR = CODE_DIR / "export_dbs"
 # disk filesystems whose files posix_fadvise(DONTNEED) drops from the page cache
@@ -36,8 +35,6 @@ LOCAL_FILESYSTEMS = ("ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs")
 # seconds a stopped step gets to clean up after SIGTERM, before SIGKILL
 STOP_GRACE_S = 150
 LOG_TAIL_LINES = 30
-# build.csv status of a step killed by SIGKILL with no message, likely by the OOM killer
-KILLED = "KILLED"
 
 
 # --- checks before the run -----------------------------------------------------
@@ -103,26 +100,6 @@ def local_root_problem(root: Path) -> str | None:
     if kind is not None and kind not in LOCAL_FILESYSTEMS:
         return (f"{root} is on a {kind} filesystem, not on a local disk "
                 f"({', '.join(LOCAL_FILESYSTEMS)}); set local_root in the config")
-    return None
-
-
-# graph name -> build script and its argument
-BUILD_SCRIPTS: list[tuple[re.Pattern[str], str, Callable[[re.Match[str]], list[str]]]] = [
-    (re.compile(r"cic_k31_f1"), "build_cic.sh", lambda m: []),
-    (re.compile(r"human_chr(0[1-9]|1\d|2[0-2]|X|Y)_k31_f1"), "build_human_chr.sh",
-     lambda m: [m[1].lstrip("0")]),
-    (re.compile(r"covid_(?!000000)(\d{6})g_k31_f1"), "build_covid_pangenome.sh", lambda m: [str(int(m[1]))]),
-    (re.compile(r"wheat_chr([1-7][ABD])_k31_f1"), "build_wheat_chr.sh", lambda m: [m[1]]),
-    (re.compile(r"barley_chr([1-7]H)_k31_f1"), "build_barley_chr.sh", lambda m: [m[1]]),
-]
-
-
-def build_command(graph: str) -> list[str] | None:
-    """The build_graphs/ command that builds `graph`, None if no script does."""
-    for pattern, script, args in BUILD_SCRIPTS:
-        match = pattern.fullmatch(graph)
-        if match:
-            return [str(BUILD_DIR / script), *args(match)]
     return None
 
 

@@ -30,7 +30,7 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
 # One row per run of a query. `queryname` is the bare query name (e.g.
 # "bounded_reachability"); `label` additionally carries the parameter values
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
-# result.csv. n_rows/digest/sha are set only for successful ("ok")
+# result.csv. n_rows/sha are set only for successful ("ok")
 # experiments.
 # `repetition` counts from 1, and is None for a query that never ran (its export failed).
 # `group` and `timeout_s` are the query's, as it ran.
@@ -42,7 +42,6 @@ class Row(NamedTuple):
     label: str
     value: str
     n_rows: int | None
-    digest: str | None
     sha: str | None
     repetition: int | None
     group: str
@@ -50,9 +49,9 @@ class Row(NamedTuple):
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
-         n_rows: int | None = None, digest: str | None = None, sha: str | None = None,
+         n_rows: int | None = None, sha: str | None = None,
          repetition: int | None = 1) -> None:
-    STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, digest, sha,
+    STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, sha,
                           repetition, STATE.group, STATE.timeout_s))
 
 
@@ -121,7 +120,7 @@ class QueryRuns:
 
     @property
     def varies(self) -> bool:
-        return len({r.digest for r in self.rows if r.digest is not None}) > 1
+        return len({r.sha for r in self.rows if r.sha is not None}) > 1
 
     def status(self) -> str:
         failure = self.failure
@@ -148,11 +147,11 @@ class QueryRuns:
 
 def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: list[Row]) -> bool:
     """Prints one section (everything comparable for queryclass/dbname/combo),
-    engines ranked fastest to slowest, flagged in red on cross-engine digest
+    engines ranked fastest to slowest, flagged in red on cross-engine sha256
     mismatch, or a note when no selected engine runs the class. Returns
     whether a mismatch was found."""
-    digests = {r.digest for r in rows if r.digest is not None}
-    mismatch = len(digests) > 1
+    shas = {r.sha for r in rows if r.sha is not None}
+    mismatch = len(shas) > 1
 
     header = f"{cyan_bold(queryclass)} on {bold(dbname)}"
     if combo:
@@ -197,14 +196,14 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         params = ",".join(combo)
         block = [f"{queryclass}[{params}] on {dbname}: outputs differ across engines or repetitions"]
         for g in ordered:
-            done = [r for r in g.rows if r.digest is not None]
+            done = [r for r in g.rows if r.sha is not None]
             if not done:
                 continue
             if g.varies:
                 block += [f"  {g.queryname} with {g.engine}, repetition {r.repetition}: "
-                          f"{r.n_rows} rows, sha256={r.digest}" for r in done]
+                          f"{r.n_rows} rows, sha256={r.sha}" for r in done]
             else:
-                block.append(f"  {g.queryname} with {g.engine}: {done[0].n_rows} rows, sha256={done[0].digest}")
+                block.append(f"  {g.queryname} with {g.engine}: {done[0].n_rows} rows, sha256={done[0].sha}")
         STATE.mismatch_log_blocks.append("\n".join(block) + "\n")
 
     return mismatch

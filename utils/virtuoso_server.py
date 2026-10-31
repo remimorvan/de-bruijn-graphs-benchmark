@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
-from utils.neo4j_server import Neo4jError, available_memory_mb, free_port
+from utils.neo4j_server import Neo4jError, available_memory_mb, free_port, processes
 from utils.resource_cap import usable_cpus
 
 CODE = Path(__file__).resolve().parent.parent
@@ -79,21 +79,12 @@ def isql_env() -> dict[str, str]:
 def orphaned_servers() -> list[tuple[int, str]]:
     """The servers run from tools/ whose Python parent is gone, as (process
     group, work directory or "")."""
-    try:
-        listing = subprocess.run(["ps", "-Ao", "pid=,ppid=,command="], capture_output=True, text=True,
-                                 timeout=10).stdout
-    except (OSError, subprocess.SubprocessError):
-        return []
-    processes = {}
-    for line in listing.splitlines():
-        fields = line.split(None, 2)
-        if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
-            processes[int(fields[0])] = (int(fields[1]), fields[2])
+    table = processes()
     orphans = []
-    for pid, (ppid, command) in processes.items():
+    for pid, (ppid, command) in table.items():
         if not command.startswith(str(TOOLS)) or "virtuoso-t" not in command:
             continue
-        if "python" in processes.get(ppid, (0, ""))[1]:
+        if "python" in table.get(ppid, (0, ""))[1]:
             continue
         ini = re.search(r"\+configfile (\S+)/virtuoso\.ini", command)
         orphans.append((pid, ini[1] if ini else ""))

@@ -49,9 +49,8 @@ to plot as TOML tables `[<engine>]`, each with `name` (legend label),
 matplotlib colour; the palette names win over matplotlib's), `marker` (a key of
 `Line2D.markers`), `fill` (`FILLS`: `full`, `none` for hollow with a white
 face, or the filled half, `left`, `right`, `top`, `bottom`, the other half
-white) and `legend_row` (≥ 1). An optional
-top-level `offset_step` (default `OFFSET_STEP`, 0.08) must come before the
-tables. A `[categories]` table maps each colour, as written in the engines'
+white) and `legend_row` (≥ 1). A top-level `offset_step` (required) must
+come before the tables. A `[categories]` table (required) maps each colour, as written in the engines'
 `colour`, to its category's title for `--legend right`, in that legend's
 order. A missing or unknown key, a wrong type, an invalid colour, marker or
 fill, or a colour without a category, is an error naming the engine, and a
@@ -71,7 +70,7 @@ Per run: `time.csv`, `databases.csv` (graph sizes, of which only the CSV
 size is shown, after the graph's name, e.g. `chr 21 (420 MB)`; the size
 rows once shown under each database (nodes, colourings, annotations, total
 sequence length, CSV size) were dropped by the user; written by the benchmark; a run without it, or without
-one of its columns, is refused, there is no fallback to `dbs/`), and each
+its `nodes`, `genomes` or `csv size (bytes)` column, is refused, there is no fallback to `dbs/`), and each
 `time.csv` row's `group` and `timeout (in ms)`; a run without these columns
 (before 2026-10-25) has no group and the `timeout` line of
 `environment.log`. Runs older than `databases.csv` are not meant to be plotted.

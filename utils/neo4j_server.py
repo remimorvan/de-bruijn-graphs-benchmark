@@ -115,26 +115,32 @@ def port_in_use(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def orphaned_servers() -> list[tuple[int, str]]:
-    """The servers run from tools/ whose launcher outlived the Python process
-    that started it, as (launcher's process group, work directory or "")."""
+def processes() -> dict[int, tuple[int, str]]:
+    """The running processes, as pid -> (parent's pid, command line); empty if `ps` fails."""
     try:
         listing = subprocess.run(["ps", "-Ao", "pid=,ppid=,command="], capture_output=True, text=True,
                                  timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
-        return []
-    processes = {}
+        return {}
+    table = {}
     for line in listing.splitlines():
         fields = line.split(None, 2)
         if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
-            processes[int(fields[0])] = (int(fields[1]), fields[2])
+            table[int(fields[0])] = (int(fields[1]), fields[2])
+    return table
+
+
+def orphaned_servers() -> list[tuple[int, str]]:
+    """The servers run from tools/ whose launcher outlived the Python process
+    that started it, as (launcher's process group, work directory or "")."""
+    table = processes()
     orphans = []
-    for pid, (ppid, command) in processes.items():
+    for pid, (ppid, command) in table.items():
         if not re.search(r"-Dapp\.name=neo4j(\s|$)", command) or str(TOOLS / "neo4j") not in command:
             continue
-        if "python" in processes.get(ppid, (0, ""))[1]:
+        if "python" in table.get(ppid, (0, ""))[1]:
             continue
-        server = next((c for p, c in processes.values() if p == pid), "")
+        server = next((c for p, c in table.values() if p == pid), "")
         work = re.search(r"([^:\s]+)/conf/\*", server)
         orphans.append((pid, work[1] if work else ""))
     return orphans

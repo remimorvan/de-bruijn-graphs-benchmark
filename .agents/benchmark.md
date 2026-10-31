@@ -14,7 +14,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`), `Timeouts`, and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
-| `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's and Virtuoso's servers, `run_engine_block` |
+| `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's and Virtuoso's servers (a `ServerKind` each, Docker's container included; the block's one in `STATE.server`), `run_engine_block` |
 | `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
 | `utils/diameter.py` | `databases.csv`'s diameter estimate, run in `tools/scipy-venv` |
 | `utils/results_git.py` | results worktree, commit, push, interrupted runs |
@@ -164,8 +164,8 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   The client's startup (Python, driver, connection) is timed, like a CLI's:
   about 0.22 s for `RETURN 1` (2026-10-02).
 - `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
-  graph's neo4j block (`neo4j_server()` in `utils/execution.py`), untimed, and is
-  restarted before each query class but the first (`neo4j_restart()`):
+  graph's neo4j block (`block_server()` in `utils/execution.py`), untimed, and is
+  restarted before each query class but the first (`restart_server()`):
   started on a free local port, read-only, without auth, with the GDS plugin
   (`server.directories.plugins` = `tools/gds`, `gds.*` unrestricted), heap and page cache
   `STATE.neo4j_memory`: computed once per run, before the run directory
@@ -180,12 +180,12 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   `-XX:+ExitOnOutOfMemoryError` (a Java OOM ends the server rather than
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is
-  recorded as `OOM`; `neo4j_prepare()` restarts it before the next run),
+  recorded as `OOM`; `prepare_server()` restarts it before the next run),
   `db.transaction.timeout` = the run's largest timeout + `NEO4J_TIMEOUT_MARGIN_S`, a backstop
   only: the benchmark kills the client at the query's timeout, and the server ends a
   transaction within a second of its client's connection dropping (checked
   2026-10-02). Its configuration, logs and run files are in the scratch directory.
-  Before each run, untimed (`neo4j_prepare()`): restart the server if it
+  Before each run, untimed (`prepare_server()`, then `_neo4j_ready()`): restart the server if it
   died (its log tail in `errors.log`), terminate leftover user transactions
   (`SHOW TRANSACTIONS … TERMINATE TRANSACTIONS`) and wait until none is left,
   drop every GDS projection (`GDS_DROP_ALL`: a killed `_gds` query leaves its
@@ -213,8 +213,8 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   recorded as `ERROR`, with that stdout in `errors.log`; a failed connection
   exits 3.
 - `virtuoso`'s server (`utils/virtuoso_server.py`, like Neo4j's) runs for the
-  graph's block (`virtuoso_server()`), untimed, restarted before each class
-  but the first (`virtuoso_server_restart()`): `virtuoso-t +foreground` on a
+  graph's block (`block_server()`), untimed, restarted before each class
+  but the first (`restart_server()`): `virtuoso-t +foreground` on a
   free `127.0.0.1` port, its database `dbs/<graph>.virtuoso/` (lock and
   transaction file there; a stale lock of a killed server is reclaimed by
   Virtuoso itself), its `virtuoso.ini`, log and temporary database in the
@@ -229,7 +229,7 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   OS reserve, so half (user decision, 2026-10-23), about ¾ in all, like
   Neo4j's reserve (4 GB of 16). A killed isql leaves its query running on the server (760% CPU,
   checked 2026-10-23), so a `TIMEOUT` marks the server stale and
-  `virtuoso_server_prepare()` restarts it (~3 s on covid 256) before the next
+  `prepare_server()` restarts it (~3 s on covid 256) before the next
   run, as it does a dead one. Virtuoso has no call clearing its compiled
   queries or buffers (`DB.DBA.SPARQL.CLEAR_CACHE()` is not one: a syntax
   error, which the Docker path's isql exits 0 on), so repetitions reuse
@@ -237,7 +237,7 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   makes it `OOM`. SIGTERM shuts it down in ~0.2 s. Orphaned servers block a
   run's start, as for Neo4j (`virtuoso_server.orphaned_servers()`).
 - `benchmark_test.py --docker` keeps the earlier Docker path
-  (`utils/virtuoso_docker.py`, `virtuoso_container()`, `run_virtuoso_docker()`):
+  (`utils/virtuoso_docker.py`, `VIRTUOSO_CONTAINER`, `run_virtuoso_docker()`):
   `docker exec … isql exec="…"` on the container
   `create_virtuoso_containers.py` made on `dbs/virtuoso_dbs/<graph>/`. Its
   times are not comparable: on macOS the server runs in Docker's VM, whose

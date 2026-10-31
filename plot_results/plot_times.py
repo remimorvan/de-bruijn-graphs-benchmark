@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
@@ -43,7 +42,6 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
 ENGINES_FILE = HERE / "engines.toml"
-OFFSET_STEP = 0.08
 # Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
 NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j"}
 
@@ -94,18 +92,12 @@ Key = tuple[str, str, str, str]
 class Sizes:
     nodes: int | None
     genomes: int | None
-    colourings: int | None
-    annotations: int | None
-    bases: int | None
     csv_bytes: int | None
 
 
 SIZE_COLUMNS = {
     "nodes": "nodes",
     "genomes": "genomes",
-    "colourings": "colourings",
-    "annotations": "annotations",
-    "bases": "sequences (bp)",
     "csv_bytes": "csv size (bytes)",
 }
 
@@ -212,14 +204,18 @@ def read_engines(path: Path) -> Engines:
         fail(e.strerror or str(e))
     except tomllib.TOMLDecodeError as e:
         fail(str(e))
-    offset_step = doc.pop("offset_step", OFFSET_STEP)
+    if "offset_step" not in doc:
+        fail("no offset_step")
+    offset_step = doc.pop("offset_step")
     if (
         isinstance(offset_step, bool)
         or not isinstance(offset_step, (int, float))
         or offset_step <= 0
     ):
         fail(f"offset_step must be a positive number, not {offset_step!r}")
-    categories = doc.pop("categories", {})
+    if "categories" not in doc:
+        fail("no [categories] table")
+    categories = doc.pop("categories")
     if not isinstance(categories, dict) or not all(
         isinstance(t, str) for t in categories.values()
     ):
@@ -454,7 +450,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
         )
     databases, outside, unknown = {}, [], []
     for name in sorted({key[0] for key in results}):
-        size = sizes.get(name, Sizes(None, None, None, None, None, None))
+        size = sizes.get(name, Sizes(None, None, None))
         parsed = parse_database(name, size)
         if parsed is None:
             outside.append(name)
@@ -596,10 +592,6 @@ def fmt_count(n: int) -> str:
 
 def fmt_bytes(n: int) -> str:
     return f"{fmt_count(n)}B" if n >= 1e3 else f"{n} B"
-
-
-def fmt_size(fmt: Callable[[int], str], n: int | None) -> str:
-    return "?" if n is None else fmt(n)
 
 
 def class_title(cls: str) -> str:
@@ -1197,7 +1189,7 @@ def figure(
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
                 ax.annotate(
-                    f"{d.label} ({fmt_size(fmt_bytes, d.sizes.csv_bytes)})",
+                    f"{d.label} ({'?' if d.sizes.csv_bytes is None else fmt_bytes(d.sizes.csv_bytes)})",
                     (x, 1),
                     xycoords=below,
                     xytext=(0, 3),

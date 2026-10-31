@@ -16,8 +16,9 @@ import threading
 import time
 import traceback
 from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
@@ -107,30 +108,15 @@ def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | st
     return typed + tuple(fields[len(output_types):])
 
 
-# <digest-exclude>, disabled.
-# def digest_row(row: str, exclude: set[int]) -> str:
-#     """`row` with any <digest-exclude>d columns dropped, for the cross-engine
-#     comparison digest only -- the saved file always keeps every column."""
-#     if not exclude:
-#         return row
-#     fields = next(csv.reader([row]))
-#     kept = [f for i, f in enumerate(fields) if i not in exclude]
-#     buf = io.StringIO()
-#     csv.writer(buf, lineterminator="").writerow(kept)
-#     return buf.getvalue()
-
-
 def _sha256_rows(rows: list[str]) -> str:
     return hashlib.sha256(("\n".join(rows) + ("\n" if rows else "")).encode()).hexdigest()
 
 
-def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
+def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str]:
     """Normalizes raw query output into sorted CSV rows (see row_sort_key) and
-    returns (n_rows, sha, digest) -- sha over every column, recorded in
-    result.csv; digest, equal to sha, used to check engines agree. The rows
-    themselves are not kept."""
+    returns (n_rows, sha) -- sha over every column, recorded in result.csv and
+    used to check engines agree. The rows themselves are not kept."""
     output_types = STATE.output_types[queryclass]
-    # exclude = DIGEST_EXCLUDE[queryclass]  # <digest-exclude>, disabled
     rows = [line for line in text.splitlines() if line.strip()]
     if qtype == "cypher":
         rows = rows[1:]
@@ -160,41 +146,38 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
     rows.sort(key=lambda r: row_sort_key(r, output_types))
 
     # TODO debug code to be removed: writes the sorted CSV files for debuggining only if the debug dir exists
-    from pathlib import Path
-    import uuid
-    debug_dir = Path("/tmp/debug/sorted")
-    if debug_dir.exists():
-        debug_dir.mkdir(parents=True, exist_ok=True)
-        csv_path = debug_dir / f"{uuid.uuid4().hex}_{queryclass}.csv"
-        if rows:
-            csv_path.write_text("\n".join(rows) + "\n")
+    # from pathlib import Path
+    # import uuid
+    # debug_dir = Path("/tmp/debug/sorted")
+    # if debug_dir.exists():
+    #     debug_dir.mkdir(parents=True, exist_ok=True)
+    #     csv_path = debug_dir / f"{uuid.uuid4().hex}_{queryclass}.csv"
+    #     if rows:
+    #         csv_path.write_text("\n".join(rows) + "\n")
     # TODO end debug code
 
-    sha = _sha256_rows(rows)
-    # digest = _sha256_rows([digest_row(r, exclude) for r in rows]) if exclude else sha
-    digest = sha
-    return len(rows), sha, digest
+    return len(rows), _sha256_rows(rows)
 
 
 def save_result(kind: str, raw_path: Path, qtype: str,
-                queryclass: str) -> tuple[int, str, str] | tuple[None, None, None]:
+                queryclass: str) -> tuple[int, str] | tuple[None, None]:
     """If the experiment succeeded, post-processes (untimed) the raw captured
-    output into (n_rows, sha, digest). Either way, removes the raw file.
-    Returns (None, None, None) when there's nothing to read
+    output into (n_rows, sha). Either way, removes the raw file.
+    Returns (None, None) when there's nothing to read
     (TIMEOUT, ERROR, OOM, DISKFULL)."""
     try:
         if kind == "ok":
             # TODO for debugging, to be removed. Writes the query results only if the debug dir exists
-            debug_dir = Path("/tmp/debug/raw")
-            if debug_dir.exists():
-                debug_dir.mkdir(parents=True, exist_ok=True)
-                debug_path = debug_dir / raw_path.name
-                shutil.copyfile(raw_path, debug_path)
+            # debug_dir = Path("/tmp/debug/raw")
+            # if debug_dir.exists():
+            #     debug_dir.mkdir(parents=True, exist_ok=True)
+            #     debug_path = debug_dir / raw_path.name
+            #     shutil.copyfile(raw_path, debug_path)
             # TODO end for debugging
 
             text = raw_path.read_text() if raw_path.exists() else ""
             return summarize(text, qtype, queryclass)
-        return None, None, None
+        return None, None
     finally:
         raw_path.unlink(missing_ok=True)
 
@@ -299,8 +282,8 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
 
 def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
              ms: float | None, err: str | None, n_rows: int | None = None,
-             digest: str | None = None, sha: str | None = None, repetition: int = 1) -> None:
-    rest = (n_rows, digest, sha, repetition)
+             sha: str | None = None, repetition: int = 1) -> None:
+    rest = (n_rows, sha, repetition)
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
     elif kind in ("oom", "diskfull"):
@@ -354,14 +337,14 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     exec_text = cap_prefix(engine) + exec_text
     for repetition in range(1, STATE.repeat + 1):
         if engine == NEO4J_ENGINE:
-            note = neo4j_prepare(dbname)
+            note = prepare_server(NEO4J_SERVER, dbname)
             if note is not None:
                 emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
                 log_error(dbname, engine, queryclass, label, note=note)
                 advance_progress()
                 break
-            assert STATE.neo4j_server is not None
-            cmd = [str(CLIENT_PYTHON), str(CLIENT), STATE.neo4j_server.uri,
+            assert isinstance(STATE.server, Neo4jServer)
+            cmd = [str(CLIENT_PYTHON), str(CLIENT), STATE.server.uri,
                    "--timeout", f"{STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
         else:
             cmd = [*ENGINE_CMD[engine], *cap_args(engine), str(dbfile)]
@@ -372,12 +355,12 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
                 kind, ms = "error", None
         kind = engine_failure(kind, err)
         # a dropped connection gives the dying server a moment to exit
-        if (engine == NEO4J_ENGINE and kind in ("error", "timeout") and STATE.neo4j_server is not None
-                and STATE.neo4j_server.died_of_oom(5 if "ServiceUnavailable" in (err or "") else 0)):
+        if (engine == NEO4J_ENGINE and kind in ("error", "timeout") and isinstance(STATE.server, Neo4jServer)
+                and STATE.server.died_of_oom(5 if "ServiceUnavailable" in (err or "") else 0)):
             kind = "oom"
-            err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{STATE.neo4j_server.log_tail()}"
-        n_rows, sha, digest = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+            err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{STATE.server.log_tail()}"
+        n_rows, sha = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
                  repetition)
         advance_progress()
         if kind != "ok":
@@ -405,8 +388,8 @@ def run_py(dbname: str, engine: str, queryclass: str, queryname: str, label: str
     for repetition in range(1, STATE.repeat + 1):
         kind, ms, err = execute(cmd, None, raw_path, env=env)
         kind = engine_failure(kind, err)
-        n_rows, sha, digest = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+        n_rows, sha = save_result(kind, raw_path, qtype="py", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
                  repetition)
         advance_progress()
         if kind != "ok":
@@ -459,14 +442,14 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     for repetition in range(1, STATE.repeat + 1):
-        note = virtuoso_server_prepare(dbname)
+        note = prepare_server(VIRTUOSO_SERVER, dbname)
         if note is not None:
             emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
             log_error(dbname, engine, queryclass, label, note=note)
             advance_progress()
             break
-        server = STATE.virtuoso_server
-        assert server is not None
+        server = STATE.server
+        assert isinstance(server, VirtuosoServer)
         kind, ms, err = execute(server.isql_cmd(), query_text, raw_path, env=isql_env())
         # isql prints its errors on stdout, exiting 0 on most of them
         if kind in ("ok", "error"):
@@ -476,14 +459,14 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
         kind = engine_failure(kind, err)
         # the query outlives its killed client
         if kind == "timeout":
-            STATE.virtuoso_stale = True
+            STATE.server_stale = True
         # a dropped connection gives the dying server a moment to exit
         dropped = kind == "error" and LOST_CONNECTION.search(err or "") is not None
         if kind in ("error", "timeout") and server.killed(2 if dropped else 0):
             kind = "oom"
             err = f"{err or ''}\nthe Virtuoso server was killed; its log ended with:\n{server.log_tail()}"
-        n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+        n_rows, sha = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
                  repetition)
         advance_progress()
         if kind != "ok":
@@ -494,8 +477,8 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
                         query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
     """Runs a .virtuoso.sparql query on the Virtuoso container."""
     record_query(queryclass, combo, qfile, query_text)
-    container = STATE.virtuoso_container
-    if container is None:
+    container = STATE.server
+    if not isinstance(container, VirtuosoContainer):
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
         log_error(dbname, engine, queryclass, label, note="no Virtuoso container")
         return
@@ -503,7 +486,7 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     for repetition in range(1, STATE.repeat + 1):
         # Prepare container: ensure running, clear query caches
-        note = virtuoso_prepare(dbname)
+        note = prepare_server(VIRTUOSO_CONTAINER, dbname)
         if note is not None:
             emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
             log_error(dbname, engine, queryclass, label, note=note)
@@ -534,8 +517,8 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
             ms = elapsed_ms
 
         # Process the result
-        n_rows, sha, digest = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, digest, sha,
+        n_rows, sha = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
                  repetition)
         advance_progress()
         if kind != "ok":
@@ -715,72 +698,35 @@ def evict(engine: str, dbname: str) -> None:
         append_eviction_failure(STATE.env_log, dbname, engine, reason)
 
 
-# --- Neo4j's server -------------------------------------------------------------
+# --- the servers of the neo4j and virtuoso blocks --------------------------------
 
-def neo4j_failed(dbname: str, what: str, detail: str) -> str:
-    """Logs, once, a failure of the Neo4j server on `dbname`, and returns the
-    note each query it leaves without a server gets."""
-    warn(f"! the Neo4j server on {dbname} {what} (see errors.log)")
-    STATE.errlog.write(f"===== NEO4J SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
-    STATE.errlog.flush()
-    return f"no Neo4j server: it {what} (see the NEO4J SERVER entry above)"
+Server = Neo4jServer | VirtuosoServer | VirtuosoContainer
 
 
-@contextmanager
-def neo4j_server(dbname: str) -> Iterator[None]:
-    """Runs a server on dbs/<dbname>.neo4j for the duration of the block, if
-    that export exists; a server that does not start leaves STATE.neo4j_server None."""
-    STATE.neo4j_failure = ""
+@dataclass(frozen=True)
+class ServerKind:
+    """A kind of server an engine's block runs its queries on: `open` gives the
+    unstarted server on a graph's export (None without it), `error` what its
+    methods raise, `ready` its own untimed steps before a run (None if ready, else why not)."""
+    label: str
+    open: Callable[[str], Server | None]
+    error: type[Exception]
+    ready: Callable[[Server], str | None]
+
+
+def _open_neo4j(dbname: str) -> Neo4jServer | None:
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[NEO4J_ENGINE]}"
     if not data_dir.is_dir():
-        yield
-        return
+        return None
     assert STATE.neo4j_memory is not None
-    server = Neo4jServer(data_dir, memory=STATE.neo4j_memory,
-                         transaction_timeout_s=STATE.timeouts.max_s() + NEO4J_TIMEOUT_MARGIN_S,
-                         work_parent=STATE.scratch_dir)
-    try:
-        try:
-            server.start()
-            STATE.neo4j_server = server
-        except Neo4jError as exc:
-            STATE.neo4j_failure = neo4j_failed(dbname, "did not start", str(exc))
-        yield
-    finally:
-        STATE.neo4j_server = None
-        server.close()
+    return Neo4jServer(data_dir, memory=STATE.neo4j_memory,
+                       transaction_timeout_s=STATE.timeouts.max_s() + NEO4J_TIMEOUT_MARGIN_S,
+                       work_parent=STATE.scratch_dir)
 
 
-def neo4j_restart(dbname: str) -> None:
-    """Restarts the block's server, untimed, if it runs; one that does not
-    restart leaves STATE.neo4j_server None."""
-    server = STATE.neo4j_server
-    if server is None:
-        return
-    if not server.alive():
-        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
-    try:
-        server.restart()
-    except Neo4jError as exc:
-        STATE.neo4j_server = None
-        STATE.neo4j_failure = neo4j_failed(dbname, "did not restart", str(exc))
-
-
-def neo4j_prepare(dbname: str) -> str | None:
-    """Gets the block's server ready for a timed run, untimed: running
-    (restarted if it died), no transaction left, no GDS projection left,
-    query caches cleared. None if ready, else why not."""
-    server = STATE.neo4j_server
-    if server is None:
-        return STATE.neo4j_failure or "no Neo4j server"
-    if not server.alive():
-        neo4j_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
-        try:
-            server.restart()
-        except Neo4jError as exc:
-            STATE.neo4j_server = None
-            STATE.neo4j_failure = neo4j_failed(dbname, "did not restart", str(exc))
-            return STATE.neo4j_failure
+def _neo4j_ready(server: Server) -> str | None:
+    """No transaction left, no GDS projection left, query caches cleared."""
+    assert isinstance(server, Neo4jServer)
     if not server.end_transactions():
         return "transactions of earlier runs were still running on the Neo4j server"
     dropped = server.query(GDS_DROP_ALL)
@@ -792,147 +738,106 @@ def neo4j_prepare(dbname: str) -> str | None:
     return None
 
 
-# --- Virtuoso's server ----------------------------------------------------------
-
-def virtuoso_server_failed(dbname: str, what: str, detail: str) -> str:
-    """Logs, once, a failure of the Virtuoso server on `dbname`, and returns the
-    note each query it leaves without a server gets."""
-    warn(f"! the Virtuoso server on {dbname} {what} (see errors.log)")
-    STATE.errlog.write(f"===== VIRTUOSO SERVER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
-    STATE.errlog.flush()
-    return f"no Virtuoso server: it {what} (see the VIRTUOSO SERVER entry above)"
-
-
-@contextmanager
-def virtuoso_server(dbname: str) -> Iterator[None]:
-    """Runs a server on dbs/<dbname>.virtuoso for the duration of the block, if
-    that export exists; a server that does not start leaves STATE.virtuoso_server None."""
-    STATE.virtuoso_failure, STATE.virtuoso_stale = "", False
+def _open_virtuoso(dbname: str) -> VirtuosoServer | None:
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX['virtuoso']}"
     if not data_dir.is_dir():
-        yield
-        return
+        return None
     assert STATE.virtuoso_memory is not None
-    server = VirtuosoServer(data_dir, memory=STATE.virtuoso_memory, checkpoint=False,
-                            work_parent=STATE.scratch_dir)
-    try:
-        try:
-            server.start()
-            STATE.virtuoso_server = server
-        except VirtuosoServerError as exc:
-            STATE.virtuoso_failure = virtuoso_server_failed(dbname, "did not start", str(exc))
-        yield
-    finally:
-        STATE.virtuoso_server = None
-        server.close()
+    return VirtuosoServer(data_dir, memory=STATE.virtuoso_memory, checkpoint=False,
+                          work_parent=STATE.scratch_dir)
 
 
-def virtuoso_server_restart(dbname: str) -> None:
-    """Restarts the block's server, untimed, if it runs; one that does not
-    restart leaves STATE.virtuoso_server None."""
-    server = STATE.virtuoso_server
-    if server is None:
-        return
-    if not server.alive():
-        virtuoso_server_failed(dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
-    try:
-        server.restart()
-        STATE.virtuoso_stale = False
-    except VirtuosoServerError as exc:
-        STATE.virtuoso_server = None
-        STATE.virtuoso_failure = virtuoso_server_failed(dbname, "did not restart", str(exc))
-
-
-def virtuoso_server_prepare(dbname: str) -> str | None:
-    """Gets the block's server ready for a timed run, untimed: running, and
-    restarted if it died or a query that timed out may still run on it.
-    None if ready, else why not."""
-    server = STATE.virtuoso_server
-    if server is None:
-        return STATE.virtuoso_failure or "no Virtuoso server"
-    if not server.alive() or STATE.virtuoso_stale:
-        virtuoso_server_restart(dbname)
-        if STATE.virtuoso_server is None:
-            return STATE.virtuoso_failure
-    return None
-
-
-# --- Virtuoso server management (Docker, benchmark_test.py --docker) ------------
-
-def virtuoso_failed(dbname: str, what: str, detail: str) -> str:
-    """Logs, once, a failure of the Virtuoso container on `dbname`, and returns the
-    note each query it leaves without a container gets."""
-    warn(f"! the Virtuoso container on {dbname} {what} (see errors.log)")
-    STATE.errlog.write(f"===== VIRTUOSO CONTAINER | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
-    STATE.errlog.flush()
-    return f"no Virtuoso container: it {what} (see the VIRTUOSO CONTAINER entry above)"
-
-
-@contextmanager
-def virtuoso_container(dbname: str) -> Iterator[None]:
-    """Runs a container on dbs/virtuoso_dbs/<dbname> for the duration of the block, if
-    that database exists; a container that does not start leaves STATE.virtuoso_container None.
-
-    Containers should be created beforehand using create_virtuoso_containers.py.
-    """
-    STATE.virtuoso_failure = ""
-    # Check for database directory (created by create_virtuoso_containers.py)
+def _open_container(dbname: str) -> VirtuosoContainer | None:
+    """The container on dbs/virtuoso_dbs/<dbname>, made by create_virtuoso_containers.py."""
     data_dir = VIRTUOSO_DATABASES_DIR / dbname
     if not data_dir.is_dir():
-        yield
-        return
-    container_name = f"virtuoso_{dbname}"
-    container = VirtuosoContainer(data_dir, container_name=container_name)
-    try:
-        try:
-            container.start()
-            STATE.virtuoso_container = container
-        except VirtuosoError as exc:
-            STATE.virtuoso_failure = virtuoso_failed(dbname, "did not start", str(exc))
-        yield
-    finally:
-        STATE.virtuoso_container = None
-        container.close()
+        return None
+    return VirtuosoContainer(data_dir, container_name=f"virtuoso_{dbname}")
 
 
-def virtuoso_restart(dbname: str) -> None:
-    """Restarts the block's container, untimed, if it runs; one that does not
-    restart leaves STATE.virtuoso_container None."""
-    container = STATE.virtuoso_container
-    if container is None:
-        return
-    if not container.alive():
-        virtuoso_failed(dbname, "died, and was restarted", f"its log ended with:\n{container.log_tail()}")
-    try:
-        container.restart()
-    except VirtuosoError as exc:
-        STATE.virtuoso_container = None
-        STATE.virtuoso_failure = virtuoso_failed(dbname, "did not restart", str(exc))
-
-
-def virtuoso_prepare(dbname: str) -> str | None:
-    """Gets the block's container ready for a timed run, untimed: running
-    (restarted if it died), query caches cleared. None if ready, else the reason why not ready."""
-    container = STATE.virtuoso_container
-    if container is None:
-        return STATE.virtuoso_failure or "no Virtuoso container"
-    if not container.alive():
-        virtuoso_failed(dbname, "died, and was restarted", f"its log ended with:\n{container.log_tail()}")
-        try:
-            container.restart()
-        except VirtuosoError as exc:
-            STATE.virtuoso_container = None
-            STATE.virtuoso_failure = virtuoso_failed(dbname, "did not restart", str(exc))
-            return STATE.virtuoso_failure
-    # Clear Virtuoso query caches
-    cleared = container.query("DB.DBA.SPARQL.CLEAR_CACHE();")
+def _container_ready(server: Server) -> str | None:
+    """Query caches cleared, then a checkpoint."""
+    assert isinstance(server, VirtuosoContainer)
+    cleared = server.query("DB.DBA.SPARQL.CLEAR_CACHE();")
     if cleared.returncode != 0:
         return f"could not clear the Virtuoso query caches: {cleared.stderr.strip()}"
-    # Force checkpoint to ensure caches are persisted as cleared
-    checkpoint = container.query("CHECKPOINT;")
+    checkpoint = server.query("CHECKPOINT;")
     if checkpoint.returncode != 0:
         return f"CHECKPOINT failed: {checkpoint.stderr.strip()}"
     return None
+
+
+NEO4J_SERVER = ServerKind("Neo4j server", _open_neo4j, Neo4jError, _neo4j_ready)
+VIRTUOSO_SERVER = ServerKind("Virtuoso server", _open_virtuoso, VirtuosoServerError, lambda server: None)
+VIRTUOSO_CONTAINER = ServerKind("Virtuoso container", _open_container, VirtuosoError, _container_ready)
+
+
+def server_kind(engine: str) -> ServerKind | None:
+    """The kind of server `engine`'s block runs, None if it runs none."""
+    if engine == NEO4J_ENGINE:
+        return NEO4J_SERVER
+    if engine == "virtuoso":
+        return VIRTUOSO_CONTAINER if STATE.virtuoso_docker else VIRTUOSO_SERVER
+    return None
+
+
+def server_failed(kind: ServerKind, dbname: str, what: str, detail: str) -> str:
+    """Logs, once, a failure of the server on `dbname`, and returns the
+    note each query it leaves without a server gets."""
+    warn(f"! the {kind.label} on {dbname} {what} (see errors.log)")
+    STATE.errlog.write(f"===== {kind.label.upper()} | {dbname} | {what} =====\n{detail.rstrip()}\n\n")
+    STATE.errlog.flush()
+    return f"no {kind.label}: it {what} (see the {kind.label.upper()} entry above)"
+
+
+@contextmanager
+def block_server(kind: ServerKind, dbname: str) -> Iterator[None]:
+    """Runs a server on `dbname`'s export for the duration of the block, if
+    that export exists; a server that does not start leaves STATE.server None."""
+    STATE.server_failure, STATE.server_stale = "", False
+    server = kind.open(dbname)
+    if server is None:
+        yield
+        return
+    try:
+        try:
+            server.start()
+            STATE.server = server
+        except kind.error as exc:
+            STATE.server_failure = server_failed(kind, dbname, "did not start", str(exc))
+        yield
+    finally:
+        STATE.server = None
+        server.close()
+
+
+def restart_server(kind: ServerKind, dbname: str) -> None:
+    """Restarts the block's server, untimed, if it runs; one that does not
+    restart leaves STATE.server None."""
+    server = STATE.server
+    if server is None:
+        return
+    if not server.alive():
+        server_failed(kind, dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
+    try:
+        server.restart()
+        STATE.server_stale = False
+    except kind.error as exc:
+        STATE.server = None
+        STATE.server_failure = server_failed(kind, dbname, "did not restart", str(exc))
+
+
+def prepare_server(kind: ServerKind, dbname: str) -> str | None:
+    """Gets the block's server ready for a timed run, untimed: running, and
+    restarted if it died or a query that timed out may still run on it, then
+    `kind.ready`. None if ready, else why not."""
+    if STATE.server is None:
+        return STATE.server_failure or f"no {kind.label}"
+    if not STATE.server.alive() or STATE.server_stale:
+        restart_server(kind, dbname)
+        if STATE.server is None:
+            return STATE.server_failure
+    return kind.ready(STATE.server)
 
 
 # Rows of one graph, by (query class, combo): what print_section compares.
@@ -970,24 +875,16 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
         stage, status = STATE.lost_exports[(dbname, engine)]
         log_error(dbname, engine, "(all)", "(all)", value=lost_query_value(status),
                   note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
-    # TODO: @Rémi below, the 'and not lost' condition was added after adding the virtuoso container case
-    #      Maybe that condition applies also to virtuoso
-    with neo4j_server(dbname) if engine == NEO4J_ENGINE and not lost else \
-            virtuoso_container(dbname) if engine == "virtuoso" and STATE.virtuoso_docker else \
-            virtuoso_server(dbname) if engine == "virtuoso" and not lost else nullcontext():
+    kind = None if lost else server_kind(engine)
+    with block_server(kind, dbname) if kind is not None else nullcontext():
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
         for queryclass, combos in class_combos.items():
             if not combos or not engine_specs[queryclass]:
                 continue
-            if engine == NEO4J_ENGINE and not fresh and not lost:
-                neo4j_restart(dbname)
-            # TODO @Rémi 'and not lost' needed as well ?
-            elif engine == "virtuoso" and STATE.virtuoso_docker and not fresh:
-                virtuoso_restart(dbname)
-            elif engine == "virtuoso" and not fresh and not lost:
-                virtuoso_server_restart(dbname)
+            if kind is not None and not fresh:
+                restart_server(kind, dbname)
             fresh = False
             if not lost:
                 evict(engine, dbname)
