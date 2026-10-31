@@ -20,7 +20,7 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
                                graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
@@ -162,7 +162,6 @@ class LocalRoot:
     def destroy(self) -> None:
         shutil.rmtree(self.root, ignore_errors=True)
 
-
 # --- the steps of each graph ------------------------------------------------------
 
 def _size(path: Path) -> int:
@@ -200,7 +199,9 @@ class Stage:
 
 
 # the export stage that makes each engine's database
-ENGINE_STAGE = {"sqlite3": "sqlite", "lbug": "lbug", NEO4J_ENGINE: "neo4j", "virtuoso": "virtuoso",
+
+ENGINE_STAGE = {"sqlite3": "sqlite",  "lbug": "lbug", NEO4J_ENGINE: "neo4j",
+                "virtuoso": "virtuoso", QLEVER_ENGINE: "qlever",
                 **{engine: "duckdb" for engine in DUCKDB_CLI},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
@@ -227,6 +228,11 @@ STAGES = (
     Stage("virtuoso", ("sqlite",), ("virtuoso",),
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], (".virtuoso",), False,
           listed=".virtuoso"),
+    Stage("rdf", ("sqlite",), None,
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"), "--db-path", f"${{DBG_DBS_DIR:?}}/{g}.sqlite", "--nt-output-dir", f"${{DBG_DBS_DIR:?}}"],
+          (".nt",), False, listed=".nt"),
+    Stage("qlever", ("rdf",), (QLEVER_ENGINE,),
+          lambda g: [str(EXPORT_DIR / "export_qlever.sh"), g], (".qlever",), False, listed=".qlever"),
 )
 STAGE_BY_NAME = {s.name: s for s in STAGES}
 

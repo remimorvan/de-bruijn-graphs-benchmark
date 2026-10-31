@@ -78,6 +78,7 @@ OLD=(
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
 	"${DBDIR:?}/${DBNAME:?}_csv" "${DBDIR:?}/${DBNAME:?}_parquet"
 	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
+	"${DBDIR:?}/${DBNAME:?}.nt" "${DBDIR:?}/${DBNAME:?}.qlever" "${DBDIR:?}/.${DBNAME:?}.qlever."*
 )
 shopt -u nullglob
 rm -rf "${OLD[@]:?}"
@@ -86,7 +87,9 @@ mv "${DATA:?}/${DBNAME:?}.sqlite" \
    "${DATA:?}/${DBNAME:?}.duckdb" \
    "${DATA:?}/${DBNAME:?}_csv" \
    "${DATA:?}/${DBNAME:?}_parquet" \
+   "${DATA:?}/${DBNAME:?}.nt" \
    "${DBDIR:?}/"
+# Note: .qlever directory is created directly in dbs/ by export_qlever.sh, not in DATA/
 SUCCESS=1
 
 # Builds the property graphs from the CSVs, in dbs/.
@@ -96,4 +99,13 @@ created "${DBNAME}.lbug"
 created "${DBNAME}.neo4j/"
 "$PYTHON" "$HERE/export_virtuoso.py" "$DBNAME"
 created "${DBNAME}.virtuoso/"
+
+# Build RDF from sqlite
+"$PYTHON" "$HERE/export_rdf.py" --db-path "$DBDIR/$DBNAME.sqlite" --nt-output-dir "$DBDIR"
+created "${DBNAME}.nt"
+
+# Build QLever database from RDF
+"$HERE/export_qlever.sh" "$DBNAME"
+created "${DBNAME}.qlever/"
+
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

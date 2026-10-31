@@ -1,23 +1,46 @@
 SPARQL
+
+# Returns MIN(sum_of_sequence_lengths - k * edge_count) across all paths
+#   - k from :GraphInfo :k ?k
+#   - sum_of_sequence_lengths = SUM(STRLEN(?seq)) for path nodes + STRLEN(?first_seq) for first node
+#   - edge_count = MAX(?dist)
 PREFIX : <http://dbgbench/>
 
-SELECT ?uleft ?uright ?dist
+SELECT (MIN(?score) AS ?min_score)
 WHERE {
-    ?uleft :annotation/:annotationFullname ':LEFT' .
-    ?s :unitig ?uleft .
-    ?uright :annotation/:annotationFullname ':RIGHT' .
-    ?o :unitig ?uright .
-    {
+  {
+    SELECT ?path
+           (SUM(?seq_len) + STRLEN(?first_seq) - ?k * (MAX(?dist)) AS ?score)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname ':LEFT' .
+      ?uright :annotation/:annotationFullname ':RIGHT' .
+      ?s :unitig ?uleft .
+      ?o :unitig ?uright .
+      ?uleft :sequence ?first_seq .
+      ?node :unitig/:sequence ?seq .
+      BIND(STRLEN(?seq) AS ?seq_len)
+
+      {
         SELECT ?s ?o
         WHERE {
-            { ?s :successor ?o . }
-            FILTER NOT EXISTS {
-                  ?o :unitig/:annotation ?a . ?a :annotationType ':BLOCK' .  ?a :annotationFullname ?n .
-                  FILTER (?n != ':RIGHT') }
+          { ?s :successor ?o . }
+          FILTER NOT EXISTS {
+            ?o :unitig/:annotation ?a .
+            ?a :annotationType ':BLOCK' .
+            ?a :annotationFullname ?n .
+            FILTER (?n != ':RIGHT')
+          }
         }
-    } OPTION(TRANSITIVE, T_MIN(1), T_MAX(:MAXDEPTH),
+      }
+      OPTION(TRANSITIVE, T_MIN(1), T_MAX(:MAXDEPTH),
              T_STEP('step_no') as ?dist,
+             T_STEP(?s) as ?node,
+             T_STEP('path_id') as ?path,
              T_IN(?s), T_OUT(?o),
              T_DISTINCT,
-             T_SHORTEST_ONLY, T_DIRECTION 3)
+             T_DIRECTION 3)
+    }
+    GROUP BY ?path ?k ?first_seq
+  }
 };

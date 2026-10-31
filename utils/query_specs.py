@@ -9,7 +9,7 @@ from pathlib import Path
 
 from utils.console import yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_VERSION_SUFFIX, ENGINE_SUFFIX, PY_ENGINES, SQL_ENGINES,
-                           RDF_VIRTUOSO_ENGINE)
+                           RDF_VIRTUOSO_ENGINE, RDF_QLEVER_ENGINE)
 from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 
@@ -183,11 +183,13 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".cypher")]), "cypher"
     elif name.endswith("virtuoso.sparql"):
         base, qtype = path.with_name(name[: -len(".virtuoso.sparql")]), "virtuoso.sparql"
+    elif name.endswith(".qlever.sparql"):
+        base, qtype = path.with_name(name[: -len(".qlever.sparql")]), "qlever.sparql"
     elif name.endswith(".sql"):
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
     else:
         raise ValueError("Unknown query type for file '%s'" % name)
-    language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES, "virtuoso.sparql": RDF_VIRTUOSO_ENGINE}.get(qtype, tuple(PY_ENGINES))
+    language_engines = {"sql": SQL_ENGINES, "cypher": CYPHER_ENGINES, "virtuoso.sparql": RDF_VIRTUOSO_ENGINE, "qlever.sparql": RDF_QLEVER_ENGINE}.get(qtype, tuple(PY_ENGINES))
     engines, specific = language_engines, False
     for engine in language_engines:
         suffix = ENGINE_SUFFIX.get(engine)
@@ -218,6 +220,7 @@ def discover_queries() -> list[QuerySpec]:
         + sorted(QUERIESDIR.glob("*/*.cypher"))
         + sorted(QUERIESDIR.glob("*/*.py"))
         + sorted(QUERIESDIR.glob("*/*.virtuoso.sparql"))
+        + sorted(QUERIESDIR.glob("*/*.qlever.sparql"))
     )
     specs = [classify(p) for p in files if not p.parent.name.startswith("_")]
     overridden = {(s.queryclass, s.queryname, s.qtype, e) for s in specs if s.specific for e in s.engines}

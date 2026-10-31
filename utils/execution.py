@@ -22,9 +22,12 @@ from typing import Callable, Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix)
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args,
+                           cap_prefix)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
+from utils.qlever_server import QLeverServer, QLeverError
+
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.virtuoso_server import (ISQL, ISQL_ERROR, VIRTUOSO_T, VirtuosoError as VirtuosoServerError,
                                    VirtuosoServer, isql_env)
@@ -99,6 +102,21 @@ def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
     raise ValueError(f"Unsupported query class {queryclass}")
 
 
+def qlever_line_to_csv_row(line: str, queryclass: str) -> str:
+    """Convert QLever CSV output line to standardized format."""
+    if queryclass == "tips":
+        return unmake_unitig_node(line)
+    elif queryclass == "simple_bubbles":
+        elts = line.split(",")
+        if len(elts) != 4:
+            raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
+        return ",".join(map(unmake_unitig_node, elts))
+    elif queryclass == "reachability_between_annotations":
+        return "not supported"
+    # Default: return line as-is (it's already CSV from --accept text/csv)
+    return line.strip()
+
+
 def row_sort_key(row: str, output_types: list[str]) -> tuple[tuple[int, int | str] | str, ...]:
     """Declared-type prefix (numeric where declared int) plus any undeclared
     trailing fields raw -- never drops a field, or rows tying on the declared
@@ -142,6 +160,11 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str]:
 
         # Now only the actual result lines are in rows
         rows = [virtuoso_line_to_csv_row(line, queryclass) for line in rows]
+    elif qtype == "qlever.sparql":
+        # QLever with --accept text/csv outputs clean CSV rows
+        rows = rows[1:]
+        rows = [line.strip() for line in rows]
+        rows = [qlever_line_to_csv_row(line, queryclass) for line in rows]
 
     rows.sort(key=lambda r: row_sort_key(r, output_types))
 
@@ -525,6 +548,66 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
             break
 
 
+def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+               query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
+    """Runs a .qlever.sparql query on the block's QLever server.
+    
+    QLever queries connect via --port and --host-name flags, so they can run
+    from any directory (like Neo4j). The workflow is:
+    1. Ensure server is running (started by block_server)
+    2. Clear cache at start of each query class (handled by prepare_server)
+    3. Run query with qlever query --port 7531 --host-name localhost --accept text/csv
+    4. Server is stopped after query class (handled by context manager)
+    """
+    record_query(queryclass, combo, qfile, query_text)
+    data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
+    if not data_dir.is_dir():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"db not found: {data_dir}")
+        return
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    # QLever server port from Qleverfile.template
+    QLEVER_PORT = 7531
+    
+    for repetition in range(1, STATE.repeat + 1):
+        note = prepare_server(QLEVER_SERVER, dbname)
+        if note is not None:
+            emit(dbname, engine, queryclass, queryname, label, "ERROR", repetition=repetition)
+            log_error(dbname, engine, queryclass, label, note=note)
+            advance_progress()
+            break
+        
+        server = STATE.server
+        assert isinstance(server, QLeverServer)
+        
+        # Pass query text directly on the command line
+        # QLever accepts the query as a positional argument
+        try:
+            # Execute: qlever query --port 7531 --host-name localhost --accept text/csv <query_text>
+            query_text = query_text.replace("\n", " ")
+
+            cmd = ["qlever", "query", "--port", str(QLEVER_PORT), "--host-name", "localhost",
+                   "--accept", "text/csv", query_text]
+            kind, ms, err = execute(cmd, None, raw_path, env=None)
+
+            if kind == "ok" and not raw_path.exists():
+                # Empty result is valid
+                raw_path.write_text("")
+            
+            n_rows, sha = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
+            finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
+                     repetition)
+        except Exception:
+            advance_progress()
+            raise
+        
+        advance_progress()
+        if kind != "ok":
+            break
+
+
 def lost_query_value(export_status: str) -> str:
     """time.csv's value for a query whose database's export failed with `export_status`:
     OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
@@ -556,6 +639,14 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
                     text = text.replace(ph, v1)
             run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
             run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+        elif spec.qtype == "qlever.sparql":
+            text = spec.path.read_text()
+            if vals:
+                for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                    v1 = v.replace("'", "")
+                    v1 = v1.replace('"', '\\"')
+                    text = text.replace(ph, v1)
+            run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
         else:
             text = spec.path.read_text()
             if vals:
@@ -568,7 +659,6 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
             emit(dbname, engine, spec.queryclass, spec.queryname, label, "ERROR", repetition=repetition)
         log_error(dbname, engine, spec.queryclass, label, traceback.format_exc(),
                   note="an exception in the benchmark while running this query; the run went on")
-
 
 # --- warm-up -------------------------------------------------------------------
 
@@ -700,7 +790,7 @@ def evict(engine: str, dbname: str) -> None:
 
 # --- the servers of the neo4j and virtuoso blocks --------------------------------
 
-Server = Neo4jServer | VirtuosoServer | VirtuosoContainer
+Server = Neo4jServer | VirtuosoServer | VirtuosoContainer | QLeverServer
 
 
 @dataclass(frozen=True)
@@ -767,9 +857,25 @@ def _container_ready(server: Server) -> str | None:
     return None
 
 
+def _open_qlever(dbname: str) -> QLeverServer | None:
+    data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[QLEVER_ENGINE]}"
+    if not data_dir.is_dir():
+        return None
+    return QLeverServer(data_dir)
+
+
+def _qlever_ready(server: Server) -> str | None:
+    """Query cache cleared."""
+    assert isinstance(server, QLeverServer)
+    if not server.clear_cache():
+        return "could not clear the QLever query cache"
+    return None
+
+
 NEO4J_SERVER = ServerKind("Neo4j server", _open_neo4j, Neo4jError, _neo4j_ready)
 VIRTUOSO_SERVER = ServerKind("Virtuoso server", _open_virtuoso, VirtuosoServerError, lambda server: None)
 VIRTUOSO_CONTAINER = ServerKind("Virtuoso container", _open_container, VirtuosoError, _container_ready)
+QLEVER_SERVER = ServerKind("QLever server", _open_qlever, QLeverError, _qlever_ready)
 
 
 def server_kind(engine: str) -> ServerKind | None:
@@ -778,6 +884,8 @@ def server_kind(engine: str) -> ServerKind | None:
         return NEO4J_SERVER
     if engine == "virtuoso":
         return VIRTUOSO_CONTAINER if STATE.virtuoso_docker else VIRTUOSO_SERVER
+    if engine == QLEVER_ENGINE:
+        return QLEVER_SERVER
     return None
 
 
