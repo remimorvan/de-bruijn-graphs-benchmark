@@ -26,7 +26,7 @@ from utils.environment import (append_database_line, append_section, duckdb_sett
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
 from utils.resource_cap import oom_kills, usable_cpus
 from utils.run import GraphHooks
-from utils.run_state import CODE_DIR, PYTHON, STATE
+from utils.run_state import CODE_DIR, PYTHON, STATE, db_dir
 
 PEAK_RSS = CODE_DIR / "utils" / "peak_rss.py"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -228,8 +228,9 @@ STAGES = (
     Stage("virtuoso", ("sqlite",), ("virtuoso",),
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], (".virtuoso",), False,
           listed=".virtuoso"),
-    Stage("rdf", ("sqlite",), None,
-          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"), "--db-path", f"${{DBG_DBS_DIR:?}}/{g}.sqlite", "--nt-output-dir", f"${{DBG_DBS_DIR:?}}"],
+    Stage("rdf", ("sqlite",), (QLEVER_ENGINE,),
+          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_rdf.py"), "--db-path", str(db_dir() / f"{g}.sqlite"),
+                     "--nt-output-dir", str(db_dir())],
           (".nt",), False, listed=".nt"),
     Stage("qlever", ("rdf",), (QLEVER_ENGINE,),
           lambda g: [str(EXPORT_DIR / "export_qlever.sh"), g], (".qlever",), False, listed=".qlever"),
