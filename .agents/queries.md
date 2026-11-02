@@ -84,13 +84,18 @@ semantics of each class are in `docs/queries.md`.
   compared with the others like any engine's; `plot_results/` draws Neo4j's
   `_gds`/`_all` as engines of their own.
 - `<q>.virtuoso.sparql` files run on `virtuoso` (through `isql`, so they
-  start with `SPARQL` and end with `;`); other `.sparql` files are not run.
-  `reachability_between_annotations` is unfinished on Virtuoso (2026-10-23,
-  covid 256): with `T_DIRECTION 3` its transitive search exceeds Virtuoso's
-  1 GB transitive temp memory after ~10 s (`ERROR`), a per-query limit no
-  ini setting raises and SPARQL's `OPTION (TRANSITIVE …)` has no option for;
-  with `T_DIRECTION 1` it returns 0 rows where the SQL engines find 1; and
-  `virtuoso_line_to_csv_row` returns `not supported` for its rows.
+  start with `SPARQL` and end with `;`), `<q>.qlever.sparql` files on
+  `qlever`; other `.sparql` files are not run.
+  `reachability_between_annotations` enumerates every path from `:LEFT`
+  (`T_STEP('path_id')`) and takes the shortest, as `OPTION (TRANSITIVE …)`
+  has no weighted search. Its gotchas (checked 2026-11-01 on covid 256):
+  `T_DISTINCT` keeps one path per (start, end) pair; `T_STEP` rows include
+  step 0, the start; it lists walks, cycles included, unless `T_NO_CYCLES`
+  (the shortest walk has no cycle, so the minimum is unchanged); with both ends bound Virtuoso ran the search backwards
+  (`T_DIRECTION` set to 2) and refused `T_STEP(?s)`, so the end is checked
+  by a `FILTER EXISTS`; it refuses `HAVING` without `GROUP BY`. Its 1 GB
+  transitive temp memory is a per-query limit no ini setting raises; exceeding
+  it is recorded as `OOM`, under a far lower cap than the other engines'.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);

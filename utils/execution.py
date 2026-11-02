@@ -56,7 +56,8 @@ ENGINE_FAILURES = (
     ("diskfull", re.compile(r"No space left on device|database or disk is full")),
     ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
                        r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
-                       r"|Memory required to run .* exceeds available memory", re.IGNORECASE)),
+                       r"|Memory required to run .* exceeds available memory"
+                       r"|Exceeded \d+ bytes in transitive temp memory", re.IGNORECASE)),
     ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut")),
 )
 
@@ -98,7 +99,7 @@ def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
             raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
         return ",".join(map(unmake_unitig_node, elts))
     elif queryclass == "reachability_between_annotations":
-        return "not supported"
+        return line
     raise ValueError(f"Unsupported query class {queryclass}")
 
 
