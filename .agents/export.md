@@ -165,6 +165,21 @@ signs `IN (-1, 1)` and `abundance <> 0`. SQLite's composite-key tables are
 
 ## Templates
 
+TigerGraph is optional in `export_all.sh` (`--tigergraph`), selected
+automatically in full mode for either TigerGraph engine. Its Python
+exporter consumes the same CSVs, converting them to JSON lines so quoted
+newlines remain field values. The loader checks vertex/edge counts against
+the input before installing the three GSQL queries. The export directory
+contains data, logs, scratch files and a manifest with the pinned image,
+query hashes, CSV hashes and counts. Runtime refuses stale installed query
+sources. All persistent paths are under `DBG_DBS_DIR`; never substitute a
+Docker volume outside the node's local root. Containers are disposable;
+storage locks and labels prevent concurrent use of the same export.
+
+The 4.2.4 bulk JSON loader retains string escapes: restore attributes with
+quotes, backslashes or control characters via batched REST JSON upserts
+before validation/installation. This is export work, never timed query work.
+
 `.sql`/`.cypher` files under `export_dbs/templates/` are filled with `sed`
 into a temp file. Keep their placeholders: `:NAME` (`:DBNAME`), in
 SQL and Cypher alike, as in query files. `<...>` in a

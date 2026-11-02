@@ -18,6 +18,7 @@ import platform
 import shutil
 import sqlite3
 import subprocess
+import sys
 import textwrap
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix
 from utils.resource_cap import LBUG_BUFFER_ENV, usable_cpus
 from utils.run_state import SCIPY_PYTHON
+from utils.tigergraph import IMAGE as TIGERGRAPH_IMAGE
 
 PROBE_TIMEOUT_S = 10
 UNAVAILABLE = "unavailable"
@@ -281,6 +283,8 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
         virtuoso_line(),
+        _kv("tigergraph", TIGERGRAPH_IMAGE),
+        _kv("tg client", f"Python {sys.version.split()[0]}   ({sys.executable})"),
         scipy_line(),
     ]
     if not python.exists():
@@ -531,7 +535,8 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".virtuoso", SIGNED_SQLITE_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".virtuoso", ".tigergraph",
+                                SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False

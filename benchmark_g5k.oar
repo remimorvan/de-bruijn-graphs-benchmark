@@ -27,13 +27,17 @@ shift
 TOOLS="$HERE/tools"
 
 MISSING=()
-for path in "$TOOLS/bin/sqlite3" "$TOOLS/bin/duckdb-1.5" "$TOOLS/bin/duckdb-2.0" "$TOOLS/bin/lbug" \
-	"$TOOLS/neo4j/bin/neo4j" "$TOOLS/gds" "$TOOLS/java/bin/java" "$TOOLS/neo4j-venv/bin/python" \
-	"$TOOLS/scipy-venv/bin/python" "$HERE/venv/bin/python"; do
+if [ ! -x "$HERE/venv/bin/python" ]; then
+	echo "$0: missing $HERE/venv/bin/python; run install/all.sh on a frontend" >&2
+	exit 1
+fi
+cd "$HERE"
+REQUIRED="$("$HERE/venv/bin/python" -m utils.benchmark_requirements "$CONFIG")"
+while IFS= read -r path; do
 	if [ ! -x "$path" ]; then
 		MISSING+=("$path")
 	fi
-done
+done <<< "$REQUIRED"
 if [ ${#MISSING[@]} -gt 0 ]; then
 	echo "$0: missing ${MISSING[*]}; run install/all.sh on a frontend" >&2
 	exit 1
@@ -46,4 +50,12 @@ fi
 
 export PATH="$TOOLS/bin:$HERE/venv/bin:$PATH"
 cd "$HERE"
+if "$HERE/venv/bin/python" -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as stream:
+    engines = tomllib.load(stream).get("engines")
+sys.exit(0 if engines is None or set(engines) & {"tigergraph", "tigergraph_interpreted"} else 1)
+' "$CONFIG"; then
+	PYTHON="$HERE/venv/bin/python" bash "$HERE/install/tigergraph.sh"
+fi
 exec "$HERE/venv/bin/python" "$HERE/benchmark_full.py" "$CONFIG" "$@"

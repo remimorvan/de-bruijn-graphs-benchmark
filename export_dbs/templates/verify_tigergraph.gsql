@@ -1,0 +1,18 @@
+CREATE QUERY dbgbench_counts() FOR GRAPH DBG SYNTAX V2 {
+  SumAccum<INT> @@transitions;
+  SumAccum<INT> @@of;
+  SumAccum<INT> @@annotations;
+  SumAccum<INT> @@colors;
+  units = {Unitigs.*};
+  states = {States.*};
+  labels = {Annotations.*};
+  colours = {Colours.*};
+  info = {GraphInfo.*};
+  counted = SELECT s FROM states:s -(Transition>:e)- States:t ACCUM @@transitions += 1;
+  counted = SELECT s FROM states:s -(Of>:e)- Unitigs:u ACCUM @@of += 1;
+  counted_units = SELECT u FROM units:u -(HasAnnotation>:e)- Annotations:a ACCUM @@annotations += 1;
+  counted_units = SELECT u FROM units:u -(HasColour>:e)- Colours:c ACCUM @@colors += 1;
+  PRINT units.size() AS nodes, states.size() AS states, labels.size() AS annotation_names,
+        colours.size() AS color_names, info.size() AS graph_info, @@transitions AS signed_edges,
+        @@of AS state_unitigs, @@annotations AS annotations, @@colors AS colors;
+}

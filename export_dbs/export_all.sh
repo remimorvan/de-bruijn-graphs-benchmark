@@ -6,8 +6,8 @@ set -euo pipefail
 # and stores them in dbs/ at the root of the code worktree.
 # ---
 
-if [ $# -ne 1 ]; then
-	echo "Usage: $0 <db_name>" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ] || { [ $# -eq 2 ] && [ "$2" != "--tigergraph" ]; }; then
+	echo "Usage: $0 <db_name> [--tigergraph]" >&2
 	exit 1
 fi
 
@@ -107,4 +107,8 @@ created "${DBNAME}.nt"
 "$HERE/export_qlever.sh" "$DBNAME"
 created "${DBNAME}.qlever/"
 
+if [ "${2:-}" = "--tigergraph" ]; then
+	"$PYTHON" "$HERE/export_tigergraph.py" "$DBNAME"
+	created "${DBNAME}.tigergraph/"
+fi
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

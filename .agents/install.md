@@ -120,6 +120,14 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
 
 ## Other scripts
 
+`bash install/tigergraph.sh` installs the optional TigerGraph Community
+4.2.4 Docker image. Its version, platform and immutable digest are pinned
+in `install/tigergraph.json`, and the resolved identity is recorded in
+`tools/tigergraph-image.json`. Unlike the other installers, this requires
+native Linux x86-64 and a local Docker daemon; remote Docker and Desktop
+cannot provide the benchmark's local disk/cache semantics. It is not
+included in `all.sh`, since Docker access is optional.
+
 - `aria2.sh`: static `aria2c` on Linux (musl static binary from
   `abcfy2/aria2-static-build` 1.37.0); on macOS, symlinks existing `aria2c`
   or installs via Homebrew.

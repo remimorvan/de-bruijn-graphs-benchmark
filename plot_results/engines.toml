@@ -80,6 +80,20 @@ marker = "D"
 fill = "none"
 legend_row = 1
 
+[tigergraph]
+name = "TigerGraph compiled"
+colour = "pink"
+marker = "h"
+fill = "full"
+legend_row = 1
+
+[tigergraph_interpreted]
+name = "TigerGraph interpreted"
+colour = "pink"
+marker = "h"
+fill = "none"
+legend_row = 1
+
 [neo4j_gds]
 name = "GDS/Neo4j"
 colour = "orange"

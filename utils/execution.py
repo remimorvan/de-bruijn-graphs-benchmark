@@ -6,6 +6,7 @@ import ast
 import csv
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -23,10 +24,11 @@ from typing import Callable, Iterator
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
                            NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S,
-                           SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix)
-from utils.environment import append_eviction_failure
+                           SIGNED_SQLITE_SUFFIX, TIGERGRAPH_ENGINES, cap_args, cap_prefix)
+from utils.environment import append_eviction_failure, append_section
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.qlever_server import QLeverServer, QLeverError
+from utils.tigergraph import GADMIN, IMAGE as TIGERGRAPH_IMAGE, ROOT, TigerGraphError, TigerGraphServer, docker
 
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.virtuoso_server import (ISQL, ISQL_ERROR, VIRTUOSO_T, VirtuosoError as VirtuosoServerError,
@@ -595,6 +597,66 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             break
 
 
+def tigergraph_invocation(spec: QuerySpec, combo: tuple[str, ...], interpreted: bool) -> dict:
+    params: dict[str, str | int] = {}
+    if spec.queryclass == "reachability_between_annotations":
+        values = dict(zip(STATE.placeholders[spec.queryclass], combo))
+        for key, placeholder in (("left_label", ":LEFT"), ("right_label", ":RIGHT"),
+                                 ("block_type", ":BLOCK")):
+            value = values[placeholder]
+            if len(value) >= 2 and value[0] == value[-1] == "'":
+                value = value[1:-1].replace("''", "'")
+            params[key] = value
+        depth = int(values[":MAXDEPTH"])
+        if depth < 1:
+            raise ValueError("TigerGraph maxdepth must be positive")
+        params["maxdepth"] = depth
+    result: dict = {"query": spec.queryname, "params": params}
+    if interpreted:
+        result["source"] = spec.path.read_text()
+    return result
+
+
+def run_tigergraph(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...], label: str) -> None:
+    """Runs a .gsql query with utils/tigergraph_query.py on the block's TigerGraph container:
+    `tigergraph` calls the installed query, `tigergraph_interpreted` sends its source."""
+    record_query(spec.queryclass, combo, spec.path.name, spec.path.read_text())
+    interpreted = engine == "tigergraph_interpreted"
+    try:
+        payload = json.dumps(tigergraph_invocation(spec, combo, interpreted))
+    except (KeyError, ValueError) as exc:
+        emit(dbname, engine, spec.queryclass, spec.queryname, label, "ERROR")
+        log_error(dbname, engine, spec.queryclass, label, note=str(exc))
+        return
+    record_query(spec.queryclass, combo, spec.path.name + f".{engine}.json", payload + "\n")
+    raw_path = scratch_path(spec.queryclass, combo, spec.queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    for repetition in range(1, STATE.repeat + 1):
+        note = prepare_server(TIGERGRAPH_SERVER, dbname)
+        if note is not None:
+            emit(dbname, engine, spec.queryclass, spec.queryname, label, "ERROR", repetition=repetition)
+            log_error(dbname, engine, spec.queryclass, label, note=note)
+            advance_progress()
+            break
+        server = STATE.server
+        assert isinstance(server, TigerGraphServer)
+        uri = server.gsql_uri if interpreted else server.uri
+        cmd = [sys.executable, str(ROOT / "utils/tigergraph_query.py"), uri, "--timeout", str(STATE.timeout_s)]
+        kind, ms, err = execute(cmd, payload, raw_path)
+        kind = engine_failure(kind, err)
+        if kind == "error" and err and "TigerGraph TIMEOUT" in err:
+            kind = "timeout"
+        # a failed query may leave work running in the container
+        if kind != "ok":
+            STATE.server_stale = True
+        n_rows, sha = save_result(kind, raw_path, qtype="sql", queryclass=spec.queryclass)
+        finalize(dbname, engine, spec.queryclass, spec.queryname, label, kind, ms, err, n_rows, sha,
+                 repetition)
+        advance_progress()
+        if kind != "ok":
+            break
+
+
 def lost_query_value(export_status: str) -> str:
     """time.csv's value for a query whose database's export failed with `export_status`:
     OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
@@ -615,6 +677,8 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
     try:
         if spec.qtype == "py":
             run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
+        elif spec.qtype == "gsql":
+            run_tigergraph(dbname, engine, spec, combo, label)
         # elif spec.qtype == "generator":  # .sql.sh generators, disabled
         #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
         elif spec.qtype in ("virtuoso.sparql", "qlever.sparql"):
@@ -657,6 +721,8 @@ def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
         # both exit nonzero when merely started, hence a plain read
         "virtuoso": [(["sh", "-c", 'cat "$0" "$1" > /dev/null', str(VIRTUOSO_T), str(ISQL)], None)],
     }
+    for engine in TIGERGRAPH_ENGINES:
+        commands[engine] = [([sys.executable, "-c", "import csv, json, urllib.request"], None)]
     if virtuoso_docker:
         commands["virtuoso"] = [(["docker", "--version"], None)]
     py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
@@ -683,6 +749,10 @@ def engine_data_files(engine: str, dbname: str) -> list[Path]:
     """The existing files and directories `engine` reads its data from for `dbname`."""
     if engine in PY_ENGINES:
         mains = [STATE.db_dir / f"{dbname}{SIGNED_SQLITE_SUFFIX}"]
+    elif engine in TIGERGRAPH_ENGINES:
+        data = STATE.db_dir / f"{dbname}.tigergraph" / "data"
+        return [p for name in ("gstore", "gpe") for directory, _, files in os.walk(data / name)
+                for filename in files if not (p := Path(directory) / filename).is_symlink() and p.is_file()]
     elif engine == "virtuoso" and STATE.virtuoso_docker:
         # Virtuoso uses a directory, not a file with extension
         virtuoso_dir = STATE.db_dir / VIRTUOSO_DATABASES_DIR / dbname
@@ -772,7 +842,7 @@ def evict(engine: str, dbname: str) -> None:
 
 # --- the servers of the neo4j and virtuoso blocks --------------------------------
 
-Server = Neo4jServer | VirtuosoServer | VirtuosoContainer | QLeverServer
+Server = Neo4jServer | VirtuosoServer | VirtuosoContainer | QLeverServer | TigerGraphServer
 
 
 @dataclass(frozen=True)
@@ -854,10 +924,47 @@ def _qlever_ready(server: Server) -> str | None:
     return None
 
 
+def _open_tigergraph(dbname: str) -> TigerGraphServer | None:
+    data_dir = STATE.db_dir / f"{dbname}.tigergraph"
+    if not data_dir.is_dir():
+        return None
+    return TigerGraphServer(data_dir)
+
+
+def _tigergraph_ready(server: Server) -> str | None:
+    """Its settings in environment.log, once per started container."""
+    assert isinstance(server, TigerGraphServer)
+    if server.described:
+        return None
+    inspection = json.loads(docker("inspect", server.name))[0]
+    limits = inspection["HostConfig"]
+    try:
+        response_limit = server.exec(GADMIN, "config", "get", "GSQL.QueryResponseMaxSizeByte")
+    except TigerGraphError as exc:
+        response_limit = f"unavailable: {exc}"
+    append_section(STATE.env_log, f"tigergraph: {server.path.name.removesuffix('.tigergraph')}", [
+        f"image: {TIGERGRAPH_IMAGE}", f"image id: {inspection['Image']}",
+        f"server version: {server.manifest['version']}",
+        f"memory limit bytes: {limits['Memory']}; NanoCpus: {limits['NanoCpus']}",
+        "server startup/graph loading and shutdown: untimed; no client RSS reported",
+        "server initialized before timing; OS eviction does not clear internal caches",
+        "in-memory graph residency is not measured; no cold-data guarantee",
+        "compiled: installed GSQL; interpreted: source submitted on every request",
+        "client startup, HTTP transfer, interpretation (when used), execution and CSV encoding: timed",
+        "no extra memory cap; Neo4j uses its separately recorded dynamic heap/page-cache budget",
+        f"GSQL.QueryResponseMaxSizeByte: {response_limit}",
+        "response-size cap applies to HTTP output; CLI engines have no equivalent cap",
+        f"persistent files: {server.path}",
+    ])
+    server.described = True
+    return None
+
+
 NEO4J_SERVER = ServerKind("Neo4j server", _open_neo4j, Neo4jError, _neo4j_ready)
 VIRTUOSO_SERVER = ServerKind("Virtuoso server", _open_virtuoso, VirtuosoServerError, lambda server: None)
 VIRTUOSO_CONTAINER = ServerKind("Virtuoso container", _open_container, VirtuosoError, _container_ready)
 QLEVER_SERVER = ServerKind("QLever server", _open_qlever, QLeverError, _qlever_ready)
+TIGERGRAPH_SERVER = ServerKind("TigerGraph server", _open_tigergraph, TigerGraphError, _tigergraph_ready)
 
 
 def server_kind(engine: str) -> ServerKind | None:
@@ -868,6 +975,8 @@ def server_kind(engine: str) -> ServerKind | None:
         return VIRTUOSO_CONTAINER if STATE.virtuoso_docker else VIRTUOSO_SERVER
     if engine == QLEVER_ENGINE:
         return QLEVER_SERVER
+    if engine in TIGERGRAPH_ENGINES:
+        return TIGERGRAPH_SERVER
     return None
 
 

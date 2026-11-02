@@ -16,7 +16,8 @@ from types import FrameType
 from typing import NoReturn
 
 from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red, yellow
-from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S
+from utils.engines import (ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S,
+                           TIGERGRAPH_ENGINES)
 from utils.environment import append_completion, append_interrupted, write_environment_log
 from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
 from utils.qlever_server import SERVER_OPTIONS as QLEVER_SERVER_OPTIONS, orphaned_servers as orphaned_qlever_servers
@@ -30,6 +31,8 @@ from utils.recording import (NO_OUTPUT_VALUES, database_sizes, log_error, print_
 from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
                                mark_run_dir, push_run_dir)
 from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, STATE, Timeouts
+from utils.tigergraph import (TigerGraphError, check_installation as tigergraph_check_installation,
+                              running_servers as tigergraph_running_servers)
 
 NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query class, untimed;"
                        " query caches cleared before each run)")
@@ -252,6 +255,17 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                      f"Stop it with: kill -TERM -{pgid}"))
     if orphans:
         sys.exit("benchmark: stop the servers above first")
+    tigergraph_existing = tigergraph_running_servers()
+    for name in tigergraph_existing:
+        print(yellow(f"! a TigerGraph benchmark container is already running: {name}; it holds memory. "
+                     f"Stop it before measuring another run: docker stop {name}"))
+    if tigergraph_existing:
+        sys.exit("benchmark: stop the TigerGraph containers above first")
+    if STATE.selected_engines.intersection(TIGERGRAPH_ENGINES):
+        try:
+            tigergraph_check_installation()
+        except TigerGraphError as exc:
+            sys.exit(f"benchmark: TigerGraph unavailable: {exc}")
     if NEO4J_ENGINE in STATE.selected_engines:
         try:
             STATE.neo4j_memory = memory_recommendation(available_memory_mb())
@@ -289,6 +303,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
          *[(f"timeout {name}", f"{s * 1000:.0f} ms") for name, s in STATE.timeouts.overrides()],
          ("--repeat", str(STATE.repeat)),
          ("cache eviction", STATE.eviction_note),
+         ("pre-existing TigerGraph containers", ", ".join(tigergraph_existing) or "none found"),
          ("db dir", str(STATE.db_dir.resolve())),
          ("queries dir", str(QUERIESDIR.resolve())),
          ("run dir", str(run_dir.resolve())),

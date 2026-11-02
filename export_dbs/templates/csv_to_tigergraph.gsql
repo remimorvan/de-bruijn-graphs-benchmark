@@ -1,0 +1,23 @@
+CREATE VERTEX Unitigs (PRIMARY_ID node INT, sequence STRING) WITH primary_id_as_attribute="true"
+CREATE VERTEX States (PRIMARY_ID id INT, node INT, sign INT) WITH primary_id_as_attribute="true"
+CREATE VERTEX Annotations (PRIMARY_ID id INT, kind STRING, name STRING, fullname STRING) WITH primary_id_as_attribute="true"
+CREATE VERTEX Colours (PRIMARY_ID id INT, name STRING) WITH primary_id_as_attribute="true"
+CREATE VERTEX GraphInfo (PRIMARY_ID name STRING, k INT) WITH primary_id_as_attribute="true"
+CREATE DIRECTED EDGE Of (FROM States, TO Unitigs) WITH REVERSE_EDGE="HasState"
+CREATE DIRECTED EDGE Transition (FROM States, TO States, weight INT) WITH REVERSE_EDGE="FromState"
+CREATE DIRECTED EDGE HasAnnotation (FROM Unitigs, TO Annotations) WITH REVERSE_EDGE="Annotates"
+CREATE DIRECTED EDGE HasColour (FROM Unitigs, TO Colours, abundance INT) WITH REVERSE_EDGE="ColoursUnitig"
+CREATE GRAPH DBG (*)
+USE GRAPH DBG
+CREATE LOADING JOB load_dbg FOR GRAPH DBG {
+  LOAD "/input/nodes.jsonl" TO VERTEX Unitigs VALUES ($"c0", $"c1") USING JSON_FILE="true";
+  LOAD "/input/states.jsonl" TO VERTEX States VALUES ($"c0", $"c1", $"c2") USING JSON_FILE="true";
+  LOAD "/input/state_unitigs.jsonl" TO EDGE Of VALUES ($"c0", $"c1") USING JSON_FILE="true";
+  LOAD "/input/signed_edges.jsonl" TO EDGE Transition VALUES ($"c0", $"c1", $"c2") USING JSON_FILE="true";
+  LOAD "/input/annotation_names.jsonl" TO VERTEX Annotations VALUES ($"c0", $"c1", $"c2", $"c3") USING JSON_FILE="true";
+  LOAD "/input/annotations.jsonl" TO EDGE HasAnnotation VALUES ($"c0", $"c1") USING JSON_FILE="true";
+  LOAD "/input/color_names.jsonl" TO VERTEX Colours VALUES ($"c0", $"c1") USING JSON_FILE="true";
+  LOAD "/input/colors.jsonl" TO EDGE HasColour VALUES ($"c0", $"c1", $"c2") USING JSON_FILE="true";
+  LOAD "/input/graph_info.jsonl" TO VERTEX GraphInfo VALUES ($"c0", $"c1") USING JSON_FILE="true";
+}
+RUN LOADING JOB load_dbg

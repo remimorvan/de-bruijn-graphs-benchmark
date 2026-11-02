@@ -59,9 +59,27 @@ runs against every selected graph, on the selected [engines](engines.md).
 Graph by graph, each engine runs all its queries before the next engine
 starts, and each query class starts cold: the engine's data files are first
 dropped from the operating system's cache (on macOS with `sudo purge`, which
-asks for your password once per run), and Neo4j's and Virtuoso's servers are restarted.
+asks for your password once per run), and Neo4j's, Virtuoso's, QLever's and TigerGraph's servers are restarted
+(OS eviction does not clear a server's internal caches).
+
+TigerGraph's server is restarted too, before measurements begin. Startup
+may populate internal memory that OS cache eviction cannot clear. Graph
+residency is not measured: this is not a guaranteed cold-data comparison.
+`environment.log` records this limitation. Configs without an `engines`
+list now include TigerGraph and therefore require Docker too.
 
 ### `benchmark_test.py`
+
+For TigerGraph's compiled and interpreted modes, install it with
+`bash install/tigergraph.sh`, export with `export_all.sh GRAPH --tigergraph`,
+and use `--config configs/tigergraph.toml GRAPH --no-commit`. Full mode
+selects its export automatically. This config compares SQL, Cypher,
+NetworkX and both TigerGraph modes, with 10 minutes and 5 repetitions.
+A local Linux x86-64 Docker daemon is required. Startup/graph loading is
+untimed; each class restarts the server, whose internal caches are not
+cleared by OS eviction. The timed span includes the HTTP client and
+interpretation when selected. Any failed request stops its
+container to cancel server work. Server RAM/disk peaks are left blank.
 
 ```
 ./benchmark_test.py timeout_min [--repeat N] [--no-evict] [--no-commit]
