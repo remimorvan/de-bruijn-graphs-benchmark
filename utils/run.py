@@ -16,9 +16,10 @@ from types import FrameType
 from typing import NoReturn
 
 from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red, yellow
-from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S
+from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S
 from utils.environment import append_completion, append_interrupted, write_environment_log
 from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
+from utils.qlever_server import SERVER_OPTIONS as QLEVER_SERVER_OPTIONS, orphaned_servers as orphaned_qlever_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
 from utils.execution import Sections, choose_eviction, engine_has_queries, run_engine_block
@@ -32,6 +33,8 @@ from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, S
 
 NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query class, untimed;"
                        " query caches cleared before each run)")
+QLEVER_SETTINGS_NOTE = ("(one server per graph, restarted before each query class and after a timeout,"
+                        " untimed; query cache cleared before each run)")
 VIRTUOSO_SETTINGS_NOTE = ("(one server per graph, restarted before each query class and after a timeout,"
                           " untimed; buffers and compiled queries kept between runs: no call clears them)")
 
@@ -136,6 +139,13 @@ def virtuoso_settings() -> str:
             f"(for {memory.available_mb} MB available)   CheckpointInterval=0   " + VIRTUOSO_SETTINGS_NOTE)
 
 
+def qlever_settings() -> str:
+    if QLEVER_ENGINE not in STATE.selected_engines:
+        return "(not run)"
+    return (f"{' '.join(QLEVER_SERVER_OPTIONS)}   (qlever-control's defaults, not sized for the RAM available)   "
+            f"per-query timeout = the query's + {QLEVER_TIMEOUT_MARGIN_S}s   " + QLEVER_SETTINGS_NOTE)
+
+
 def signal_as_interrupt(signum: int, frame: FrameType | None) -> NoReturn:
     """Makes `kill` unwind like Ctrl-C, so a terminated run still records
     that it was killed and still clears its scratch directory."""
@@ -233,7 +243,8 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
 
     orphans = [(name, locks, pgid, work)
                for name, locks, find in (("Neo4j", "may lock", orphaned_servers),
-                                         ("Virtuoso", "locks", orphaned_virtuoso_servers))
+                                         ("Virtuoso", "locks", orphaned_virtuoso_servers),
+                                         ("QLever", "reads", orphaned_qlever_servers))
                for pgid, work in find()]
     for name, locks, pgid, work in orphans:
         print(yellow(f"! a {name} server left by an earlier run is still running (process group {pgid}"
@@ -290,6 +301,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         python=PYTHON, repo=HERE, db_dir=STATE.db_dir, graphs=graphs if sel.known_graphs is not None else [],
         databases=sel.known_graphs is not None,
         pip_path=run_dir / "pip.log", neo4j_settings=neo4j_settings(), virtuoso_settings=virtuoso_settings(),
+        qlever_settings=qlever_settings(),
         storage=sel.storage)
     if dirty:
         print(yellow(bold(f"⚠ Not known to be reproducible: {format_dirty(dirty)}.")))

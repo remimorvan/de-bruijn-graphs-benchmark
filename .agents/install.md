@@ -75,8 +75,8 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
 
 - QLever 0.6.0, native (its packages, not Docker): `qlever-index` and
   `qlever-server` into `tools/qlever-0.6.0/` (`tools/qlever`), and
-  qlever-control 0.6.0, the `qlever` command the benchmark and the exports
-  call, into `tools/qlever-venv` from `qlever-requirements.txt`
+  qlever-control 0.6.0, the `qlever` command `export_qlever.sh` calls (the
+  benchmark runs `qlever-server` itself), into `tools/qlever-venv` from `qlever-requirements.txt`
   (`--require-hashes`, made with `uv pip compile --generate-hashes --universal`),
   reinstalled when that file changes, as for `neo4j-venv`. All three are linked
   into `tools/bin`, where qlever-control finds the binaries (Qleverfile
@@ -95,7 +95,7 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   `libexec/` and `lib/`, no root. `bin/qlever-index` and `bin/qlever-server`
   are bash wrappers setting `LD_LIBRARY_PATH` and `exec -a <name>`, so that
   the process's command line still starts with `qlever-server`, which
-  `qlever stop` and `qlever status` match. `packages.qlever.dev` keeps only
+  `qlever stop`, `qlever status` and `orphaned_servers()` match. `packages.qlever.dev` keeps only
   current versions: a new release may remove the pinned `.deb` files.
 - Checked 2026-10-31 on the Mac (arm64) and in Debian 12 and 13 amd64
   containers as a non-root user: install, rerun, and on Debian 13 `qlever

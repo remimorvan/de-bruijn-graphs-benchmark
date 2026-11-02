@@ -47,6 +47,7 @@ Inside `code/`:
   the benchmark's Neo4j client (run with `tools/neo4j-venv`'s Python);
   `virtuoso_server.py`, a Virtuoso server on a graph's `dbs/<graph>.virtuoso/`
   (`virtuoso_docker.py`: the same in Docker, for `benchmark_test.py --docker`);
+  `qlever_server.py`, a QLever server on a graph's `dbs/<graph>.qlever/`;
   `vzgraph.py`, read-only networkx-like graphs on vizitig's SQLite files and
   on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
   `check_vzgraph.py`; `signed_export.py`, the signed data graph export

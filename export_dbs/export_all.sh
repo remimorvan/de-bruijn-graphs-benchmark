@@ -87,7 +87,6 @@ mv "${DATA:?}/${DBNAME:?}.sqlite" \
    "${DATA:?}/${DBNAME:?}.duckdb" \
    "${DATA:?}/${DBNAME:?}_csv" \
    "${DATA:?}/${DBNAME:?}_parquet" \
-   "${DATA:?}/${DBNAME:?}.nt" \
    "${DBDIR:?}/"
 # Note: .qlever directory is created directly in dbs/ by export_qlever.sh, not in DATA/
 SUCCESS=1

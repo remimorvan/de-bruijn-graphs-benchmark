@@ -56,6 +56,8 @@ SIGNED_SQLITE_SUFFIX = "_signed.sqlite"
 DUCKDB_VERSION_SUFFIX = {"_15": DUCKDB15_ENGINE, "_20": DUCKDB20_ENGINE}
 # seconds past the timeout after which the server ends a transaction itself
 NEO4J_TIMEOUT_MARGIN_S = 60
+# seconds past the timeout after which QLever stops a query itself
+QLEVER_TIMEOUT_MARGIN_S = 60
 # each DuckDB engine's CLI; in agent mode (CLAUDECODE or AI_AGENT set), 2.0 prints its errors as JSON
 DUCKDB_CLI = {DUCKDB15_ENGINE: ["duckdb-1.5"], DUCKDB20_ENGINE: ["duckdb-2.0", "-no-agent"]}
 ENGINE_CMD = {

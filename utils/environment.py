@@ -213,7 +213,8 @@ def _tool_version(name: str, *version_args: str, key: str | None = None) -> str:
     return _kv(key or name, f"{first}   ({path})")
 
 
-def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuoso_settings: str) -> list[str]:
+def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuoso_settings: str,
+                          qlever_settings: str) -> list[str]:
     """The configuration each engine actually runs with -- it moves timings
     more than the version does, and doesn't follow from the version string.
     duckdb is probed through `duckdb_file`, opened as the queries open it:
@@ -237,6 +238,7 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
                      + " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     lines.append(_kv("virtuoso", virtuoso_settings))
+    lines.append(_kv("qlever", qlever_settings))
     return lines
 
 
@@ -546,7 +548,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
 
 def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, python: Path,
                            repo: Path, db_dir: Path, graphs: list[str],
-                           pip_path: Path, neo4j_settings: str, virtuoso_settings: str,
+                           pip_path: Path, neo4j_settings: str, virtuoso_settings: str, qlever_settings: str,
                            storage: list[tuple[str, Path]] | None = None,
                            databases: bool = True) -> list[tuple[str, Changes]]:
     """Writes everything known before the first experiment. `run_fields` is
@@ -564,7 +566,7 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", repo_lines),
         _section("engines", engine_lines(python, probe)),
-        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings)),
+        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings, qlever_settings)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent), *(storage or [])])),

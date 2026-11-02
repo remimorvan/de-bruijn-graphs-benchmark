@@ -22,8 +22,8 @@ from typing import Callable, Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args,
-                           cap_prefix)
+                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S,
+                           SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.qlever_server import QLeverServer, QLeverError
@@ -50,6 +50,8 @@ SIGKILLED = (-signal.SIGKILL, 128 + signal.SIGKILL)
 
 # isql's errors when the Virtuoso server goes away during a query
 LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
+# curl's errors when no server answers: cannot connect, empty reply
+CURL_NO_SERVER = re.compile(r"^curl: \((7|52)\)", re.M)
 
 # kind of a failure that the engine itself reports, by its error message
 ENGINE_FAILURES = (
@@ -57,8 +59,10 @@ ENGINE_FAILURES = (
     ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
                        r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
                        r"|Memory required to run .* exceeds available memory"
-                       r"|Exceeded \d+ bytes in transitive temp memory", re.IGNORECASE)),
-    ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut")),
+                       r"|Exceeded \d+ bytes in transitive temp memory"
+                       r"|Tried to allocate .* but only .* available", re.IGNORECASE)),
+    ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut"
+                           r'|"exception":\s*"Operation timed out')),
 )
 
 # Disables the header row and switches to real CSV output, identical between
@@ -551,15 +555,7 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
 
 def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
                query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
-    """Runs a .qlever.sparql query on the block's QLever server.
-    
-    QLever queries connect via --port and --host-name flags, so they can run
-    from any directory (like Neo4j). The workflow is:
-    1. Ensure server is running (started by block_server)
-    2. Clear cache at start of each query class (handled by prepare_server)
-    3. Run query with qlever query --port 7531 --host-name localhost --accept text/csv
-    4. Server is stopped after query class (handled by context manager)
-    """
+    """Runs a .qlever.sparql query with curl on the block's QLever server."""
     record_query(queryclass, combo, qfile, query_text)
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
     if not data_dir.is_dir():
@@ -568,10 +564,6 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
         return
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    
-    # QLever server port from Qleverfile.template
-    QLEVER_PORT = 7531
-    
     for repetition in range(1, STATE.repeat + 1):
         note = prepare_server(QLEVER_SERVER, dbname)
         if note is not None:
@@ -579,31 +571,25 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             log_error(dbname, engine, queryclass, label, note=note)
             advance_progress()
             break
-        
         server = STATE.server
         assert isinstance(server, QLeverServer)
-        
-        # Pass query text directly on the command line
-        # QLever accepts the query as a positional argument
-        try:
-            # Execute: qlever query --port 7531 --host-name localhost --accept text/csv <query_text>
-            query_text = query_text.replace("\n", " ")
-
-            cmd = ["qlever", "query", "--port", str(QLEVER_PORT), "--host-name", "localhost",
-                   "--accept", "text/csv", query_text]
-            kind, ms, err = execute(cmd, None, raw_path, env=None)
-
-            if kind == "ok" and not raw_path.exists():
-                # Empty result is valid
-                raw_path.write_text("")
-            
-            n_rows, sha = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
-            finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
-                     repetition)
-        except Exception:
-            advance_progress()
-            raise
-        
+        kind, ms, err = execute(server.curl_cmd(STATE.timeout_s + QLEVER_TIMEOUT_MARGIN_S), query_text, raw_path)
+        if kind == "error":
+            # curl's own message, then QLever's answer
+            body = raw_path.read_text(errors="replace") if raw_path.exists() else ""
+            err = "\n".join(filter(None, ((err or "").rstrip("\n"), body.rstrip("\n"))))
+        kind = engine_failure(kind, err)
+        # the query outlives its killed client
+        if kind == "timeout":
+            STATE.server_stale = True
+        # a dropped connection gives the dying server a moment to exit
+        dropped = kind == "error" and CURL_NO_SERVER.search(err or "") is not None
+        if kind in ("error", "timeout") and server.killed(2 if dropped else 0):
+            kind = "oom"
+            err = f"{err or ''}\nthe QLever server was killed; its log ended with:\n{server.log_tail()}"
+        n_rows, sha = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
+                 repetition)
         advance_progress()
         if kind != "ok":
             break
@@ -631,23 +617,18 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
             run_py(dbname, engine, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
         # elif spec.qtype == "generator":  # .sql.sh generators, disabled
         #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
-        elif spec.qtype == "virtuoso.sparql":
+        elif spec.qtype in ("virtuoso.sparql", "qlever.sparql"):
             text = spec.path.read_text()
             if vals:
                 for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
                     v1 = v.replace("'", "")
                     v1 = v1.replace('"', '\\"')
                     text = text.replace(ph, v1)
-            run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
+            if spec.qtype == "qlever.sparql":
+                run = run_qlever
+            else:
+                run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
             run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
-        elif spec.qtype == "qlever.sparql":
-            text = spec.path.read_text()
-            if vals:
-                for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                    v1 = v.replace("'", "")
-                    v1 = v1.replace('"', '\\"')
-                    text = text.replace(ph, v1)
-            run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
         else:
             text = spec.path.read_text()
             if vals:
@@ -862,7 +843,7 @@ def _open_qlever(dbname: str) -> QLeverServer | None:
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[QLEVER_ENGINE]}"
     if not data_dir.is_dir():
         return None
-    return QLeverServer(data_dir)
+    return QLeverServer(data_dir, work_parent=STATE.scratch_dir)
 
 
 def _qlever_ready(server: Server) -> str | None:

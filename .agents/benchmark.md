@@ -14,7 +14,7 @@ Read before changing `benchmark_test.py`, `benchmark_full.py`,
 | `utils/run_state.py` | fixed paths (`CODE_DIR`, `QUERIESDIR`, `RESULTS_DIR`), `Timeouts`, and `STATE`, the run's mutable state |
 | `utils/engines.py` | engine names, files, commands, Neo4j memory settings |
 | `utils/query_specs.py` | `.params` parsing, query discovery, combos |
-| `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's and Virtuoso's servers (a `ServerKind` each, Docker's container included; the block's one in `STATE.server`), `run_engine_block` |
+| `utils/execution.py` | `execute`, each engine's run, hashing, warm-up, eviction, Neo4j's, Virtuoso's and QLever's servers (a `ServerKind` each, Docker's container included; the block's one in `STATE.server`), `run_engine_block` |
 | `utils/recording.py` | `Row`, `errors.log`, `query/`, sections and `mismatches.log`, the CSVs |
 | `utils/diameter.py` | `databases.csv`'s diameter estimate, run in `tools/scipy-venv` |
 | `utils/results_git.py` | results worktree, commit, push, interrupted runs |
@@ -243,6 +243,26 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
   times are not comparable: on macOS the server runs in Docker's VM, whose
   page cache `purge` does not empty; `docker exec` is timed; a timeout
   kills the client only.
+- `.qlever.sparql` runs as `curl -sS --fail-with-body` on the block's QLever
+  server, the query on stdin, unchanged (`--data-urlencode query@-`), CSV
+  accepted; the time covers the curl process (the `qlever query` client cost
+  ~0.29 s more per query, and joined the query's lines). An HTTP error makes
+  curl exit 22: `ERROR` with QLever's JSON answer in `errors.log`, `OOM` for
+  its memory limit ("Tried to allocate …", user decision, 2026-11-02).
+- `qlever`'s server (`utils/qlever_server.py`, like Virtuoso's): `qlever-server`
+  run directly (not qlever-control's `qlever start`), untimed, restarted
+  before each class but the first, on a free `127.0.0.1` port with a fresh
+  access token, its log in the scratch directory, the metrics and
+  resource-usage logs off, so the export is left untouched. Its limits are
+  qlever-control's defaults (`-m 5G -c 2G -e 1G -k 200`), not sized from the
+  RAM: unlike the other engines' (to look into). Each query carries
+  `timeout=<query's timeout + 60>s` (over the server's 3600 s default only
+  with the token). A killed client leaves its query running (100% CPU,
+  checked 2026-11-02), so a `TIMEOUT` marks the server stale and it is
+  restarted before the next run. The query cache is cleared before each run
+  (`cmd=clear-cache-complete`). Orphaned servers block a run's start
+  (`qlever_server.orphaned_servers()`: a `qlever-server` whose parent is not
+  a Python process).
 
 ## What a Neo4j time is made of
 
@@ -445,7 +465,8 @@ method, the selected graphs, classes and engines), `benchmark repo`,
 `.duckdb` files since DuckDB derives the spill directory from the database;
 LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
 `spill_to_disk`, read in-memory, the buffer pool size not being queryable;
-Virtuoso's `virtuoso.ini` sizes, or `docker (<image>)` with `--docker`),
+Virtuoso's `virtuoso.ini` sizes, or `docker (<image>)` with `--docker`;
+QLever's server options and query timeout margin),
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
 graph's k and the size and build time of every file an engine reads). Every
 probe falls back to `unavailable` and never aborts the run.

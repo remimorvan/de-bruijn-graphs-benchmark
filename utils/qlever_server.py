@@ -1,131 +1,182 @@
 #!/usr/bin/env python3
-"""A QLever SPARQL server on one data directory (a graph's export, dbs/<graph>.qlever/),
-run using the `qlever` command-line tool. QLever commands (start, index, query,
-clear-cache) must be run from the database directory.
+"""A QLever server on one index (a graph's export, dbs/<graph>.qlever/), run
+from tools/ (install/qlever.sh), with its log in a temporary work directory;
+it writes nothing into the export.
 
 As a module: `with QLeverServer(data_dir) as server:` starts it, waits until it
 answers, and stops it on leaving the block, exception or Ctrl-C included.
 
-As a script: starts a server, runs a command with the server running, stops the
-server, and exits with the command's status:
+As a script, from the code worktree: starts a server, runs a command with
+`{port}` and `{token}` replaced by the server's port and access token, stops
+the server, and exits with the command's status:
 
-    python utils/qlever_server.py DATA_DIR [options] -- COMMAND...
+    venv/bin/python -m utils.qlever_server DATA_DIR [options] -- COMMAND...
 """
 
 import argparse
 import os
+import secrets
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from types import TracebackType
+
+from utils.neo4j_server import free_port, processes
+
+CODE = Path(__file__).resolve().parent.parent
+QLEVER_SERVER = CODE / "tools" / "bin" / "qlever-server"
+# qlever-control's defaults, as `qlever start` passed them
+SERVER_OPTIONS = ("-j", "8", "-m", "5G", "-c", "2G", "-e", "1G", "-k", "200", "-s", "3600s")
 
 
 class QLeverError(Exception):
     """The server could not be started, or did not answer."""
 
 
-class QLeverServer:
-    """A QLever SPARQL server on `data_dir`, started with `qlever start` from
-    within that directory."""
+def orphaned_servers() -> list[tuple[int, str]]:
+    """The servers a QLeverServer started whose Python parent is gone, as (process group, index)."""
+    table = processes()
+    orphans = []
+    for pid, (ppid, command) in table.items():
+        args = command.split()
+        # on Linux, install/qlever.sh's wrapper keeps argv[0] as `qlever-server`
+        if not args or Path(args[0]).name != "qlever-server" or "--no-resource-usage-log" not in args:
+            continue
+        if "python" in table.get(ppid, (0, ""))[1]:
+            continue
+        index = args[args.index("-i") + 1] if "-i" in args[:-1] else ""
+        orphans.append((pid, index))
+    return orphans
 
-    def __init__(self, data_dir: Path, *,
-                 start_timeout_s: float = 30, stop_timeout_s: float = 10) -> None:
+
+class QLeverServer:
+    """A server on the index in `data_dir`, answering on a free port, its
+    restricted commands behind a fresh access token."""
+
+    def __init__(self, data_dir: Path, *, start_timeout_s: float = 600, stop_timeout_s: float = 120,
+                 work_parent: Path | None = None) -> None:
         self.data_dir = data_dir.resolve()
+        self.index = self.data_dir / data_dir.name.removesuffix(".qlever")
         self.start_timeout_s = start_timeout_s
         self.stop_timeout_s = stop_timeout_s
+        self.work_parent = work_parent
+        self.work: Path | None = None
         self.process: subprocess.Popen[bytes] | None = None
+        self.port = 0
+        self.token = ""
 
-    def _run_qlever(self, command: list[str], timeout: float | None = None) -> subprocess.CompletedProcess[str]:
-        """Run a qlever command from the database directory."""
+    def url(self, query: str = "") -> str:
+        return f"http://127.0.0.1:{self.port}/" + (f"?{query}" if query else "")
+
+    def curl_cmd(self, timeout_s: float) -> list[str]:
+        """The client's command line, the query on its stdin, its CSV result on
+        stdout; QLever stops the query after `timeout_s`."""
+        return ["curl", "-sS", "--fail-with-body", "-H", "Accept: text/csv",
+                "-H", f"Authorization: Bearer {self.token}",
+                "--data-urlencode", "query@-", "--data-urlencode", f"timeout={timeout_s:.0f}s", self.url()]
+
+    def answers(self) -> bool:
         try:
-            return subprocess.run(
-                command,
-                cwd=self.data_dir,
-                capture_output=True,
-                text=True,
-                timeout=timeout
-            )
-        except subprocess.TimeoutExpired:
-            return subprocess.CompletedProcess(command, 1, "", f"Command timed out after {timeout}s")
+            with urllib.request.urlopen(self.url("cmd=stats"), timeout=10) as response:
+                return bool(response.status == 200)
+        except (OSError, urllib.error.URLError):
+            return False
 
     def start(self) -> None:
-        """Start QLever server with `qlever start` from the database directory."""
+        """Starts the server and waits until it answers; raises QLeverError
+        (with the end of its log) if it does not."""
+        if not QLEVER_SERVER.exists():
+            raise QLeverError(f"{QLEVER_SERVER} is missing; run install/qlever.sh")
         if not self.data_dir.is_dir():
-            raise QLeverError(f"{self.data_dir} is missing or not a directory; run export_dbs/export_qlever.sh first")
-        
-        # Start the server in the background (no --run-in-foreground)
+            raise QLeverError(f"{self.data_dir} is missing; run export_dbs/export_qlever.sh")
+        port, self.token = free_port(), secrets.token_hex(16)
+        if self.work is None:
+            self.work = Path(tempfile.mkdtemp(prefix=f"qlever.{self.data_dir.stem}.", dir=self.work_parent))
         try:
-            self.process = subprocess.Popen(
-                ["qlever", "start"],
-                cwd=self.data_dir,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True
-            )
+            with open(self.work / "server.log", "ab") as log:
+                self.process = subprocess.Popen(
+                    [str(QLEVER_SERVER), "-i", str(self.index), "-p", str(port), "-a", self.token,
+                     *SERVER_OPTIONS, "--no-metrics-log", "--no-resource-usage-log"],
+                    cwd=self.work, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                    start_new_session=True)
         except OSError as exc:
-            raise QLeverError(f"could not run qlever start: {exc}") from exc
-        
-        # Wait briefly for server to initialize
-        time.sleep(2)
+            raise QLeverError(f"could not run {QLEVER_SERVER}: {exc}") from exc
+        self.port = port
+        deadline = time.monotonic() + self.start_timeout_s
+        # alive too: another process may have taken the port
+        while not (self.answers() and self.alive()):
+            if not self.alive() or time.monotonic() > deadline:
+                tail = self.log_tail()
+                self.stop()
+                raise QLeverError(f"the QLever server on {self.data_dir} did not start:\n{tail}")
+            time.sleep(0.5)
 
     def alive(self) -> bool:
-        """Check if the QLever server for this database is running."""
-        # Use qlever status --cmdline-regex to check if the server is running
-        # The database name is the directory name without the .qlever suffix
-        db_name = self.data_dir.stem
-        result = self._run_qlever(["qlever", "status"], timeout=5)
-        return "No processes found" not in result.stdout
+        return self.process is not None and self.process.poll() is None
 
     def clear_cache(self) -> bool:
-        """Clear the query cache with `qlever clear-cache` from the database directory.
-        Returns True if successful."""
-        result = self._run_qlever(["qlever", "clear-cache"], timeout=10)
-        return result.returncode == 0
+        """Empties the query cache, pinned results included; whether it did."""
+        try:
+            with urllib.request.urlopen(self.url(f"cmd=clear-cache-complete&access-token={self.token}"),
+                                        timeout=60) as response:
+                return bool(response.status == 200)
+        except (OSError, urllib.error.URLError):
+            return False
+
+    def log_tail(self, lines: int = 20) -> str:
+        log = self.work / "server.log" if self.work is not None else None
+        if log is None or not log.exists():
+            return ""
+        return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
+
+    def killed(self, wait_s: float = 0) -> bool:
+        """Whether the running process ended, within `wait_s`, on SIGKILL (the OOM killer's)."""
+        if self.process is None:
+            return False
+        try:
+            self.process.wait(timeout=wait_s)
+        except subprocess.TimeoutExpired:
+            return False
+        return self.process.returncode == -signal.SIGKILL
 
     def stop(self) -> None:
-        db_name = self.data_dir.stem  # Database name without .qlever suffix
+        """Stops the server, waiting for it up to `stop_timeout_s`, then kills
+        it; keeps the work directory."""
+        if self.process is None:
+            return
+        process, self.process = self.process, None
         try:
-            # Try graceful stop with --name flag
-            result = self._run_qlever(["qlever", "stop", "--name", db_name], timeout=self.stop_timeout_s)
-            if result.returncode == 0:
-                return  # Successfully stopped
-
-            # If stop command failed, try to kill the process
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=self.stop_timeout_s)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
             try:
-                if self.process.poll() is None:
-                    os.killpg(self.process.pid, signal.SIGKILL)
-                    self.process.wait(timeout=5)
+                os.killpg(process.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
                 pass
-        except (OSError, subprocess.TimeoutExpired):
-            # If we can't even run qlever stop, try process kill
-            try:
-                if self.process.poll() is None:
-                    os.killpg(self.process.pid, signal.SIGKILL)
-                    self.process.wait(timeout=5)
-            except (ProcessLookupError, PermissionError):
-                pass
-            finally:
-                self.process = None
+            process.wait()
 
     def restart(self) -> None:
-        """Stop then start the server."""
         self.stop()
         self.start()
 
-    def log_tail(self, lines: int = 20) -> str:
-        """Returns the last `lines` of the server's log for error reporting."""
-        # QLever doesn't write to a specific log file by default
-        # For now, return an empty string or check common log locations
-        # This can be enhanced if QLever has a log file
-        return ""
-
     def close(self) -> None:
-        """Alias for stop()."""
-        self.stop()
+        """Stops the server and removes its work directory."""
+        try:
+            self.stop()
+        finally:
+            if self.work is not None:
+                shutil.rmtree(self.work, ignore_errors=True)
+                self.work = None
 
     def __enter__(self) -> "QLeverServer":
         try:
@@ -141,19 +192,23 @@ class QLeverServer:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Runs COMMAND while a QLever "
-                                                 "server runs on DATA_DIR; exits with COMMAND's status.")
+    parser = argparse.ArgumentParser(description="Runs COMMAND, `{port}` and `{token}` replaced by the server's "
+                                                 "port and access token, while a QLever server runs on DATA_DIR; "
+                                                 "exits with COMMAND's status.")
     parser.add_argument("data_dir", type=Path, metavar="DATA_DIR")
+    parser.add_argument("--work-parent", type=Path, help="where the work directory goes (default: the temp dir)")
     parser.add_argument("command", nargs="+", metavar="COMMAND")
     args = parser.parse_args()
-    server = QLeverServer(args.data_dir)
-    print(f"Starting a server on {server.data_dir}...", file=sys.stderr)
     for signum in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, lambda signum, frame: sys.exit(128 + signum))
     try:
+        server = QLeverServer(args.data_dir, work_parent=args.work_parent)
+        print(f"Starting a server on {server.data_dir}...", file=sys.stderr)
         with server:
-            print(f"Ready. Server running in {server.data_dir}", file=sys.stderr)
-            child = subprocess.Popen(args.command)
+            print(f"Ready: {server.url()} (access token {server.token})", file=sys.stderr)
+            child = subprocess.Popen([part.replace("{port}", str(server.port)).replace("{token}", server.token)
+                                      for part in args.command])
+            # Ctrl-C belongs to the command
             previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
             try:
                 status = child.wait()
