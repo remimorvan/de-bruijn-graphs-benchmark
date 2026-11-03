@@ -42,7 +42,8 @@ A `.gsql` file is installed and run as it is found, like the other query
 files: its `CREATE QUERY` name is the file's; its parameters are named after
 the class's placeholders (`:LEFT` → `arg_left`, a quoted value passed as a
 string, an integer as one); it prints `rows`, a list of values for a
-one-column `<output>`, else of tuples whose fields are the `<output>` names.
+one-column `<output>`, else of tuples whose fields are the `<output>` names
+prefixed with `out_` (`target` is a GSQL reserved word).
 
 - `.py` queries load one graph, `utils/graph_backend.py`'s
   `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph

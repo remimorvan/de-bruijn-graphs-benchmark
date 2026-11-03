@@ -13,7 +13,8 @@ from typing import Any
 
 def result_rows(reply: dict[str, Any], columns: list[tuple[str, str]]) -> list[tuple[int | str, ...]]:
     """The rows of `reply`, whose columns are `columns`, as (name, int or str) pairs: a
-    one-column query prints a list of values, others a list of tuples named so."""
+    one-column query prints a list of values, others a list of tuples whose fields
+    are the names prefixed with `out_` (so that no field is a GSQL reserved word)."""
     if not isinstance(reply, dict):
         raise ValueError("invalid TigerGraph response envelope")
     if reply.get("error") is not False:
@@ -27,7 +28,7 @@ def result_rows(reply: dict[str, Any], columns: list[tuple[str, str]]) -> list[t
     rows = results[0].get("rows")
     if not isinstance(rows, list):
         raise ValueError("TigerGraph response has no rows array")
-    names = [name for name, _ in columns]
+    names = ["out_" + name for name, _ in columns]
     output: list[tuple[int | str, ...]] = []
     row: tuple[int | str, ...]
     for value in rows:

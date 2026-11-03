@@ -1,5 +1,5 @@
 CREATE QUERY simple_bubbles() FOR GRAPH DBG SYNTAX V2 {
-  TYPEDEF TUPLE<INT source, INT target, INT firstpath, INT secondpath> Row;
+  TYPEDEF TUPLE<INT out_source, INT out_target, INT out_firstpath, INT out_secondpath> Row;
   ListAccum<Row> @@rows;
   MaxAccum<INT> @@k;
   MaxAccum<INT> @length;
