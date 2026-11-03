@@ -118,6 +118,17 @@ holds sockets, service logs and absolute symlink aliases meaningful only
 inside the container. These are not graph data files. Use the common
 `evict()` implementation, not an additional cache mechanism. Permission
 errors or files disappearing from the live store remain logged by it.
+Under a resource cap, `benchmark_full.py` sets `DBG_DOCKER_CGROUP_PARENT` to
+the OAR job's cgroup and the containers (exports included) are created under
+it (`--cgroup-parent`), so TigerGraph shares the run's cap; that needs Docker's
+cgroupfs driver (`benchmark_g5k.oar` switches to it), and a container is
+refused otherwise. A failed query after which the container's memory cgroup
+counts more OOM kills than at its start is `OOM`. Opening an export checks
+`dbs/<graph>_csv/` against the manifest's CSV hashes when it exists (test
+mode). A failed `tigergraph` stage in full mode removes the export's
+containers (by their storage label) and its files through a root container
+of the pinned image (`remove_export()`), as files owned by the container's
+user (1001) resist a plain removal.
 See `docs/notes/tigergraph-integration.md` for the specification and checks.
 
 - `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite`,

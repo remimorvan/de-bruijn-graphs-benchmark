@@ -27,6 +27,7 @@ from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
 from utils.resource_cap import oom_kills, usable_cpus
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE, db_dir
+from utils.tigergraph import TigerGraphError, remove_export
 
 PEAK_RSS = CODE_DIR / "utils" / "peak_rss.py"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -476,6 +477,19 @@ class FullHooks(GraphHooks):
                 self.failed[stage.name] = (stage.name, self.rows[-1].status)
                 work_dirs = [p for s in stage.suffixes for p in self.root.dbs.glob(f".{graph}{s}.*")]
                 for path in [*stage.locations(self.root, graph), *work_dirs]:
+                    if stage.name == "tigergraph":
+                        # a killed export may leave its container, and files only root can delete
+                        try:
+                            remove_export(path)
+                        except TigerGraphError as exc:
+                            STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} cleanup =====\n{exc}\n\n")
+                            STATE.errlog.flush()
+                        try:
+                            self.root.remove(path)
+                        except OSError as exc:
+                            STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} cleanup =====\n{exc}\n\n")
+                            STATE.errlog.flush()
+                        continue
                     self.root.remove(path)
                 continue
             self.done.add(stage.name)

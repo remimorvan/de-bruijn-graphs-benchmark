@@ -1,4 +1,4 @@
-CREATE QUERY reachability_between_annotations(STRING left_label, STRING right_label, STRING block_type, INT maxdepth) FOR GRAPH DBG SYNTAX V2 {
+CREATE QUERY reachability_between_annotations(STRING arg_left, STRING arg_right, STRING arg_block, INT arg_maxdepth) FOR GRAPH DBG SYNTAX V2 {
   MinAccum<INT> @distance;
   OrAccum @left;
   OrAccum @right;
@@ -10,12 +10,12 @@ CREATE QUERY reachability_between_annotations(STRING left_label, STRING right_la
   lengths = SELECT s FROM states:s -(Of>)- Unitigs:u
             ACCUM s.@length += length(u.sequence);
   marked = SELECT s FROM states:s -(Of>)- Unitigs:u -(HasAnnotation>)- Annotations:a
-           ACCUM s.@left += a.fullname == left_label,
-                 s.@right += a.fullname == right_label,
-                 s.@blocked += a.kind == block_type;
+           ACCUM s.@left += a.fullname == arg_left,
+                 s.@right += a.fullname == arg_right,
+                 s.@blocked += a.kind == arg_block;
   frontier = SELECT s FROM states:s WHERE s.@left
              ACCUM s.@distance += s.@length;
-  WHILE frontier.size() > 0 LIMIT maxdepth DO
+  WHILE frontier.size() > 0 LIMIT arg_maxdepth DO
     frontier = SELECT t FROM frontier:s -(Transition>:e)- States:t
                WHERE NOT s.@right AND (NOT t.@blocked OR t.@right)
                  AND s.@distance + e.weight < t.@distance

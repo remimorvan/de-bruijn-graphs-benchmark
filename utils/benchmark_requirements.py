@@ -2,14 +2,13 @@ import sys
 import tomllib
 from pathlib import Path
 
-from utils.engines import ALL_ENGINES, DUCKDB20_ENGINE, DUCKDB_CLI, QLEVER_ENGINE
+from utils.engines import ALL_ENGINES, DUCKDB20_ENGINE, QLEVER_ENGINE
 
 
 def required_paths(engines: list[str], code: Path) -> list[Path]:
     tools = code / "tools"
-    paths = [code / "venv/bin/python", tools / "bin/sqlite3", tools / "scipy-venv/bin/python"]
-    if any(engine in DUCKDB_CLI for engine in engines):
-        paths.append(tools / "bin/duckdb-1.5")
+    # duckdb-1.5: also the csv and neo4j exports'
+    paths = [code / "venv/bin/python", tools / "bin/sqlite3", tools / "bin/duckdb-1.5", tools / "scipy-venv/bin/python"]
     if DUCKDB20_ENGINE in engines:
         paths.append(tools / "bin/duckdb-2.0")
     if "lbug" in engines:

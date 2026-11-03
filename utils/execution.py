@@ -28,12 +28,14 @@ from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX
 from utils.environment import append_eviction_failure, append_section
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.qlever_server import QLeverServer, QLeverError
-from utils.tigergraph import GADMIN, IMAGE as TIGERGRAPH_IMAGE, ROOT, TigerGraphError, TigerGraphServer, docker
+from utils.tigergraph import (CGROUP_PARENT_ENV, GADMIN, IMAGE as TIGERGRAPH_IMAGE, ROOT, TigerGraphError,
+                              TigerGraphServer, docker)
 
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
 from utils.virtuoso_server import (ISQL, ISQL_ERROR, VIRTUOSO_T, VirtuosoError as VirtuosoServerError,
                                    VirtuosoServer, isql_env)
-from utils.query_specs import QuerySpec, combo_dirname, maxdepth_value, to_int_safe
+from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combo_dirname, maxdepth_value,
+                               read_header_tokens, to_int_safe)
 from utils.recording import Row, emit, log_error, record_py, record_query
 from utils.rdf_to_from_raw_data import unmake_unitig_node
 from utils.run_state import CODE_DIR as HERE, PYTHON, STATE
@@ -598,20 +600,21 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
 
 
 def tigergraph_invocation(spec: QuerySpec, combo: tuple[str, ...], interpreted: bool) -> dict:
+    """What utils/tigergraph_query.py sends: the query, its parameters (placeholder `:NAME`
+    as `arg_name`, a quoted value as a string, an integer as one), its `<output>` columns,
+    and its source when interpreted."""
     params: dict[str, str | int] = {}
-    if spec.queryclass == "reachability_between_annotations":
-        values = dict(zip(STATE.placeholders[spec.queryclass], combo))
-        for key, placeholder in (("left_label", ":LEFT"), ("right_label", ":RIGHT"),
-                                 ("block_type", ":BLOCK")):
-            value = values[placeholder]
-            if len(value) >= 2 and value[0] == value[-1] == "'":
-                value = value[1:-1].replace("''", "'")
-            params[key] = value
-        depth = int(values[":MAXDEPTH"])
-        if depth < 1:
-            raise ValueError("TigerGraph maxdepth must be positive")
-        params["maxdepth"] = depth
-    result: dict = {"query": spec.queryname, "params": params}
+    for placeholder, value in zip(STATE.placeholders[spec.queryclass], combo):
+        if len(value) >= 2 and value[0] == value[-1] == "'":
+            params["arg_" + placeholder.lstrip(":").lower()] = value[1:-1].replace("''", "'")
+        elif re.fullmatch(r"-?\d+", value):
+            if placeholder == MAXDEPTH_PLACEHOLDER and int(value) < 1:
+                raise ValueError("TigerGraph maxdepth must be positive")
+            params["arg_" + placeholder.lstrip(":").lower()] = int(value)
+        else:
+            params["arg_" + placeholder.lstrip(":").lower()] = value
+    columns = [tok.split(":", 1) for tok in read_header_tokens(spec.params, "<output>") or []]
+    result: dict = {"query": spec.queryname, "params": params, "columns": columns}
     if interpreted:
         result["source"] = spec.path.read_text()
     return result
@@ -646,6 +649,9 @@ def run_tigergraph(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, 
         kind = engine_failure(kind, err)
         if kind == "error" and err and "TigerGraph TIMEOUT" in err:
             kind = "timeout"
+        if kind in ("error", "timeout") and server.oom_killed():
+            kind = "oom"
+            err = f"{err or ''}\nthe OOM killer killed a process of the TigerGraph container; its logs end with:\n{server.log_tail()}"
         # a failed query may leave work running in the container
         if kind != "ok":
             STATE.server_stale = True
@@ -951,7 +957,8 @@ def _tigergraph_ready(server: Server) -> str | None:
         "in-memory graph residency is not measured; no cold-data guarantee",
         "compiled: installed GSQL; interpreted: source submitted on every request",
         "client startup, HTTP transfer, interpretation (when used), execution and CSV encoding: timed",
-        "no extra memory cap; Neo4j uses its separately recorded dynamic heap/page-cache budget",
+        (f"container under the run's cgroup {os.environ[CGROUP_PARENT_ENV]}" if os.environ.get(CGROUP_PARENT_ENV)
+         else "container outside any run cap (none set): no memory or CPU limit"),
         f"GSQL.QueryResponseMaxSizeByte: {response_limit}",
         "response-size cap applies to HTTP output; CLI engines have no equivalent cap",
         f"persistent files: {server.path}",

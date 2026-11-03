@@ -11,14 +11,9 @@ import urllib.request
 from typing import Any
 
 
-COLUMNS = {
-    "tips": ("node",),
-    "simple_bubbles": ("src", "tgt", "firstpath", "secondpath"),
-    "reachability_between_annotations": ("length",),
-}
-
-
-def result_rows(reply: dict[str, Any], query: str) -> list[tuple[int, ...]]:
+def result_rows(reply: dict[str, Any], columns: list[tuple[str, str]]) -> list[tuple[int | str, ...]]:
+    """The rows of `reply`, whose columns are `columns`, as (name, int or str) pairs: a
+    one-column query prints a list of values, others a list of tuples named so."""
     if not isinstance(reply, dict):
         raise ValueError("invalid TigerGraph response envelope")
     if reply.get("error") is not False:
@@ -32,18 +27,19 @@ def result_rows(reply: dict[str, Any], query: str) -> list[tuple[int, ...]]:
     rows = results[0].get("rows")
     if not isinstance(rows, list):
         raise ValueError("TigerGraph response has no rows array")
-    columns = COLUMNS[query]
-    output: list[tuple[int, ...]] = []
-    row: tuple[int, ...]
+    names = [name for name, _ in columns]
+    output: list[tuple[int | str, ...]] = []
+    row: tuple[int | str, ...]
     for value in rows:
         if len(columns) == 1:
             row = (value,)
-        elif isinstance(value, dict) and set(value) == set(columns):
-            row = tuple(value[key] for key in columns)
+        elif isinstance(value, dict) and set(value) == set(names):
+            row = tuple(value[name] for name in names)
         else:
-            raise ValueError("invalid TigerGraph result tuple")
-        if any(type(field) is not int for field in row):
-            raise ValueError("TigerGraph result contains a non-integer field")
+            raise ValueError(f"invalid TigerGraph result tuple (columns {', '.join(names)}): {value!r}")
+        for field, (name, kind) in zip(row, columns):
+            if type(field) is not {"int": int, "str": str}[kind]:
+                raise ValueError(f"TigerGraph result column {name} is not {kind}: {field!r}")
         output.append(row)
     return output
 
@@ -87,10 +83,8 @@ def main() -> None:
     try:
         invocation = json.load(sys.stdin)
         query = invocation["query"]
-        if query not in COLUMNS:
-            raise ValueError(f"unsupported TigerGraph query: {query}")
         reply = request(args.uri, query, invocation["params"], args.timeout, invocation.get("source"))
-        csv.writer(sys.stdout, lineterminator="\n").writerows(result_rows(reply, query))
+        csv.writer(sys.stdout, lineterminator="\n").writerows(result_rows(reply, [tuple(c) for c in invocation["columns"]]))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"TigerGraph error: {exc}", file=sys.stderr)
         sys.exit(1)

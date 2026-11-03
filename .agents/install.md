@@ -126,7 +126,10 @@ in `install/tigergraph.json`, and the resolved identity is recorded in
 `tools/tigergraph-image.json`. Unlike the other installers, this requires
 native Linux x86-64 and a local Docker daemon; remote Docker and Desktop
 cannot provide the benchmark's local disk/cache semantics. It is not
-included in `all.sh`, since Docker access is optional.
+included in `all.sh`, since Docker access is optional. On Grid'5000,
+`benchmark_g5k.oar` runs it on the node after `g5k-setup-docker -t` (Docker's
+data on the local disk) and, if needed, switching Docker to its cgroupfs
+driver, when a TigerGraph engine is selected.
 
 - `aria2.sh`: static `aria2c` on Linux (musl static binary from
   `abcfy2/aria2-static-build` 1.37.0); on macOS, symlinks existing `aria2c`

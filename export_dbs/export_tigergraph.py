@@ -1,4 +1,6 @@
 import argparse
+from contextlib import contextmanager
+from typing import Iterator
 import csv
 import hashlib
 import json
@@ -12,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.tigergraph import (FORMAT_VERSION, IMAGE, QUERIES, ROOT, TigerGraphError,
-                             TigerGraphServer, query_sources)
+from utils.tigergraph import (FORMAT_VERSION, IMAGE, ROOT, TigerGraphError, TigerGraphServer, gsql_files,
+                             query_sources, remove_export)
 from utils.tigergraph_query import request
 
 
@@ -67,6 +69,18 @@ def upsert_strings(server: TigerGraphServer, vertex_type: str, values: dict) -> 
         raise TigerGraphError(f"TigerGraph string restoration failed: {reply}")
 
 
+@contextmanager
+def oom_as_memory_error(server: TigerGraphServer) -> Iterator[None]:
+    """Turns a failure after which the container counts an OOM kill into one that says so,
+    which full mode's failure_status records as OOM."""
+    try:
+        yield
+    except Exception as exc:
+        if server.oom_killed():
+            raise TigerGraphError(f"out of memory: the OOM killer killed a process of the export's container ({exc})") from exc
+        raise
+
+
 def export(graph: str, db_dir: Path) -> Path:
     csv_dir = db_dir / f"{graph}_csv"
     destination = db_dir / f"{graph}.tigergraph"
@@ -82,7 +96,8 @@ def export(graph: str, db_dir: Path) -> Path:
     work = Path(tempfile.mkdtemp(prefix=f".{graph}.tigergraph.", dir=db_dir))
     try:
         counts = prepare_input(csv_dir, work / "input", required)
-        with TigerGraphServer(work, initialise=True, csv_dir=work / "input") as server:
+        server = TigerGraphServer(work, initialise=True, csv_dir=work / "input")
+        with server, oom_as_memory_error(server):
             loaded = server.gsql((ROOT / "export_dbs/templates/csv_to_tigergraph.gsql").read_text())
             print(loaded, flush=True)
             if "LOAD SUCCESSFUL" not in loaded:
@@ -92,7 +107,7 @@ def export(graph: str, db_dir: Path) -> Path:
             reply = request(server.gsql_uri, "dbgbench_counts", {}, 120, source)
             if reply.get("error") is not False or reply.get("results") != [counts]:
                 raise TigerGraphError(f"TigerGraph load count mismatch: expected {counts}, got {reply}")
-            source = "\n".join((ROOT / "queries" / query / f"{query}.gsql").read_text() for query in QUERIES)
+            source = "\n".join(path.read_text() for path in gsql_files())
             print(server.gsql("USE GRAPH DBG\n" + source + "\nINSTALL QUERY ALL\n", timeout=1200), flush=True)
             version = server.exec("/home/tigergraph/tigergraph/app/cmd/gadmin", "version")
             manifest = {"format": FORMAT_VERSION, "image": IMAGE, "queries": query_sources(), "csv_sha256": fingerprints,
@@ -103,7 +118,10 @@ def export(graph: str, db_dir: Path) -> Path:
         return destination
     finally:
         if work.exists():
-            shutil.rmtree(work)
+            try:
+                remove_export(work)
+            except TigerGraphError as exc:
+                print(f"TigerGraph export: could not remove {work}: {exc}", file=sys.stderr)
 
 
 def main() -> None:

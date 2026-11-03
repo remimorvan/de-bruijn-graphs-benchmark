@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -22,8 +23,14 @@ GADMIN = "/home/tigergraph/tigergraph/app/cmd/gadmin"
 GSQL = "/home/tigergraph/tigergraph/app/cmd/gsql"
 DATA = "/home/tigergraph/tigergraph/data"
 LABEL = "org.dbgbench.tigergraph"
-QUERIES = ("tips", "simple_bubbles", "reachability_between_annotations")
+# the cgroup the containers are created under (`docker --cgroup-parent`), set by
+# benchmark_full.py to the OAR job's when it caps the run; unset: Docker's default
+CGROUP_PARENT_ENV = "DBG_DOCKER_CGROUP_PARENT"
 FORMAT_VERSION = 1
+# gsql's messages for a failed statement
+GSQL_ERROR = re.compile(r"(?im)\b(?:syntax error\b|semantic error\b|semantic check fails\b|error:|DRAFT\b|failed!"
+                        r"|LOAD FAILURE\b|aborted\b)"
+                        r"|failed:\s*[1-9]")
 
 
 class TigerGraphError(RuntimeError):
@@ -55,9 +62,14 @@ def check_host() -> bool:
     return any("rootless" in option for option in info.get("SecurityOptions", []))
 
 
+def gsql_files() -> list[Path]:
+    """The .gsql queries the benchmark runs (queries/<class>/<query>.gsql, _archive/ left out)."""
+    return sorted(p for p in (ROOT / "queries").glob("*/*.gsql") if not p.parent.name.startswith("_"))
+
+
 def query_sources() -> dict[str, str]:
-    return {name: hashlib.sha256((ROOT / "queries" / name / f"{name}.gsql").read_bytes()).hexdigest()
-            for name in QUERIES}
+    """Each query's SHA-256, by its name (the file's, and the one its CREATE QUERY gives)."""
+    return {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in gsql_files()}
 
 
 def check_installation() -> None:
@@ -87,6 +99,62 @@ def services_online(status: str, *, graph_loaded: bool = True) -> bool:
                         if service == "Online" and process == "Running"}
 
 
+# the exports whose CSVs, when present, this process found to be those they were built from
+CSVS_CHECKED: set[Path] = set()
+
+
+def storage_id(path: Path) -> str:
+    """The label value naming the export directory `path` on its containers."""
+    return hashlib.sha256(str(path.resolve()).encode()).hexdigest()
+
+
+def remove_export(path: Path) -> None:
+    """Removes the containers working on the export directory `path`, then
+    `path`, through a root container of the pinned image for the files owned
+    by the container's user that a plain removal cannot delete."""
+    names = docker("ps", "--all", "--filter", f"label={LABEL}.storage={storage_id(path)}",
+                   "--format", "{{.Names}}").split()
+    if names:
+        docker("rm", "--force", *names)
+    if path.is_symlink():
+        path.unlink()
+        return
+    if not path.exists():
+        return
+    try:
+        shutil.rmtree(path)
+    except OSError:
+        parent = path.resolve().parent
+        docker("run", "--rm", "--pull=never", "--user", "0", "--entrypoint", "rm",
+               "--mount", f"type=bind,src={parent},dst=/parent", IMAGE, "-rf", f"/parent/{path.name}",
+               timeout=600)
+
+
+def cgroup_oom_kills(pid: int) -> int | None:
+    """How many processes of the memory cgroup of process `pid` (v1 or v2) the
+    kernel's OOM killer has killed; None if not readable."""
+    try:
+        lines = Path(f"/proc/{pid}/cgroup").read_text().splitlines()
+    except OSError:
+        return None
+    files: list[Path] = []
+    for line in lines:
+        _, controllers, cgroup = line.split(":", 2)
+        if "memory" in controllers.split(","):
+            files.insert(0, Path("/sys/fs/cgroup/memory") / cgroup.lstrip("/") / "memory.oom_control")
+        elif controllers == "":
+            files.append(Path("/sys/fs/cgroup") / cgroup.lstrip("/") / "memory.events")
+    for path in files:
+        try:
+            for row in path.read_text().splitlines():
+                name, _, value = row.partition(" ")
+                if name == "oom_kill":
+                    return int(value)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
 class TigerGraphServer:
     def __init__(self, path: Path, *, initialise: bool = False,
                  csv_dir: Path | None = None, startup_timeout: float = 240):
@@ -103,6 +171,8 @@ class TigerGraphServer:
         self.uid, self.gid = os.getuid(), os.getgid()
         # whether the running container's settings are in environment.log
         self.described = False
+        # the container's OOM kills when it started; None if not readable
+        self.oom_base: int | None = None
 
     def exec(self, *args: str, timeout: float = 60, user: str = "tigergraph") -> str:
         return docker("exec", "--user", user, self.name, *args, timeout=timeout)
@@ -123,22 +193,31 @@ class TigerGraphServer:
                     or manifest.get("format") != FORMAT_VERSION):
                 raise TigerGraphError("TigerGraph export image or installed queries changed; re-export the graph")
             self.manifest = manifest
+            if self.path not in CSVS_CHECKED:
+                self.check_csvs()
+                CSVS_CHECKED.add(self.path)
         self.path.mkdir(parents=True, exist_ok=True)
         self.lock_file = (self.path / ".server.lock").open("a")
         try:
             fcntl.flock(self.lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise TigerGraphError(f"TigerGraph export is already in use: {self.path}") from exc
-        storage_id = hashlib.sha256(str(self.path).encode()).hexdigest()
-        existing = docker("ps", "--all", "--filter", f"label={LABEL}.storage={storage_id}",
+        storage = storage_id(self.path)
+        existing = docker("ps", "--all", "--filter", f"label={LABEL}.storage={storage}",
                           "--format", "{{.Names}}")
         if existing:
             raise TigerGraphError(f"a container still owns this TigerGraph export: {existing}")
+        cgroup = []
+        if os.environ.get(CGROUP_PARENT_ENV):
+            driver = docker("info", "--format", "{{.CgroupDriver}}", timeout=10)
+            if driver != "cgroupfs":
+                raise TigerGraphError(f"the run's cgroup needs Docker's cgroupfs cgroup driver, not {driver}")
+            cgroup = ["--cgroup-parent", os.environ[CGROUP_PARENT_ENV]]
         mounts = ["--mount", f"type=bind,src={self.path},dst=/persist"]
         if self.csv_dir:
             mounts += ["--mount", f"type=bind,src={self.csv_dir},dst=/input,readonly"]
         docker("create", "--pull=never", "--name", self.name, "--hostname", "dbgbench-tigergraph",
-               "--label", f"{LABEL}=true", "--label", f"{LABEL}.storage={storage_id}",
+               "--label", f"{LABEL}=true", "--label", f"{LABEL}.storage={storage}", *cgroup,
                "--ulimit", "nofile=1000000:1000000",
                "--publish", "127.0.0.1::9000", "--publish", "127.0.0.1::14240",
                "--stop-timeout", "30",
@@ -171,6 +250,7 @@ class TigerGraphServer:
             self._create()
         except OSError as exc:
             raise TigerGraphError(f"could not open {self.path}: {exc}") from exc
+        self.oom_base = self.oom_kills()
         ports = json.loads(docker("inspect", "--format", "{{json .NetworkSettings.Ports}}", self.name))
         self.uri = "http://127.0.0.1:" + ports["9000/tcp"][0]["HostPort"]
         self.gsql_uri = "http://127.0.0.1:" + ports["14240/tcp"][0]["HostPort"]
@@ -194,10 +274,42 @@ class TigerGraphServer:
         docker("exec", "-i", self.name, "tee", "/tmp/dbgbench.gsql", input=text)
         output = self.exec(GSQL, "-u", "tigergraph", "-p", "tigergraph",
                            "/tmp/dbgbench.gsql", timeout=timeout)
-        if re.search(r"(?im)\b(?:syntax error|semantic error|error:|DRAFT|failed!|LOAD FAILURE|aborted)\b"
-                     r"|failed:\s*[1-9]", output):
+        if GSQL_ERROR.search(output):
             raise TigerGraphError(output)
         return output
+
+    def check_csvs(self) -> None:
+        """Raises TigerGraphError if the graph's CSVs, when in the export's directory, are not those it was built from."""
+        csv_dir = self.path.parent / (self.path.name.removesuffix(".tigergraph") + "_csv")
+        if not csv_dir.is_dir():
+            return
+        for name, digest in self.manifest.get("csv_sha256", {}).items():
+            try:
+                with (csv_dir / f"{name}.csv").open("rb") as stream:
+                    current = hashlib.file_digest(stream, "sha256").hexdigest()
+            except OSError:
+                current = None
+            if current != digest:
+                raise TigerGraphError(f"{self.path} was built from other CSVs than {csv_dir} ({name}.csv); "
+                                      "re-export the graph")
+
+    def oom_kills(self) -> int | None:
+        """The container's OOM kills so far; None if not readable."""
+        try:
+            pid = int(docker("inspect", "--format", "{{.State.Pid}}", self.name, timeout=10))
+        except (TigerGraphError, ValueError):
+            return None
+        return cgroup_oom_kills(pid) if pid > 0 else None
+
+    def oom_killed(self) -> bool:
+        """Whether the OOM killer killed a process of the container since it started."""
+        now = self.oom_kills()
+        if self.oom_base is not None and now is not None and now > self.oom_base:
+            return True
+        try:
+            return docker("inspect", "--format", "{{.State.OOMKilled}}", self.name, timeout=10) == "true"
+        except TigerGraphError:
+            return False
 
     def alive(self) -> bool:
         try:

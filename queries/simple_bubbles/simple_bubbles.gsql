@@ -1,5 +1,5 @@
 CREATE QUERY simple_bubbles() FOR GRAPH DBG SYNTAX V2 {
-  TYPEDEF TUPLE<INT src, INT tgt, INT firstpath, INT secondpath> Row;
+  TYPEDEF TUPLE<INT source, INT target, INT firstpath, INT secondpath> Row;
   ListAccum<Row> @@rows;
   MaxAccum<INT> @@k;
   MaxAccum<INT> @length;
@@ -12,6 +12,7 @@ CREATE QUERY simple_bubbles() FOR GRAPH DBG SYNTAX V2 {
                                   -(FromState>)- States:other -(FromState>)- States:back
           WHERE x.id == back.id AND x.node <= z.node AND y.node < other.node
             AND y.@length == 2 * @@k - 1 AND other.@length == 2 * @@k - 1
+            AND x.id != z.id AND x.id != y.id AND x.id != other.id AND z.id != y.id AND z.id != other.id
           ACCUM @@rows += Row(x.node, z.node, y.node, other.node);
   PRINT @@rows AS rows;
 }
