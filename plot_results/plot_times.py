@@ -1068,7 +1068,7 @@ def figure(
         row_spans.append(cur_span)
     max_row_span = max(row_spans)
 
-    all_axes = []
+    all_axes: list[Axes] = []
     for row_idx, r_dbs in enumerate(rows_dbs):
         groups = by_cluster(r_dbs)
         columns: dict[str, list[tuple[float, Database, list[str]]]] = {}
