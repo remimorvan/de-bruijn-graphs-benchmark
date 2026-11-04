@@ -1,0 +1,7 @@
+database,engine,query class,group,query,repetition,timeout (in ms),time (in ms)
+human_chr21_k31_f1,virtuoso,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,300000,OOM
+human_chr21_k31_f1,virtuoso,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,300000,100
+human_chr21_k31_f1,virtuoso,simple_bubbles,,simple_bubbles,1,300000,10038
+human_chr21_k31_f1,qlever,simple_bubbles,,simple_bubbles,1,300000,54601
+human_chr21_k31_f1,virtuoso,tips,,tips,1,300000,9677
+human_chr21_k31_f1,qlever,tips,,tips,1,300000,1637
