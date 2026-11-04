@@ -1,0 +1,16 @@
+database,engine,query class,group,query,repetition,timeout (in ms),time (in ms)
+human_chr21_k31_f1,sqlite3,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,300000,54443
+human_chr21_k31_f1,duckdb15,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,300000,3896
+human_chr21_k31_f1,duckdb20,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,300000,6054
+human_chr21_k31_f1,sqlite3,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,300000,TIMEOUT
+human_chr21_k31_f1,duckdb15,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,300000,61894
+human_chr21_k31_f1,duckdb20,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,300000,14054
+human_chr21_k31_f1,sqlite3,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,300000,50
+human_chr21_k31_f1,duckdb15,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,300000,251
+human_chr21_k31_f1,duckdb20,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,300000,216
+human_chr21_k31_f1,sqlite3,simple_bubbles,,simple_bubbles,1,300000,2691
+human_chr21_k31_f1,duckdb15,simple_bubbles,,simple_bubbles,1,300000,1504
+human_chr21_k31_f1,duckdb20,simple_bubbles,,simple_bubbles,1,300000,1636
+human_chr21_k31_f1,sqlite3,tips,,tips,1,300000,501
+human_chr21_k31_f1,duckdb15,tips,,tips,1,300000,150
+human_chr21_k31_f1,duckdb20,tips,,tips,1,300000,201
