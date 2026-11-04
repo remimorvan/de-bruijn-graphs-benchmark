@@ -70,7 +70,7 @@ Planned work, not yet done: `TODO.md`.
 ./export_dbs/export_all.sh cic_k31_f1           # into dbs/
 ./benchmark_test.py 1 --no-commit               # picked queries, 1 min timeout
 ./benchmark_full.py configs/x.toml --not-whole-node --no-commit   # full mode, off a cluster
-./plot_results/plot_times.sh ../results/<run>   # into plot_results/out/
+./plot_results/plot_times.sh ../results/<run>   # into ../results/<time>-plot/
 venv/bin/mypy .                                 # type check
 ```
 

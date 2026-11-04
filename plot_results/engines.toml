@@ -73,24 +73,24 @@ marker = "^"
 fill = "none"
 legend_row = 1
 
-[neo4j]
-name = "Neo4j"
-colour = "pink"
-marker = "D"
-fill = "none"
-legend_row = 1
-
 [tigergraph]
 name = "TigerGraph compiled"
 colour = "pink"
 marker = "h"
-fill = "full"
+fill = "none"
 legend_row = 1
 
 [tigergraph_interpreted]
 name = "TigerGraph interpreted"
 colour = "pink"
 marker = "h"
+fill = "full"
+legend_row = 1
+
+[neo4j]
+name = "Neo4j"
+colour = "pink"
+marker = "D"
 fill = "none"
 legend_row = 1
 

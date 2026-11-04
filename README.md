@@ -134,8 +134,10 @@ oarsub -S "./build_graphs/build_g5k.oar configs/build_full.toml"
 ```
 
 Plot the query times of one or more runs, one PDF and one PNG (300 dpi)
-per query class, or per group of its `.params` rows, into
-`plot_results/out/` (`-o DIR` to change it):
+per query class, or per group of its `.params` rows, into a new
+`../results/<UTC time>-plot/` directory (gitignored; `-o DIR` to change it),
+with a `plot.log` holding the command and its output; the directory is then
+opened:
 
 ```bash
 ./plot_results/plot_times.sh ../results/<run>...
@@ -152,7 +154,7 @@ and their names, colours and markers, come from `plot_results/engines.toml`
 To try it on invented runs, written by `plot_results/fake_runs.py`:
 
 ```bash
-./plot_results/plot_times.sh plot_results/fake_results/run-covid plot_results/fake_results/run-chromosomes
+./plot_results/plot_times.sh plot_results/fake_results/run-covid plot_results/fake_results/run-chromosomes -o /tmp/fake-plots
 ```
 
 ## Where to go next

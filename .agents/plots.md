@@ -23,8 +23,17 @@ between categories, the panels narrowing to leave it `LEGEND_GAP`, a thin rule
 in the middle of that gap (from the legend's top down to the lower of the
 panels and the legend), and the figure growing at the bottom when the legend
 goes below the panels),
-as wide as the paper's `\textwidth`; default `plot_results/out/`
-(gitignored). A one-row-per-database layout at `\columnwidth` was tried and
+as wide as the paper's `\textwidth`. They go into a new
+`../results/<UTC time>-plot/` (the run directories' time format, at the start
+of plotting; `*plot*/` is gitignored on the results branch), or into `-o
+OUT_DIR`, with `plot.log`: `cd <cwd> && <command>`, its arguments as the shell
+expanded them (plot_times.sh passes its `$0` in `DBG_PLOT_ARGV0`), a blank
+line, then everything printed on stdout and stderr, colours stripped (a `Tee`
+on both; kept in memory until the inputs are checked, so that a failed check
+leaves no directory, then written as it goes; the duplicates prompt and its
+answer recorded too). A plot started in the same second gets `<time>-2-plot`;
+run directories given by mistake that end in `-plot` are skipped, with a note. The directory is then opened (`open` on macOS, `xdg-open` on Linux with
+a display, else nothing). A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
 
 By default, each graph gets a single column holding all its parameter

@@ -4,17 +4,21 @@
 import argparse
 import csv
 import hashlib
+import io
 import math
 import os
 import re
+import shlex
+import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import IO, Any, NoReturn, TextIO, cast
 
 import matplotlib
 
@@ -31,6 +35,10 @@ from matplotlib.lines import Line2D
 from matplotlib.transforms import offset_copy
 
 HERE = Path(__file__).resolve().parent
+# the results worktree, as for the benchmark (utils/run_state.py)
+RESULTS_DIR = HERE.parent.parent / "results"
+# set by plot_times.sh: how it was invoked, for plot.log
+ARGV0_ENV = "DBG_PLOT_ARGV0"
 
 # the paper's \textwidth, in inches
 TEXT_WIDTH = 506.30 / 72.27
@@ -316,6 +324,9 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
     except (EOFError, KeyboardInterrupt):
         print(file=sys.stderr)
         answer = ""
+    # input() writes its prompt past the Tee
+    if isinstance(sys.stderr, Tee):
+        sys.stderr.record(f"Continue? [y/N] {answer}\n")
     if answer.strip().lower() not in ("y", "yes"):
         sys.exit("plot_times: stopped")
 
@@ -1273,6 +1284,43 @@ def figure(
     return fig
 
 
+ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+class Tee:
+    """A text stream that also writes everything, without colours, into `log`."""
+
+    def __init__(self, stream: TextIO, log: IO[str]) -> None:
+        self.stream, self.log = stream, log
+
+    def record(self, text: str) -> None:
+        self.log.write(ANSI_ESCAPE.sub("", text))
+        self.log.flush()
+
+    def write(self, text: str) -> int:
+        self.record(text)
+        return self.stream.write(text)
+
+    def flush(self) -> None:
+        self.stream.flush()
+        self.log.flush()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.stream, name)
+
+
+def open_dir(path: Path) -> None:
+    """Opens `path` in the file manager, if there is one to open it."""
+    if sys.platform == "darwin":
+        command = ["open", str(path)]
+    elif shutil.which("xdg-open") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        command = ["xdg-open", str(path)]
+    else:
+        return
+    subprocess.run(command, check=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="plot_times.sh",
@@ -1284,9 +1332,8 @@ def main() -> None:
         "-o",
         "--out",
         type=Path,
-        default=HERE / "out",
         metavar="OUT_DIR",
-        help="where to write the PDFs and PNGs (default: %(default)s)",
+        help=f"where to write the PDFs, PNGs and plot.log (default: {RESULTS_DIR}/<UTC time>-plot)",
     )
     parser.add_argument(
         "--engines",
@@ -1313,11 +1360,39 @@ def main() -> None:
         "under its category's title (default: %(default)s)",
     )
     args = parser.parse_args()
+    if args.out is None and not RESULTS_DIR.is_dir():
+        parser.error(f"no results worktree at {RESULTS_DIR}: give -o OUT_DIR")
+    # kept in memory until the inputs are checked, so that a failed check leaves no directory
+    early = io.StringIO()
+    command = shlex.join([os.environ.get(ARGV0_ENV, sys.argv[0]), *sys.argv[1:]])
+    early.write(f"cd {shlex.quote(os.getcwd())} && {command}\n\n")
+    tees = Tee(sys.stdout, early), Tee(sys.stderr, early)
+    sys.stdout, sys.stderr = cast(TextIO, tees[0]), cast(TextIO, tees[1])
+    plot_dirs = [run for run in args.runs if run.name.endswith("-plot") and not (run / "time.csv").exists()]
+    if plot_dirs:
+        note("Plot directories skipped", listing([str(run) for run in plot_dirs]))
     engines = read_engines(args.engines)
-    data = load(args.runs, engines)
+    data = load([run for run in args.runs if run not in plot_dirs], engines)
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
-    args.out.mkdir(parents=True, exist_ok=True)
+    if args.out is not None:
+        out = args.out
+        out.mkdir(parents=True, exist_ok=True)
+    else:
+        stamp = time.strftime("%Y-%m-%d-%H-%M-%S-UTC", time.gmtime())
+        out, n = RESULTS_DIR / f"{stamp}-plot", 1
+        # a plot started in the same second gets its own directory
+        while True:
+            try:
+                out.mkdir()
+                break
+            except FileExistsError:
+                n += 1
+                out = RESULTS_DIR / f"{stamp}-{n}-plot"
+    log = (out / "plot.log").open("w")
+    log.write(early.getvalue())
+    for tee in tees:
+        tee.log = log
     # the timeout band, which gives the timeout, and the bands of the failures that occur in some figure
     failures = [f for f in FAILURES if f == "TIMEOUT" or f in data.results.values()]
     for cls, group in sorted({(key[2], data.groups[key]) for key in data.results}):
@@ -1339,12 +1414,14 @@ def main() -> None:
             legend_right=args.legend == "right",
         )
         name = figure_name(cls, group)
-        pdf, png = args.out / f"{name}.pdf", args.out / f"{name}.png"
+        pdf, png = out / f"{name}.pdf", out / f"{name}.png"
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
         plt.close(fig)
         print(pdf)
         print(png)
+    print(f"\nPlots and plot.log in {out}")
+    open_dir(out)
 
 
 if __name__ == "__main__":
