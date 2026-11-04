@@ -37,17 +37,21 @@ ensure_base_tools() {
 	fi
 }
 
-echo "=== 1/8 aria2c ==="
+echo "=== 1/9 aria2c ==="
 ensure_base_tools
 "$HERE/aria2.sh"
 
 echo
-echo "=== 2/8 SQLite ==="
+echo "=== 2/9 SQLite ==="
 "$HERE/sqlite.sh"
 
 echo
-echo "=== 3/8 DuckDB ==="
+echo "=== 3/9 DuckDB ==="
 "$HERE/duckdb.sh"
+
+echo
+echo "=== 4/9 DuckPGQ ==="
+"$HERE/duckpgq.sh"
 
 # Kùzu, disabled
 # echo
@@ -55,23 +59,23 @@ echo "=== 3/8 DuckDB ==="
 # "$HERE/kuzu.sh"
 
 echo
-echo "=== 4/8 LadybugDB ==="
+echo "=== 5/9 LadybugDB ==="
 "$HERE/lbug.sh"
 
 echo
-echo "=== 5/8 Neo4j Community, Java & Driver ==="
+echo "=== 6/9 Neo4j Community, Java & Driver ==="
 "$HERE/neo4j.sh"
 
 echo
-echo "=== 6/8 Neo4j Graph Data Science ==="
+echo "=== 7/9 Neo4j Graph Data Science ==="
 "$HERE/gds.sh"
 
 echo
-echo "=== 7/8 Virtuoso ==="
+echo "=== 8/9 Virtuoso ==="
 "$HERE/virtuoso.sh" || echo "! Virtuoso not installed: the benchmark's Virtuoso queries will fail"
 
 echo
-echo "=== 8/8 Python Virtual Environment ==="
+echo "=== 9/9 Python Virtual Environment ==="
 "$HERE/venv.sh"
 
 echo
@@ -81,6 +85,7 @@ echo "Tools directory: $TOOLS"
 echo "Bin directory:   $BIN_DIR"
 echo "=========================================================="
 echo "Versions:"
+echo "  duckpgq:   $("$TOOLS/duckpgq-venv/bin/python" "$CODE_DIR/utils/duckpgq_query.py" --version)"
 echo "  aria2c:    $("$BIN_DIR/aria2c" --version | head -1)"
 echo "  sqlite3:   $("$BIN_DIR/sqlite3" --version | cut -d' ' -f1,2)"
 echo "  duckdb-1.5: $("$BIN_DIR/duckdb-1.5" --version 2>&1 | tail -1)"

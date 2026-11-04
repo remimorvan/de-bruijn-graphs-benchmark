@@ -600,3 +600,16 @@ elsewhere) is `pull --rebase`d and retried, twice; the rebase cannot
 conflict, each run adding only its own directory. `git add`/`commit` are
 also retried on `index.lock` held by anything else. Git failures never fail
 the run.
+
+## DuckPGQ
+
+`duckpgq` runs `utils/duckpgq_query.py` with the dedicated interpreter from
+`install/duckpgq.sh`; SQL goes on stdin without CLI dot commands. Only the
+final statement's rows are emitted, as headerless CSV, through the same
+normalization and hashing path as SQL CLIs. A fresh read-only connection,
+extension checksum/load, grammar activation, CSR work and output are all
+timed. Warm-up opens only `:memory:`. Existing eviction, process-group
+timeouts and message-based OOM classification apply. Settings probes do
+not query the property graph or build its CSR. The environment records
+Python, DuckDB, extension version/hash, threads, memory and spill settings.
+Detailed scope and validation: [duckpgq.md](duckpgq.md).

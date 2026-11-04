@@ -106,3 +106,13 @@ All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
   (`curl`, `unzip`, `tar`, `gzip`) are present (installing via `sudo-g5k` on
   Grid'5000 if missing), and prints a summary of all installed tool versions.
 
+
+## DuckPGQ
+
+`duckpgq.sh` installs `duckdb==2.0.0` with hashes in `tools/duckpgq-venv`.
+`duckpgq_download.py` checks both compressed and decompressed SHA-256s of
+the community extension before atomic installation into
+`tools/duckpgq-9c11bc192a`. Linux amd64/arm64 and macOS amd64/arm64
+artifacts are pinned; only Linux amd64 has been executed locally.
+The runner validates the decompressed hash again before every load.
+See [duckpgq.md](duckpgq.md) for the signature-validation limitation.

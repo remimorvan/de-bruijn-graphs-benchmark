@@ -301,6 +301,8 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
 def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     """The plotted engine and query instance of a time.csv row: Neo4j's
     `<class>_<variant>[…]` is its variant's engine on `<class>[…]`."""
+    if engine == "duckpgq" and (query == cls + "_hybrid" or query.startswith(cls + "_hybrid[")):
+        return engine, cls + query[len(cls + "_hybrid"):]
     if engine == "neo4j":
         for suffix, variant in NEO4J_VARIANTS.items():
             name = cls + suffix

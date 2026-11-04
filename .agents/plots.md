@@ -188,3 +188,7 @@ text is not selectable.
   lowercase letters map to its `.sc` glyphs, built with fontTools and cached
   in the temporary directory as `LinLibertine_SC-<uid>-<hash of the font>.otf`
   (written atomically; about 1.7 s to build).
+
+DuckPGQ has a separate style in `engines.toml`. Its bicoloured `_hybrid`
+query is aligned to the class's normal parameter instance in `series()`;
+the raw CSV keeps the full variant name.

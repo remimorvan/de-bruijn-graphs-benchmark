@@ -46,6 +46,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.sql` | `sqlite3` and `duckdb`, except an engine with its own file below |
 | `<q>.sqlite.sql`, `<q>.duckdb.sql` | that engine, instead of `<q>.sql` |
 | `<q>_15.duckdb.sql`, `<q>_20.duckdb.sql` | `duckdb15` (DuckDB 1.5.5) and `duckdb` (2.0.0), as query `<q>` |
+| `<q>.duckpgq.sql` | `duckpgq` only; no generic SQL fallback |
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
@@ -56,6 +57,12 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 `bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`).
+
+DuckPGQ uses `GRAPH_TABLE` for tips and simple bubbles. Weighted
+reachability uses its native `cheapest_path_length` on a filtered CSR with
+a virtual source. `bicoloured_bubbles_hybrid.duckpgq.sql` uses
+`GRAPH_TABLE` for adjacency and recursive SQL for path enumeration: this
+version does not execute `ALL SHORTEST` or non-`WALK` path modes.
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

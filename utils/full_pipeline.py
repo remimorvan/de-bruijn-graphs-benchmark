@@ -20,8 +20,9 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import DUCKDB_CLI, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
-from utils.environment import (append_database_line, append_section, duckdb_settings_lines, file_size,
+from utils.engines import DUCKDB_CLI, DUCKPGQ_ENGINE, NEO4J_ENGINE, PY_ENGINES, SIGNED_SQLITE_SUFFIX
+from utils.duckpgq_runtime import PYTHON as PGQ_PYTHON, EXPORTER as PGQ_EXPORTER
+from utils.environment import (append_database_line, append_section, duckdb_settings_lines, duckpgq_settings_lines, file_size,
                                graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
 from utils.run import GraphHooks
@@ -222,7 +223,7 @@ class Stage:
 
 
 # the export stage that makes each engine's database
-ENGINE_STAGE = {"sqlite3": "sqlite", "lbug": "lbug", NEO4J_ENGINE: "neo4j", "virtuoso": "virtuoso",
+ENGINE_STAGE = {DUCKPGQ_ENGINE: "duckpgq", "sqlite3": "sqlite", "lbug": "lbug", NEO4J_ENGINE: "neo4j", "virtuoso": "virtuoso",
                 **{engine: "duckdb" for engine in DUCKDB_CLI},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
@@ -239,6 +240,9 @@ STAGES = (
     Stage("csv", ("sqlite",), None, lambda g: [str(EXPORT_DIR / "export_csv.sh"), g], ("_csv",), True),
     Stage("duckdb", ("sqlite",), tuple(DUCKDB_CLI), lambda g: [str(EXPORT_DIR / "export_parquet.sh"), g],
           (".duckdb", "_parquet"), True, unread=("_parquet",), listed=".duckdb"),
+    Stage("duckpgq", ("duckdb",), (DUCKPGQ_ENGINE,),
+          lambda g: [str(PGQ_PYTHON), str(PGQ_EXPORTER), g],
+          (".duckpgq",), False, listed=".duckpgq"),
     # Kùzu, disabled
     # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
     #       (".kuzu", ".kuzu.wal"), False, listed=".kuzu"),
@@ -524,6 +528,9 @@ class FullHooks(GraphHooks):
                 append_section(STATE.env_log, "duckdb settings",
                                duckdb_settings_lines(self.root.dbs / f"{graph}.duckdb"))
                 self.duckdb_settings_logged = True
+            if stage.name == "duckpgq":
+                append_section(STATE.env_log, "duckpgq settings",
+                               duckpgq_settings_lines(self.root.dbs / f"{graph}.duckpgq"))
 
     def _needed(self, name: str, later: list[str]) -> bool:
         """Whether one of the engines `later` reads the stage `name`'s export, directly or through a stage still to make."""
@@ -583,4 +590,5 @@ class FullHooks(GraphHooks):
 
 def selected_stages(engines: list[str]) -> list[str]:
     """The export stages a run with `engines` goes through."""
-    return [s.name for s in STAGES if s.engines is None or any(e in engines for e in s.engines)]
+    needed = set().union(*(stage_closure(ENGINE_STAGE[e]) for e in engines))
+    return [s.name for s in STAGES if s.engines is None or s.name in needed]

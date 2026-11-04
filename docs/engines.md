@@ -9,6 +9,7 @@ A graph is built once with vizitig, then exported by
 |---|---|---|
 | `sqlite3` | `.sql` queries | `dbs/<graph>.sqlite`, read-only (16 KiB pages, compacted) |
 | `duckdb` | `.sql` queries, on DuckDB 2.0.0 | `dbs/<graph>.duckdb`, read-only (written by DuckDB 1.5.5, which cannot read 2.0's files) |
+| `duckpgq` | `.duckpgq.sql` queries, DuckDB 2.0.0 + DuckPGQ `9c11bc192a` | `dbs/<graph>.duckpgq`, read-only; fresh Python worker per repetition |
 | `duckdb15` | `<q>_15.duckdb.sql` queries only, on DuckDB 1.5.5 | the same file |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
@@ -71,6 +72,16 @@ Shared by LadybugDB and Neo4j, on the signed graph (below):
 `HasColour` the rows of `annotations` and `colors`, with the same values.
 `States` and `To` are the signed graph's nodes and edges, with the `.py`
 queries' state ids.
+
+DuckPGQ copies the relational export and adds `pgq_vertices(id, node, sign,
+length)` and `pgq_edges(source, target, weight)`, with the same state ids
+and weights as `States`/`To`. Persistent property graph `dbg` labels them
+`State` and `Step`. Query time includes opening the file, loading the
+extension, constructing any CSR and writing results. The worker checks the
+pinned binary SHA-256 before enabling unsigned extension loading. Native
+CSR allocations are not guaranteed to respect DuckDB’s `memory_limit`.
+On the local chr1 run, DuckPGQ's simple bubbles failed with OOM at 8 GiB
+and exceeded 60 s at 16 GiB; [results and protocol](https://paperman.name/data/duckpgq.html).
 
 ## Signed graph
 

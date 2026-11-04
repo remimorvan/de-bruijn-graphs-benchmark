@@ -73,6 +73,7 @@ created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 # in. Each export is named in full, as in remove_dbs.sh, so g_old's survive.
 shopt -s nullglob
 OLD=(
+	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.sqlite"* "${DBDIR:?}/${DBNAME:?}.duckdb"* "${DBDIR:?}/${DBNAME:?}.kuzu"*
 	"${DBDIR:?}/${DBNAME:?}.lbug"* "${DBDIR:?}/${DBNAME:?}.neo4j" "${DBDIR:?}/.${DBNAME:?}.neo4j."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
@@ -88,6 +89,9 @@ mv "${DATA:?}/${DBNAME:?}.sqlite" \
    "${DATA:?}/${DBNAME:?}_parquet" \
    "${DBDIR:?}/"
 SUCCESS=1
+
+"$HERE/../tools/duckpgq-venv/bin/python" "$HERE/export_duckpgq.py" "$DBNAME"
+created "${DBNAME}.duckpgq"
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"

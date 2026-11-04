@@ -1,6 +1,6 @@
 # de Bruijn graphs benchmark
 
-Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
+Measures how database engines (SQLite, DuckDB, DuckPGQ, LadybugDB, Neo4j,
 networkx on SQLite, Virtuoso) perform
 when querying the same de Bruijn graph.
 
@@ -12,6 +12,15 @@ You also need `sqlite3`, `duckdb-1.5` and `duckdb-2.0` (`install/duckdb.sh`),
 `lbug` and `aria2c` on `PATH`,
 and the venv activated (`source venv/bin/activate`).
 
+DuckPGQ installs with `./install/duckpgq.sh` (DuckDB 2.0.0 and a pinned
+community extension, in a separate Python environment). `install/all.sh`
+includes it. Its engine name is `duckpgq`; `configs/duckpgq.toml` selects it
+alongside DuckDB 2.0:
+
+```bash
+./benchmark_test.py --config configs/duckpgq.toml cic_k31_f1 --no-commit
+```
+
 The other dependencies install into `tools/` (gitignored) with the scripts of
 `install/`, at pinned versions:
 
@@ -21,7 +30,7 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 ./install/virtuoso.sh   # Virtuoso Open Source: its server and isql
 ```
 
-`export_all.sh` needs `install/neo4j.sh` and `install/virtuoso.sh` to have
+`export_all.sh` needs `install/duckpgq.sh`, `install/neo4j.sh` and `install/virtuoso.sh` to have
 run, and the benchmark's Neo4j queries `install/gds.sh`.
 
 ## Run

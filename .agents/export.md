@@ -420,3 +420,17 @@ and ran over 1¾ h before it was stopped, disk-bound in SQLite page reads
 and writes. A later run succeeded (`human_chr01_k31_f1`, 4.2 GB); its
 timings were not recorded. An interrupted `annotate` leaves its temporary
 index in `$TMPDIR`.
+
+## DuckPGQ export
+
+After the DuckDB stage, `export_duckpgq.py` copies its native database into
+a scratch directory beside the target, adds the signed property graph and
+checkpoints it, then publishes `.duckpgq` with an atomic hard link. It
+refuses an existing target and never writes into the shared `.duckdb`.
+All annotations and colours remain in the copied relational tables; the
+signed tables add lengths rather than duplicate sequence strings.
+The export requires one positive k and unitig lengths at least k.
+
+Full mode declares the dependency `duckpgq -> duckdb -> sqlite`, retains
+the source until PGQ export and deletes the new export after its last
+reader. Failed stages propagate through the existing lost-export path.

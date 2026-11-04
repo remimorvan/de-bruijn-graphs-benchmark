@@ -250,3 +250,23 @@ semantics of each class are in `docs/queries.md`.
   largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
   Python that matched the SQL's pair counts on covid and human; SQLite then
   runs past 30 min (timeout) on the wheat and barley rows.
+
+## DuckPGQ
+
+Only explicit `.duckpgq.sql` files run on `duckpgq`; generic `.sql` files
+keep their previous engines. Grammar activation executes before the query
+batch is parsed. Persisted graph metadata permits read-only workers.
+Anonymous labelled edges and unlabelled shared vertex references are
+rejected by this grammar: use named edges and repeat `:State` labels.
+
+Weighted reachability builds a dense-rowid CSR, adds a virtual source with
+initial sequence-length weights and calls native `cheapest_path_length`.
+It filters blocked destinations except RIGHT, and stops expansion from
+RIGHT. Positive original weights make a shortest path state-simple; like
+the existing DuckDB variants it does not use the SQLite recursion counter.
+A zero-weight virtual self-loop keeps CSR initialization nonempty even
+without original edges or LEFT nodes.
+
+Bicoloured enumeration is explicitly `_hybrid`, retaining the existing
+DuckDB recursion over a GRAPH_TABLE adjacency CTE. Never substitute one
+shortest path per colour: that loses required output rows.

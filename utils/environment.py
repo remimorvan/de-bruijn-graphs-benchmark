@@ -24,6 +24,7 @@ from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
+from utils.duckpgq_runtime import PYTHON as PGQ_PYTHON, WORKER as PGQ_WORKER
 from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX
 
 PROBE_TIMEOUT_S = 10
@@ -236,6 +237,12 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
     return lines
 
 
+def duckpgq_settings_lines(database: Path | None) -> list[str]:
+    value = _cmd(str(PGQ_PYTHON), str(PGQ_WORKER), "--settings",
+                 str(database) if database is not None else ":memory:")
+    return [_kv("duckpgq", value or UNAVAILABLE)]
+
+
 def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
     """Each DuckDB engine's settings, read through `duckdb_file` (see engine_settings_lines)."""
     lines = []
@@ -272,6 +279,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         *(_tool_version(cli[0], *cli[1:], "--version", key=e) for e, cli in DUCKDB_CLI.items()),
         # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
+        _kv("duckpgq", _cmd(str(PGQ_PYTHON), str(PGQ_WORKER), "--version") or UNAVAILABLE),
         *neo4j_lines(),
         virtuoso_line(),
     ]
@@ -482,7 +490,7 @@ def _vizitig_data_dir(probe: dict[str, str | None]) -> Path | None:
 
 def _sqlite_layout(path: Path) -> str:
     """The page size and free pages of a SQLite file (compacted or not); empty for other files."""
-    if path.is_dir() or path.suffix in (".duckdb", ".kuzu", ".lbug", ".neo4j"):
+    if path.is_dir() or path.suffix in (".duckdb", ".duckpgq", ".kuzu", ".lbug", ".neo4j"):
         return ""
     try:
         with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
@@ -515,7 +523,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".virtuoso", SIGNED_SQLITE_SUFFIX)]
+                      for s in (".sqlite", ".duckdb", ".duckpgq", ".lbug", ".neo4j", ".virtuoso", SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
         found = False
@@ -546,11 +554,14 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
     viz_lines, viz_changes = vizitig_lines(python, probe, freeze)
     duckdb_file = next((db_dir / f"{g}.duckdb" for g in graphs
                         if (db_dir / f"{g}.duckdb").exists()), None)
+    duckpgq_file = next((db_dir / f"{g}.duckpgq" for g in graphs
+                         if (db_dir / f"{g}.duckpgq").exists()), None)
     blocks = [
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", repo_lines),
         _section("engines", engine_lines(python, probe)),
-        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings)),
+        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings)
+                 + duckpgq_settings_lines(duckpgq_file)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent), *(storage or [])])),

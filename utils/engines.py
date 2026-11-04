@@ -20,15 +20,16 @@ PY_ENGINES = {
 NEO4J_ENGINE = "neo4j"
 # DuckDB 1.5.5 (`duckdb` is 2.0.0); not in SQL_ENGINES, so it runs `<q>_15.duckdb.sql` files only
 DUCKDB15_ENGINE = "duckdb15"
+DUCKPGQ_ENGINE = "duckpgq"
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
-ENGINE_RANK = {"sqlite3": 1, DUCKDB15_ENGINE: 2, "duckdb": 3,
+ENGINE_RANK = {"sqlite3": 1, DUCKDB15_ENGINE: 2, "duckdb": 3, DUCKPGQ_ENGINE: 4,
                # "kuzu": 4,
                "lbug": 5, NEO4J_ENGINE: 6,
                # PY_ENGINE: 7, PY_ENGINE_RAM: 8,
                NX_SQLITE_ENGINE: 9, NX_SQLITE_ENGINE_RAM: 10,
                "virtuoso" : 11}
-ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, "duckdb",
+ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, "duckdb", DUCKPGQ_ENGINE,
                # "kuzu",
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
@@ -43,7 +44,7 @@ KUZU_ENGINES = (
     "lbug",)
 # the extension of each engine's database in dbs/
 RDF_VIRTUOSO_ENGINE = ("virtuoso",)
-ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", "duckdb": ".duckdb",
+ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", "duckdb": ".duckdb", DUCKPGQ_ENGINE: ".duckpgq",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso"}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py

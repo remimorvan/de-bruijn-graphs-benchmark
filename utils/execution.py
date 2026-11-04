@@ -20,8 +20,9 @@ from pathlib import Path
 from typing import Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
+from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, DUCKPGQ_ENGINE, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
                            NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, SIGNED_SQLITE_SUFFIX)
+from utils.duckpgq_runtime import PYTHON as PGQ_PYTHON, WORKER as PGQ_WORKER
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
@@ -347,7 +348,7 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
     qtype = "cypher" if engine in CYPHER_ENGINES else "sql"
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    exec_text = query_text if qtype == "cypher" else SQL_CSV_PREFIX + query_text
+    exec_text = query_text if qtype == "cypher" or engine == DUCKPGQ_ENGINE else SQL_CSV_PREFIX + query_text
     maxdepth = maxdepth_value(STATE.placeholders[queryclass], combo)
     if engine in KUZU_ENGINES and maxdepth is not None:
         exec_text = f"CALL var_length_extend_max_depth={maxdepth};\n" + exec_text
@@ -362,6 +363,8 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
             assert STATE.neo4j_server is not None
             cmd = [str(CLIENT_PYTHON), str(CLIENT), STATE.neo4j_server.uri,
                    "--timeout", f"{STATE.timeout_s + NEO4J_TIMEOUT_MARGIN_S:.0f}"]
+        elif engine == DUCKPGQ_ENGINE:
+            cmd = [str(PGQ_PYTHON), str(PGQ_WORKER), str(dbfile)]
         else:
             cmd = [*ENGINE_CMD[engine], str(dbfile)]
         kind, ms, err = execute(cmd, exec_text, raw_path)
@@ -592,6 +595,7 @@ def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
     """Runs each selected engine's binaries once, untimed, so that none pays
     for reading them (from NFS, in full mode) in its first timed run; warns about any that fails."""
     commands: dict[str, list[tuple[list[str], str | None]]] = {
+        DUCKPGQ_ENGINE: [([str(PGQ_PYTHON), str(PGQ_WORKER)], "SELECT 1;")],
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
         **{e: [([*cli, ":memory:", "-c", "SELECT 1"], None)] for e, cli in DUCKDB_CLI.items()},
         # "kuzu": [(["kuzu", "-m", "csv", "-s", "-b"], "RETURN 1;")],  # Kùzu, disabled

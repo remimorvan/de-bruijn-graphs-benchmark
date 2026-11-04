@@ -20,6 +20,13 @@ marker = "D"
 filled = false
 legend_row = 1
 
+[duckpgq]
+name = "DuckPGQ"
+colour = "green"
+marker = "s"
+filled = false
+legend_row = 1
+
 [duckdb]
 name = "DuckDB 2.0"
 colour = "blue"
