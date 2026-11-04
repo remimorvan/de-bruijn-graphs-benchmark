@@ -43,6 +43,10 @@ USER, PASSWORD = "dba", "dba"
 ISQL_OPTIONS = ("BANNER=OFF", "VERBOSE=OFF", "PROMPT=OFF", "ECHO=OFF", "ERRORS=STDOUT")
 # the server's errors, and isql's own (a query it cannot parse)
 ISQL_ERROR = re.compile(r"^(\*\*\* Error|ERROR: )", re.M)
+# shares of the available RAM; buffers by OpenLink's RDF tuning formula, (free memory * 0.66) / 8000
+BUFFER_SHARE = 0.66
+QUERY_MEMORY_SHARE = 0.16
+TRANSITIVE_MEMORY_SHARE = 0.16
 
 
 class VirtuosoError(Exception):
@@ -51,21 +55,23 @@ class VirtuosoError(Exception):
 
 @dataclass
 class VirtuosoMemory:
-    """A server's buffers, query memory and threads, and the available RAM they were sized for."""
+    """A server's buffers, query memory, threads and transitive memory, and the available
+    RAM they were sized for."""
     buffers: int
     dirty_buffers: int
     query_mem_mb: int
     threads: int
+    transitive_mb: int
     available_mb: int | None = None
 
 
 def memory_for(available_mb: int) -> VirtuosoMemory:
-    """The sizing for `available_mb` of RAM: half of it in 8 KiB buffers, ¾ of them
-    allowed dirty, a quarter for query memory (at least the default 2 GB), the
-    rest left to the OS."""
-    buffers = available_mb * 1024 // 2 // 8
-    return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, available_mb // 4), usable_cpus(),
-                          available_mb)
+    """The sizing for `available_mb` of RAM: buffers by the BUFFER_SHARE formula, ¾ of them
+    allowed dirty, QUERY_MEMORY_SHARE of it for query memory (at least the default 2 GB)
+    and TRANSITIVE_MEMORY_SHARE for transitive memory (at least the default 1 GB)."""
+    buffers = int(available_mb * 2**20 * BUFFER_SHARE / 8000)
+    return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, int(available_mb * QUERY_MEMORY_SHARE)),
+                          usable_cpus(), max(1024, int(available_mb * TRANSITIVE_MEMORY_SHARE)), available_mb)
 
 
 def isql_env() -> dict[str, str]:
@@ -173,6 +179,18 @@ class VirtuosoServer:
                 self.stop()
                 raise VirtuosoError(f"the Virtuoso server on {self.data_dir} did not start:\n{tail}")
             time.sleep(0.5)
+        self.set_transitive_memory(self.memory.transitive_mb << 20)
+
+    def set_transitive_memory(self, limit: int) -> None:
+        """Sets the server's transitive temp memory to `limit` bytes (no ini key sets it);
+        stops the server and raises VirtuosoError if it does not read back."""
+        done = self.query(f"select __dbf_set('tn_max_memory', {limit});")
+        if done.returncode == 0:
+            done = self.query("select sys_stat('tn_max_memory');")
+        if done.returncode != 0 or done.stdout.strip() != str(limit):
+            self.stop()
+            raise VirtuosoError(f"could not set tn_max_memory to {limit} on the Virtuoso server on "
+                                f"{self.data_dir}: {done.stdout.strip() or done.stderr.strip()}")
 
     def alive(self) -> bool:
         return self.process is not None and self.process.poll() is None

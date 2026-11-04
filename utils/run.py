@@ -139,7 +139,9 @@ def virtuoso_settings() -> str:
     if memory is None:
         return "(not run)"
     return (f"NumberOfBuffers={memory.buffers}   MaxDirtyBuffers={memory.dirty_buffers}   "
-            f"MaxQueryMem={memory.query_mem_mb}M   ThreadsPerQuery={memory.threads}   "
+            f"MaxQueryMem={memory.query_mem_mb}M   "
+            f"tn_max_memory={memory.transitive_mb}M   "
+            f"ThreadsPerQuery={memory.threads}   "
             f"(for {memory.available_mb} MB available)   CheckpointInterval=0   " + VIRTUOSO_SETTINGS_NOTE)
 
 

@@ -105,9 +105,11 @@ prefixed with `out_` (`target` is a GSQL reserved word).
   step 0, the start; it lists walks, cycles included, unless `T_NO_CYCLES`
   (the shortest walk has no cycle, so the minimum is unchanged); with both ends bound Virtuoso ran the search backwards
   (`T_DIRECTION` set to 2) and refused `T_STEP(?s)`, so the end is checked
-  by a `FILTER EXISTS`; it refuses `HAVING` without `GROUP BY`. Its 1 GB
-  transitive temp memory is a per-query limit no ini setting raises; exceeding
-  it is recorded as `OOM`, under a far lower cap than the other engines'.
+  by a `FILTER EXISTS`; it refuses `HAVING` without `GROUP BY`. Its
+  transitive temp memory is the server variable `tn_max_memory` (1 GB by
+  default; no ini key, no per-query option: `T_MAX_MEMORY` is a SPARQL syntax
+  error), which the benchmark raises at each server start (see
+  `.agents/benchmark.md`); exceeding it is recorded as `OOM`.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);

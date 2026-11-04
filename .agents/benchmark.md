@@ -251,12 +251,35 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   `+no-checkpoint`: Virtuoso has no read-only mode, but so a run leaves the
   export byte-identical (checked 2026-10-23; a startup checkpoint rewrote
   it). Sized once
-  per run from the available RAM (`memory_for()`): NumberOfBuffers = half
-  of it in 8 KiB buffers, MaxDirtyBuffers ¾ of those, MaxQueryMem a quarter
-  (at least the default 2 GB), ThreadsPerQuery the CPU count. OpenLink's
-  guide gives ⅔ to the buffers; with the query memory that left almost no
-  OS reserve, so half (user decision, 2026-10-23), about ¾ in all, like
-  Neo4j's reserve (4 GB of 16). A killed isql leaves its query running on the server (760% CPU,
+  per run from the available RAM (`memory_for()`), after OpenLink's RDF
+  performance tuning page (user decision, 2026-11-04, replacing buffers ½ /
+  MaxQueryMem ¼ of 2026-10-23): NumberOfBuffers by its formula,
+  `(Free Memory * 0.66)/8000` (its table: 5 450 000 for 64 GB), which with
+  8 KiB buffers is 0.676 of the RAM; MaxDirtyBuffers ¾ of those (the page);
+  MaxQueryMem 0.16 (at least the default 2 GB) and `tn_max_memory` 0.16
+  (at least 1 GB, the default being 10⁹ bytes), so the three sum to about
+  the RAM above ~13 GB available (the floors overcommit smaller machines),
+  more than the other servers get (QLever's `-m` ⅔, Neo4j's heap and page
+  cache ~0.8: a stated difference);
+  ThreadsPerQuery the CPU count. The page
+  also says "the Virtuoso process" should use "2/3 to 3/5 of system RAM",
+  which its own buffer table already exceeds; that sentence is set aside.
+  Fallback, if the cgroup ever kills Virtuoso: buffers 0.66 × ⅔ ≈ 0.44 and
+  MaxQueryMem and `tn_max_memory` ≈ 0.11 each, ⅔ in all (user decision,
+  2026-11-04). `tn_max_memory` is `OPTION (TRANSITIVE …)`'s temporary memory
+  (1 GB by default, which made the long chr21 reachability pair `OOM` on
+  2026-11-04), set by `select __dbf_set('tn_max_memory', …)` once the server
+  answers, at each start (no ini key sets it; it lasts until the server
+  stops). It comes on top of MaxQueryMem (checked 2026-11-04 on the Mac:
+  with MaxQueryMem 256M, a path enumeration grew the server by 1.4 GB).
+  Buffers only fill up to the database's size. On grvingt under the 64 GiB
+  cap (2026-11-04, transitive memory then ⅔), a path enumeration on a tiny
+  graph stopped at Virtuoso's own limit (45.8 GB), no OOM kill, with the
+  server at 60.9 GB RSS (17 GB before the query) and the cgroup peaking at
+  59.7 GiB; with the sizing above, it stopped at 11.0 GB, no OOM kill, the
+  server at 33.6 GB RSS (23 GB before the query, buffers nearly empty) and
+  the cgroup peaking at 33.0 GiB. Untested: buffers full (an export over
+  ~46 GB). A killed isql leaves its query running on the server (760% CPU,
   checked 2026-10-23), so a `TIMEOUT` marks the server stale and
   `prepare_server()` restarts it (~3 s on covid 256) before the next
   run, as it does a dead one. Virtuoso has no call clearing its compiled
