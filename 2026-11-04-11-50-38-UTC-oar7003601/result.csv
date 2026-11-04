@@ -1,0 +1,16 @@
+database,engine,query class,group,query,repetition,rows,sha256
+human_chr21_k31_f1,lbug,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,,
+human_chr21_k31_f1,nx_sqlite_signed,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,14,93f543745539766cb0ac72261457c2800b23b701c0c9593db8d83b552f7f368f
+human_chr21_k31_f1,nx_sqlite_signed_ram,bicoloured_bubbles,,"bicoloured_bubbles['GRCh38','HG002_mat','Gene(gene-LOC124905002)',1415338]",1,14,93f543745539766cb0ac72261457c2800b23b701c0c9593db8d83b552f7f368f
+human_chr21_k31_f1,lbug,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,1,5e83cfdf82bf0fa288c0898e6df75df8dfc69e7c4fe67f826168fef512cd8cfe
+human_chr21_k31_f1,nx_sqlite_signed,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,1,5e83cfdf82bf0fa288c0898e6df75df8dfc69e7c4fe67f826168fef512cd8cfe
+human_chr21_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,long,"reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338]",1,1,5e83cfdf82bf0fa288c0898e6df75df8dfc69e7c4fe67f826168fef512cd8cfe
+human_chr21_k31_f1,lbug,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,1,6f66561e21b0199b9062fd250073abd3285978f46e226f876467b3f749246434
+human_chr21_k31_f1,nx_sqlite_signed,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,1,6f66561e21b0199b9062fd250073abd3285978f46e226f876467b3f749246434
+human_chr21_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,short,"reachability_between_annotations['Exon(exon-NM_058175.3-20)','Exon(exon-NM_058175.3-21)','Exon',1415338]",1,1,6f66561e21b0199b9062fd250073abd3285978f46e226f876467b3f749246434
+human_chr21_k31_f1,lbug,simple_bubbles,,simple_bubbles,1,40950,023e6d868bba1117082291768a4b669945e39af1c33533d3a7f3da4207b86620
+human_chr21_k31_f1,nx_sqlite_signed,simple_bubbles,,simple_bubbles,1,40950,023e6d868bba1117082291768a4b669945e39af1c33533d3a7f3da4207b86620
+human_chr21_k31_f1,nx_sqlite_signed_ram,simple_bubbles,,simple_bubbles,1,40950,023e6d868bba1117082291768a4b669945e39af1c33533d3a7f3da4207b86620
+human_chr21_k31_f1,lbug,tips,,tips,1,691,ce8b7aba9044afc9c5654a149a6743f6e03a06a50ccb147eb2351953866d0aa3
+human_chr21_k31_f1,nx_sqlite_signed,tips,,tips,1,691,ce8b7aba9044afc9c5654a149a6743f6e03a06a50ccb147eb2351953866d0aa3
+human_chr21_k31_f1,nx_sqlite_signed_ram,tips,,tips,1,691,ce8b7aba9044afc9c5654a149a6743f6e03a06a50ccb147eb2351953866d0aa3
