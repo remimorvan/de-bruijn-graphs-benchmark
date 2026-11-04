@@ -62,7 +62,12 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 (`…_gds.neo4j.cypher`) and by listing every path (`…_all.neo4j.cypher`), and
 `bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
-(`…_all`).
+(`…_all`). SQLite and both DuckDBs also run
+`reachability_between_annotations` twice. The `_dijkstra` files run DuckDB
+as Dijkstra (`…_dijkstra_15.duckdb.sql`, `…_dijkstra_20.duckdb.sql`), and
+SQLite through walks in order of length, stopping at the first that reaches
+`:RIGHT` (`…_dijkstra.sqlite.sql`); the plain queries enumerate walks in
+SQLite and run Bellman–Ford in DuckDB, cut at the shortest path found so far.
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

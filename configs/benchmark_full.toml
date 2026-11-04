@@ -6,7 +6,7 @@ evict = true
 [class_timeout_min]
 simple_bubbles = 60
 bicoloured_bubbles = 120
-reachability_between_annotations = { short = 15, long = 120 }
+reachability_between_annotations = { short = 15, long = 120, no_path = 120 }
 
 # Only read by benchmark_full.py.
 [full]

@@ -190,6 +190,36 @@ prefixed with `out_` (`target` is a GSQL reserved word).
   256, `gp01 → gp11`: 0.29 s, against 0.65 s for `_15` on 2.0.0 and 1.07 s
   on 1.5.5 (2026-10-25). SQLite has neither, so its queries bound an
   iteration counter (see `reachability_between_annotations`).
+- `reachability_between_annotations_15`/`_20` prune: an extension is emitted
+  only if shorter than the shortest `:RIGHT` row of `recurring.reachable`
+  so far (lengths only grow, so the minimum is unchanged); the recursion
+  ends once none is. Written as a scalar `MIN` bound: a correlated
+  `NOT EXISTS (… best.length <= …)` was slower on covid 256 `gp01 → gp11`
+  unblocked (1.5: 3.4 s against 1.3 s; 2.0: 1.5 s against 0.24 s). Pruning
+  took `gp07 → gp09` unblocked from 6.3 s to 0.08 s (1.5) and from 1.3 s to
+  0.06 s (2.0) (2026-11-04).
+- `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
+  iteration takes the unsettled rows of minimum length from
+  `recurring.reachable` (the working table holds only the last iteration's
+  rows), settles them, emits their extensions, and stops once a `:RIGHT` row
+  is settled. `_15` emits only the extensions that strictly improve on
+  `recurring.reachable`; `_20` emits all of them and its key aggregates
+  `MIN(length), BOOL_OR(settled)` drop the others, so a settled row is never
+  overwritten. The step reads only `recurring.reachable`, never the working
+  table; DuckDB 1.5.5 and 2.0.0 still iterate while the step emits rows,
+  which nothing documents. One iteration per distinct distance,
+  each scanning `recurring.reachable`: covid 256 `gp01 → gp11` unblocked
+  took 3.5 s (1.5) and 1.7 s (2.0), against 1.3 s and 0.24 s pruned
+  (2026-11-04).
+- `…_dijkstra.sqlite.sql` relies on how SQLite runs a recursive CTE: a
+  queue from which one row is taken at a time (the recursive step sees only
+  that row), in the order of the step's `ORDER BY` (documented), output
+  lazily so that the outer `LIMIT 1` stops the recursion (not guaranteed by
+  SQL; checked on 3.53.4). Rows leave by non-decreasing length, so the first
+  `:RIGHT` one is the minimum. It still enumerates walks: the step cannot see
+  which states were reached, so it cannot drop longer walks, and with no
+  path it does all the plain query's work. Covid 256 `gp01 → gp11`
+  unblocked still passes 300 s (2026-11-04).
 - vizitig's own decoding of node data keys runs one SQL query per distinct
   metadata (~5 ms each, ~105 s for `chr21_k31_f1`'s 21,012), so
   `copy_to_networkx()` on a vizitig graph took 474 s on `chr21_k31_f1`.

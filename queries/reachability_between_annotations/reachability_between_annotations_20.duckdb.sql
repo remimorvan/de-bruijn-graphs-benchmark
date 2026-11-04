@@ -94,6 +94,30 @@ WITH RECURSIVE
 						)
 				)
 			)
+			AND reachable.length + LENGTH(nodes.sequence) - (
+				SELECT
+					k
+				FROM
+					graph_info
+			) + 1 < COALESCE(
+				(
+					SELECT
+						MIN(best.length)
+					FROM
+						recurring.reachable AS best
+						JOIN annotations ON annotations.node = best.node
+					WHERE
+						annotations.annotation = (
+							SELECT
+								id
+							FROM
+								annotation_names
+							WHERE
+								fullname = :RIGHT
+						)
+				),
+				9223372036854775807
+			)
 	)
 SELECT
 	MIN(reachable.length)

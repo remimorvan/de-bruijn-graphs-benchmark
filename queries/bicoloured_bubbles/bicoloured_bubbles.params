@@ -11,4 +11,4 @@ human_chr21_k31_f1    'GRCh38'    'HG002_mat'    'Gene(gene-LOC124905002)'    14
 human_chr01_k31_f1    'GRCh38'    'HG002_mat'    'Exon(exon-NM_001013355.2-2)'    7564054
 wheat_chr2D_k31_f1    'ChineseSpring'    'Paragon'    'Exon(id-LOC123054924)'    41794348
 wheat_chr3B_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XR_006435198.1-1)'    79197738
-barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XR_006621641.1-1)'    153140884
+barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XR_006621641.1-1)'    211639352

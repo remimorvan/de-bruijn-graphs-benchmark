@@ -109,8 +109,29 @@ WITH RECURSIVE
 			LEFT JOIN recurring.reachable AS known ON known.node = extensions.node
 			AND known.sign = extensions.sign
 		WHERE
-			known.length IS NULL
-			OR extensions.length < known.length
+			(
+				known.length IS NULL
+				OR extensions.length < known.length
+			)
+			AND extensions.length < COALESCE(
+				(
+					SELECT
+						MIN(best.length)
+					FROM
+						recurring.reachable AS best
+						JOIN annotations ON annotations.node = best.node
+					WHERE
+						annotations.annotation = (
+							SELECT
+								id
+							FROM
+								annotation_names
+							WHERE
+								fullname = :RIGHT
+						)
+				),
+				9223372036854775807
+			)
 	)
 SELECT
 	MIN(reachable.length)
