@@ -218,7 +218,7 @@ def iter_annotation_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
 def _export (cur: Cursor, output_nt_path: Path,
              iterators: List) -> None:
     """Exports sqlite db to .nt using a list of triple-creating iterators."""
-    created_ports = (set(), set())
+    created_ports: Tuple[Set[str], Set[str]] = (set(), set())
     with open(output_nt_path, 'w') as f:
         for iterator in iterators:
             for triple in iterator(cur=cur, created_ports=created_ports):
@@ -269,7 +269,7 @@ def main() -> None:
     if vizitig_db_name is None:
         db_path = Path(db_path)
     else:
-        from vizitig.env_var import VIZITIG_DIR
+        from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
         db_path = VIZITIG_DIR / "data" / f"{vizitig_db_name}.sqlite"
     if not db_path.exists():
         raise ValueError(f"Database file {db_path} does not exist.")

@@ -3,8 +3,9 @@
 from tools/ (install/qlever.sh), with its log in a temporary work directory;
 it writes nothing into the export.
 
-As a module: `with QLeverServer(data_dir) as server:` starts it, waits until it
-answers, and stops it on leaving the block, exception or Ctrl-C included.
+As a module: `with QLeverServer(data_dir, memory=memory_for(available_mb)) as server:`
+starts it, waits until it answers, and stops it on leaving the block, exception or
+Ctrl-C included.
 
 As a script, from the code worktree: starts a server, runs a command with
 `{port}` and `{token}` replaced by the server's port and access token, stops
@@ -24,15 +25,33 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
 from utils.neo4j_server import free_port, processes
+from utils.resource_cap import MemoryProbeError, available_memory_mb
 
 CODE = Path(__file__).resolve().parent.parent
 QLEVER_SERVER = CODE / "tools" / "bin" / "qlever-server"
-# qlever-control's defaults, as `qlever start` passed them
-SERVER_OPTIONS = ("-j", "8", "-m", "5G", "-c", "2G", "-e", "1G", "-k", "200", "-s", "3600s")
+# qlever-control's defaults, as `qlever start` passed them, but -m (QLeverMemory)
+SERVER_OPTIONS = ("-j", "8", "-c", "2G", "-e", "1G", "-k", "200", "-s", "3600s")
+
+
+@dataclass
+class QLeverMemory:
+    """A server's memory limit (query processing and cache), and the available RAM it was sized for."""
+    memory_mb: int
+    available_mb: int | None = None
+
+    def options(self) -> tuple[str, ...]:
+        return ("-m", f"{self.memory_mb}MB", *SERVER_OPTIONS)
+
+
+def memory_for(available_mb: int) -> QLeverMemory:
+    """The sizing for `available_mb` of RAM: ⅔ of it (at least 2 GB), the rest left to the
+    index's pages and the other processes."""
+    return QLeverMemory(max(2048, available_mb * 2 // 3), available_mb)
 
 
 class QLeverError(Exception):
@@ -59,9 +78,10 @@ class QLeverServer:
     """A server on the index in `data_dir`, answering on a free port, its
     restricted commands behind a fresh access token."""
 
-    def __init__(self, data_dir: Path, *, start_timeout_s: float = 600, stop_timeout_s: float = 120,
-                 work_parent: Path | None = None) -> None:
+    def __init__(self, data_dir: Path, *, memory: QLeverMemory, start_timeout_s: float = 600,
+                 stop_timeout_s: float = 120, work_parent: Path | None = None) -> None:
         self.data_dir = data_dir.resolve()
+        self.memory = memory
         self.index = self.data_dir / data_dir.name.removesuffix(".qlever")
         self.start_timeout_s = start_timeout_s
         self.stop_timeout_s = stop_timeout_s
@@ -102,7 +122,7 @@ class QLeverServer:
             with open(self.work / "server.log", "ab") as log:
                 self.process = subprocess.Popen(
                     [str(QLEVER_SERVER), "-i", str(self.index), "-p", str(port), "-a", self.token,
-                     *SERVER_OPTIONS, "--no-metrics-log", "--no-resource-usage-log"],
+                     *self.memory.options(), "--no-metrics-log", "--no-resource-usage-log"],
                     cwd=self.work, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                     start_new_session=True)
         except OSError as exc:
@@ -202,8 +222,8 @@ def main() -> None:
     for signum in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, lambda signum, frame: sys.exit(128 + signum))
     try:
-        server = QLeverServer(args.data_dir, work_parent=args.work_parent)
-        print(f"Starting a server on {server.data_dir}...", file=sys.stderr)
+        server = QLeverServer(args.data_dir, memory=memory_for(available_memory_mb()), work_parent=args.work_parent)
+        print(f"Starting a server on {server.data_dir} (-m {server.memory.memory_mb} MB)...", file=sys.stderr)
         with server:
             print(f"Ready: {server.url()} (access token {server.token})", file=sys.stderr)
             child = subprocess.Popen([part.replace("{port}", str(server.port)).replace("{token}", server.token)
@@ -215,7 +235,7 @@ def main() -> None:
             finally:
                 signal.signal(signal.SIGINT, previous)
             print("Stopping the server...", file=sys.stderr)
-    except QLeverError as exc:
+    except (QLeverError, MemoryProbeError) as exc:
         sys.exit(f"{Path(sys.argv[0]).name}: {exc}")
     sys.exit(status)
 

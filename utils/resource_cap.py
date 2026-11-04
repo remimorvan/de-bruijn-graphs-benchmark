@@ -3,6 +3,7 @@
 matching it, and what our memory cgroup leaves us, capped or not."""
 
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -24,6 +25,10 @@ NO_LIMIT_BYTES = 1 << 60
 
 class CapError(Exception):
     pass
+
+
+class MemoryProbeError(Exception):
+    """The available RAM could not be read."""
 
 
 @dataclass
@@ -194,3 +199,23 @@ def cgroup_available_mb() -> int | None:
         return (int(limit_text) - max(0, used)) >> 20
     except (OSError, ValueError):
         return None
+
+
+def available_memory_mb() -> int:
+    """RAM available now: MemAvailable on Linux, or less if our memory cgroup
+    leaves less; free, inactive and speculative pages on macOS."""
+    try:
+        if sys.platform == "linux":
+            match = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
+            if match:
+                cgroup_mb = cgroup_available_mb()
+                return int(match[1]) // 1024 if cgroup_mb is None else min(int(match[1]) // 1024, cgroup_mb)
+        elif sys.platform == "darwin":
+            vm_stat = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10).stdout
+            page = re.search(r"page size of (\d+) bytes", vm_stat)
+            pages = re.findall(r"^Pages (?:free|inactive|speculative):\s+(\d+)\.", vm_stat, re.M)
+            if page and len(pages) == 3:
+                return int(page[1]) * sum(map(int, pages)) // (1 << 20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise MemoryProbeError(f"cannot tell the available RAM on {sys.platform}")

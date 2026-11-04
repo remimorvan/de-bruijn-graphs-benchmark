@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, TextIO
 if TYPE_CHECKING:
     from utils.console import Progress
     from utils.neo4j_server import Neo4jMemory, Neo4jServer
-    from utils.qlever_server import QLeverServer
+    from utils.qlever_server import QLeverMemory, QLeverServer
     from utils.tigergraph import TigerGraphServer
     from utils.recording import Row
     from utils.virtuoso_docker import VirtuosoContainer
@@ -101,6 +101,8 @@ class RunState:
     virtuoso_docker: bool = False
     # The virtuoso blocks' buffers and query memory, sized once per run; None without virtuoso.
     virtuoso_memory: "VirtuosoMemory | None" = None
+    # The qlever blocks' memory limit, sized once per run; None without qlever.
+    qlever_memory: "QLeverMemory | None" = None
 
 
 STATE = RunState()

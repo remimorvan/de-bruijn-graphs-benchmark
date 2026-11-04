@@ -29,7 +29,7 @@ from types import TracebackType
 # so that the script, run by tools/neo4j-venv's Python, finds utils/
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils.resource_cap import cgroup_available_mb, oom_kills
+from utils.resource_cap import MemoryProbeError, available_memory_mb, oom_kills
 
 CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
@@ -66,26 +66,6 @@ class Neo4jMemory:
     heap: str
     pagecache: str
     available_mb: int | None = None
-
-
-def available_memory_mb() -> int:
-    """RAM available now: MemAvailable on Linux, or less if our memory cgroup
-    leaves less; free, inactive and speculative pages on macOS."""
-    try:
-        if sys.platform == "linux":
-            match = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
-            if match:
-                cgroup_mb = cgroup_available_mb()
-                return int(match[1]) // 1024 if cgroup_mb is None else min(int(match[1]) // 1024, cgroup_mb)
-        elif sys.platform == "darwin":
-            vm_stat = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10).stdout
-            page = re.search(r"page size of (\d+) bytes", vm_stat)
-            pages = re.findall(r"^Pages (?:free|inactive|speculative):\s+(\d+)\.", vm_stat, re.M)
-            if page and len(pages) == 3:
-                return int(page[1]) * sum(map(int, pages)) // (1 << 20)
-    except (OSError, subprocess.SubprocessError):
-        pass
-    raise Neo4jError(f"cannot tell the available RAM on {sys.platform}")
 
 
 def memory_recommendation(available_mb: int) -> Neo4jMemory:
@@ -369,7 +349,7 @@ def main() -> None:
             finally:
                 signal.signal(signal.SIGINT, previous)
             print("Stopping the server...", file=sys.stderr)
-    except Neo4jError as exc:
+    except (Neo4jError, MemoryProbeError) as exc:
         sys.exit(f"{Path(sys.argv[0]).name}: {exc}")
     sys.exit(status)
 

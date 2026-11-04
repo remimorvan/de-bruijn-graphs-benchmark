@@ -19,8 +19,9 @@ from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red,
 from utils.engines import (ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S,
                            TIGERGRAPH_ENGINES)
 from utils.environment import append_completion, append_interrupted, write_environment_log
-from utils.neo4j_server import Neo4jError, available_memory_mb, memory_recommendation, orphaned_servers
-from utils.qlever_server import SERVER_OPTIONS as QLEVER_SERVER_OPTIONS, orphaned_servers as orphaned_qlever_servers
+from utils.neo4j_server import Neo4jError, memory_recommendation, orphaned_servers
+from utils.resource_cap import MemoryProbeError, available_memory_mb
+from utils.qlever_server import memory_for as qlever_memory_for, orphaned_servers as orphaned_qlever_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
 from utils.execution import Sections, choose_eviction, engine_has_queries, run_engine_block
@@ -145,7 +146,9 @@ def virtuoso_settings() -> str:
 def qlever_settings() -> str:
     if QLEVER_ENGINE not in STATE.selected_engines:
         return "(not run)"
-    return (f"{' '.join(QLEVER_SERVER_OPTIONS)}   (qlever-control's defaults, not sized for the RAM available)   "
+    memory = STATE.qlever_memory
+    assert memory is not None
+    return (f"{' '.join(memory.options())}   (for {memory.available_mb} MB available)   "
             f"per-query timeout = the query's + {QLEVER_TIMEOUT_MARGIN_S}s   " + QLEVER_SETTINGS_NOTE)
 
 
@@ -266,16 +269,21 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
             tigergraph_check_installation()
         except TigerGraphError as exc:
             sys.exit(f"benchmark: TigerGraph unavailable: {exc}")
-    if NEO4J_ENGINE in STATE.selected_engines:
+    sized_virtuoso = "virtuoso" in STATE.selected_engines and not STATE.virtuoso_docker
+    if NEO4J_ENGINE in STATE.selected_engines or sized_virtuoso or QLEVER_ENGINE in STATE.selected_engines:
         try:
-            STATE.neo4j_memory = memory_recommendation(available_memory_mb())
-        except Neo4jError as exc:
-            sys.exit(f"benchmark: cannot size the Neo4j server: {exc}")
-    if "virtuoso" in STATE.selected_engines and not STATE.virtuoso_docker:
-        try:
-            STATE.virtuoso_memory = memory_for(available_memory_mb())
-        except Neo4jError as exc:
-            sys.exit(f"benchmark: cannot size the Virtuoso server: {exc}")
+            available_mb = available_memory_mb()
+        except MemoryProbeError as exc:
+            sys.exit(f"benchmark: cannot size the servers: {exc}")
+        if NEO4J_ENGINE in STATE.selected_engines:
+            try:
+                STATE.neo4j_memory = memory_recommendation(available_mb)
+            except Neo4jError as exc:
+                sys.exit(f"benchmark: cannot size the Neo4j server: {exc}")
+        if sized_virtuoso:
+            STATE.virtuoso_memory = memory_for(available_mb)
+        if QLEVER_ENGINE in STATE.selected_engines:
+            STATE.qlever_memory = qlever_memory_for(available_mb)
     choose_eviction(sel.evict)
     n_mismatches = 0
     started = time.time()

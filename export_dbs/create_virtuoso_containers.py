@@ -37,6 +37,30 @@ VIRTUOSO_QUERIES_DIR = CODE_DIR / "virtuoso_queries"
 BASE_URI = "http://bioseqdbbench/"
 
 
+def error_output(exc: subprocess.SubprocessError) -> str:
+    """The failed command's stderr, after the exception's message for a timeout or when there is no stderr."""
+    stderr = getattr(exc, "stderr", None)
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode(errors="replace")
+    stderr = stderr.strip() if stderr else ""
+    if not stderr:
+        return str(exc)
+    return f"{exc}: {stderr}" if isinstance(exc, subprocess.TimeoutExpired) else stderr
+
+
+def isql_output(completed: subprocess.CompletedProcess[str], lines: int = 20) -> str:
+    """The end of isql's output, stdout included: isql reports its errors there."""
+    return "\n".join((completed.stderr + completed.stdout).strip().splitlines()[-lines:])
+
+
+def stop_container(container_name: str) -> None:
+    """Stops the container if it can, so that a failure stays the one reported."""
+    try:
+        subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
+    except (subprocess.SubprocessError, OSError):
+        pass
+
+
 class VirtuosoError(Exception):
     """Raised when container creation or data loading fails."""
 
@@ -138,7 +162,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
 #        )
         print(f"  Container {container_name} created.")
     except subprocess.SubprocessError as exc:
-        raise VirtuosoError(f"Failed to create container {container_name}: {exc.stderr.decode()}")
+        raise VirtuosoError(f"Failed to create container {container_name}: {error_output(exc)}")
     
     # Start the container
     try:
@@ -150,7 +174,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         )
         print(f"  Container {container_name} started.")
     except subprocess.SubprocessError as exc:
-        raise VirtuosoError(f"Failed to start container {container_name}: {exc.stderr.decode()}")
+        raise VirtuosoError(f"Failed to start container {container_name}: {error_output(exc)}")
     
     # Wait for Virtuoso to initialize
     print(f"  Waiting for Virtuoso to initialize...")
@@ -166,8 +190,8 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         )
         print(f"  RDF file copied to container.")
     except subprocess.SubprocessError as exc:
-        subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
-        raise VirtuosoError(f"Failed to copy RDF file to container {container_name}: {exc.stderr.decode()}")
+        stop_container(container_name)
+        raise VirtuosoError(f"Failed to copy RDF file to container {container_name}: {error_output(exc)}")
     
     # Import the data using TTL loader
     graph_name = f"{BASE_URI}{container_name}-graph"
@@ -181,7 +205,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         
         try:
             print(f"  Importing data...")
-            result = subprocess.run(
+            imported = subprocess.run(
                 [
                     "docker", "exec", container_name,
                     "sh", "-c",
@@ -191,16 +215,16 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
                 text=True,
                 timeout=1200
             )
-            if result.returncode != 0:
-                subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
+            if imported.returncode != 0:
+                stop_container(container_name)
                 raise VirtuosoError(
-                    f"Failed to import data into container {container_name}: {result.stderr}"
+                    f"Failed to import data into container {container_name}: {isql_output(imported)}"
                 )
             print(f"  Data imported successfully.")
         finally:
             import_query_file.unlink(missing_ok=True)
     except subprocess.SubprocessError as exc:
-        subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
+        stop_container(container_name)
         raise VirtuosoError(f"Error importing data: {exc}")
     
     # Run CHECKPOINT to ensure data is persisted to disk
@@ -212,7 +236,7 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
         
         try:
             print(f"  Running CHECKPOINT...")
-            result = subprocess.run(
+            checkpointed = subprocess.run(
                 [
                     "docker", "exec", container_name,
                     "sh", "-c",
@@ -222,16 +246,16 @@ def create_and_load_container(db_name: str, rdf_nt_file: Path | None = None,
                 text=True,
                 timeout=60
             )
-            if result.returncode != 0:
-                subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
+            if checkpointed.returncode != 0:
+                stop_container(container_name)
                 raise VirtuosoError(
-                    f"CHECKPOINT failed in container {container_name}: {result.stderr}"
+                    f"CHECKPOINT failed in container {container_name}: {isql_output(checkpointed)}"
                 )
             print(f"  CHECKPOINT completed.")
         finally:
             checkpoint_file.unlink(missing_ok=True)
     except subprocess.SubprocessError as exc:
-        subprocess.run(["docker", "stop", container_name], capture_output=True, timeout=5)
+        stop_container(container_name)
         raise VirtuosoError(f"Error running CHECKPOINT: {exc}")
     
     # Stop the container (it will be started when needed for queries)
@@ -321,20 +345,20 @@ def main() -> None:
             if created:
                 print(f"\nSuccessfully created container: {container_name}")
             else:
-                print("f\nContainer {container_name} already exists. Not created.")
+                print(f"\nContainer {container_name} already exists. Not created.")
         else:
             # Create all containers
-            created, existing = create_all_containers(
+            created_names, existing = create_all_containers(
                 rdf_dir=args.rdf_dir,
                 db_dir=args.db_dir,
                 results_dir=args.results_dir,
                 queries_dir=args.queries_dir
             )
-            if created:
-                print(f"\nSuccessfully created containers: {', '.join(created)}")
+            if created_names:
+                print(f"\nSuccessfully created containers: {', '.join(created_names)}")
             if existing:
                 print(f"\nContainers non created because already existing: {', '.join(existing)}")
-            if not created and not existing:
+            if not created_names and not existing:
                 print("No containers were created.")
     except VirtuosoError as e:
         print(f"Error: {e}", file=sys.stderr)

@@ -49,7 +49,7 @@ def unmake_unitig_node(unitig_node_str) -> str:
     """Returns the node id that was used to construct this unitig node"""
     return unitig_node_str[len(UNITIG_NODE_PREFIX):]
 
-def make_port_node(node_id: str, sign: bool) -> str:
+def make_port_node(node_id: str, sign: bool | None) -> str:
     """Generates the RDF node corresponding to a port.
     If the sign is None, then the port is the unitig itself."""
     if sign is None:

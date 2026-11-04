@@ -27,8 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 
-from utils.neo4j_server import Neo4jError, available_memory_mb, free_port, processes
-from utils.resource_cap import usable_cpus
+from utils.neo4j_server import free_port, processes
+from utils.resource_cap import MemoryProbeError, available_memory_mb, usable_cpus
 
 CODE = Path(__file__).resolve().parent.parent
 TOOLS = CODE / "tools"
@@ -279,7 +279,7 @@ def main() -> None:
             finally:
                 signal.signal(signal.SIGINT, previous)
             print("Stopping the server...", file=sys.stderr)
-    except (VirtuosoError, Neo4jError) as exc:
+    except (VirtuosoError, MemoryProbeError) as exc:
         sys.exit(f"{Path(sys.argv[0]).name}: {exc}")
     sys.exit(status)
 

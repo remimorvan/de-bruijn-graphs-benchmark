@@ -282,9 +282,12 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   run directly (not qlever-control's `qlever start`), untimed, restarted
   before each class but the first, on a free `127.0.0.1` port with a fresh
   access token, its log in the scratch directory, the metrics and
-  resource-usage logs off, so the export is left untouched. Its limits are
-  qlever-control's defaults (`-m 5G -c 2G -e 1G -k 200`), not sized from the
-  RAM: unlike the other engines' (to look into). Each query carries
+  resource-usage logs off, so the export is left untouched. Its memory limit
+  `-m` (query processing and cache) is ⅔ of the RAM available at the run's
+  start, at least 2 GB (user decisions, 2026-11-04: the index's pages, curl
+  and the driver come on top), sized once per run like Virtuoso's; the other options are qlever-control's defaults (`-c 2G -e 1G
+  -k 200`; `-j 8` is the number of simultaneous queries, QLever has no
+  per-query thread setting). Each query carries
   `timeout=<query's timeout + 60>s` (over the server's 3600 s default only
   with the token). A killed client leaves its query running (100% CPU,
   checked 2026-11-02), so a `TIMEOUT` marks the server stale and it is
@@ -419,9 +422,10 @@ queries, export scripts and `environment.log`'s probes alike:
   threads=<threads>;` before the script (`cap_prefix`), inside the timed
   process like the MAXDEPTH call (one blank line before the header, dropped);
   `export_pg.sh` too. `query/` keeps the query file's text.
-- Neo4j and Virtuoso: `available_memory_mb()` is the smaller of MemAvailable
-  and what the memory cgroup's limit leaves (its usage less its file pages),
-  so both servers, for queries and for exports, are sized for the cap;
+- Neo4j, Virtuoso and QLever: `resource_cap.available_memory_mb()` is the
+  smaller of MemAvailable and what the memory cgroup's limit leaves (its usage
+  less its file pages), read once per run for the three servers, so they are
+  sized for the cap, for queries and for exports;
   Virtuoso's `ThreadsPerQuery` and environment.log count the affinity mask
   (`usable_cpus()`), as the JVM already does. `neo4j-admin import` keeps
   its default, 90% of the memory left beside its heap: a fixed size would not

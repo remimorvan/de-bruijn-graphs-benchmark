@@ -16,7 +16,7 @@ from typing import NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from export_rdf import process_db
-from utils.neo4j_server import Neo4jError, available_memory_mb
+from utils.resource_cap import MemoryProbeError, available_memory_mb
 from utils.rdf_to_from_raw_data import BASE_IRI
 from utils.run_state import db_dir
 from utils.virtuoso_server import VirtuosoError, VirtuosoServer, memory_for
@@ -70,7 +70,7 @@ def main() -> None:
         signal.signal(signum, stop)
     try:
         export(dbname, db_dir())
-    except (VirtuosoError, Neo4jError) as exc:
+    except (VirtuosoError, MemoryProbeError) as exc:
         sys.exit(f"{sys.argv[0]}: {exc}")
 
 

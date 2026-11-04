@@ -95,18 +95,24 @@ def export(graph: str, db_dir: Path) -> Path:
             fingerprints[name] = hashlib.file_digest(stream, "sha256").hexdigest()
     work = Path(tempfile.mkdtemp(prefix=f".{graph}.tigergraph.", dir=db_dir))
     try:
+        print("preparing the CSVs", flush=True)
         counts = prepare_input(csv_dir, work / "input", required)
+        print("starting the container", flush=True)
         server = TigerGraphServer(work, initialise=True, csv_dir=work / "input")
         with server, oom_as_memory_error(server):
+            print("loading the CSVs", flush=True)
             loaded = server.gsql((ROOT / "export_dbs/templates/csv_to_tigergraph.gsql").read_text())
             print(loaded, flush=True)
             if "LOAD SUCCESSFUL" not in loaded:
                 raise TigerGraphError("TigerGraph did not confirm successful loading")
+            print("restoring escaped strings", flush=True)
             restore_escaped_strings(csv_dir, server)
+            print("checking the counts", flush=True)
             source = (ROOT / "export_dbs/templates/verify_tigergraph.gsql").read_text()
             reply = request(server.gsql_uri, "dbgbench_counts", {}, 120, source)
             if reply.get("error") is not False or reply.get("results") != [counts]:
                 raise TigerGraphError(f"TigerGraph load count mismatch: expected {counts}, got {reply}")
+            print("installing the queries", flush=True)
             source = "\n".join(path.read_text() for path in gsql_files())
             print(server.gsql("USE GRAPH DBG\n" + source + "\nINSTALL QUERY ALL\n", timeout=1200), flush=True)
             version = server.exec("/home/tigergraph/tigergraph/app/cmd/gadmin", "version")

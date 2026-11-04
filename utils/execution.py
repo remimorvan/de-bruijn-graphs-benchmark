@@ -919,7 +919,8 @@ def _open_qlever(dbname: str) -> QLeverServer | None:
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[QLEVER_ENGINE]}"
     if not data_dir.is_dir():
         return None
-    return QLeverServer(data_dir, work_parent=STATE.scratch_dir)
+    assert STATE.qlever_memory is not None
+    return QLeverServer(data_dir, memory=STATE.qlever_memory, work_parent=STATE.scratch_dir)
 
 
 def _qlever_ready(server: Server) -> str | None:
