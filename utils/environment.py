@@ -261,7 +261,7 @@ def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
     return lines
 
 
-CYPHER_SETTINGS = ("threads", "timeout", "var_length_extend_max_depth", "spill_to_disk")
+CYPHER_SETTINGS = ("threads", "timeout", "var_length_extend_max_depth")
 
 
 def _cypher_settings(engine: str) -> str:

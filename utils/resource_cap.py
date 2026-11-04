@@ -13,8 +13,10 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 CONTROLLERS = ("memory", "cpuset")
 SUDO = "sudo-g5k"
 SUDO_TIMEOUT_S = 60
-# DuckDB's default memory_limit and LadybugDB's default buffer pool: this share of the RAM
+# DuckDB's memory_limit: its default share of the RAM
 ENGINE_MEMORY_SHARE = 0.8
+# LadybugDB's buffer pool: below its default 80%, as it allocates outside the pool too
+LBUG_MEMORY_SHARE = 2 / 3
 # read by utils/engines.py and the export scripts; unset without a cap
 DUCKDB_SETTINGS_ENV = "DBG_DUCKDB_SETTINGS"
 LBUG_BUFFER_ENV = "DBG_LBUG_BUFFER_MB"
@@ -141,7 +143,7 @@ def apply_cap(memory_gib: int, threads: int) -> Cap:
         raise CapError(f"the CPUs allowed after narrowing {cpuset} are not {cpu_list(cpus)}")
     engine_mib = int((memory_gib << 10) * ENGINE_MEMORY_SHARE)
     os.environ[DUCKDB_SETTINGS_ENV] = f"SET memory_limit='{engine_mib}MiB'; SET threads={threads};"
-    os.environ[LBUG_BUFFER_ENV] = str(engine_mib)
+    os.environ[LBUG_BUFFER_ENV] = str(int((memory_gib << 10) * LBUG_MEMORY_SHARE))
     os.environ[LBUG_THREADS_ENV] = str(threads)
     return cap
 

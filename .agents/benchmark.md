@@ -418,10 +418,19 @@ queries, export scripts and `environment.log`'s probes alike:
   (`utils/engines.py`'s `cap_args`, and the `duckdb-1.5` calls of
   `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). Its default
   `threads` counts every CPU of the node, not the cpuset; `-cmd` prints nothing.
-- LadybugDB: `-d <80% in MiB>` (its default buffer pool ratio) and `CALL
+  80% stays while no run records DuckDB killed by the kernel (none in
+  `results/` as of 2026-11-04; user decision): unlike LadybugDB's, its queries
+  spill to its temporary directory, but its limit does not bound the whole process.
+- LadybugDB: `-d <⅔ in MiB>` (below its default buffer pool ratio, 80%: its
+  allocations outside the pool and the page cache come on top, and a 32 GiB
+  pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
+  Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04) and `CALL
   threads=<threads>;` before the script (`cap_prefix`), inside the timed
   process like the MAXDEPTH call (one blank line before the header, dropped);
-  `export_pg.sh` too. `query/` keeps the query file's text.
+  `export_pg.sh` too. `query/` keeps the query file's text. Queries keep `-r`:
+  LadybugDB spills only during `COPY FROM` (its docs; a 16 MB pool fails alike
+  with and without `-r`), and a read-write open rewrites the database file,
+  even for `RETURN 1` (0.22.0, checked 2026-11-04; user decision).
 - Neo4j, Virtuoso and QLever: `resource_cap.available_memory_mb()` is the
   smaller of MemAvailable and what the memory cgroup's limit leaves (its usage
   less its file pages), read once per run for the three servers, so they are
@@ -499,8 +508,9 @@ method, the selected graphs, classes and engines), `benchmark repo`,
 `vizitig`, `engines`, `engine settings` (sqlite3 compile options; DuckDB
 `memory_limit`/`threads`/`temp_directory`, read through one of the run's
 `.duckdb` files since DuckDB derives the spill directory from the database;
-LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`/
-`spill_to_disk`, read in-memory, the buffer pool size not being queryable;
+LadybugDB `threads`/`timeout`/`var_length_extend_max_depth`,
+read in-memory, the buffer pool size not being queryable; not `spill_to_disk`,
+which only concerns `COPY FROM` and reads `True` even under `-r`;
 Virtuoso's `virtuoso.ini` sizes, or `docker (<image>)` with `--docker`;
 QLever's server options and query timeout margin),
 `machine`, `storage`, `load` (AC/battery, load average), `databases` (each
