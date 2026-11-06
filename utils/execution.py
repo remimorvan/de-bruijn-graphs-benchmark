@@ -109,7 +109,7 @@ def qlever_line_to_csv_row(line: str, queryclass: str) -> str:
             raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
         return ",".join(map(unmake_unitig_node, elts))
     elif queryclass == "reachability_between_annotations":
-        return "not supported"
+        return line
     # Default: return line as-is (it's already CSV from --accept text/csv)
     return line.strip()
 
@@ -176,7 +176,7 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str, str]:
         # QLever with --accept text/csv outputs clean CSV rows
         rows = rows[1:]
         rows = [line.strip() for line in rows]
-        rows = [qlever_line_to_csv_row(line, queryclass) for line in rows]
+        rows = [qlever_line_to_csv_row(line, queryclass) for line in rows]      
 
     rows.sort(key=lambda r: row_sort_key(r, output_types))
 
@@ -657,9 +657,9 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
             text = spec.path.read_text()
             if vals:
                 for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
-                    v1 = v.replace("'", "")
-                    v1 = v1.replace('"', '\\"')
-                    text = text.replace(ph, v1)
+                    #v1 = v.replace("'", "")
+                    #v1 = v1.replace('"', '\\"')
+                    text = text.replace(ph, v)
             run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
         else:
             text = spec.path.read_text()

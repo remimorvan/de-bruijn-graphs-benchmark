@@ -29,8 +29,8 @@ def query(query_file: Path, timeout_s: float = 60) -> subprocess.CompletedProces
     """
     # Use shell expansion to read query from file and pass as argument
     # --accept text/csv ensures CSV output format
-    cmd = f'qlever query --accept text/csv "$(cat {query_file})"'
-    
+    cmd = ['qlever', 'query', '--accept', 'text/csv', '"$(cat {query_file})"']
+
     try:
         return subprocess.run(
             cmd,
