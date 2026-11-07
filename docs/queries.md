@@ -68,7 +68,8 @@ fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 as Dijkstra (`…_dijkstra_15.duckdb.sql`, `…_dijkstra_20.duckdb.sql`), and
 SQLite through walks in order of length, stopping at the first that reaches
 `:RIGHT` (`…_dijkstra.sqlite.sql`); the plain queries enumerate walks in
-SQLite and run Bellman–Ford in DuckDB, cut at the shortest path found so far.
+SQLite and run Bellman–Ford in DuckDB. All four `.duckdb.sql` queries drop
+the paths no shorter than the shortest path found so far.
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

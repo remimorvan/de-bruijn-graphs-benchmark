@@ -1,5 +1,5 @@
 """Running the queries: each run of a query on an engine, timed and hashed,
-the cache eviction that starts each query class cold, Neo4j's server, and
+the cache eviction that starts each query cold, Neo4j's server, and
 an engine's whole block on a graph."""
 
 import ast
@@ -1094,8 +1094,8 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                      class_groups: dict[str, dict[tuple[str, ...], str]], sections: Sections) -> None:
     """Runs every query of every class on one engine and one graph, in class
     then combo order, each under its (class, group)'s timeout, adding the rows
-    to `sections`. Each class starts cold: on a restarted Neo4j/Virtuoso
-    server, then with the engine's data evicted."""
+    to `sections`. Each query (a file with one combo) starts cold: on a
+    restarted server, then with the engine's data evicted."""
     engine_specs = _engine_specs(engine, specs, class_combos)
     n_queries = _n_queries(engine_specs, class_combos)
     if n_queries == 0:
@@ -1113,16 +1113,16 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
         for queryclass, combos in class_combos.items():
             if not combos or not engine_specs[queryclass]:
                 continue
-            if kind is not None and not fresh:
-                restart_server(kind, dbname)
-            fresh = False
-            if not lost:
-                evict(engine, dbname)
             for combo in combos:
                 STATE.group = class_groups[queryclass][combo]
                 STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
                 n_before = len(STATE.rows)
                 for spec in engine_specs[queryclass]:
+                    if kind is not None and not fresh:
+                        restart_server(kind, dbname)
+                    fresh = False
+                    if not lost:
+                        evict(engine, dbname)
                     after = STATE.progress.done + STATE.repeat
                     run_spec(dbname, engine, spec, combo)
                     STATE.progress.done = after

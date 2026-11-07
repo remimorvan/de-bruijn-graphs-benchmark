@@ -50,8 +50,10 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
 ENGINES_FILE = HERE / "engines.toml"
-# Neo4j's variants of a class's query, `<class>_<variant>`, each plotted as an engine
-NEO4J_VARIANTS = {"_gds": "neo4j_gds", "_all": "neo4j"}
+# (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
+VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j",
+            ("sqlite3", "_dijkstra"): "sqlite3_dijkstra", ("duckdb15", "_dijkstra"): "duckdb15_dijkstra",
+            ("duckdb20", "_dijkstra"): "duckdb20_dijkstra"}
 
 CLUSTERS = ["covid", "human", "wheat", "barley"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat", "barley": "Barley"}
@@ -335,13 +337,12 @@ def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
 
 
 def series(engine: str, cls: str, query: str) -> tuple[str, str]:
-    """The plotted engine and query instance of a time.csv row: Neo4j's
-    `<class>_<variant>[…]` is its variant's engine on `<class>[…]`."""
-    if engine == "neo4j":
-        for suffix, variant in NEO4J_VARIANTS.items():
-            name = cls + suffix
-            if query == name or query.startswith(name + "["):
-                return variant, cls + query[len(name):]
+    """The plotted engine and query instance of a time.csv row: a query
+    `<class><suffix>[…]` of a variant in VARIANTS is its variant's engine on `<class>[…]`."""
+    for (variant_of, suffix), variant in VARIANTS.items():
+        name = cls + suffix
+        if engine == variant_of and (query == name or query.startswith(name + "[")):
+            return variant, cls + query[len(name):]
     return engine, query
 
 

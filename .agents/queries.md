@@ -201,16 +201,23 @@ prefixed with `out_` (`target` is a GSQL reserved word).
 - `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
   iteration takes the unsettled rows of minimum length from
   `recurring.reachable` (the working table holds only the last iteration's
-  rows), settles them, emits their extensions, and stops once a `:RIGHT` row
-  is settled. `_15` emits only the extensions that strictly improve on
-  `recurring.reachable`; `_20` emits all of them and its key aggregates
-  `MIN(length), BOOL_OR(settled)` drop the others, so a settled row is never
-  overwritten. The step reads only `recurring.reachable`, never the working
-  table; DuckDB 1.5.5 and 2.0.0 still iterate while the step emits rows,
-  which nothing documents. One iteration per distinct distance,
-  each scanning `recurring.reachable`: covid 256 `gp01 → gp11` unblocked
-  took 3.5 s (1.5) and 1.7 s (2.0), against 1.3 s and 0.24 s pruned
-  (2026-11-04).
+  rows), settles them, emits their extensions, and stops once the working
+  table holds a settled `:RIGHT` row (it holds the row's iteration, so this
+  is the same as looking in `recurring.reachable`, without reading all of it).
+  Extensions are cut by the same `:RIGHT` bound as in the plain
+  `reachability_between_annotations_15`/`_20`. `_15`
+  emits only the extensions that strictly improve on `recurring.reachable`
+  (required: 1.5 has no aggregates in `USING KEY`, and without the filter
+  covid 256 answers 85 instead of 74); `_20` emits all of them and its key
+  aggregates `MIN(length), BOOL_OR(settled)` drop the others, so a settled
+  row is never overwritten. On 2.0, `_15`'s filter is slower than the
+  aggregates alone: covid 2048 `gp01 → gp11` unblocked 9.9 s against 7.6 s,
+  no-path pair 0.95 s against 0.78 s (2026-11-07). One iteration per
+  distinct distance, each scanning `recurring.reachable`: on covid 2048
+  unblocked, 7.6 s (2.0) and 12 s (1.5) against 0.41 s for the pruned `_20`.
+- Computing `_20`'s extension length once, in a subquery the bound filters
+  on, was slower: 0.46 s against 0.41 s on covid 2048 `gp01 → gp11`
+  unblocked, 0.31 s against 0.23 s on covid 256 (2026-11-07).
 - `…_dijkstra.sqlite.sql` relies on how SQLite runs a recursive CTE: a
   queue from which one row is taken at a time (the recursive step sees only
   that row), in the order of the step's `ORDER BY` (documented), output

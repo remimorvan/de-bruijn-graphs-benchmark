@@ -23,6 +23,13 @@ marker = "p"
 fill = "full"
 legend_row = 1
 
+[sqlite3_dijkstra]
+name = "SQLite Dijkstra"
+colour = "blue"
+marker = "p"
+fill = "none"
+legend_row = 1
+
 [duckdb15]
 name = "DuckDB 1.5"
 colour = "blue"
@@ -30,11 +37,25 @@ marker = "o"
 fill = "none"
 legend_row = 1
 
+[duckdb15_dijkstra]
+name = "DuckDB 1.5 Dijkstra"
+colour = "blue"
+marker = "o"
+fill = "bottom"
+legend_row = 1
+
 [duckdb20]
 name = "DuckDB 2.0"
 colour = "blue"
 marker = "o"
 fill = "full"
+legend_row = 1
+
+[duckdb20_dijkstra]
+name = "DuckDB 2.0 Dijkstra"
+colour = "blue"
+marker = "o"
+fill = "top"
 legend_row = 1
 
 [duckpgq]

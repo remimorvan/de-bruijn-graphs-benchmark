@@ -82,7 +82,7 @@ class RunState:
     # Command lines already recorded for one .py query file, keyed by the .cmd
     # path they are written to: one per database, accumulated across the run.
     py_cmds: dict[Path, list[str]] = field(default_factory=dict)
-    # How each query class starts cold: "fadvise", "purge", or None (off, or no
+    # How each query starts cold: "fadvise", "purge", or None (off, or no
     # method), with eviction_note saying which for environment.log.
     eviction: str | None = None
     eviction_note: str = ""

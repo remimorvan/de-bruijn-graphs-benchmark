@@ -37,7 +37,7 @@ are compared with each other and with the existing engines.
 Time a fresh Python standard-library HTTP client, including startup,
 request, response transfer and CSV encoding. Exclude server startup and
 result sorting/hashing, as for Neo4j. Restart the server before each query
-class, and use the existing OS cache eviction after startup. TigerGraph
+(file and parameter row; before each class until 2026-11-07), and use the existing OS cache eviction after startup. TigerGraph
 initializes its services before timing and may populate internal graph
 memory. OS eviction does not clear that memory. The proportion of the
 graph resident in RAM is not measured; do not claim a cold-data comparison.

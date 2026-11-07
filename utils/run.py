@@ -35,12 +35,13 @@ from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, S
 from utils.tigergraph import (TigerGraphError, check_installation as tigergraph_check_installation,
                               running_servers as tigergraph_running_servers)
 
-NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query class, untimed;"
-                       " query caches cleared before each run)")
-QLEVER_SETTINGS_NOTE = ("(one server per graph, restarted before each query class and after a timeout,"
-                        " untimed; query cache cleared before each run)")
-VIRTUOSO_SETTINGS_NOTE = ("(one server per graph, restarted before each query class and after a timeout,"
-                          " untimed; buffers and compiled queries kept between runs: no call clears them)")
+NEO4J_SETTINGS_NOTE = ("(one server per graph, restarted before each query (file and parameter row)"
+                       " but its first, untimed; query caches cleared before each run)")
+QLEVER_SETTINGS_NOTE = ("(one server per graph, restarted before each query (file and parameter row)"
+                        " but its first and after a timeout, untimed; query cache cleared before each run)")
+VIRTUOSO_SETTINGS_NOTE = ("(one server per graph, restarted before each query (file and parameter row)"
+                          " but its first and after a timeout, untimed; buffers and compiled queries kept"
+                          " between runs: no call clears them)")
 
 
 @dataclass

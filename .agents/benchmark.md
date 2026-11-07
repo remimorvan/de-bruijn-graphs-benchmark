@@ -206,7 +206,7 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   about 0.22 s for `RETURN 1` (2026-10-02).
 - `neo4j`'s server (`utils/neo4j_server.py`, a context manager) runs for the
   graph's neo4j block (`block_server()` in `utils/execution.py`), untimed, and is
-  restarted before each query class but the first (`restart_server()`):
+  restarted before each query but the first (`restart_server()`):
   started on a free local port, read-only, without auth, with the GDS plugin
   (`server.directories.plugins` = `tools/gds`, `gds.*` unrestricted), heap and page cache
   `STATE.neo4j_memory`: computed once per run, before the run directory
@@ -254,7 +254,7 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   recorded as `ERROR`, with that stdout in `errors.log`; a failed connection
   exits 3.
 - `virtuoso`'s server (`utils/virtuoso_server.py`, like Neo4j's) runs for the
-  graph's block (`block_server()`), untimed, restarted before each class
+  graph's block (`block_server()`), untimed, restarted before each query
   but the first (`restart_server()`): `virtuoso-t +foreground` on a
   free `127.0.0.1` port, its database `dbs/<graph>.virtuoso/` (lock and
   transaction file there; a stale lock of a killed server is reclaimed by
@@ -315,7 +315,7 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   its memory limit ("Tried to allocate …", user decision, 2026-11-02).
 - `qlever`'s server (`utils/qlever_server.py`, like Virtuoso's): `qlever-server`
   run directly (not qlever-control's `qlever start`), untimed, restarted
-  before each class but the first, on a free `127.0.0.1` port with a fresh
+  before each query but the first, on a free `127.0.0.1` port with a fresh
   access token, its log in the scratch directory, the metrics and
   resource-usage logs off, so the export is left untouched. Its memory limit
   `-m` (query processing and cache) is ⅔ of the RAM available at the run's
@@ -349,15 +349,21 @@ Warm-up: on a fresh server, a query's first run is 2–4× slower than its
 later ones (550–2150 ms against 270–650 ms), fading over 3–5 runs, as much
 on cic (25 nodes) as on covid1000: the JVM, not the data. The first query
 class on a server paid the most (`simple_bubbles` on cic: 1110 ms first,
-697 ms second), hence the restart before each class (user decision), with
-eviction per class for every engine so that the classes start alike.
+697 ms second), hence a restart before each class (user decision), with
+eviction per class for every engine so that the classes start alike. Since
+2026-11-07 both happen before each query, a file with one `.params` row
+(user decision): within a class, every row after the first and every
+second file of a row (`_dijkstra`, Neo4j's `_gds`/`_all`) used to start
+warm. It costs one server restart per query instead of per class (e.g. 6
+instead of 1 for reachability on Neo4j), not measured for TigerGraph,
+which restarts its container.
 
 ## Cache eviction
 
-Before each query class of an engine block (`run_engine_block`), untimed,
+Before each query of an engine block (`run_engine_block`), untimed,
 `evict()` requests dropping the engine's data from the OS page cache.
 CLI engines start each repetition in a fresh process; server engines
-restart before each class. Startup can populate internal server memory
+restart before each query. Startup can populate internal server memory
 that fadvise does not clear: do not claim uniformly cold data across
 engines. Later repetitions retain OS/server caches; their median is not
 a controlled warm-up protocol either. The
@@ -579,7 +585,7 @@ benchmark reads can match it.
 
 Each graph's row is counted once its engine blocks are over, or were
 interrupted; in full mode, right after its export instead (its files are
-then still in the page cache, and eviction before each query class makes
+then still in the page cache, and eviction before each query makes
 the queries start cold anyway), and always before full mode deletes it: counting reads the `.sqlite`
 file, so counting a graph before its blocks would warm the cache for its
 first sqlite3 queries (with `--no-evict`, or no eviction method). The file
@@ -702,8 +708,8 @@ after it. A failed stage's outputs are removed and the stages that need it
 are `SKIPPED`; the engines still run and record `ERROR` for a missing
 database. Each block thus starts right after its own export, its database
 in the page cache: its first runs are cold only through the eviction before
-each class. With `--no-evict`, or where eviction fails, every engine's first
-class now runs warm; when all exports came before the first block, the later
+each query. With `--no-evict`, or where eviction fails, every engine's first
+query now runs warm; when all exports came before the first block, the later
 ones had pushed most earlier ones out.
 
 Each step's command runs in its own session, its output in

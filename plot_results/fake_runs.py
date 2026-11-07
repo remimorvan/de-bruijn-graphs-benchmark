@@ -64,7 +64,9 @@ INSTANCES = {
 # timeouts other than TIMEOUT_MS, by (query class, group)
 GROUP_TIMEOUT_MS = {("reachability_between_annotations", "far"): 6_000_000}
 # (engine, query class) -> its query variants, `<class><suffix>`, and their factor on the class's time
-VARIANTS = {("neo4j", "reachability_between_annotations"): {"_gds": 1.0, "_all": 20.0}}
+VARIANTS = {("neo4j", "reachability_between_annotations"): {"_gds": 1.0, "_all": 20.0},
+            **{(e, "reachability_between_annotations"): {"": 1.0, "_dijkstra": 3.0}
+               for e in ("sqlite3", "duckdb15", "duckdb20")}}
 RUNS = {
     "run-covid": [g for g in GRAPHS if g.startswith("covid") and g.endswith("k31_f1")] + ["cic_k31_f1"],
     "run-chromosomes": [g for g in GRAPHS if g.startswith(("human", "wheat"))],

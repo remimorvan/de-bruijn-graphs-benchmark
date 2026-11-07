@@ -57,8 +57,8 @@ and the command line.
 Every selected query class in `queries/` (except `_`-prefixed directories)
 runs against every selected graph, on the selected [engines](engines.md).
 Graph by graph, each engine runs all its queries before the next engine
-starts, and each query class starts cold: the engine's data files are first
-dropped from the operating system's cache (on macOS with `sudo purge`, which
+starts, and each query (a query file with one parameter row) starts cold:
+the engine's data files are first dropped from the operating system's cache (on macOS with `sudo purge`, which
 asks for your password once per run), and Neo4j's, Virtuoso's, QLever's and TigerGraph's servers are restarted
 (OS eviction does not clear a server's internal caches).
 
@@ -76,7 +76,7 @@ and use `--config configs/tigergraph.toml GRAPH --no-commit`. Full mode
 selects its export automatically. This config compares SQL, Cypher,
 NetworkX and both TigerGraph modes, with 10 minutes and 5 repetitions.
 A local Linux x86-64 Docker daemon is required. Startup/graph loading is
-untimed; each class restarts the server, whose internal caches are not
+untimed; each query restarts the server, whose internal caches are not
 cleared by OS eviction. The timed span includes the HTTP client and
 interpretation when selected. Any failed request stops its
 container to cancel server work. Server RAM/disk peaks are left blank.
@@ -91,7 +91,7 @@ container to cancel server work. Server RAM/disk peaks are left blank.
 |---|---|
 | `timeout_min` | a query running longer than this many minutes (a float) is killed and reported `TIMEOUT` |
 | `--repeat N` | run each query N times in a row (default 1); a failed run ends its query's repetitions |
-| `--no-evict` | don't empty the cache before each query class, so queries may start warm |
+| `--no-evict` | don't empty the cache before each query, so queries may start warm |
 | `--config FILE` | read the classes, engines and the three settings above from `FILE`; the graphs follow it |
 | `--no-commit` | don't commit the run to the `results` branch |
 | `--results-dir DIR` | write the run to `DIR` instead; implies `--no-commit` |
