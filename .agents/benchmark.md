@@ -499,6 +499,26 @@ it are not comparable with grappe runs (earlier full runs, uncapped).
 Checked on the laptop (2026-10-27, covid 256, sqlite3/DuckDB/LadybugDB): the
 cap's settings give the same hashes. Not yet checked on Grid'5000.
 
+### LadybugDB: threads and `sparse_frontier_threshold`
+
+Measured 2026-11-07 with LadybugDB 0.22.0 on `reachability_between_annotations`'
+long pairs (human chr01; covid 2048), warm cache, medians of 3 runs, on the
+laptop (8 cores, 16 GB) and grappe; grappe's results are in
+`~/sparse-bench-results/7011511/` on Nancy. All runs of a graph gave the same hash.
+
+- `sparse_frontier_threshold` (default 1000, never set by the benchmark): at
+  1e9, 9.2× slower on chr01 (226 s against 24.7 s, twice the memory) and 2.2×
+  on covid 2048 (435 s against 197 s), laptop. The default stays.
+- `CALL threads=80` against 8: chr01 1.7× slower on the laptop (41 s against
+  25 s) and 1.55× on grappe, 80 logical CPUs (282 s against 182 s); covid 2048
+  unchanged on the laptop. Cause unknown; suspected: the per-round cost of the
+  parallel recursive join when frontiers are small, or cross-socket contention.
+  Untested: a thread sweep, and one socket against two.
+- At 8 threads grappe is 7.4× slower than the laptop on chr01 and at least 9×
+  on covid 2048 (timeout at 30 min): most of grappe's LadybugDB time (chr01:
+  321 s in oar6988755, 80 threads, cold) comes from the machine, not the
+  thread count.
+
 `OOM` and `DISKFULL` are recorded when
 the engine itself fails for lack of memory or disk: an error whose message
 matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
