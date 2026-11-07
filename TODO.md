@@ -3,7 +3,6 @@
   - check with `fincore` that the per-engine cache eviction (posix_fadvise) really empties the page cache, right after a fresh export too
 - If disk is ever an issue in full mode (which builds and deletes the exports per graph): build each engine's export just before its block and delete it after (Neo4j's were ~6× Kùzu's). Exports depend on each other: vizitig graph → .sqlite; .sqlite → _signed.sqlite, _csv/, .duckdb (+ _parquet/); _csv/ → .lbug, .neo4j.
 - Give the other engines memory settings sized to the machine's available RAM, like Neo4j's (neo4j-admin memory-recommendation); LadybugDB's buffer pool already defaults to about 80% of RAM.
-- Look at SQL PGQ
 - Add openCypher engines
   - Apache AGE: Cypher on top of PostgreSQL, so it could be compared with the SQL engines on the same storage model.
   - Memgraph: an in-memory counterpart to Neo4j, with almost the same syntax.

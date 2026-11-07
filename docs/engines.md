@@ -10,6 +10,7 @@ A graph is built once with vizitig, then exported by
 | `sqlite3` | `.sql` queries | `dbs/<graph>.sqlite`, read-only (16 KiB pages, compacted) |
 | `duckdb15` | `.sql` queries, on DuckDB 1.5.5 | `dbs/<graph>.duckdb`, read-only (written by DuckDB 1.5.5, which cannot read 2.0's files) |
 | `duckdb20` | `.sql` queries, on DuckDB 2.0.0 | the same file |
+| `duckpgq` | `.duckpgq.sql` queries only, on DuckDB 2.0.0 with the DuckPGQ extension (SQL/PGQ) | `dbs/<graph>.duckpgq`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query class (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
 | `tigergraph` | installed/compiled `.gsql` queries over HTTP | `dbs/<graph>.tigergraph/` |
@@ -48,6 +49,14 @@ Shared by SQLite and DuckDB:
 - SQLite only: the index `nodes_length` on `(node, length(sequence))` covers
   the reads of node ids and sequence lengths, and the index `edges_target` on
   `target` finds a node's predecessors. DuckDB has neither.
+
+DuckPGQ's file (`export_dbs/export_duckpgq.sh`, from the `.duckdb`) holds
+`graph_info`, `annotation_names` and `annotations` as above, and the signed
+graph (below) as the property graph `dbg`: `pgq_vertices(id, node, sign,
+length)`, labelled `State`, and `pgq_edges(source, target, weight)`, labelled
+`Step`, with the ids and weights of `States` and `To`. Its time includes
+loading the extension. The memory its graph functions allocate is outside
+DuckDB's `memory_limit`.
 
 Kùzu is disabled: its node filter on recursive patterns is ignored under
 `SHORTEST`/`WSHORTEST` (LadybugDB issue #680), which

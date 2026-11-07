@@ -25,7 +25,8 @@ from pathlib import Path
 
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
-from utils.engines import DUCKDB_CLI, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix
+from utils.engines import (DUCKDB_CLI, DUCKPGQ_CLI, DUCKPGQ_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix,
+                           duckpgq_binary, duckpgq_version)
 from utils.resource_cap import LBUG_BUFFER_ENV, usable_cpus
 from utils.run_state import SCIPY_PYTHON
 from utils.tigergraph import IMAGE as TIGERGRAPH_IMAGE
@@ -215,8 +216,8 @@ def _tool_version(name: str, *version_args: str, key: str | None = None) -> str:
     return _kv(key or name, f"{first}   ({path})")
 
 
-def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuoso_settings: str,
-                          qlever_settings: str) -> list[str]:
+def engine_settings_lines(duckdb_file: Path | None, duckpgq_file: Path | None, neo4j_settings: str,
+                          virtuoso_settings: str, qlever_settings: str) -> list[str]:
     """The configuration each engine actually runs with -- it moves timings
     more than the version does, and doesn't follow from the version string.
     duckdb is probed through `duckdb_file`, opened as the queries open it:
@@ -231,6 +232,7 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
     else:
         lines.append(_kv("sqlite3", UNAVAILABLE))
     lines += duckdb_settings_lines(duckdb_file)
+    lines += duckpgq_settings_lines(duckpgq_file)
     # for engine in ("kuzu", "lbug"):  # Kùzu, disabled
     for engine in ("lbug",):
         lines.append(_kv(engine, _cypher_settings(engine)))
@@ -242,6 +244,29 @@ def engine_settings_lines(duckdb_file: Path | None, neo4j_settings: str, virtuos
     lines.append(_kv("virtuoso", virtuoso_settings))
     lines.append(_kv("qlever", qlever_settings))
     return lines
+
+
+def duckpgq_settings_lines(duckpgq_file: Path | None) -> list[str]:
+    """DuckPGQ's settings, read through `duckpgq_file` as for DuckDB (see engine_settings_lines)."""
+    opened = ["-readonly", str(duckpgq_file)] if duckpgq_file is not None else []
+    settings = _cmd(*DUCKPGQ_CLI, *cap_args(DUCKPGQ_ENGINE), "-csv", "-noheader", *opened, "-c",
+                    "SELECT current_setting('memory_limit'), current_setting('threads'),"
+                    " current_setting('temp_directory');")
+    fields = next(csv.reader([settings]), []) if settings else []
+    if len(fields) != 3:
+        return [_kv(DUCKPGQ_ENGINE, UNAVAILABLE)]
+    return [_kv(DUCKPGQ_ENGINE, f"memory_limit={fields[0]}   threads={fields[1]}   temp_directory={fields[2]}"),
+            " " * KEY_WIDTH + (f"(as read from {duckpgq_file.name})" if duckpgq_file
+                               else "(in-memory: no .duckpgq among the graphs)")]
+
+
+def duckpgq_line() -> str:
+    """DuckPGQ's version, as DuckDB 2.0 loads it, and its binary's SHA-256."""
+    version = duckpgq_version()
+    binary = duckpgq_binary()
+    if version is None or binary is None:
+        return _kv(DUCKPGQ_ENGINE, UNAVAILABLE)
+    return _kv(DUCKPGQ_ENGINE, f"{version} on duckdb-2.0   sha256 {binary[1]}   ({binary[0]})")
 
 
 def duckdb_settings_lines(duckdb_file: Path | None) -> list[str]:
@@ -279,6 +304,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
     lines = [
         _tool_version("sqlite3", "--version"),
         *(_tool_version(cli[0], *cli[1:], "--version", key=e) for e, cli in DUCKDB_CLI.items()),
+        duckpgq_line(),
         # _tool_version("kuzu", "--version"),  # Kùzu, disabled
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
@@ -502,7 +528,7 @@ def _vizitig_data_dir(probe: dict[str, str | None]) -> Path | None:
 
 def _sqlite_layout(path: Path) -> str:
     """The page size and free pages of a SQLite file (compacted or not); empty for other files."""
-    if path.is_dir() or path.suffix in (".duckdb", ".kuzu", ".lbug", ".neo4j"):
+    if path.is_dir() or path.suffix in (".duckdb", ".duckpgq", ".kuzu", ".lbug", ".neo4j"):
         return ""
     try:
         with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
@@ -520,7 +546,7 @@ def database_file_line(label: str, path: Path) -> str:
 
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb/.lbug/.neo4j/.virtuoso and signed data graph, plus the
+    exported .sqlite/.duckdb/.duckpgq/.lbug/.neo4j/.virtuoso and signed data graph, plus the
     vizitig graph they are exported from. A timing means little without the
     size of what it ran against."""
     if not graphs:
@@ -535,7 +561,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".lbug", ".neo4j", ".virtuoso", ".tigergraph",
+                      for s in (".sqlite", ".duckdb", ".duckpgq", ".lbug", ".neo4j", ".virtuoso", ".tigergraph",
                                 SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]
@@ -567,11 +593,14 @@ def write_environment_log(path: Path, run_fields: list[tuple[str, str]], *, pyth
     viz_lines, viz_changes = vizitig_lines(python, probe, freeze)
     duckdb_file = next((db_dir / f"{g}.duckdb" for g in graphs
                         if (db_dir / f"{g}.duckdb").exists()), None)
+    duckpgq_file = next((db_dir / f"{g}.duckpgq" for g in graphs
+                         if (db_dir / f"{g}.duckpgq").exists()), None)
     blocks = [
         _section("run", [_kv(k, v) for k, v in run_fields]),
         _section("benchmark repo", repo_lines),
         _section("engines", engine_lines(python, probe)),
-        _section("engine settings", engine_settings_lines(duckdb_file, neo4j_settings, virtuoso_settings, qlever_settings)),
+        _section("engine settings", engine_settings_lines(duckdb_file, duckpgq_file, neo4j_settings, virtuoso_settings,
+                                                            qlever_settings)),
         _section("vizitig", viz_lines),
         _section("machine", machine_lines()),
         _section("storage", storage_lines([("db dir", db_dir), ("run dir", path.parent), *(storage or [])])),

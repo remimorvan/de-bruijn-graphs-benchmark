@@ -9,12 +9,13 @@ from pathlib import Path
 
 TIMEOUT_MS = 600_000
 # Kùzu and NetworkDisk, disabled: their entries are commented out below.
-ENGINES = ["sqlite3", "duckdb20", "lbug", "neo4j",
+ENGINES = ["sqlite3", "duckdb20", "duckpgq", "lbug", "neo4j",
            # "networkdisk_signed", "networkdisk_signed_ram",
            "nx_sqlite_signed", "nx_sqlite_signed_ram"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb20": (0.04, 4.0e-7, 1.5e-7),
+    "duckpgq": (0.06, 5.0e-7, 2.0e-7),
     # "kuzu": (0.08, 9.0e-7, 4.0e-7),
     "lbug": (0.09, 1.1e-6, 4.5e-7),
     "neo4j": (0.35, 1.5e-6, 8.0e-7),
@@ -44,6 +45,11 @@ SPECIAL = {
 LOST_EXPORTS = {
     ("covid_100000g_k31_f1", "lbug"): "ERROR",
     ("human_chr01_k31_f1", "duckdb20"): "OOM",
+}
+# (engine, query class) with no query file -> its value, given to each of its queries, not run
+NOT_RUN = {
+    ("duckpgq", "bicoloured_bubbles"): "NOT_EXPRESSIBLE",
+    ("nx_sqlite_signed_ram", "bicoloured_bubbles"): "NOT_IMPLEMENTED",
 }
 # query class -> its groups -> their parameter instances -> factor on the class's time
 INSTANCES = {
@@ -116,6 +122,7 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                     "simple_bubbles": overhead + load + per_node * nodes * (1 + 0.15 * math.log10(genomes)),
                     "tips": overhead + load + per_colour * nodes * genomes**0.5,
                     "reachability_between_annotations": overhead + load + 3 * per_node * nodes,
+                    "bicoloured_bubbles": overhead + load + 5 * per_colour * nodes * genomes**0.5,
                 }
                 for cls, t in seconds.items():
                     typical = t * 1000 * math.exp(rng.gauss(0, 0.1))
@@ -128,6 +135,9 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                 instances.items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
                             query = cls + suffix + query[len(cls):]
                             special = SPECIAL.get((g, e, query), "")
+                            if (e, cls) in NOT_RUN:
+                                w.writerow(row(g, e, cls, group, query, "", timeout_ms, NOT_RUN[(e, cls)]))
+                                continue
                             if (g, e) in LOST_EXPORTS:
                                 w.writerow(row(g, e, cls, group, query, "", timeout_ms, LOST_EXPORTS[(g, e)]))
                                 continue

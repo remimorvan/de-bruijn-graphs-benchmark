@@ -47,6 +47,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.sqlite.sql` | `sqlite3`, instead of `<q>.sql` |
 | `<q>.duckdb.sql` | `duckdb15` and `duckdb20`, instead of `<q>.sql` |
 | `<q>_15.duckdb.sql`, `<q>_20.duckdb.sql` | `duckdb15` (DuckDB 1.5.5), resp. `duckdb20` (2.0.0), instead of `<q>.sql`, as query `<q>`; not beside `<q>.duckdb.sql` |
+| `<q>.duckpgq.sql` | `duckpgq`, which runs no other file |
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
@@ -84,6 +85,11 @@ stands for every integer from `start` to `stop`, both inclusive, by increments
 of `step`.
 A line `# <group> NAME` puts the rows below it, up to the next such line,
 in group `NAME`: a group can have its own timeout, and has its own plot.
+A line `# <not_expressible> ENGINE ...` names the engines whose query
+language cannot express the class (DuckPGQ for bicoloured bubbles: its path
+patterns only find shortest paths). A selected engine with no file for a
+class is recorded as `NOT_EXPRESSIBLE` if named there, else as
+`NOT_IMPLEMENTED`, and plotted in a band of its own.
 
 `:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
 number of nodes of the graph. The benchmark warns about any other value, and

@@ -158,3 +158,22 @@ driver, when a TigerGraph engine is selected.
   (`curl`, `unzip`, `tar`, `gzip`) are present (installing via `sudo-g5k` on
   Grid'5000 if missing), and prints a summary of all installed tool versions.
 
+## `duckpgq.sh`
+
+- DuckPGQ `9c11bc192a` for DuckDB 2.0.0, from DuckDB's community repository
+  (`INSTALL duckpgq FROM community`) into a temporary extension directory,
+  moved to `tools/duckpgq-<version>/` once its SHA-256 matches
+  `install/duckpgq.sha256` (one line per DuckDB platform; only `osx_arm64`
+  checked here, the others from Charles Paperman's branch, where Linux
+  amd64 ran) and it loads as that version. Rerun: checks, installs nothing.
+  If the repository ever serves another build, the script stops: update
+  `DUCKPGQ_VERSION` (`utils/engines.py`), the script and the pins together.
+- Loaded by name (`SET extension_directories=[…]; LOAD duckpgq`), never by
+  path: the binary is signed with the community key, which DuckDB 2.0
+  accepts only for an extension installed from the community repository.
+  `LOAD '<path>'`, or `INSTALL '<path>'`, of the very same bytes fails the
+  signature check (tested 2026-11-07), and the branch had resorted to
+  `allow_unsigned_extensions`. `allow_community_extensions=false` makes the
+  by-name load fail too.
+- `extension_directory` is deprecated in 2.0 (a warning on stdout);
+  `extension_directories` is not.

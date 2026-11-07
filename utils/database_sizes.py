@@ -40,6 +40,7 @@ DATABASE_STEPS = {
     "SQLite, bidirected": ("sqlite",),
     "SQLite, signed": ("signed graph",),
     "DuckDB": ("duckdb",),
+    "DuckPGQ": ("duckpgq",),
     "LadybugDB": ("lbug",),
     "Neo4j": ("neo4j",),
     "Virtuoso": ("virtuoso",),

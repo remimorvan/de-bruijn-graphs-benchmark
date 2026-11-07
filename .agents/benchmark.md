@@ -143,6 +143,18 @@ See `docs/notes/tigergraph-integration.md` for the specification and checks.
   each, so each starts cold through eviction; without it, `duckdb20` starts on
   the file `duckdb15`, run just before, left cached. Full mode exports
   `.duckdb` before the first and deletes it after the last (`ENGINE_STAGE`).
+- `.duckpgq.sql` runs on `duckpgq`: the same `duckdb-2.0 -no-agent -readonly`
+  on `dbs/<graph>.duckpgq`, with `-cmd` loading the extension by name from
+  `tools/duckpgq-<version>` and switching on its parser (`DUCKPGQ_LOAD`), the
+  resource cap's `-cmd` after it, and the same CSV prefix. Its timed span is
+  `duckdb20`'s plus the extension's load (DuckDB checks its signature on each
+  load); its queries' temporary tables and CSRs are built inside the timed
+  query. `warm_up()` stops the run unless the installed binary matches
+  `install/duckpgq.sha256` and loads as the pinned version, and warms it.
+  The memory its CSR functions allocate is outside `memory_limit`; only the
+  cgroup bounds it. Full mode's `duckpgq` stage reads the `.duckdb`, which
+  `_needed()` therefore keeps until that stage has run; `selected_stages()`
+  follows `stage_closure()` so that a `duckpgq`-only run still exports it.
 - `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`. Kùzu, disabled
   since 2026-10-12, ran the same files on `dbs/<graph>.kuzu`: Kùzu 0.11.3
   and LadybugDB 0.21.0 each reject the other's database (`KUZU` storage
@@ -379,7 +391,14 @@ Each query runs N times back to back inside its engine block (the first run
 counts), one `Row` per run; a run that does not produce output ends that
 query's repetitions, so its rows are the successful runs then the failed
 one. A query not run (its export failed) has one row with `repetition`
-blank (`None`). The console
+blank (`None`). So has each parameter instance of a class a selected engine
+has no file for (`record_not_run()`, after the graph's engine blocks, also for
+an engine with no other query): `NOT_EXPRESSIBLE` if the class's `.params`
+names the engine on its `# <not_expressible>` line, else `NOT_IMPLEMENTED`
+(`STATE.not_run`, from every file of the class, not just those selected, and
+checked up front: an unknown engine there, or one with a file, stops the run).
+These rows have no hash and are not experiments: `query_outcomes()` skips
+them, and the console shows them dimmed, last. The console
 groups a section's rows by (query, engine) in `QueryRuns`: a failure shows
 as `TIMEOUT (repetition 3/5)`, ranked like any failure; otherwise the median,
 plus Q1/Q3 from `QUARTILES_FROM` runs (`statistics.quantiles`, inclusive

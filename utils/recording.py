@@ -25,6 +25,11 @@ from utils.run_state import CODE_DIR, SCIPY_PYTHON, STATE
 QUARTILES_FROM = 5
 # time.csv values of an experiment that produced no output, most serious first
 NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
+# time.csv values of a query that has no file for the engine, not an experiment: how the console shows them
+NOT_IMPLEMENTED, NOT_EXPRESSIBLE = "NOT_IMPLEMENTED", "NOT_EXPRESSIBLE"
+NOT_RUN_VALUES = {NOT_IMPLEMENTED: "not implemented yet", NOT_EXPRESSIBLE: "not expressible"}
+# time.csv values that are not a time
+NOT_TIMED = (*NO_OUTPUT_VALUES, *NOT_RUN_VALUES)
 
 
 # One row per run of a query. `queryname` is the bare query name (e.g.
@@ -32,7 +37,8 @@ NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
 # (e.g. "bounded_reachability[0,10]") and is what appears in time.csv /
 # result.csv. n_rows/sha are set only for successful ("ok")
 # experiments.
-# `repetition` counts from 1, and is None for a query that never ran (its export failed).
+# `repetition` counts from 1, and is None for a query that never ran (its export failed,
+# or it has no file for the engine).
 # `group` and `timeout_s` are the query's, as it ran.
 class Row(NamedTuple):
     dbname: str
@@ -112,11 +118,11 @@ class QueryRuns:
 
     @property
     def failure(self) -> Row | None:
-        return next((r for r in self.rows if r.value in NO_OUTPUT_VALUES), None)
+        return next((r for r in self.rows if r.value in NOT_TIMED), None)
 
     @property
     def times(self) -> list[float]:
-        return [float(r.value) for r in self.rows if r.value not in NO_OUTPUT_VALUES]
+        return [float(r.value) for r in self.rows if r.value not in NOT_TIMED]
 
     @property
     def varies(self) -> bool:
@@ -125,6 +131,8 @@ class QueryRuns:
     def status(self) -> str:
         failure = self.failure
         if failure is not None:
+            if failure.value in NOT_RUN_VALUES:
+                return NOT_RUN_VALUES[failure.value]
             if STATE.repeat > 1 and failure.repetition is not None:
                 return f"{failure.value} (repetition {failure.repetition}/{STATE.repeat})"
             return failure.value
@@ -140,7 +148,7 @@ class QueryRuns:
     def sort_key(self) -> tuple[int, float, str, str]:
         failure = self.failure
         if failure is not None:
-            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3}.get(failure.value, 4)
+            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, NOT_IMPLEMENTED: 5, NOT_EXPRESSIBLE: 6}.get(failure.value, 4)
             return (rank, 0.0, self.queryname, self.engine)
         return (0, statistics.median(self.times), self.queryname, self.engine)
 
@@ -179,6 +187,8 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
             status = yellow(status)
         elif failure.value in ("OOM", "DISKFULL"):
             status = magenta(status)
+        elif failure.value in NOT_RUN_VALUES:
+            status = dim(status)
         else:
             status = red(status)
         line = f"\t- {desc} : {status}"
@@ -257,6 +267,8 @@ def query_outcomes() -> list[str]:
     failed repetition, or "" if every repetition produced output."""
     outcomes: dict[tuple[str, str, str, str], str] = {}
     for r in STATE.rows:
+        if r.value in NOT_RUN_VALUES:
+            continue
         key = (r.dbname, r.engine, r.queryclass, r.label)
         failed = r.value if r.value in NO_OUTPUT_VALUES else ""
         outcomes[key] = outcomes.get(key, "") or failed

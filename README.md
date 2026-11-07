@@ -1,6 +1,6 @@
 # de Bruijn graphs benchmark
 
-Measures how database engines (SQLite, DuckDB, LadybugDB, Neo4j,
+Measures how database engines (SQLite, DuckDB, DuckPGQ, LadybugDB, Neo4j,
 networkx on SQLite, Virtuoso) perform
 when querying the same de Bruijn graph.
 
@@ -16,6 +16,7 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 `install/`, at pinned versions:
 
 ```bash
+./install/duckpgq.sh    # DuckDB 2.0's DuckPGQ extension (after install/duckdb.sh)
 ./install/neo4j.sh      # Neo4j Community, its Java runtime, its Python driver
 ./install/gds.sh        # Neo4j's Graph Data Science plugin
 ./install/virtuoso.sh   # Virtuoso Open Source: its server and isql
@@ -37,8 +38,8 @@ exports TigerGraph automatically when either is selected. See
 [the methodology and validation notes](docs/notes/tigergraph-integration.md)
 for its server-startup/cache behaviour and measurement limits.
 
-`export_all.sh` needs `install/neo4j.sh` and `install/virtuoso.sh` to have
-run, the benchmark's Neo4j queries `install/gds.sh`, and the benchmark itself
+`export_all.sh` needs `install/duckpgq.sh`, `install/neo4j.sh` and
+`install/virtuoso.sh` to have run, the benchmark's Neo4j queries `install/gds.sh`, and the benchmark itself
 `install/scipy.sh`.
 
 ## Run

@@ -1,6 +1,9 @@
 """The engines a benchmark run can time, and how each one is invoked."""
 
+import hashlib
 import os
+import subprocess
+from pathlib import Path
 
 from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_THREADS_ENV
 
@@ -27,9 +30,11 @@ TIGERGRAPH_ENGINES = ("tigergraph", "tigergraph_interpreted")
 # DuckDB 1.5.5 and 2.0.0
 DUCKDB15_ENGINE = "duckdb15"
 DUCKDB20_ENGINE = "duckdb20"
+# DuckDB 2.0.0 with the DuckPGQ extension; runs `<q>.duckpgq.sql` files only
+DUCKPGQ_ENGINE = "duckpgq"
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
-ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE,
+ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
                # "kuzu",
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
@@ -47,6 +52,7 @@ RDF_VIRTUOSO_ENGINE = ("virtuoso",)
 RDF_QLEVER_ENGINE = (QLEVER_ENGINE,)
 # the extension of each engine's database in dbs/
 ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGINE: ".duckdb",
+                 DUCKPGQ_ENGINE: ".duckpgq",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso",
                  QLEVER_ENGINE: ".qlever", **{engine: ".tigergraph" for engine in TIGERGRAPH_ENGINES}}
@@ -62,18 +68,63 @@ NEO4J_TIMEOUT_MARGIN_S = 60
 QLEVER_TIMEOUT_MARGIN_S = 60
 # each DuckDB engine's CLI; in agent mode (CLAUDECODE or AI_AGENT set), 2.0 prints its errors as JSON
 DUCKDB_CLI = {DUCKDB15_ENGINE: ["duckdb-1.5"], DUCKDB20_ENGINE: ["duckdb-2.0", "-no-agent"]}
+# the DuckPGQ build installed by install/duckpgq.sh: its version and SHA-256 per platform
+DUCKPGQ_PINS = dict(line.split() for line in
+                    (Path(__file__).resolve().parent.parent / "install" / "duckpgq.sha256").read_text().splitlines()
+                    if line.strip() and not line.startswith("#"))
+DUCKPGQ_VERSION = DUCKPGQ_PINS["version"]
+DUCKPGQ_DIR = Path(__file__).resolve().parent.parent / "tools" / f"duckpgq-{DUCKPGQ_VERSION}"
+# loads the extension by name, from its signed install, and its parser
+DUCKPGQ_LOAD = (f"SET extension_directories=['{DUCKPGQ_DIR}']; LOAD duckpgq;"
+                " SET active_grammar_extensions = ['duckpgq'];")
+DUCKPGQ_CLI = ["duckdb-2.0", "-no-agent", "-cmd", DUCKPGQ_LOAD]
 ENGINE_CMD = {
     "sqlite3": ["sqlite3", "-readonly"],
     **{engine: [*cli, "-readonly"] for engine, cli in DUCKDB_CLI.items()},
+    DUCKPGQ_ENGINE: [*DUCKPGQ_CLI, "-readonly"],
     # "kuzu": ["kuzu", "-r", "-m", "csv", "-s", "-b"],
     "lbug": ["lbug", "-r", "-m", "csv", "-s", "-b"],
 }
 
 
+def duckpgq_binary() -> tuple[Path, str] | None:
+    """The installed DuckPGQ binary and its SHA-256; None unless exactly one is installed."""
+    found = sorted(DUCKPGQ_DIR.glob("v*/*/duckpgq.duckdb_extension"))
+    if len(found) != 1:
+        return None
+    return found[0], hashlib.sha256(found[0].read_bytes()).hexdigest()
+
+
+def duckpgq_version() -> str | None:
+    """The DuckPGQ version DuckDB 2.0 loads; None if it does not load."""
+    try:
+        done = subprocess.run([*DUCKPGQ_CLI, "-csv", "-noheader", ":memory:", "-c",
+                               "SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duckpgq';"],
+                              capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() or None if done.returncode == 0 else None
+
+
+def duckpgq_problem() -> str | None:
+    """Why the installed DuckPGQ is not the pinned build; None if it is."""
+    binary = duckpgq_binary()
+    if binary is None:
+        return f"no single DuckPGQ binary under {DUCKPGQ_DIR}: run install/duckpgq.sh"
+    path, sha = binary
+    platform = path.parent.name
+    if DUCKPGQ_PINS.get(platform) != sha:
+        return f"{path}: SHA-256 {sha}, pinned {DUCKPGQ_PINS.get(platform, '(none)')} for {platform}"
+    version = duckpgq_version()
+    if version != DUCKPGQ_VERSION:
+        return f"DuckPGQ loads as version {version or '(none: it does not load)'}, not {DUCKPGQ_VERSION}"
+    return None
+
+
 def cap_args(engine: str) -> list[str]:
     """`engine`'s CLI options setting its memory and threads to the resource
     cap's (utils/resource_cap.py); none without a cap."""
-    if engine in DUCKDB_CLI and os.environ.get(DUCKDB_SETTINGS_ENV):
+    if engine in (*DUCKDB_CLI, DUCKPGQ_ENGINE) and os.environ.get(DUCKDB_SETTINGS_ENV):
         return ["-cmd", os.environ[DUCKDB_SETTINGS_ENV]]
     if engine in KUZU_ENGINES and os.environ.get(LBUG_BUFFER_ENV):
         return ["-d", os.environ[LBUG_BUFFER_ENV]]

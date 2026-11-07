@@ -28,6 +28,7 @@ shopt -s nullglob
 TARGETS=(
 	"$DBDIR/$DBNAME.sqlite"* "$DBDIR/$DBNAME.duckdb"* "$DBDIR/$DBNAME.kuzu"* "$DBDIR/$DBNAME.lbug"*
 	"$DBDIR/$DBNAME.neo4j" "$DBDIR/.$DBNAME.neo4j."*
+	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
 	"${DBDIR:?}/${DBNAME:?}.tigergraph" "${DBDIR:?}/.${DBNAME:?}.tigergraph."*
 	"$DBDIR/${DBNAME}_csv" "$DBDIR/${DBNAME}_parquet"

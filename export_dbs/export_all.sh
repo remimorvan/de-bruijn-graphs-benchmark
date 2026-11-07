@@ -74,6 +74,7 @@ created "${DBNAME}.duckdb and ${DBNAME}_parquet/"
 shopt -s nullglob
 OLD=(
 	"${DBDIR:?}/${DBNAME:?}.sqlite"* "${DBDIR:?}/${DBNAME:?}.duckdb"* "${DBDIR:?}/${DBNAME:?}.kuzu"*
+	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.lbug"* "${DBDIR:?}/${DBNAME:?}.neo4j" "${DBDIR:?}/.${DBNAME:?}.neo4j."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
 	"${DBDIR:?}/${DBNAME:?}.tigergraph" "${DBDIR:?}/.${DBNAME:?}.tigergraph."*
@@ -91,6 +92,9 @@ mv "${DATA:?}/${DBNAME:?}.sqlite" \
    "${DBDIR:?}/"
 # Note: .qlever directory is created directly in dbs/ by export_qlever.sh, not in DATA/
 SUCCESS=1
+
+"$HERE/export_duckpgq.sh" "$DBNAME"
+created "${DBNAME}.duckpgq"
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"

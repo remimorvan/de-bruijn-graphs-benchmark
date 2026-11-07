@@ -64,7 +64,10 @@ DATA_NAME = {
 }
 
 # NOEXPORT: not a time.csv value, but a query not run because its database's export failed
-FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory", "NOEXPORT": "export failed"}
+FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory", "NOEXPORT": "export failed",
+            "NOT_IMPLEMENTED": "not implemented yet", "NOT_EXPRESSIBLE": "not expressible"}
+# time.csv values of a query with no file for the engine, also with a blank repetition
+NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
@@ -398,7 +401,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     unknown_engines.add(engine)
                     continue
                 # a blank repetition: the query was not run, its export having failed
-                if row.get("repetition") == "":
+                if row.get("repetition") == "" and value not in NOT_RUN:
                     value = "NOEXPORT"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
                 settings[(db, engine, cls, query)] = (
@@ -1020,12 +1023,13 @@ def figure(
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
-    failures: list[str],
     engines: Engines,
     background: np.ndarray | None,
     all_columns: bool = False,
     legend_right: bool = False,
 ) -> Figure:
+    # the timeout band, which gives the timeout, and the bands of the failures that occur in this figure
+    failures = [f for f in FAILURES if f == "TIMEOUT" or f in times.values()]
     scale = time_scale(list(times.values()), timeout_s, all_columns, failures)
     styles = engines.styles
     present = [e for e in styles if e in {k[2] for k in times}]
@@ -1393,8 +1397,6 @@ def main() -> None:
     log.write(early.getvalue())
     for tee in tees:
         tee.log = log
-    # the timeout band, which gives the timeout, and the bands of the failures that occur in some figure
-    failures = [f for f in FAILURES if f == "TIMEOUT" or f in data.results.values()]
     for cls, group in sorted({(key[2], data.groups[key]) for key in data.results}):
         keys = [k for k in data.results if k[2] == cls and data.groups[k] == group]
         times = {(db, q, e): data.results[(db, e, c, q)] for db, e, c, q in keys}
@@ -1407,7 +1409,6 @@ def main() -> None:
             times,
             dbs,
             data.timeouts[keys[0]],
-            failures,
             engines,
             background,
             all_columns=args.all,

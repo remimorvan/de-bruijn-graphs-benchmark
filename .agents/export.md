@@ -439,3 +439,19 @@ and ran over 1¾ h before it was stopped, disk-bound in SQLite page reads
 and writes. A later run succeeded (`human_chr01_k31_f1`, 4.2 GB); its
 timings were not recorded. An interrupted `annotate` leaves its temporary
 index in `$TMPDIR`.
+
+## DuckPGQ export
+
+`export_duckpgq.sh` builds `dbs/<graph>.duckpgq` with `duckdb-2.0` and the
+DuckPGQ extension, from `dbs/<graph>.duckdb` attached read-only (so after
+`export_all.sh` has moved it into `dbs/`), in a `.<graph>.duckpgq.*`
+directory of `dbs/`, moved into place on success; it refuses an existing
+target. It copies only what the `.duckpgq.sql` queries read: `graph_info`,
+`annotation_names` and `annotations`, with the `.duckdb`'s keys (not the
+foreign key to `nodes`, which it leaves out), then `pgq_vertices` and
+`pgq_edges` and the property graph `dbg` on them, which DuckPGQ stores in
+its table `__duckpgq_internal`, so that a read-only connection can query it.
+Covid 256: 3.5 MB, against 34 MB for the `.duckdb`. It stops unless
+`graph_info` has one row with k ≥ 1 and every unitig is at least k long,
+which makes every weight positive. `-bail`: the CLI otherwise runs the
+statements after a failed one, exiting 1 only at the end.

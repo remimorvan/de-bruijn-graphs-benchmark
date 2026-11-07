@@ -1,0 +1,4 @@
+engines = ["duckdb20", "duckpgq"]
+timeout_min = 15
+repeat = 3
+evict = true

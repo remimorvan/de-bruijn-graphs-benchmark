@@ -37,17 +37,21 @@ ensure_base_tools() {
 	fi
 }
 
-echo "=== 1/10 aria2c ==="
+echo "=== 1/11 aria2c ==="
 ensure_base_tools
 "$HERE/aria2.sh"
 
 echo
-echo "=== 2/10 SQLite ==="
+echo "=== 2/11 SQLite ==="
 "$HERE/sqlite.sh"
 
 echo
-echo "=== 3/10 DuckDB ==="
+echo "=== 3/11 DuckDB ==="
 "$HERE/duckdb.sh"
+
+echo
+echo "=== 4/11 DuckPGQ ==="
+"$HERE/duckpgq.sh" || echo "! DuckPGQ not installed: export_all.sh and the benchmark's DuckPGQ queries will fail"
 
 # Kùzu, disabled
 # echo
@@ -55,31 +59,31 @@ echo "=== 3/10 DuckDB ==="
 # "$HERE/kuzu.sh"
 
 echo
-echo "=== 4/10 LadybugDB ==="
+echo "=== 5/11 LadybugDB ==="
 "$HERE/lbug.sh"
 
 echo
-echo "=== 5/10 Neo4j Community, Java & Driver ==="
+echo "=== 6/11 Neo4j Community, Java & Driver ==="
 "$HERE/neo4j.sh"
 
 echo
-echo "=== 6/10 Neo4j Graph Data Science ==="
+echo "=== 7/11 Neo4j Graph Data Science ==="
 "$HERE/gds.sh"
 
 echo
-echo "=== 7/10 Virtuoso ==="
+echo "=== 8/11 Virtuoso ==="
 "$HERE/virtuoso.sh" || echo "! Virtuoso not installed: the benchmark's Virtuoso queries will fail"
 
 echo
-echo "=== 8/10 Python Virtual Environment ==="
+echo "=== 9/11 Python Virtual Environment ==="
 "$HERE/venv.sh"
 
 echo
-echo "=== 9/10 scipy ==="
+echo "=== 10/11 scipy ==="
 "$HERE/scipy.sh"
 
 echo
-echo "=== 10/10 QLever ==="
+echo "=== 11/11 QLever ==="
 "$HERE/qlever.sh" || echo "! QLever not installed: the benchmark's QLever queries will fail"
 
 echo
@@ -93,6 +97,12 @@ echo "  aria2c:    $("$BIN_DIR/aria2c" --version | head -1)"
 echo "  sqlite3:   $("$BIN_DIR/sqlite3" --version | cut -d' ' -f1,2)"
 echo "  duckdb-1.5: $("$BIN_DIR/duckdb-1.5" --version 2>&1 | tail -1)"
 echo "  duckdb-2.0: $("$BIN_DIR/duckdb-2.0" -no-agent --version 2>&1 | tail -1)"
+DUCKPGQ_VERSION="$(awk '$1 == "version" { print $2 }' "$HERE/duckpgq.sha256")"
+if [ -d "$TOOLS/duckpgq-$DUCKPGQ_VERSION" ]; then
+	echo "  duckpgq:   $DUCKPGQ_VERSION"
+else
+	echo "  duckpgq:   not installed"
+fi
 # echo "  kuzu:      $("$BIN_DIR/kuzu" --version 2>&1 | head -1)"  # Kùzu, disabled
 echo "  lbug:      $("$BIN_DIR/lbug" --version 2>&1 | head -1)"
 echo "  java:      $(JAVA_HOME="$TOOLS/java" "$TOOLS/java/bin/java" -version 2>&1 | head -1)"

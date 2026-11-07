@@ -22,9 +22,9 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
-from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE,
-                           NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S,
-                           SIGNED_SQLITE_SUFFIX, TIGERGRAPH_ENGINES, cap_args, cap_prefix)
+from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, DUCKPGQ_ENGINE, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES,
+                           QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S, SIGNED_SQLITE_SUFFIX, TIGERGRAPH_ENGINES,
+                           cap_args, cap_prefix, duckpgq_problem)
 from utils.environment import append_eviction_failure, append_section
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.qlever_server import QLeverServer, QLeverError
@@ -64,7 +64,7 @@ ENGINE_FAILURES = (
                        r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
                        r"|Memory required to run .* exceeds available memory"
                        r"|Exceeded \d+ bytes in transitive temp memory"
-                       r"|Tried to allocate .* but only .* available", re.IGNORECASE)),
+                       r"|Tried to allocate .* but only .* available|std::bad_alloc", re.IGNORECASE)),
     ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut"
                            r'|"exception":\s*"Operation timed out')),
 )
@@ -719,7 +719,12 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
 
 def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
     """Runs each selected engine's binaries once, untimed, so that none pays
-    for reading them (from NFS, in full mode) in its first timed run; warns about any that fails."""
+    for reading them (from NFS, in full mode) in its first timed run; warns about any that fails.
+    Stops the run if DuckPGQ is selected but not its pinned build."""
+    if DUCKPGQ_ENGINE in engines:
+        problem = duckpgq_problem()
+        if problem is not None:
+            sys.exit(f"benchmark: {problem}")
     commands: dict[str, list[tuple[list[str], str | None]]] = {
         "sqlite3": [(["sqlite3", ":memory:", "SELECT 1;"], None)],
         **{e: [([*cli, ":memory:", "-c", "SELECT 1"], None)] for e, cli in DUCKDB_CLI.items()},
@@ -1067,6 +1072,21 @@ def _n_queries(engine_specs: dict[str, list[QuerySpec]], class_combos: dict[str,
 def engine_has_queries(engine: str, specs: list[QuerySpec], class_combos: dict[str, list[tuple[str, ...]]]) -> bool:
     """Whether `engine` has a query to run on a graph whose combos are `class_combos`."""
     return _n_queries(_engine_specs(engine, specs, class_combos), class_combos) > 0
+
+
+def record_not_run(dbname: str, engine: str, class_combos: dict[str, list[tuple[str, ...]]],
+                   class_groups: dict[str, dict[tuple[str, ...], str]], sections: Sections) -> None:
+    """Records one row per combo of each class `engine` has no file for, valued as in STATE.not_run."""
+    for queryclass, combos in class_combos.items():
+        value = STATE.not_run.get(queryclass, {}).get(engine)
+        if value is None:
+            continue
+        for combo in combos:
+            STATE.group = class_groups[queryclass][combo]
+            STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
+            label = f"{queryclass}[{','.join(combo)}]" if combo else queryclass
+            emit(dbname, engine, queryclass, queryclass, label, value, repetition=None)
+            sections.setdefault((queryclass, combo), []).append(STATE.rows[-1])
 
 
 def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],

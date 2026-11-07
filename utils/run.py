@@ -24,11 +24,11 @@ from utils.resource_cap import MemoryProbeError, available_memory_mb
 from utils.qlever_server import memory_for as qlever_memory_for, orphaned_servers as orphaned_qlever_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
-from utils.execution import Sections, choose_eviction, engine_has_queries, run_engine_block
-from utils.query_specs import (MAXDEPTH_PLACEHOLDER, QuerySpec, combo_groups, read_data_rows, read_output_types,
-                               read_placeholders)
-from utils.recording import (NO_OUTPUT_VALUES, database_sizes, log_error, print_run_dir, print_section,
-                             query_outcomes, write_databases_csv, write_result_csvs)
+from utils.execution import Sections, choose_eviction, engine_has_queries, record_not_run, run_engine_block
+from utils.query_specs import (MAXDEPTH_PLACEHOLDER, NOT_EXPRESSIBLE_MARKER, QuerySpec, combo_groups, read_data_rows,
+                               read_header_tokens, read_output_types, read_placeholders)
+from utils.recording import (NO_OUTPUT_VALUES, NOT_EXPRESSIBLE, NOT_IMPLEMENTED, database_sizes, log_error,
+                             print_run_dir, print_section, query_outcomes, write_databases_csv, write_result_csvs)
 from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
                                mark_run_dir, push_run_dir)
 from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, STATE, Timeouts
@@ -223,6 +223,18 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         class_params[queryclass] = params_path
         STATE.placeholders[queryclass] = read_placeholders(params_path)
         STATE.output_types[queryclass] = read_output_types(params_path)
+        declared = read_header_tokens(params_path, NOT_EXPRESSIBLE_MARKER) or []
+        implemented = {e for s in specs if s.queryclass == queryclass for e in s.engines}
+        unknown = [e for e in declared if e not in ALL_ENGINES]
+        if unknown:
+            sys.exit(f"benchmark: {params_path}: {NOT_EXPRESSIBLE_MARKER} names unknown engines: "
+                     f"{', '.join(unknown)}")
+        contradicted = [e for e in declared if e in implemented]
+        if contradicted:
+            sys.exit(f"benchmark: {params_path}: {NOT_EXPRESSIBLE_MARKER} names engines with a query file "
+                     f"for {queryclass}: {', '.join(contradicted)}")
+        STATE.not_run[queryclass] = {e: NOT_EXPRESSIBLE if e in declared else NOT_IMPLEMENTED
+                                     for e in sel.engines if e not in implemented}
 
     for queryclass in classes:
         if not STATE.placeholders[queryclass]:
@@ -375,6 +387,8 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                             run_engine_block(dbname, engine, specs, class_combos, class_groups, sections)
                         finally:
                             hooks.after_engine(dbname, engine, active[i + 1:])
+                    for engine in engines:
+                        record_not_run(dbname, engine, class_combos, class_groups, sections)
                     print()
                     for queryclass, combos in class_combos.items():
                         for combo in combos:

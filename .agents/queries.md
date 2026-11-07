@@ -305,3 +305,31 @@ prefixed with `out_` (`target` is a GSQL reserved word).
   largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
   Python that matched the SQL's pair counts on covid and human; SQLite then
   runs past 30 min (timeout) on the wheat and barley rows.
+
+## DuckPGQ
+
+Read in DuckPGQ's source at `9c11bc192a` (`src/core/functions/table/match.cpp`)
+and checked on its build for DuckDB 2.0.0, 2026-11-07:
+
+- Path modes other than `WALK` (`TRAIL`, `SIMPLE`, `ACYCLIC`) parse but are
+  rejected ("not implemented yet"), as are `ALL SHORTEST` and top-k; an
+  unbounded `WALK` needs `ANY SHORTEST`; a quantified part is a single edge
+  ("Recursive patterns are not yet supported"), so the inner nodes of a
+  path cannot be constrained in the pattern.
+- A bounded quantifier `-[e]->{l,u}` does not enumerate walks: it becomes the
+  condition `iterativelength(…) BETWEEN l AND u` on the endpoints, the length
+  of a shortest walk. On the edges 1→2, 2→3, 3→1, 1→3, `{1,3}` gives one
+  row for (1, 3), not three, and `{2,3}` none, though walks of length 2 and
+  3 exist. A path variable gets the shortest path only.
+- `ANY SHORTEST` counts edges. Hence `reachability_between_annotations.duckpgq.sql`
+  does not use `MATCH`: it builds a CSR of the edges into unblocked nodes or
+  `:RIGHT`, out of non-`:RIGHT` nodes, plus a virtual source with an edge of
+  weight len(v) to each `:LEFT` node (`create_csr_vertex`, `create_csr_edge`),
+  and calls `cheapest_path_length`, a batched Bellman–Ford, one lane per
+  `:RIGHT` node, all from the same source. No `:MAXDEPTH`: positive weights
+  make a shortest walk simple.
+- Bicoloured bubbles needs every simple path, with conditions on inner
+  nodes: not expressible (`# <not_expressible> duckpgq`). A "hybrid" query
+  (DuckDB's recursive CTE reading `edges` through `GRAPH_TABLE`) was
+  dropped: it measured DuckDB, not DuckPGQ (covid 256: within noise of
+  `duckdb20`, same output). One shortest path per colour would lose rows.
