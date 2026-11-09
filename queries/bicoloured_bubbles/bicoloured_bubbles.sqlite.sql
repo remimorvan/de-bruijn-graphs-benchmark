@@ -134,10 +134,10 @@ WITH RECURSIVE
 						extensionright.source = bidirectional_search.leftnode
 						AND extensionright.leftsign = bidirectional_search.leftsign
 					)
-					OR instr(
-						', ' || bidirectional_search.leftlist || ', ' || bidirectional_search.rightlist || ', ',
-						', ' || (extensionright.source || CASE extensionright.leftsign WHEN 1 THEN '+' ELSE '-' END) || ', '
-					) = 0
+					OR (
+						instr(', ' || bidirectional_search.leftlist || ', ', ', ' || (extensionright.source || CASE extensionright.leftsign WHEN 1 THEN '+' ELSE '-' END) || ', ') = 0
+						AND instr(', ' || bidirectional_search.rightlist || ', ', ', ' || (extensionright.source || CASE extensionright.leftsign WHEN 1 THEN '+' ELSE '-' END) || ', ') = 0
+					)
 				)
 				AND extensionright.source NOT IN (
 					SELECT
@@ -182,10 +182,10 @@ WITH RECURSIVE
 						extensionleft.target = bidirectional_search.rightnode
 						AND extensionleft.rightsign = bidirectional_search.rightsign
 					)
-					OR instr(
-						', ' || bidirectional_search.leftlist || ', ' || bidirectional_search.rightlist || ', ',
-						', ' || (extensionleft.target || CASE extensionleft.rightsign WHEN 1 THEN '+' ELSE '-' END) || ', '
-					) = 0
+					OR (
+						instr(', ' || bidirectional_search.leftlist || ', ', ', ' || (extensionleft.target || CASE extensionleft.rightsign WHEN 1 THEN '+' ELSE '-' END) || ', ') = 0
+						AND instr(', ' || bidirectional_search.rightlist || ', ', ', ' || (extensionleft.target || CASE extensionleft.rightsign WHEN 1 THEN '+' ELSE '-' END) || ', ') = 0
+					)
 				)
 				AND extensionleft.target NOT IN (
 					SELECT

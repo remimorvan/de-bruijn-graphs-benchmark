@@ -135,7 +135,7 @@ WITH RECURSIVE
 						extensionright.source = bidirectional_search.leftnode
 						AND extensionright.leftsign = bidirectional_search.leftsign
 					)
-					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * CAST(extensionright.source AS BIGINT) + CAST(extensionright.leftsign = -1 AS INTEGER))
+					OR NOT (list_contains (bidirectional_search.leftlist, 2 * CAST(extensionright.source AS BIGINT) + CAST(extensionright.leftsign = -1 AS INTEGER)) OR list_contains (bidirectional_search.rightlist, 2 * CAST(extensionright.source AS BIGINT) + CAST(extensionright.leftsign = -1 AS INTEGER)))
 				)
 				AND extensionright.source NOT IN (
 					SELECT
@@ -180,7 +180,7 @@ WITH RECURSIVE
 						extensionleft.target = bidirectional_search.rightnode
 						AND extensionleft.rightsign = bidirectional_search.rightsign
 					)
-					OR NOT list_contains (bidirectional_search.leftlist || bidirectional_search.rightlist, 2 * CAST(extensionleft.target AS BIGINT) + CAST(extensionleft.rightsign = -1 AS INTEGER))
+					OR NOT (list_contains (bidirectional_search.leftlist, 2 * CAST(extensionleft.target AS BIGINT) + CAST(extensionleft.rightsign = -1 AS INTEGER)) OR list_contains (bidirectional_search.rightlist, 2 * CAST(extensionleft.target AS BIGINT) + CAST(extensionleft.rightsign = -1 AS INTEGER)))
 				)
 				AND extensionleft.target NOT IN (
 					SELECT
