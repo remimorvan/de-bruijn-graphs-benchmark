@@ -51,9 +51,7 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple
 FILLS = ("full", "none", "left", "right", "top", "bottom")
 ENGINES_FILE = HERE / "engines.toml"
 # (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
-VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j",
-            ("sqlite3", "_dijkstra"): "sqlite3_dijkstra", ("duckdb15", "_dijkstra"): "duckdb15_dijkstra",
-            ("duckdb20", "_dijkstra"): "duckdb20_dijkstra"}
+VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j"}
 
 CLUSTERS = ["covid", "human", "wheat", "barley"]
 CLUSTER_NAMES = {"covid": "SARS-CoV-2", "human": "Human", "wheat": "Bread wheat", "barley": "Barley"}

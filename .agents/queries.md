@@ -198,7 +198,9 @@ prefixed with `out_` (`target` is a GSQL reserved word).
   unblocked (1.5: 3.4 s against 1.3 s; 2.0: 1.5 s against 0.24 s). Pruning
   took `gp07 → gp09` unblocked from 6.3 s to 0.08 s (1.5) and from 1.3 s to
   0.06 s (2.0) (2026-11-04).
-- `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
+- Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
+  never faster than the plain queries (measurements below):
+  `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
   iteration takes the unsettled rows of minimum length from
   `recurring.reachable` (the working table holds only the last iteration's
   rows), settles them, emits their extensions, and stops once the working
@@ -217,8 +219,40 @@ prefixed with `out_` (`target` is a GSQL reserved word).
   unblocked, 7.6 s (2.0) and 12 s (1.5) against 0.41 s for the pruned `_20`.
 - Computing `_20`'s extension length once, in a subquery the bound filters
   on, was slower: 0.46 s against 0.41 s on covid 2048 `gp01 → gp11`
-  unblocked, 0.31 s against 0.23 s on covid 256 (2026-11-07).
-- `…_dijkstra.sqlite.sql` relies on how SQLite runs a recursive CTE: a
+  unblocked, 0.31 s against 0.23 s on covid 256 (2026-11-07); on chr21
+  (grappe) the same within noise, and on the laptop's chr01 10–15% faster.
+- All DuckDB variants on chr21, grappe-4/-12 (80 threads), the `.params`
+  pairs; plain: median of 3, Dijkstra: 1 run, 300 s timeout (2026-11-07,
+  `~/params-pick/chr21/out/set-A.md`, `set-B.md` on Nancy):
+
+  | pair | `_20` | `_20`, length once | `_15` on 2.0 | `_15` (1.5) |
+  |---|---|---|---|---|
+  | short (640 nt) | 0.24 s | 0.21 s | 0.23 s | 0.31 s |
+  | long (1677 nt) | 10.6 s | 10.8 s | 17.2 s | 48.1 s |
+  | no path | 14.6 s | 14.9 s | 30.1 s | 73.2 s |
+
+  | pair | `_dijkstra_20` | `_dijkstra_20` + filter | `_dijkstra_15` on 2.0 | `_dijkstra_15` (1.5) |
+  |---|---|---|---|---|
+  | short | 0.19 s | 0.20 s | 0.19 s | 0.21 s |
+  | long | 47.3 s | 66.7 s | 66.3 s | 226.6 s |
+  | no path | > 300 s | > 300 s | > 300 s | > 300 s |
+
+  Dijkstra settles one distance per iteration, each reading the whole table:
+  with no path it settles every distance up to the farthest reachable state
+  (21,377 nt on chr21), where the plain query needs one round per edge of
+  depth (321).
+  SQLite on the same pairs (3.53.4, 900 s timeout, `set-C.md`, `set-D.md`):
+  short 0.03 s for both queries; long and no path time out for both, the
+  Dijkstra variant included, though it stops at the first `:RIGHT` row.
+  Its rows are (state, length, iter) and `UNION` merges only equal ones:
+  counted with a script (`~/params-pick/rowcount/rowcount.py` on Nancy,
+  2026-11-08), the rows it
+  processes before d* pass 30M by length 1231 of 7984 on covid 256
+  `gp01 → gp11` unblocked, 30M by 235 of 7765 on covid 2048, and 200M by 1089
+  of 1677 on chr21's long pair. Dropping `iter` (rows (state, length), a
+  length bound for termination) would leave 15.7M, 143M and 470M rows: too
+  many as well, since SQLite cannot drop a longer path to a reached state.
+- `…_dijkstra.sqlite.sql` (archived too) relies on how SQLite runs a recursive CTE: a
   queue from which one row is taken at a time (the recursive step sees only
   that row), in the order of the step's `ORDER BY` (documented), output
   lazily so that the outer `LIMIT 1` stops the recursion (not guaranteed by

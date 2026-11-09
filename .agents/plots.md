@@ -92,8 +92,7 @@ bands: "export failed" from `LOST_EXPORTS`, lbug on covid 100000 and duckdb20
 on chr 01, and the last two from `NOT_RUN`, duckpgq and nx_sqlite_signed_ram
 on bicoloured bubbles, an `ERROR`, a `0 ms`, `cic`, and
 `reachability_between_annotations` with 3 instances, `INSTANCES`, run by
-Neo4j as its `_gds` and `_all` variants (`VARIANTS`, the latter 20× slower)
-and by SQLite and both DuckDBs also as `_dijkstra` (3× slower), on every
+Neo4j as its `_gds` and `_all` variants (`VARIANTS`, the latter 20× slower), on every
 graph: in group `near`, two nearly equal, which merge, with timeouts that
 merge in the band, and an `ERROR` on one instance for lbug on chr 08; in
 group `far`, one 10× slower, with a 100-minute timeout, `GROUP_TIMEOUT_MS`);
@@ -132,9 +131,7 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
 - Query variants are mapped to engines (`series()`, `VARIANTS`): a `neo4j`
   row of query `<class>_gds[…]` or `<class>_all[…]` is plotted as
   `neo4j_gds` ("GDS/Neo4j", an engine of its own) or as `neo4j` itself
-  ("Neo4j", the engine of the classes without variants), and a `sqlite3`,
-  `duckdb15` or `duckdb20` row of query `<class>_dijkstra[…]` as
-  `<engine>_dijkstra` (its engine's marker, another fill), on the instance
+  ("Neo4j", the engine of the classes without variants), on the instance
   `<class>[…]`, so it lines up with the other engines. Kùzu and
   NetworkDisk are disabled, commented out in `engines.toml`: a run's `kuzu`
   and `networkdisk_signed*` rows are reported as unknown engines and not
