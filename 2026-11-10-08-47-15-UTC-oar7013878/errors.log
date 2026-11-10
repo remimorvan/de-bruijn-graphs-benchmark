@@ -1,0 +1,88 @@
+===== OOM | human_chr21_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_001320616.2-15)','Exon(exon-NM_001320616.2-16)','Exon',1415338] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 10984882176 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-NM_001320616.2-15)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-NM_001320616.2-16)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-NM_001320616.2-16)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-NM_001320616.2-16)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(1415338),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== OOM | human_chr21_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-NM_003316.4-20)','Exon(exon-NM_175867.3-4)','Exon',1415338] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 10984882176 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-NM_003316.4-20)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-NM_175867.3-4)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-NM_175867.3-4)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-NM_175867.3-4)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(1415338),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+

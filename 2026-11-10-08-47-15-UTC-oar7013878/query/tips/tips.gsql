@@ -1,0 +1,12 @@
+CREATE QUERY tips() FOR GRAPH DBG SYNTAX V2 {
+  SumAccum<INT> @degree;
+  ListAccum<INT> @@rows;
+  states = {States.*};
+  counted = SELECT u FROM states:s -(Transition>:e)- States:t,
+                         :s -(Of>)- Unitigs:u
+            ACCUM u.@degree += 1;
+  units = {Unitigs.*};
+  found = SELECT u FROM units:u WHERE u.@degree == 1
+          ACCUM @@rows += u.node;
+  PRINT @@rows AS rows;
+}

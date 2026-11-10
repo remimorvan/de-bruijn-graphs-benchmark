@@ -1,0 +1,2 @@
+database,nodes,edges,genomes,colourings,annotations,sequences (bp),csv size (bytes),diameter (signed graph)
+human_chr21_k31_f1,707669,2165697,3,1682203,876227,60343088,216853077,682
