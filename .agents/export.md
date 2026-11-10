@@ -169,7 +169,7 @@ TigerGraph is optional in `export_all.sh` (`--tigergraph`), selected
 automatically in full mode for either TigerGraph engine. Its Python
 exporter consumes the same CSVs, converting them to JSON lines so quoted
 newlines remain field values. The loader checks vertex/edge counts against
-the input before installing the three GSQL queries. The export directory
+the input before installing the GSQL queries. The export directory
 contains data, logs, scratch files and a manifest with the pinned image,
 query hashes, CSV hashes and counts. Runtime refuses stale installed query
 sources. All persistent paths are under `DBG_DBS_DIR`; never substitute a

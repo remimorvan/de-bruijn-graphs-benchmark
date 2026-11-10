@@ -37,7 +37,7 @@ semantics of each class are in `docs/queries.md`.
 compiled during export for the former, and submitted to the interpreter
 for every request for the latter. Pass parameters through HTTP values;
 do not substitute them into GSQL source. Keep duplicate output rows.
-Changing a GSQL source requires re-exporting to keep installed code aligned.
+Adding or changing a GSQL source requires re-exporting to keep installed code aligned.
 A `.gsql` file is installed and run as it is found, like the other query
 files: its `CREATE QUERY` name is the file's; its parameters are named after
 the class's placeholders (`:LEFT` → `arg_left`, a quoted value passed as a

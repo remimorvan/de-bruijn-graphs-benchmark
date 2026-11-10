@@ -89,7 +89,7 @@ queries' state ids.
 TigerGraph Community 4.2.4 uses the property-graph schema above, with `To`
 renamed `Transition` (a GSQL keyword restriction) and annotation `type`
 renamed `kind`. Explicit reverse edges index traversal in the other
-direction. Both modes support tips, simple bubbles and reachability.
+direction. Both modes support every query class.
 Only read queries are submitted; TigerGraph's internal store remains
 writable for service operation. Startup may populate internal graph memory;
 OS eviction does not clear it, and graph residency is not measured. This

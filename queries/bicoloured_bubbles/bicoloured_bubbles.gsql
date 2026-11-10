@@ -1,0 +1,77 @@
+CREATE QUERY bicoloured_bubbles(STRING arg_colortop, STRING arg_colordown, STRING arg_region, INT arg_maxdepth) FOR GRAPH DBG SYNTAX V2 {
+  TYPEDEF TUPLE<INT out_sourcenode, INT out_targetnode, STRING out_colorname, STRING out_nodelist> Row;
+  ListAccum<Row> @@rows;
+  OrAccum @top;
+  OrAccum @down;
+  OrAccum @region;
+  ListAccum<ListAccum<INT>> @paths;
+  ListAccum<ListAccum<INT>> @next;
+  ListAccum<ListAccum<INT>> @done;
+  SetAccum<INT> @foundtop;
+  SetAccum<INT> @founddown;
+  SetAccum<INT> @longtop;
+  SetAccum<INT> @longdown;
+  colours = {Colours.*};
+  colours = SELECT c FROM colours:c WHERE c.name == arg_colortop OR c.name == arg_colordown;
+  coloured = SELECT s FROM colours:c -(ColoursUnitig>)- Unitigs:u -(HasState>)- States:s
+             ACCUM s.@top += c.name == arg_colortop,
+                   s.@down += c.name == arg_colordown;
+  regions = {Annotations.*};
+  regions = SELECT a FROM regions:a WHERE a.fullname == arg_region;
+  tagged = SELECT s FROM regions:a -(Annotates>)- Unitigs:u -(HasState>)- States:s
+           ACCUM s.@region += TRUE;
+  frontier = SELECT s FROM coloured:s WHERE s.@top AND s.@down AND s.@region
+             POST-ACCUM s.@paths += [[-1, s.id], [-2, s.id]];
+  WHILE frontier.size() > 0 LIMIT arg_maxdepth DO
+    reached = SELECT t FROM frontier:s -(Transition>)- States:t
+              ACCUM FOREACH p IN s.@paths DO
+                      IF t.@top AND t.@down AND t.@region THEN
+                        IF p.get(1) < 2 * t.node THEN
+                          t.@done += p + [t.id]
+                        END
+                      ELSE IF ((p.get(0) == -1 AND t.@top AND NOT t.@down)
+                               OR (p.get(0) == -2 AND t.@down AND NOT t.@top))
+                              AND NOT p.contains(t.id) THEN
+                        t.@next += p + [t.id]
+                      END
+                    END;
+    left = SELECT s FROM frontier:s POST-ACCUM s.@paths.clear();
+    frontier = SELECT t FROM reached:t WHERE t.@next.size() > 0
+               POST-ACCUM t.@paths = t.@next;
+    frontier = SELECT t FROM frontier:t POST-ACCUM t.@next.clear();
+  END;
+  ends = SELECT t FROM tagged:t WHERE t.@done.size() > 0
+         POST-ACCUM FOREACH p IN t.@done DO
+                      IF p.get(0) == -1 THEN
+                        t.@foundtop += p.get(1),
+                        IF p.size() > 3 THEN
+                          t.@longtop += p.get(1)
+                        END
+                      ELSE
+                        t.@founddown += p.get(1),
+                        IF p.size() > 3 THEN
+                          t.@longdown += p.get(1)
+                        END
+                      END
+                    END;
+  ends = SELECT t FROM ends:t
+         POST-ACCUM STRING colour = "",
+                    STRING nodelist = "",
+                    FOREACH p IN t.@done DO
+                      IF (p.get(0) == -1 AND t.@founddown.contains(p.get(1))
+                          AND (p.size() > 3 OR t.@longdown.contains(p.get(1))))
+                         OR (p.get(0) == -2 AND t.@foundtop.contains(p.get(1))
+                             AND (p.size() > 3 OR t.@longtop.contains(p.get(1)))) THEN
+                        colour = arg_colortop,
+                        IF p.get(0) == -2 THEN
+                          colour = arg_colordown
+                        END,
+                        nodelist = "[" + to_string(p.get(1) / 2),
+                        FOREACH i IN RANGE[2, p.size() - 1] DO
+                          nodelist = nodelist + ", " + to_string(p.get(i) / 2)
+                        END,
+                        @@rows += Row(p.get(1) / 2, t.node, colour, nodelist + "]")
+                      END
+                    END;
+  PRINT @@rows AS rows;
+}

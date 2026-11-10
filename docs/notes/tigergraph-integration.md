@@ -24,8 +24,10 @@ restoration and validation are all included in export time.
 Support tips, simple bubbles and reachability between annotations. Preserve
 the result columns, integer values and duplicate multiplicities of the
 existing implementations. Do not change existing query algorithms.
-Bicoloured bubbles remain outside this integration: the existing class has
-no parameter declaration and no complete cross-engine baseline.
+Bicoloured bubbles were added on 2026-11-09 (`bicoloured_bubbles.gsql`),
+once the class had its `.params` and a `.py` baseline. Both modes
+return the same rows as sqlite3, duckdb20 and nx_sqlite_signed on covid
+128 and 512 (10 rows each; Nancy, 2026-11-09).
 
 Two engines share each `.gsql` source: `tigergraph` runs installed compiled
 queries, and `tigergraph_interpreted` submits anonymous `INTERPRET QUERY`
@@ -181,7 +183,7 @@ has been changed during this review.
 ## Prepared campaign
 
 Use `configs/tigergraph.toml` with graph names on the command line. It
-selects the three implemented classes and eight engines (SQLite, DuckDB,
+selects the four classes and eight engines (SQLite, DuckDB,
 LadybugDB, Neo4j, both NetworkX/SQLite backends, and both TigerGraph modes),
 600 seconds per execution and five repetitions. Compilation is ahead of
 time during export, not JIT compilation inside a query measurement.
@@ -198,7 +200,8 @@ reservation covers the query-only worst case of 34 implementations/cases
 times five successful repetitions just below 600 seconds (28 h 20 min),
 plus exports and server restarts. The default 16-hour walltime is not an
 upper bound for this expanded matrix; checkpoint interruption still keeps
-the completed rows. Actual runtimes should be calibrated first.
+the completed rows. Actual runtimes should be calibrated first. This
+estimate predates `bicoloured_bubbles` in the config.
 
 The execution node needs a native local Linux x86-64 Docker daemon
 accessible to the user; the launcher installs/checks the pinned image on
