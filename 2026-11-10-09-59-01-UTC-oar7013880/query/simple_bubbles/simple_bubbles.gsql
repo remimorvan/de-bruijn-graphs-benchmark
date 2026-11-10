@@ -1,0 +1,18 @@
+CREATE QUERY simple_bubbles() FOR GRAPH DBG SYNTAX V2 {
+  TYPEDEF TUPLE<INT out_source, INT out_target, INT out_firstpath, INT out_secondpath> Row;
+  ListAccum<Row> @@rows;
+  MaxAccum<INT> @@k;
+  MaxAccum<INT> @length;
+  info = {GraphInfo.*};
+  seen = SELECT g FROM info:g ACCUM @@k += g.k;
+  states = {States.*};
+  lengths = SELECT s FROM states:s -(Of>)- Unitigs:u
+            ACCUM s.@length += length(u.sequence);
+  found = SELECT x FROM states:x -(Transition>)- States:y -(Transition>)- States:z
+                                  -(FromState>)- States:other -(FromState>)- States:back
+          WHERE x.id == back.id AND x.node <= z.node AND y.node < other.node
+            AND y.@length == 2 * @@k - 1 AND other.@length == 2 * @@k - 1
+            AND x.id != z.id AND x.id != y.id AND x.id != other.id AND z.id != y.id AND z.id != other.id
+          ACCUM @@rows += Row(x.node, z.node, y.node, other.node);
+  PRINT @@rows AS rows;
+}
