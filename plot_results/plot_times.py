@@ -2,6 +2,7 @@
 """Plots the query times of benchmark runs, one PDF per query class and group (see .agents/plots.md)."""
 
 import argparse
+import collections
 import csv
 import hashlib
 import io
@@ -64,8 +65,10 @@ DATA_NAME = {
 }
 
 # NOEXPORT: not a time.csv value, but a query not run because its database's export failed
+# WRONG: not a time.csv value, but an output that varies between repetitions or is not the run's most common one
 FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory", "NOEXPORT": "export failed",
-            "NOT_IMPLEMENTED": "not implemented yet", "NOT_EXPRESSIBLE": "not expressible"}
+            "NOT_IMPLEMENTED": "not implemented yet", "WRONG": "wrong answer",
+            "NOT_EXPRESSIBLE": "not expressible"}
 # time.csv values of a query with no file for the engine, also with a blank repetition
 NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 NOT_PLOTTED = ("ERROR", "SKIPPED")
@@ -344,6 +347,34 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
+def wrong_answers(run: Path) -> tuple[set[Key], list[str]]:
+    """The experiments of run's result.csv whose repetitions disagree, or whose output is not the one most of
+    the other engines returned; and the queries where no output has strictly the most votes."""
+    path = run / "result.csv"
+    if not path.exists():
+        return set(), []
+    outputs: dict[tuple[str, str, str], dict[str, set[str]]] = {}
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            if not row["sha256"]:
+                continue
+            engine, query = series(row["engine"], row["query class"], row["query"])
+            outputs.setdefault((row["database"], row["query class"], query), {}).setdefault(
+                engine, set()).add(row["sha256"])
+    wrong, tied = set(), []
+    for (db, cls, query), by_engine in outputs.items():
+        wrong |= {(db, engine, cls, query) for engine, shas in by_engine.items() if len(shas) > 1}
+        votes = collections.Counter(sha for shas in by_engine.values() if len(shas) == 1 for sha in shas)
+        if len(votes) < 2:
+            continue
+        (top, n), (_, second) = votes.most_common(2)
+        if n == second:
+            tied.append(f"{query} on {db}")
+            continue
+        wrong |= {(db, engine, cls, query) for engine, shas in by_engine.items() if shas != {top}}
+    return wrong, tied
+
+
 def figure_name(cls: str, group: str) -> str:
     return f"{cls}.{group}" if group else cls
 
@@ -359,6 +390,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
     unknown_engines, not_plotted, below_1ms = set(), [], 0
     lost_exports: set[tuple[str, str]] = set()
     mismatches: list[str] = []
+    marked: dict[Key, Path] = {}
+    ties: list[str] = []
     for run in runs:
         if not run.is_dir():
             sys.exit(
@@ -436,6 +469,12 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     statistics.median(seconds),
                     *((quartiles[0], quartiles[2]) if quartiles else ()),
                 )
+        wrong, tied = wrong_answers(run)
+        ties += [f"{query} ({run})" for query in tied]
+        for key in sorted(wrong & repetitions.keys()):
+            if isinstance(results.get(key), Timing):
+                results[key] = "WRONG"
+                marked[key] = run
     for key in seen:
         instances.setdefault((key[0], key[2], groups[key]), set()).add(key[3])
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
@@ -443,6 +482,20 @@ def load(runs: list[Path], engines: Engines) -> Data:
         confirm_duplicates(duplicates)
     if mismatches:
         note("Mismatches", "\n\n".join(f"engines disagree {found}" for found in mismatches))
+    moved = [f"{key[3]} on {key[0]} with {key[1]} ({run})"
+             for key, run in marked.items() if results.get(key) == "WRONG"]
+    if moved:
+        note(
+            "Wrong answers",
+            f"{len(moved)} experiment(s) whose output varies between repetitions or is not the most common one, in the 'wrong answer' band:\n"
+            + listing(moved)
+        )
+    if ties:
+        note(
+            "No most common output",
+            f"{len(ties)} query(ies) where several outputs are the most common, none plotted as a wrong answer:\n"
+            + listing(ties)
+        )
     if unknown_engines:
         note("Unknown engines", f"not plotted: {', '.join(sorted(unknown_engines))}")
     if not_plotted:

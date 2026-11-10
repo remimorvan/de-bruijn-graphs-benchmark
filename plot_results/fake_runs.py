@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import itertools
 import math
 import random
@@ -61,6 +62,15 @@ INSTANCES = {
         "far": {"reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0},
     },
 }
+# (graph, query) -> the engines whose output differs from the others': a wrong answer, or half of them, a tie
+OTHER_OUTPUT = {
+    ("covid_001000g_k31_f1", "simple_bubbles"): {"lbug"},
+    ("human_chr21_k31_f1", "tips"): {"nx_sqlite_signed"},
+    ("covid_000100g_k31_f1", "reachability_between_annotations['Exon(a)','Exon(b)','Exon']"):
+        {"sqlite3", "duckdb20", "duckpgq", "lbug"},
+}
+# (graph, engine, query) -> the one repetition whose output differs from the others'
+INCONSISTENT = {("covid_000010g_k31_f1", "duckdb20", "tips"): 2}
 # timeouts other than TIMEOUT_MS, by (query class, group)
 GROUP_TIMEOUT_MS = {("reachability_between_annotations", "far"): 6_000_000}
 # (engine, query class) -> its query variants, `<class><suffix>`, and their factor on the class's time
@@ -108,6 +118,7 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
             return [g, e, cls, query, value, "", ""]
         return [g, e, cls, group, query, repetition, timeout_ms, value]
 
+    outputs: list[list[str | int]] = []
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "engine", "query class", "query", "time (in ms)", "max ram (MB)", "max disk (MB)"]
@@ -131,15 +142,17 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                     for group, instances in INSTANCES.get(cls, {"": {cls: 1.0}}).items():
                         timeout_ms = timeout_factor * (TIMEOUT_MS if old
                                                        else GROUP_TIMEOUT_MS.get((cls, group), TIMEOUT_MS))
-                        for (query, factor), (suffix, variant) in itertools.product(
+                        for (instance, factor), (suffix, variant) in itertools.product(
                                 instances.items(), VARIANTS.get((e, cls), {"": 1.0}).items()):
-                            query = cls + suffix + query[len(cls):]
+                            query = cls + suffix + instance[len(cls):]
                             special = SPECIAL.get((g, e, query), "")
                             if (e, cls) in NOT_RUN:
                                 w.writerow(row(g, e, cls, group, query, "", timeout_ms, NOT_RUN[(e, cls)]))
+                                outputs.append([g, e, cls, group, query, "", "", ""])
                                 continue
                             if (g, e) in LOST_EXPORTS:
                                 w.writerow(row(g, e, cls, group, query, "", timeout_ms, LOST_EXPORTS[(g, e)]))
+                                outputs.append([g, e, cls, group, query, "", "", ""])
                                 continue
                             for repetition, draw in enumerate(draws, 1):
                                 ms = typical * factor * variant * draw
@@ -150,8 +163,19 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                 else:
                                     value = "TIMEOUT" if ms > timeout_ms else str(round(ms))
                                 w.writerow(row(g, e, cls, group, query, repetition, timeout_ms, value))
+                                answer = ("other" if e in OTHER_OUTPUT.get((g, instance), ())
+                                          or INCONSISTENT.get((g, e, instance)) == repetition else "same")
+                                sha = hashlib.sha256(f"{g} {instance} {answer}".encode()).hexdigest()
+                                outputs.append([g, e, cls, group, query, repetition,
+                                                *((1, sha) if value.isdigit() else ("", ""))])
                                 if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
                                     break
+
+    if not old:
+        with (run / "result.csv").open("w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["database", "engine", "query class", "group", "query", "repetition", "rows", "sha256"])
+            w.writerows(outputs)
 
 
 def main() -> None:
