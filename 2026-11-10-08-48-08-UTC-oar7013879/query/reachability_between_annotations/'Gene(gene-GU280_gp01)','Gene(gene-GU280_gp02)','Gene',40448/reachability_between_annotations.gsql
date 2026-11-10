@@ -1,0 +1,30 @@
+CREATE QUERY reachability_between_annotations(STRING arg_left, STRING arg_right, STRING arg_block, INT arg_maxdepth) FOR GRAPH DBG SYNTAX V2 {
+  MinAccum<INT> @distance;
+  OrAccum @left;
+  OrAccum @right;
+  OrAccum @blocked;
+  MaxAccum<INT> @length;
+  MinAccum<INT> @@answer;
+  ListAccum<INT> @@rows;
+  states = {States.*};
+  lengths = SELECT s FROM states:s -(Of>)- Unitigs:u
+            ACCUM s.@length += length(u.sequence);
+  marked = SELECT s FROM states:s -(Of>)- Unitigs:u -(HasAnnotation>)- Annotations:a
+           ACCUM s.@left += a.fullname == arg_left,
+                 s.@right += a.fullname == arg_right,
+                 s.@blocked += a.kind == arg_block;
+  frontier = SELECT s FROM states:s WHERE s.@left
+             ACCUM s.@distance += s.@length;
+  WHILE frontier.size() > 0 LIMIT arg_maxdepth DO
+    frontier = SELECT t FROM frontier:s -(Transition>:e)- States:t
+               WHERE NOT s.@right AND (NOT t.@blocked OR t.@right)
+                 AND s.@distance + e.weight < t.@distance
+               ACCUM t.@distance += s.@distance + e.weight;
+  END;
+  targets = SELECT s FROM states:s WHERE s.@right
+            ACCUM @@answer += s.@distance;
+  IF @@answer < 9223372036854775807 THEN
+    @@rows += @@answer;
+  END;
+  PRINT @@rows AS rows;
+}

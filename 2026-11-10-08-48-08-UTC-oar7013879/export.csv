@@ -1,0 +1,37 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+covid_002048g_k31_f1,copy and decompress vizitig graph,5366,ok,1003503616,8,0
+covid_002048g_k31_f1,sqlite,88917,ok,260177920,142,0
+covid_002048g_k31_f1,delete vizitig graph,121,ok,,,
+covid_002048g_k31_f1,csv,6881,ok,275107046,135,0
+covid_002048g_k31_f1,sync,2897,ok,0,8,0
+covid_002048g_k31_f1,duckdb,66963,ok,777381586,2479,0
+covid_002048g_k31_f1,delete parquet,3,ok,,,
+covid_002048g_k31_f1,sync,233,ok,0,8,0
+covid_002048g_k31_f1,sync,362,ok,0,8,0
+covid_002048g_k31_f1,duckpgq,1018,ok,4993024,272,0
+covid_002048g_k31_f1,sync,374,ok,0,8,0
+covid_002048g_k31_f1,delete duckdb,1,ok,,,
+covid_002048g_k31_f1,delete duckpgq,0,ok,,,
+covid_002048g_k31_f1,lbug,13457,ok,217444352,2586,0
+covid_002048g_k31_f1,sync,253,ok,0,8,0
+covid_002048g_k31_f1,delete lbug,1,ok,,,
+covid_002048g_k31_f1,neo4j,102352,ok,1649616991,3040,0
+covid_002048g_k31_f1,sync,310,ok,0,8,0
+covid_002048g_k31_f1,delete neo4j,5,ok,,,
+covid_002048g_k31_f1,signed graph,24496,ok,260423680,33,0
+covid_002048g_k31_f1,sync,383,ok,0,8,0
+covid_002048g_k31_f1,sync,205,ok,0,8,0
+covid_002048g_k31_f1,delete signed graph,0,ok,,,
+covid_002048g_k31_f1,virtuoso,300206,ok,1038090425,26395,0
+covid_002048g_k31_f1,sync,364,ok,0,8,0
+covid_002048g_k31_f1,delete virtuoso,2,ok,,,
+covid_002048g_k31_f1,rdf,38106,ok,4424996739,20,0
+covid_002048g_k31_f1,qlever,71988,ok,789406276,7306,0
+covid_002048g_k31_f1,sync,47150,ok,0,8,0
+covid_002048g_k31_f1,delete rdf,525,ok,,,
+covid_002048g_k31_f1,delete qlever,1,ok,,,
+covid_002048g_k31_f1,sync,456,ok,0,8,0
+covid_002048g_k31_f1,delete sqlite,33,ok,,,
+covid_002048g_k31_f1,delete csv,25,ok,,,
+covid_002048g_k31_f1,sync,387,ok,0,8,0
+covid_002048g_k31_f1,delete,0,ok,,,
