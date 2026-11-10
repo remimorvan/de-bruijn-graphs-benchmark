@@ -13,8 +13,6 @@ A graph is built once with vizitig, then exported by
 | `duckpgq` | `.duckpgq.sql` queries only, on DuckDB 2.0.0 with the DuckPGQ extension (SQL/PGQ) | `dbs/<graph>.duckpgq`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
-| `tigergraph` | installed/compiled `.gsql` queries over HTTP | `dbs/<graph>.tigergraph/` |
-| `tigergraph_interpreted` | the same `.gsql` source, interpreted per HTTP request | the same TigerGraph export |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read |
 | `virtuoso` | `.virtuoso.sparql` queries, with `isql`, through a server started for each query (untimed) | `dbs/<graph>.virtuoso/`, the graph's RDF export (`export_dbs/export_rdf.py`) loaded into Virtuoso |
@@ -63,6 +61,10 @@ Kùzu is disabled: its node filter on recursive patterns is ignored under
 `SHORTEST`/`WSHORTEST` (LadybugDB issue #680), which
 `reachability_between_annotations` relies on.
 
+TigerGraph (`tigergraph`, `tigergraph_interpreted`) was removed: the licence
+of its Community edition forbids running or publishing benchmarks
+([notes](notes/tigergraph-integration.md)).
+
 ## Property-graph schema
 
 Shared by LadybugDB and Neo4j, on the signed graph (below):
@@ -85,16 +87,6 @@ Shared by LadybugDB and Neo4j, on the signed graph (below):
 queries' state ids.
 
 ## Signed graph
-
-TigerGraph Community 4.2.4 uses the property-graph schema above, with `To`
-renamed `Transition` (a GSQL keyword restriction) and annotation `type`
-renamed `kind`. Explicit reverse edges index traversal in the other
-direction. Both modes support every query class.
-Only read queries are submitted; TigerGraph's internal store remains
-writable for service operation. Startup may populate internal graph memory;
-OS eviction does not clear it, and graph residency is not measured. This
-is not a guaranteed cold-data comparison with disk-backed engines.
-Details: [TigerGraph notes](notes/tigergraph-integration.md).
 
 The `.py` queries read `dbs/<graph>_signed.sqlite`, and the property graphs
 store it as `States`/`To`. Each node `u` becomes two nodes `(u,+)` and `(u,-)`, and

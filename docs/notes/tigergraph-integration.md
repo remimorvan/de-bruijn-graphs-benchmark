@@ -1,5 +1,38 @@
 # TigerGraph Community integration
 
+## Removed (2026-11-10)
+
+TigerGraph was removed (user decision): the licence of its Community
+edition forbids running or publishing benchmarks. From TigerGraph's
+"Enterprise, Enterprise Evaluation, and Community Edition License Agreement"
+(https://www.tigergraph.com/license-agreement/, updated 5 March 2026):
+
+```
+3(c): You may not (and may not permit any third party to) use any Licensed
+Software for any benchmarking purposes including running benchmark tests or
+publishing benchmark, performance, or comparison tests or results, in whole
+or in part.
+
+3(h): While you may run benchmark testing with the Licensed Software under an
+Enterprise License, you may not disclose, publicly display, publish, share or
+provide to any third party your benchmark, performance, or comparison tests or
+results, in whole or in part. You are not permitted to run, share or publish
+benchmark or comparison tests for the Licensed Software with an Enterprise
+Evaluation License or the Community Edition License.
+```
+
+So even an Enterprise licence would not allow publishing results. Which version of the agreement came with the pinned 4.2.4 image was not
+checked.
+
+All TigerGraph code was removed from the `code` branch: engines, exporter,
+installer, Docker server and client, full mode's stage and cgroup setup,
+`benchmark_g5k.oar`'s Docker setup, `configs/tigergraph.toml`, and its
+entries in `plot_results/engines.toml` (recorded runs with TigerGraph times
+now plot without them). The last commit with the integration is the parent
+of the commit that removed it.
+The `.gsql` queries are kept in `queries/_archive/<class>/`. The sections
+below describe the integration as it was.
+
 ## Specification
 
 Use TigerGraph Community 4.2.4, the latest stable Community release listed

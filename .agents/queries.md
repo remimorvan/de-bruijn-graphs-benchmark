@@ -33,17 +33,9 @@ semantics of each class are in `docs/queries.md`.
 
 ## Query files
 
-`.gsql` sources run on `tigergraph` and `tigergraph_interpreted`. They are
-compiled during export for the former, and submitted to the interpreter
-for every request for the latter. Pass parameters through HTTP values;
-do not substitute them into GSQL source. Keep duplicate output rows.
-Adding or changing a GSQL source requires re-exporting to keep installed code aligned.
-A `.gsql` file is installed and run as it is found, like the other query
-files: its `CREATE QUERY` name is the file's; its parameters are named after
-the class's placeholders (`:LEFT` → `arg_left`, a quoted value passed as a
-string, an integer as one); it prints `rows`, a list of values for a
-one-column `<output>`, else of tuples whose fields are the `<output>` names
-prefixed with `out_` (`target` is a GSQL reserved word).
+TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
+(`docs/notes/tigergraph-integration.md`); its `.gsql` files are in
+`queries/_archive/<class>/`, and `.gsql` is no longer a query file type.
 
 - `.py` queries load one graph, `utils/graph_backend.py`'s
   `get_signed_data_graph(name, drop)` → `(H, meta)`: the signed graph

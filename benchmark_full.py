@@ -23,13 +23,11 @@ from typing import NoReturn
 
 from utils.config import ConfigError, load_config, timeout_problems
 from utils.console import bold, dim, format_bytes
-from utils.engines import TIGERGRAPH_ENGINES
 from utils.execution import warm_up
 from utils.full_pipeline import (FullHooks, LocalRoot, local_root_path, local_root_problem, selected_stages,
                                  vizitig_sources, whole_node_problem)
 from utils.query_specs import discover_queries
-from utils.resource_cap import CGROUP_ROOT, CapError, apply_cap
-from utils.tigergraph import CGROUP_PARENT_ENV
+from utils.resource_cap import CapError, apply_cap
 from utils.run import Selection, handle_stop_signals, parse_results_flags, run
 from utils.run_state import STATE
 
@@ -93,13 +91,6 @@ def main() -> None:
             except (CapError, OSError) as exc:
                 fail(f"cannot cap the run at {full.memory_gib} GiB and {full.threads} threads: {exc}")
             print(f"Resource cap: {cap.describe()}")
-        if cap is not None and set(config.engines) & set(TIGERGRAPH_ENGINES):
-            # TigerGraph's containers are created under the capped cgroup
-            parents = {str(path.relative_to(CGROUP_ROOT / controller)) for controller, path in cap.cgroups.items()}
-            if len(parents) != 1:
-                fail(f"the job's memory and cpuset cgroups differ ({', '.join(sorted(parents))}): "
-                     "no single cgroup parent for TigerGraph's containers")
-            os.environ[CGROUP_PARENT_ENV] = "/" + parents.pop()
         root.create()
         STATE.db_dir = root.dbs
         print(f"Local root {bold(str(root.root))}: "

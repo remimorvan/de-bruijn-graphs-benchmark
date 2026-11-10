@@ -20,15 +20,13 @@ from typing import Callable
 
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
-from utils.engines import (DUCKDB_CLI, DUCKPGQ_ENGINE, NEO4J_ENGINE, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX,
-                           TIGERGRAPH_ENGINES)
+from utils.engines import DUCKDB_CLI, DUCKPGQ_ENGINE, NEO4J_ENGINE, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, duckpgq_settings_lines,
                                file_size, graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
 from utils.resource_cap import oom_kills, usable_cpus
 from utils.run import GraphHooks
 from utils.run_state import CODE_DIR, PYTHON, STATE, db_dir
-from utils.tigergraph import TigerGraphError, remove_export
 
 PEAK_RSS = CODE_DIR / "utils" / "peak_rss.py"
 EXPORT_DIR = CODE_DIR / "export_dbs"
@@ -205,7 +203,6 @@ class Stage:
 ENGINE_STAGE = {"sqlite3": "sqlite",  "lbug": "lbug", NEO4J_ENGINE: "neo4j",
                 "virtuoso": "virtuoso", QLEVER_ENGINE: "qlever",
                 **{engine: "duckdb" for engine in DUCKDB_CLI}, DUCKPGQ_ENGINE: "duckpgq",
-                **{engine: "tigergraph" for engine in TIGERGRAPH_ENGINES},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
 # in the order export_all.sh runs them
@@ -239,9 +236,6 @@ STAGES = (
           (".nt",), False, listed=".nt"),
     Stage("qlever", ("rdf",), (QLEVER_ENGINE,),
           lambda g: [str(EXPORT_DIR / "export_qlever.sh"), g], (".qlever",), False, listed=".qlever"),
-    Stage("tigergraph", ("csv",), TIGERGRAPH_ENGINES,
-          lambda g: [str(PYTHON), str(EXPORT_DIR / "export_tigergraph.py"), g], (".tigergraph",), False,
-          listed=".tigergraph"),
 )
 STAGE_BY_NAME = {s.name: s for s in STAGES}
 
@@ -481,19 +475,6 @@ class FullHooks(GraphHooks):
                 self.failed[stage.name] = (stage.name, self.rows[-1].status)
                 work_dirs = [p for s in stage.suffixes for p in self.root.dbs.glob(f".{graph}{s}.*")]
                 for path in [*stage.locations(self.root, graph), *work_dirs]:
-                    if stage.name == "tigergraph":
-                        # a killed export may leave its container, and files only root can delete
-                        try:
-                            remove_export(path)
-                        except TigerGraphError as exc:
-                            STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} cleanup =====\n{exc}\n\n")
-                            STATE.errlog.flush()
-                        try:
-                            self.root.remove(path)
-                        except OSError as exc:
-                            STATE.errlog.write(f"===== BUILD ERROR | {graph} | {stage.name} cleanup =====\n{exc}\n\n")
-                            STATE.errlog.flush()
-                        continue
                     self.root.remove(path)
                 continue
             self.done.add(stage.name)

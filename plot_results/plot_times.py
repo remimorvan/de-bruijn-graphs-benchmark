@@ -347,9 +347,9 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
-def wrong_answers(run: Path) -> tuple[set[Key], list[str]]:
+def wrong_answers(run: Path, engines: Engines) -> tuple[set[Key], list[str]]:
     """The experiments of run's result.csv whose repetitions disagree, or whose output is not the one most of
-    the other engines returned; and the queries where no output has strictly the most votes."""
+    the other plotted engines returned; and the queries where no output has strictly the most votes."""
     path = run / "result.csv"
     if not path.exists():
         return set(), []
@@ -359,6 +359,8 @@ def wrong_answers(run: Path) -> tuple[set[Key], list[str]]:
             if not row["sha256"]:
                 continue
             engine, query = series(row["engine"], row["query class"], row["query"])
+            if engine not in engines.styles:
+                continue
             outputs.setdefault((row["database"], row["query class"], query), {}).setdefault(
                 engine, set()).add(row["sha256"])
     wrong, tied = set(), []
@@ -469,7 +471,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     statistics.median(seconds),
                     *((quartiles[0], quartiles[2]) if quartiles else ()),
                 )
-        wrong, tied = wrong_answers(run)
+        wrong, tied = wrong_answers(run, engines)
         ties += [f"{query} ({run})" for query in tied]
         for key in sorted(wrong & repetitions.keys()):
             if isinstance(results.get(key), Timing):

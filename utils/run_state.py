@@ -12,7 +12,6 @@ if TYPE_CHECKING:
     from utils.console import Progress
     from utils.neo4j_server import Neo4jMemory, Neo4jServer
     from utils.qlever_server import QLeverMemory, QLeverServer
-    from utils.tigergraph import TigerGraphServer
     from utils.recording import Row
     from utils.virtuoso_docker import VirtuosoContainer
     from utils.virtuoso_server import VirtuosoMemory, VirtuosoServer
@@ -91,10 +90,10 @@ class RunState:
     # (graph, engine) -> (export stage, its status) for an engine whose database
     # a failed export left missing: its queries get that status, unrun.
     lost_exports: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
-    # The server (or container) of the running neo4j, virtuoso, qlever or tigergraph block, None outside
+    # The server (or container) of the running neo4j, virtuoso or qlever block, None outside
     # it or if it did not start (server_failure then says why), and whether a query
     # that timed out may still run on it.
-    server: "Neo4jServer | VirtuosoServer | VirtuosoContainer | QLeverServer | TigerGraphServer | None" = None
+    server: "Neo4jServer | VirtuosoServer | VirtuosoContainer | QLeverServer | None" = None
     server_failure: str = ""
     server_stale: bool = False
     # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.

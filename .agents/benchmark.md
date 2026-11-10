@@ -102,34 +102,8 @@ included (`stop_group`, shared with full mode's steps and `build_g5k.py`).
 
 ## Engines
 
-TigerGraph uses `utils/tigergraph.py` for isolated local Docker servers,
-`run_tigergraph()` and `TIGERGRAPH_SERVER` (a `ServerKind`) in
-`utils/execution.py` for lifecycle/recording, and the standard
-library client `utils/tigergraph_query.py`. The engine names `tigergraph`
-and `tigergraph_interpreted` share one export and one `.gsql` per class.
-Wait for GPE, GSE, GSQL and RESTPP to be Online before timing, not only
-`/echo`: RESTPP can answer while graph loading is still in progress.
-Startup may populate internal graph memory; record this cache difference
-explicitly. Do not claim the entire graph is resident: this is not measured.
-A failed request marks the container stale, so it is restarted before the next
-run (and closed at the block's end): no remote work survives a killed HTTP client. Client RSS is never database RSS.
-Evict regular files of `data/gstore` and `data/gpe` only: the export also
-holds sockets, service logs and absolute symlink aliases meaningful only
-inside the container. These are not graph data files. Use the common
-`evict()` implementation, not an additional cache mechanism. Permission
-errors or files disappearing from the live store remain logged by it.
-Under a resource cap, `benchmark_full.py` sets `DBG_DOCKER_CGROUP_PARENT` to
-the OAR job's cgroup and the containers (exports included) are created under
-it (`--cgroup-parent`), so TigerGraph shares the run's cap; that needs Docker's
-cgroupfs driver (`benchmark_g5k.oar` switches to it), and a container is
-refused otherwise. A failed query after which the container's memory cgroup
-counts more OOM kills than at its start is `OOM`. Opening an export checks
-`dbs/<graph>_csv/` against the manifest's CSV hashes when it exists (test
-mode). A failed `tigergraph` stage in full mode removes the export's
-containers (by their storage label) and its files through a root container
-of the pinned image (`remove_export()`), as files owned by the container's
-user (1001) resist a plain removal.
-See `docs/notes/tigergraph-integration.md` for the specification and checks.
+TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
+(`docs/notes/tigergraph-integration.md`).
 
 - `.sql` runs as `sqlite3 -readonly dbs/<graph>.sqlite`,
   `duckdb-2.0 -no-agent -readonly dbs/<graph>.duckdb` (`duckdb20`) and
@@ -355,8 +329,7 @@ eviction per class for every engine so that the classes start alike. Since
 (user decision): within a class, every row after the first and every
 second file of a row (`_dijkstra`, Neo4j's `_gds`/`_all`) used to start
 warm. It costs one server restart per query instead of per class (e.g. 6
-instead of 1 for reachability on Neo4j), not measured for TigerGraph,
-which restarts its container.
+instead of 1 for reachability on Neo4j).
 
 ## Cache eviction
 

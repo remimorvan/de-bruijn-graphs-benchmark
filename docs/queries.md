@@ -51,12 +51,9 @@ the same query, and the benchmark checks that they agree.
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
-| `<q>.gsql` | `tigergraph` (installed/compiled) and `tigergraph_interpreted` |
 
-TigerGraph compiles GSQL during export. Interpreted requests submit the
-same source to its interpreter. Parameters are passed as HTTP values,
-without textual interpolation into GSQL. Both modes preserve duplicate
-rows for comparison with the other engines.
+TigerGraph's `<q>.gsql` files, for its removed engines, are in
+`queries/_archive/<class>/`.
 
 Files with different names `<q>` all run, each as its own query: Neo4j runs
 `reachability_between_annotations` twice, with GDS's Dijkstra

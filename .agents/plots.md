@@ -119,8 +119,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
 - Wrong answers (`wrong_answers()`): in each run's `result.csv` (none: nothing
   marked), per graph and parameter instance, an engine whose repetitions
   returned different hashes is wrong and does not vote; every other engine of
-  the file votes for its hash (Neo4j's `_gds` and `_all` as two engines,
-  through `series()`), the hash with strictly the most votes is right, and an
+  the file that `engines.toml` plots votes for its hash (Neo4j's `_gds` and
+  `_all` as two engines, through `series()`; an unknown engine does not
+  vote), the hash with strictly the most votes is right, and an
   engine with another hash is wrong. A tie marks no voting engine. A wrong
   engine is plotted as `WRONG` (the "wrong answer" band) when its value would
   be a time, a failure keeping its band. Both are listed in warnings.
@@ -144,9 +145,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   `neo4j_gds` ("GDS/Neo4j", an engine of its own) or as `neo4j` itself
   ("Neo4j", the engine of the classes without variants), on the instance
   `<class>[…]`, so it lines up with the other engines. Kùzu and
-  NetworkDisk are disabled, commented out in `engines.toml`: a run's `kuzu`
-  and `networkdisk_signed*` rows are reported as unknown engines and not
-  plotted.
+  NetworkDisk are disabled, commented out in `engines.toml`, and TigerGraph
+  was removed from it: a run's `kuzu`, `networkdisk_signed*` and
+  `tigergraph*` rows are reported as unknown engines and not plotted.
 - An experiment is a (graph, engine, query): a class with parameters has one
   per parameter instance (the `query` column), merged into the graph's
   column, or each in its own column under `--all`. All columns have uniform

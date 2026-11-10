@@ -50,34 +50,4 @@ fi
 
 export PATH="$TOOLS/bin:$HERE/venv/bin:$PATH"
 cd "$HERE"
-if "$HERE/venv/bin/python" -c '
-import sys, tomllib
-with open(sys.argv[1], "rb") as stream:
-    engines = tomllib.load(stream).get("engines")
-sys.exit(0 if engines is None or set(engines) & {"tigergraph", "tigergraph_interpreted"} else 1)
-' "$CONFIG"; then
-	# Docker on the node, its data on the local disk; its cgroupfs driver lets
-	# TigerGraph's containers go under the job's capped cgroups
-	g5k-setup-docker -t
-	if [ "$(docker info --format '{{.CgroupDriver}}')" != cgroupfs ]; then
-		"$HERE/venv/bin/python" -c '
-import json, sys
-path = "/etc/docker/daemon.json"
-try:
-    settings = json.load(open(path))
-except (OSError, ValueError):
-    settings = {}
-settings["exec-opts"] = [o for o in settings.get("exec-opts", []) if not o.startswith("native.cgroupdriver=")]
-settings["exec-opts"].append("native.cgroupdriver=cgroupfs")
-print(json.dumps(settings))
-' | sudo-g5k tee /etc/docker/daemon.json > /dev/null
-		sudo-g5k systemctl restart docker
-		DRIVER="$(docker info --format '{{.CgroupDriver}}')"
-		if [ "$DRIVER" != cgroupfs ]; then
-			echo "$0: Docker still uses the $DRIVER cgroup driver, which TigerGraph's capped containers cannot use" >&2
-			exit 1
-		fi
-	fi
-	PYTHON="$HERE/venv/bin/python" bash "$HERE/install/tigergraph.sh"
-fi
 exec "$HERE/venv/bin/python" "$HERE/benchmark_full.py" "$CONFIG" "$@"

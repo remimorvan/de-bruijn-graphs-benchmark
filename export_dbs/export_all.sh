@@ -6,8 +6,8 @@ set -euo pipefail
 # and stores them in dbs/ at the root of the code worktree.
 # ---
 
-if [ $# -lt 1 ] || [ $# -gt 2 ] || { [ $# -eq 2 ] && [ "$2" != "--tigergraph" ]; }; then
-	echo "Usage: $0 <db_name> [--tigergraph]" >&2
+if [ $# -ne 1 ]; then
+	echo "Usage: $0 <db_name>" >&2
 	exit 1
 fi
 
@@ -77,7 +77,6 @@ OLD=(
 	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.lbug"* "${DBDIR:?}/${DBNAME:?}.neo4j" "${DBDIR:?}/.${DBNAME:?}.neo4j."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
-	"${DBDIR:?}/${DBNAME:?}.tigergraph" "${DBDIR:?}/.${DBNAME:?}.tigergraph."*
 	"${DBDIR:?}/${DBNAME:?}_csv" "${DBDIR:?}/${DBNAME:?}_parquet"
 	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
 	"${DBDIR:?}/${DBNAME:?}.nt" "${DBDIR:?}/${DBNAME:?}.qlever" "${DBDIR:?}/.${DBNAME:?}.qlever."*
@@ -112,8 +111,4 @@ created "${DBNAME}.nt"
 "$HERE/export_qlever.sh" "$DBNAME"
 created "${DBNAME}.qlever/"
 
-if [ "${2:-}" = "--tigergraph" ]; then
-	"$PYTHON" "$HERE/export_tigergraph.py" "$DBNAME"
-	created "${DBNAME}.tigergraph/"
-fi
 echo "Exported ${DBNAME} in $(duration $SECONDS)"

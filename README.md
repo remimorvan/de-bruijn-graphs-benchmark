@@ -23,20 +23,8 @@ The other dependencies install into `tools/` (gitignored) with the scripts of
 ./install/scipy.sh      # scipy, for the graphs' diameter in databases.csv
 ```
 
-TigerGraph Community 4.2.4 is optional and requires native Linux x86-64
-and a local Docker daemon accessible to your user:
-
-```
-bash install/tigergraph.sh
-./export_dbs/export_all.sh cic_k31_f1 --tigergraph
-./benchmark_test.py --config configs/tigergraph.toml cic_k31_f1 --no-commit
-```
-
-The two engine names are `tigergraph` (installed/compiled GSQL) and
-`tigergraph_interpreted` (GSQL interpreted on every request). Full mode
-exports TigerGraph automatically when either is selected. See
-[the methodology and validation notes](docs/notes/tigergraph-integration.md)
-for its server-startup/cache behaviour and measurement limits.
+TigerGraph was removed: its Community licence forbids running or publishing
+benchmarks ([notes](docs/notes/tigergraph-integration.md)).
 
 `export_all.sh` needs `install/duckpgq.sh`, `install/neo4j.sh` and
 `install/virtuoso.sh` to have run, the benchmark's Neo4j queries `install/gds.sh`, and the benchmark itself

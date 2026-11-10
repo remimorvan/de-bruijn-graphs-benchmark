@@ -25,8 +25,6 @@ PY_ENGINES = {
     NX_SQLITE_ENGINE: NX_SQLITE, NX_SQLITE_ENGINE_RAM: NX_SQLITE_RAM}
 NEO4J_ENGINE = "neo4j"
 QLEVER_ENGINE = "qlever"
-# installed GSQL queries, and the same source interpreted on each call
-TIGERGRAPH_ENGINES = ("tigergraph", "tigergraph_interpreted")
 # DuckDB 1.5.5 and 2.0.0
 DUCKDB15_ENGINE = "duckdb15"
 DUCKDB20_ENGINE = "duckdb20"
@@ -39,7 +37,7 @@ ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
                NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
-               "virtuoso", QLEVER_ENGINE, *TIGERGRAPH_ENGINES)
+               "virtuoso", QLEVER_ENGINE)
 ENGINE_RANK = {e: i for i, e in enumerate(ALL_ENGINES)}
 SQL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE)
 CYPHER_ENGINES = (
@@ -55,7 +53,7 @@ ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGI
                  DUCKPGQ_ENGINE: ".duckpgq",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso",
-                 QLEVER_ENGINE: ".qlever", **{engine: ".tigergraph" for engine in TIGERGRAPH_ENGINES}}
+                 QLEVER_ENGINE: ".qlever"}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
