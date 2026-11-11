@@ -156,6 +156,17 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `utils/graph_backend.py` read `dbs/<graph>_signed.sqlite` through
   `utils.vzgraph.SignedSqliteGraph` (`nx_sqlite_signed`: on disk;
   `nx_sqlite_signed_ram`: its `to_networkx()`, without the query's `drop`).
+  Since 2026-11-10 that copy runs with the cyclic GC off (its previous state
+  restored after), then, on success, `gc.freeze()` moves every object alive at
+  that point, the copy included, out of every later cyclic collection (query
+  and exit; reference counting still frees objects). It fills `_succ` (aliased
+  as `_adj`), `_pred` and `_node` directly instead of
+  `add_nodes_from`/`add_edges_from`, so it relies on networkx 2.8's internal
+  layout; 3.x is not checked. The on-disk `nx_sqlite_signed` keeps the default
+  GC settings: it builds no large graph. On chr01 (laptop, warm, one run, same hashes): tips
+  83 -> 20 s, simple_bubbles 97 -> 31 s, reachability short 174 -> 30 s; on
+  covid 2048 the copy is unchanged (10 s, reading colours). `_ram` times
+  from before are not comparable.
   The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`,
   on `<graph>_signed_data.graphdb`) are disabled (2026-10-15).
   Since that date the `nx_sqlite_signed*` engines read a plain SQLite file

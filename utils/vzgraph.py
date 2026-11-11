@@ -18,6 +18,7 @@ edge kinds.
 
 from __future__ import annotations
 
+import gc
 import json
 import sqlite3
 from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -774,10 +775,27 @@ class SignedSqliteGraph:
 
     def to_networkx(self, drop: Iterable[str] = ()) -> nx.DiGraph:
         """The graph in memory, without the instance's and `drop`'s kinds;
-        both states of a node share one data dict. Its graph data is k."""
-        drop = self.drop | check_drop(drop, NODE_DATA_KINDS)
+        both states of a node share one data dict. Its graph data is k.
+        Python's cyclic garbage collector skips the copy."""
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            H = self._copy_signed(self.drop | check_drop(drop, NODE_DATA_KINDS))
+            gc.freeze()
+            return H
+        finally:
+            if enabled:
+                gc.enable()
+
+    def _copy_signed(self, drop: frozenset[str]) -> nx.DiGraph:
         H: nx.DiGraph = nx.DiGraph()
-        H.add_nodes_from(self)
+        # networkx 2.8's internal dicts, as add_nodes_from/add_edges_from build them
+        states = list(self)
+        succ: dict[int, dict[int, dict[str, Any]]] = {s: {} for s in states}
+        pred: dict[int, dict[int, dict[str, Any]]] = {s: {} for s in states}
+        H._succ = H._adj = succ  # type: ignore[attr-defined]
+        H._pred = pred  # type: ignore[attr-defined]
+        H._node = dict.fromkeys(states)  # type: ignore[attr-defined]
         data: dict[int, dict[str | int, Any]] = {}
         if "sequences" not in drop:
             for node, sequence in self.conn.execute("SELECT node, sequence FROM nodes"):
@@ -791,6 +809,7 @@ class SignedSqliteGraph:
         nodes: dict[int, dict[str | int, Any]] = H._node  # type: ignore[attr-defined]
         for state in nodes:
             nodes[state] = data.setdefault(state // N_SIGNS, {})
-        H.add_edges_from(self.conn.execute("SELECT source, target FROM signed_edges"))
+        for source, target in self.conn.execute("SELECT source, target FROM signed_edges"):
+            succ[source][target] = pred[target][source] = {}
         H.graph["k"] = self.k
         return H
