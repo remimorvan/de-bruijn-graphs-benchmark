@@ -1,0 +1,182 @@
+===== OOM | covid_002048g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp02)',40448] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_002048g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',40448] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 10989076480 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Gene' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(40448),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== OOM | covid_002048g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','Gene',40448] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 10989076480 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Gene' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(40448),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== OOM | covid_002048g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',40448] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'None' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(40448),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+21:32:17 Roll forward started
+21:32:17     3 transactions, 185 bytes replayed (100 %)
+21:32:17 Roll forward complete
+21:32:18 Server online at 127.0.0.1:54407 (pid 1466768)
+21:35:38 Server received signal 15
+21:35:38 Initiating quick shutdown
+21:35:38 Server shutdown complete
+
+		Wed Nov 11 2026
+21:35:40 OpenLink Virtuoso Universal Server
+21:35:40 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+21:35:40 uses OpenSSL 1.0.2u  20 Dec 2019
+21:35:40 uses parts of PCRE, Html Tidy
+21:35:49 Database version 3126
+21:35:49 SQL Optimizer enabled (max 1000 layouts)
+21:35:50 Compiler unit is timed at 0.000156 msec
+21:35:52 Roll forward started
+21:35:52     3 transactions, 185 bytes replayed (100 %)
+21:35:52 Roll forward complete
+21:35:53 Server online at 127.0.0.1:59893 (pid 1467302)
+
+===== VIRTUOSO SERVER | covid_002048g_k31_f1 | died, and was restarted =====
+its log ended with:
+21:32:17 Roll forward started
+21:32:17     3 transactions, 185 bytes replayed (100 %)
+21:32:17 Roll forward complete
+21:32:18 Server online at 127.0.0.1:54407 (pid 1466768)
+21:35:38 Server received signal 15
+21:35:38 Initiating quick shutdown
+21:35:38 Server shutdown complete
+
+		Wed Nov 11 2026
+21:35:40 OpenLink Virtuoso Universal Server
+21:35:40 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+21:35:40 uses OpenSSL 1.0.2u  20 Dec 2019
+21:35:40 uses parts of PCRE, Html Tidy
+21:35:49 Database version 3126
+21:35:49 SQL Optimizer enabled (max 1000 layouts)
+21:35:50 Compiler unit is timed at 0.000156 msec
+21:35:52 Roll forward started
+21:35:52     3 transactions, 185 bytes replayed (100 %)
+21:35:52 Roll forward complete
+21:35:53 Server online at 127.0.0.1:59893 (pid 1467302)
+
