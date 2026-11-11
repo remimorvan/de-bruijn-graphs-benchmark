@@ -1,0 +1,41 @@
+===== BUILD TIMEOUT | barley_chr1H_k31_f1 | sqlite =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-11-10-27-47-UTC-oar7015184/export_logs/barley_chr1H_k31_f1/sqlite.log)
+
+no OOM kill counted during this step
+
+===== MAXDEPTH | barley_chr1H_k31_f1 | (all) | bicoloured_bubbles | :MAXDEPTH =====
+bicoloured_bubbles.params: :MAXDEPTH=211639352 for barley_chr1H_k31_f1, not checked: /tmp/dbg-bench-7015184/dbs/barley_chr1H_k31_f1.sqlite not found
+
+===== MAXDEPTH | barley_chr1H_k31_f1 | (all) | reachability_between_annotations | :MAXDEPTH =====
+reachability_between_annotations.params: :MAXDEPTH=211639352 for barley_chr1H_k31_f1, not checked: /tmp/dbg-bench-7015184/dbs/barley_chr1H_k31_f1.sqlite not found
+
+===== ERROR | barley_chr1H_k31_f1 | sqlite3 | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | duckdb15 | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | duckdb20 | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | duckpgq | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 5 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | lbug | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | neo4j | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 10 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | nx_sqlite_signed | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 6 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | virtuoso | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 5 queries are not run
+
+===== ERROR | barley_chr1H_k31_f1 | qlever | (all) | (all) =====
+no database: its sqlite export failed (TIMEOUT); its 5 queries are not run
+
