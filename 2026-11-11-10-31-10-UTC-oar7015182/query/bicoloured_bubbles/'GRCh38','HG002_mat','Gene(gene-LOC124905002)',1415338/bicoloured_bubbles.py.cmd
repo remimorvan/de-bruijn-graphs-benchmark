@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/bicoloured_bubbles/bicoloured_bubbles.py human_chr21_k31_f1 ''"'"'GRCh38'"'"'' ''"'"'HG002_mat'"'"'' ''"'"'Gene(gene-LOC124905002)'"'"'' 1415338
