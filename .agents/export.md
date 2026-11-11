@@ -14,6 +14,14 @@ Stages run in order, each consuming the previous one's output:
 
 1. **`export_sqlite.py`**: reads the vizitig graph (`vizitig.info.get_graph`)
    and builds a fresh `<graph>.sqlite`, leaving the vizitig `.db` untouched.
+   - The `.db` is attached read-only (`vz`); `ANALYZE` runs without it, since
+     a bare `ANALYZE` also writes statistics into every attached database.
+     Each step's time goes to the export log. Ruled out (2026-11-11, laptop,
+     warm): 16 KiB pages from creation, no sync, a 2 GiB cache, mmap on `vz`
+     (capped at 1–2 GiB by SQLite builds) and `edges` sorted before insertion
+     gave no gain on chr08 (31–34 s either way); `journal_mode = OFF` is
+     ignored by the Mac's defensive SQLite. Untested on a `.db` larger than
+     RAM (barley: 255 GB, its export timed out at 120 min on grvingt's HDD).
    - `edges.leftsign`/`rightsign` come from a LEFT JOIN on vizitig's
      `edge_data1`, which JSON-encodes key and value (`"sign"`, `"++"`), hence
      `TRIM(value, '"')`. A graph built without

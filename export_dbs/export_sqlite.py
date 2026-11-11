@@ -7,6 +7,7 @@ the column list.
 from pathlib import Path
 import sqlite3
 import sys
+import time
 from vizitig.info import get_graph  # type: ignore[import-untyped]
 from vizitig.env_var import VIZITIG_DIR  # type: ignore[import-untyped]
 
@@ -16,6 +17,7 @@ from utils.compact import compact_sqlite
 if len(sys.argv) != 2:
     raise SyntaxError(f"Usage: python3 {sys.argv[0]} <database_name>")
 
+STARTED = time.perf_counter()
 db_name = sys.argv[1]
 path_to_vz_db: Path = VIZITIG_DIR/"data"/f"{db_name}.db"
 path_to_db: Path = VIZITIG_DIR/"data"/f"{db_name}.sqlite"
@@ -31,6 +33,23 @@ def get_key_color(name: str) -> int:
     )
 
 colors = [(get_key_color(name), name) for name in colors_name]
+
+
+def connect(vz: bool = True) -> tuple[sqlite3.Connection, sqlite3.Cursor]:
+    """A connection to the export, with the vizitig graph attached read-only as `vz`."""
+    conn = sqlite3.connect(Path(path_to_db).absolute().as_uri(), uri=True)
+    cur = conn.cursor()
+    if vz:
+        cur.execute("ATTACH DATABASE ? AS vz", (f"{path_to_vz_db.absolute().as_uri()}?mode=ro",))
+    return conn, cur
+
+
+def timed(cur: sqlite3.Cursor, step: str, sql: str) -> None:
+    """Runs `sql`, then prints the step's time, for the export log."""
+    start = time.perf_counter()
+    cur.execute(sql)
+    print(f"{step}: {time.perf_counter() - start:.1f} s", flush=True)
+
 
 # Every other metadata type -- Exon, Gene, Transcript, CDS, ... -- is stored in
 # node_data exactly like a color, under its own key; only Color goes to
@@ -48,9 +67,9 @@ annotations = sorted(
 
 # Create the SQLite database
 # (this way the original Vizitig database is left unchanged)
-with sqlite3.connect(Path(path_to_db)) as db_connector:
-    cur = db_connector.cursor()
-    cur.execute("ATTACH DATABASE ? AS vz", (str(path_to_vz_db.absolute()),))
+print(f"metadata: {time.perf_counter() - STARTED:.1f} s", flush=True)
+db_connector, cur = connect()
+with db_connector:
     cur.execute("""
         CREATE TABLE nodes (
             node INTEGER NOT NULL PRIMARY KEY,
@@ -58,7 +77,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
         )""")
     # A node's sequence is its node_data1 row with key -1. LEFT JOIN, so a
     # node without one fails the NOT NULL constraint instead of being dropped.
-    cur.execute("""
+    timed(cur, "nodes", """
         INSERT INTO nodes
             SELECT nodes1.name, node_data1.value
             FROM nodes1
@@ -66,7 +85,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
                     ON node_data1.name = nodes1.name AND node_data1.key = -1
     """)
     # Covers the node-only reads and the sequence lengths, without the sequences.
-    cur.execute("CREATE INDEX nodes_length ON nodes (node, length(sequence))")
+    timed(cur, "index nodes_length", "CREATE INDEX nodes_length ON nodes (node, length(sequence))")
     cur.execute("""
         CREATE TABLE edges (
             source INTEGER NOT NULL REFERENCES nodes(node),
@@ -83,7 +102,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
     # substr(...,1,1)/substr(...,2,1) split the two-character pair.
     # LEFT JOIN, so a graph built without --edge-annotation fails the NOT NULL
     # constraints instead of silently dropping every edge.
-    cur.execute("""
+    timed(cur, "edges", """
         INSERT INTO edges
             SELECT edges1.source, edges1.target,
                    CASE substr(TRIM(edge_data1.value, '"'), 1, 1)
@@ -95,13 +114,13 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
                     ON edge_data1.id = edges1.id AND edge_data1.key = '"sign"'
     """)
     # Predecessors: the primary key only finds edges by `source`.
-    cur.execute("CREATE INDEX edges_target ON edges (target)")
+    timed(cur, "index edges_target", "CREATE INDEX edges_target ON edges (target)")
     db_connector.commit()
+db_connector.close()
 
 # Create tables `color_names` and `colors`
-with sqlite3.connect(Path(path_to_db)) as db_connector:
-    cur = db_connector.cursor()
-    cur.execute("ATTACH DATABASE ? AS vz", (str(path_to_vz_db.absolute()),))
+db_connector, cur = connect()
+with db_connector:
     # Colors are numbered from 1, in vizitig's metadata order.
     cur.execute("CREATE TABLE color_names (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     cur.executemany("INSERT INTO color_names VALUES (?, ?)",
@@ -117,7 +136,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             abundance INTEGER NOT NULL CHECK (abundance <> 0),
             PRIMARY KEY (node, colorid)
         ) WITHOUT ROWID""")
-    cur.execute("""
+    timed(cur, "colors", """
         INSERT INTO colors
             SELECT node_data1.name, color_keys.id, CAST(node_data1.value AS INTEGER)
             FROM vz.node_data1
@@ -147,7 +166,7 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
             annotation INTEGER NOT NULL REFERENCES annotation_names(id),
             PRIMARY KEY (node, annotation)
         ) WITHOUT ROWID""")
-    cur.execute("""
+    timed(cur, "annotations", """
         INSERT INTO annotations
             SELECT node_data1.name, annotation_keys.id
             FROM vz.node_data1
@@ -165,17 +184,21 @@ with sqlite3.connect(Path(path_to_db)) as db_connector:
                 (graph.metadata.name, graph.metadata.k))
 
     db_connector.commit()
+db_connector.close()
 
 # Planner statistics, so that lookups by node can use `nodes_length` and joins on
 # `edges.target` `edges_target`.
-with sqlite3.connect(Path(path_to_db)) as db_connector:
-    cur = db_connector.cursor()
-    cur.execute("ANALYZE")
+db_connector, cur = connect(vz=False)
+with db_connector:
+    timed(cur, "analyze", "ANALYZE")
     db_connector.commit()
 db_connector.close()
 
 # Packs the file, with 16 KiB pages like the signed data graph. A failure only warns.
+start = time.perf_counter()
 try:
     compact_sqlite(path_to_db)
 except (sqlite3.Error, OSError, ValueError) as e:
     print(f"Warning: {path_to_db} is kept uncompacted: {e}", file=sys.stderr)
+print(f"compact: {time.perf_counter() - start:.1f} s", flush=True)
+print(f"total: {time.perf_counter() - STARTED:.1f} s", flush=True)
