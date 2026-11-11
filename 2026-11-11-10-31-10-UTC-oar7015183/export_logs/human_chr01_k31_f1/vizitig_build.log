@@ -1,0 +1,9 @@
+Command:    build_human_chr.sh 1
+Started:    2026-10-16 17:49:07 CEST
+Cores:      80
+Download:   0m 00s
+Extraction: 0m 55s
+Build:      21m 40s
+Annotation: 24m 54s
+Compaction: 0m 38s
+Finished:   2026-10-16 18:37:20 CEST
