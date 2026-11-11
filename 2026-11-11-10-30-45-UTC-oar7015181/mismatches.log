@@ -1,0 +1,18 @@
+reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',81404] on covid_008192g_k31_f1: outputs differ across engines or repetitions
+  reachability_between_annotations with duckdb20: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations with nx_sqlite_signed_ram: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations with duckdb15: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations with nx_sqlite_signed: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations_gds with neo4j: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations with qlever: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  reachability_between_annotations with duckpgq: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+  reachability_between_annotations with sqlite3: 1 rows, sha256=c6ebc76be5dc1f8b433f8d6fd9bd85cd9325086038442db8614bb799fec6fd85
+
+reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',81404] on covid_008192g_k31_f1: outputs differ across engines or repetitions
+  reachability_between_annotations with nx_sqlite_signed_ram: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations with nx_sqlite_signed: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations with duckdb20: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations_gds with neo4j: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations with duckdb15: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations with duckpgq: 1 rows, sha256=1ec25412dcac99536512c99df9ddc6b8c24b2f8ca6575cd38e56cfe25412027b
+  reachability_between_annotations with qlever: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

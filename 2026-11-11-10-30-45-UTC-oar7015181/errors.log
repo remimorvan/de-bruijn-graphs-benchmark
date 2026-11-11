@@ -1,0 +1,258 @@
+===== OOM | covid_008192g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp02)',81404] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_008192g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',81404] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp02)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Gene' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(81404),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+
+		Wed Nov 11 2026
+23:33:43 OpenLink Virtuoso Universal Server
+23:33:43 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:33:43 uses OpenSSL 1.0.2u  20 Dec 2019
+23:33:43 uses parts of PCRE, Html Tidy
+23:33:52 Database version 3126
+23:33:52 SQL Optimizer enabled (max 1000 layouts)
+23:33:53 Compiler unit is timed at 0.000126 msec
+23:33:56 Roll forward started
+23:33:56     3 transactions, 185 bytes replayed (100 %)
+23:33:56 Roll forward complete
+23:33:57 Server online at 127.0.0.1:34567 (pid 1388717)
+
+===== VIRTUOSO SERVER | covid_008192g_k31_f1 | died, and was restarted =====
+its log ended with:
+
+		Wed Nov 11 2026
+23:33:43 OpenLink Virtuoso Universal Server
+23:33:43 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:33:43 uses OpenSSL 1.0.2u  20 Dec 2019
+23:33:43 uses parts of PCRE, Html Tidy
+23:33:52 Database version 3126
+23:33:52 SQL Optimizer enabled (max 1000 layouts)
+23:33:53 Compiler unit is timed at 0.000126 msec
+23:33:56 Roll forward started
+23:33:56     3 transactions, 185 bytes replayed (100 %)
+23:33:56 Roll forward complete
+23:33:57 Server online at 127.0.0.1:34567 (pid 1388717)
+
+===== OOM | covid_008192g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','Gene',81404] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Gene' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(81404),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+23:33:52 Database version 3126
+23:33:52 SQL Optimizer enabled (max 1000 layouts)
+23:33:53 Compiler unit is timed at 0.000126 msec
+23:33:56 Roll forward started
+23:33:56     3 transactions, 185 bytes replayed (100 %)
+23:33:56 Roll forward complete
+23:33:57 Server online at 127.0.0.1:34567 (pid 1388717)
+
+		Wed Nov 11 2026
+23:35:55 OpenLink Virtuoso Universal Server
+23:35:55 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:35:55 uses OpenSSL 1.0.2u  20 Dec 2019
+23:35:55 uses parts of PCRE, Html Tidy
+23:36:04 Database version 3126
+23:36:04 SQL Optimizer enabled (max 1000 layouts)
+23:36:06 Compiler unit is timed at 0.000127 msec
+23:36:10 Roll forward started
+23:36:10     3 transactions, 185 bytes replayed (100 %)
+23:36:10 Roll forward complete
+23:36:10 Server online at 127.0.0.1:44595 (pid 1389123)
+
+===== VIRTUOSO SERVER | covid_008192g_k31_f1 | died, and was restarted =====
+its log ended with:
+23:33:52 Database version 3126
+23:33:52 SQL Optimizer enabled (max 1000 layouts)
+23:33:53 Compiler unit is timed at 0.000126 msec
+23:33:56 Roll forward started
+23:33:56     3 transactions, 185 bytes replayed (100 %)
+23:33:56 Roll forward complete
+23:33:57 Server online at 127.0.0.1:34567 (pid 1388717)
+
+		Wed Nov 11 2026
+23:35:55 OpenLink Virtuoso Universal Server
+23:35:55 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:35:55 uses OpenSSL 1.0.2u  20 Dec 2019
+23:35:55 uses parts of PCRE, Html Tidy
+23:36:04 Database version 3126
+23:36:04 SQL Optimizer enabled (max 1000 layouts)
+23:36:06 Compiler unit is timed at 0.000127 msec
+23:36:10 Roll forward started
+23:36:10     3 transactions, 185 bytes replayed (100 %)
+23:36:10 Roll forward complete
+23:36:10 Server online at 127.0.0.1:44595 (pid 1389123)
+
+===== OOM | covid_008192g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',81404] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'None' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(81404),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+23:36:04 Database version 3126
+23:36:04 SQL Optimizer enabled (max 1000 layouts)
+23:36:06 Compiler unit is timed at 0.000127 msec
+23:36:10 Roll forward started
+23:36:10     3 transactions, 185 bytes replayed (100 %)
+23:36:10 Roll forward complete
+23:36:10 Server online at 127.0.0.1:44595 (pid 1389123)
+
+		Wed Nov 11 2026
+23:37:24 OpenLink Virtuoso Universal Server
+23:37:24 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:37:24 uses OpenSSL 1.0.2u  20 Dec 2019
+23:37:24 uses parts of PCRE, Html Tidy
+23:37:33 Database version 3126
+23:37:33 SQL Optimizer enabled (max 1000 layouts)
+23:37:34 Compiler unit is timed at 0.000124 msec
+23:37:38 Roll forward started
+23:37:38     3 transactions, 185 bytes replayed (100 %)
+23:37:38 Roll forward complete
+23:37:39 Server online at 127.0.0.1:54109 (pid 1389384)
+
+===== VIRTUOSO SERVER | covid_008192g_k31_f1 | died, and was restarted =====
+its log ended with:
+23:36:04 Database version 3126
+23:36:04 SQL Optimizer enabled (max 1000 layouts)
+23:36:06 Compiler unit is timed at 0.000127 msec
+23:36:10 Roll forward started
+23:36:10     3 transactions, 185 bytes replayed (100 %)
+23:36:10 Roll forward complete
+23:36:10 Server online at 127.0.0.1:44595 (pid 1389123)
+
+		Wed Nov 11 2026
+23:37:24 OpenLink Virtuoso Universal Server
+23:37:24 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+23:37:24 uses OpenSSL 1.0.2u  20 Dec 2019
+23:37:24 uses parts of PCRE, Html Tidy
+23:37:33 Database version 3126
+23:37:33 SQL Optimizer enabled (max 1000 layouts)
+23:37:34 Compiler unit is timed at 0.000124 msec
+23:37:38 Roll forward started
+23:37:38     3 transactions, 185 bytes replayed (100 %)
+23:37:38 Roll forward complete
+23:37:39 Server online at 127.0.0.1:54109 (pid 1389384)
+
