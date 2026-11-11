@@ -1,0 +1,60 @@
+
+[33mTo enable autocompletion, run the following command, and consider adding it to your `.bashrc` or `.zshrc`:
+
+eval "$(register-python-argcomplete qlever)" && export QLEVER_ARGCOMPLETE_ENABLED=1[0m
+
+
+[1mCommand: index[0m
+
+[34mecho '{ "num-triples-per-batch": 1000000 }' > covid_000512g_k31_f1.settings.json
+cat covid_000512g_k31_f1.nt | qlever-index -i covid_000512g_k31_f1 -s covid_000512g_k31_f1.settings.json --vocabulary-type on-disk-compressed -F nt -f - 2>&1 | tee covid_000512g_k31_f1.index-log.txt[0m
+
+2026-11-11 17:03:32.962 - INFO: [1mQLever index builder v0.6.0, compiled on Thu Aug 13 15:01:59 UTC 2026 using git hash 6c5861a[22m
+2026-11-11 17:03:32.970 - WARN: Implicitly using the parallel parser for a single input file for reasons of backward compatibility; this is deprecated, please use the command-line option --parallel-parsing or -p
+2026-11-11 17:03:32.970 - INFO: Processing triples from single input stream /dev/stdin (parallel = true) ...
+2026-11-11 17:03:32.971 - INFO: Locale was not specified in settings file, default is en_US
+2026-11-11 17:03:32.971 - INFO: You specified "locale = en_US" and "ignore-punctuation = 0"
+2026-11-11 17:03:32.972 - INFO: You specified "num-triples-per-batch = 1,000,000", choose a lower value if the index builder runs out of memory
+2026-11-11 17:03:32.972 - INFO: By default, integers that cannot be represented by QLever will throw an exception
+2026-11-11 17:03:32.973 - INFO: Parsing input triples and creating partial vocabularies, one per batch ...
+2026-11-11 17:03:35.910 - INFO: Triples parsed: 7,319,384 [average speed 2.8 M/s] 
+2026-11-11 17:03:36.147 - INFO: Number of triples created (including QLever-internal ones): 7,319,384 [may contain duplicates]
+2026-11-11 17:03:36.147 - INFO: Number of partial vocabularies created: 8
+2026-11-11 17:03:36.149 - INFO: Merging partial vocabularies ...
+2026-11-11 17:03:37.247 - INFO: Words merged: 2,438,673 [average speed 2.2 M/s] 
+2026-11-11 17:03:37.314 - INFO: Finished writing compressed internal vocabulary, size = 10.8 MB [uncompressed = 46 MB, ratio = 23%]
+2026-11-11 17:03:37.314 - INFO: Number of words in external vocabulary: 2,438,673
+2026-11-11 17:03:37.333 - INFO: Converting triples from local IDs to global IDs ...
+2026-11-11 17:03:37.601 - INFO: Triples converted: 7,319,384 [average speed 28.2 M/s] 
+2026-11-11 17:03:37.667 - INFO: Creating permutations SPO and SOP ...
+2026-11-11 17:03:37.987 - INFO: Number of inputs to `uniqueView`: 7,319,384
+2026-11-11 17:03:37.987 - INFO: Number of unique elements: 7,319,384
+2026-11-11 17:03:37.987 - INFO: Triples sorted: 7,319,384 [average speed 23.0 M/s] 
+2026-11-11 17:03:38.287 - INFO: Statistics for SPO: #relations = 2,429,588, #blocks = 157, #triples = 7,319,384
+2026-11-11 17:03:38.287 - INFO: Statistics for SOP: #relations = 2,429,588, #blocks = 157, #triples = 7,319,384
+2026-11-11 17:03:38.288 - INFO: Number of distinct patterns: 8
+2026-11-11 17:03:38.288 - INFO: Number of subjects with pattern: 2,429,588 [all]
+2026-11-11 17:03:38.288 - INFO: Total number of distinct subject-predicate pairs: 4,906,083
+2026-11-11 17:03:38.288 - INFO: Average number of predicates per subject: 2.0
+2026-11-11 17:03:38.288 - INFO: Average number of subjects per predicate: 377,391
+2026-11-11 17:03:38.393 - INFO: Creating permutations OSP and OPS ...
+2026-11-11 17:03:38.918 - INFO: Triples sorted: 7,319,384 [average speed 14.0 M/s] 
+2026-11-11 17:03:38.941 - INFO: Statistics for OSP: #relations = 2,438,632, #blocks = 186, #triples = 7,319,384
+2026-11-11 17:03:38.941 - INFO: Statistics for OPS: #relations = 2,438,632, #blocks = 186, #triples = 7,319,384
+2026-11-11 17:03:38.941 - INFO: Adding 2,429,588 triples to the POS and PSO permutation for the internal `ql:has-pattern` ...
+2026-11-11 17:03:39.010 - INFO: Creating permutations PSO and POS ...
+2026-11-11 17:03:39.109 - INFO: Number of inputs to `uniqueView`: 2,429,588
+2026-11-11 17:03:39.109 - INFO: Number of unique elements: 2,429,588
+2026-11-11 17:03:39.109 - INFO: Triples sorted: 2,429,588 [average speed 24.9 M/s] 
+2026-11-11 17:03:39.204 - INFO: Statistics for PSO: #relations = 1, #blocks = 78, #triples = 2,429,588
+2026-11-11 17:03:39.204 - INFO: Statistics for POS: #relations = 1, #blocks = 78, #triples = 2,429,588
+2026-11-11 17:03:39.292 - INFO: Creating permutations PSO and POS ...
+2026-11-11 17:03:39.803 - INFO: Triples sorted: 7,319,384 [average speed 14.3 M/s] 
+2026-11-11 17:03:39.830 - INFO: Statistics for PSO: #relations = 13, #blocks = 235, #triples = 7,319,384
+2026-11-11 17:03:39.830 - INFO: Statistics for POS: #relations = 13, #blocks = 235, #triples = 7,319,384
+2026-11-11 17:03:39.830 - INFO: Index build completed
+2026-11-11 17:03:39.830 - INFO: Index at covid_000512g_k31_f1 was unloaded.
+
+To plot the resource-usage log, install matplotlib and numpy (`pip install qlever[plot]`), then run `qlever index --resource-usage-plot-only`.
+
+QLever database created: /tmp/dbg-bench-7015179/dbs/covid_000512g_k31_f1.qlever
