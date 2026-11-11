@@ -1,0 +1,94 @@
+===== OOM | covid_000128g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp02)',6590] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== OOM | covid_000128g_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',6590] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Gene(gene-GU280_gp01)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'None' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(6590),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+15:58:25     3 transactions, 185 bytes replayed (100 %)
+15:58:25 Roll forward complete
+15:58:26 Server online at 127.0.0.1:58005 (pid 2516723)
+15:58:26 Server received signal 15
+15:58:26 Initiating quick shutdown
+15:58:26 Server shutdown complete
+
+		Wed Nov 11 2026
+15:58:27 OpenLink Virtuoso Universal Server
+15:58:27 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+15:58:27 uses OpenSSL 1.0.2u  20 Dec 2019
+15:58:27 uses parts of PCRE, Html Tidy
+15:58:36 Database version 3126
+15:58:36 SQL Optimizer enabled (max 1000 layouts)
+15:58:37 Compiler unit is timed at 0.000126 msec
+15:58:38 Roll forward started
+15:58:38     3 transactions, 185 bytes replayed (100 %)
+15:58:38 Roll forward complete
+15:58:39 Server online at 127.0.0.1:36979 (pid 2516784)
+15:59:05 * Monitor: Low query memory limit, try to increase MaxQueryMem
+
+===== VIRTUOSO SERVER | covid_000128g_k31_f1 | died, and was restarted =====
+its log ended with:
+15:58:25     3 transactions, 185 bytes replayed (100 %)
+15:58:25 Roll forward complete
+15:58:26 Server online at 127.0.0.1:58005 (pid 2516723)
+15:58:26 Server received signal 15
+15:58:26 Initiating quick shutdown
+15:58:26 Server shutdown complete
+
+		Wed Nov 11 2026
+15:58:27 OpenLink Virtuoso Universal Server
+15:58:27 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+15:58:27 uses OpenSSL 1.0.2u  20 Dec 2019
+15:58:27 uses parts of PCRE, Html Tidy
+15:58:36 Database version 3126
+15:58:36 SQL Optimizer enabled (max 1000 layouts)
+15:58:37 Compiler unit is timed at 0.000126 msec
+15:58:38 Roll forward started
+15:58:38     3 transactions, 185 bytes replayed (100 %)
+15:58:38 Roll forward complete
+15:58:39 Server online at 127.0.0.1:36979 (pid 2516784)
+15:59:05 * Monitor: Low query memory limit, try to increase MaxQueryMem
+
