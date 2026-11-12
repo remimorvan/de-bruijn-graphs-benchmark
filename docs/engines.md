@@ -86,12 +86,64 @@ Shared by LadybugDB and Neo4j, on the signed graph (below):
 `States` and `To` are the signed graph's nodes and edges, with the `.py`
 queries' state ids.
 
+## RDF schema
+
+Shared by QLever and Virtuoso, presented here in ShEx like format.
+
+```shex
+PREFIX : <http://dbgbench/>
+PREFIX sh: <http://dbgbench/schema>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+sh:Unitig {
+  a :Unitig ;                         
+  :sequence xsd:string ;              
+  :annotation @sh:Annotation * ;                    
+  :colour {                           
+    :colour @sh:Colour ;              
+    :colourAbundance xsd:int ;        
+  } *
+}
+
+sh:UnitigPort {
+  a :UnitigPort ;                     
+  :unitig @sh:Unitig ;                
+  (
+    :portSign xsd:boolean             
+    |
+    a :Unitig                         
+  ) ;
+  :successor @sh:UnitigPort *         
+}
+
+sh:Colour {
+  a :Colour                           
+  :colourName xsd:string              
+}
+
+sh:Annotation {                       
+  a :Annotation                        
+  :annotationType xsd:string;          
+  :annotationName xsd:string;          
+  :annotationFullname xsd:string;      
+}
+
+sh:GraphInfo {
+  a :GraphInfo ;                      
+  :graphName xsd:string ;             
+  :k xsd:int                                      
+}
+```
+
 ## Signed graph
 
-The `.py` queries read `dbs/<graph>_signed.sqlite`, and the property graphs
+The `.py` queries read `dbs/<graph>_signed.sqlite`. 
+
+The property graphs
 store it as `States`/`To`. Each node `u` becomes two nodes `(u,+)` and `(u,-)`, and
 each edge `u → v` with signs `(l, r)` becomes `(u,l) → (v,r)`. The bidirected
 paths from `u` are then the ordinary paths from `(u,+)` and `(u,-)`.
+RDF graphs store it similar to property graphs, but `States` are called `Port`s, and the `To` relation is represented by `successor` edges.
 
 `<graph>_signed.sqlite` holds `signed_edges(source, target)` between states,
 `2u` for `(u,+)` and `2u+1` for `(u,-)`, and the `.sqlite`'s `nodes`,

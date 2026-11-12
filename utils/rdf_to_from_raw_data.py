@@ -11,30 +11,26 @@ UNITIG_PORT_NODE_PREFIX = BASE_IRI + "unitig_port_"
 COLOUR_NODE_PREFIX = BASE_IRI + "colour_"
 ANNOTATION_NODE_PREFIX = BASE_IRI + "annotation_"
 
-DESCRIPTION_PRED_IRI = BASE_IRI + "description"
-OFFSET_PRED_IRI = BASE_IRI + "offset"
 SEQUENCE_PRED_IRI = BASE_IRI + "sequence"
 UNITIG_PRED_IRI = BASE_IRI + "unitig"
 PORT_SIGN_PRED_IRI = BASE_IRI + "portSign"
+SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
+
 COLOUR_PRED_IRI = BASE_IRI + "colour"
+COLOUR_NAME_PRED_IRI = BASE_IRI + "colourName"
+COLOUR_ABUNDANCE_PRED_IRI = BASE_IRI + "colourAbundance"
+
 ANNOTATION_PRED_IRI = BASE_IRI + "annotation"
 ANNOTATION_TYPE_PRED_IRI = BASE_IRI + "annotationType"
 ANNOTATION_NAME_PRED_IRI = BASE_IRI + "annotationName"
 ANNOTATION_FULLNAME_PRED_IRI = BASE_IRI + "annotationFullname"
-SUCCESSOR_PRED_IRI = BASE_IRI + "successor"
-ABUNDANCE_PRED_IRI = BASE_IRI + "abundance"
-TOTALDEGREE_PRED_IRI = BASE_IRI + "totalDegree"
-DEGREE_PRED_IRI = BASE_IRI + "degree"
-EDGE_SOURCE_PRED_IRI = BASE_IRI + "edgeSource"
-EDGE_TARGET_PRED_IRI = BASE_IRI + "edgeTarget"
-COLOUR_NAME_PRED_IRI = BASE_IRI + "name"
+
 GRAPHINFO_K_PRED_IRI = BASE_IRI + "k"
-GRAPHINFO_NAME_PRED_IRI = BASE_IRI + "name"
+GRAPHINFO_NAME_PRED_IRI = BASE_IRI + "graphName"
+
 XSD_BYTE = "http://www.w3.org/2001/XMLSchema#byte"
 TRUE_RDF = '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>'
 FALSE_RDF = '"false"^^<http://www.w3.org/2001/XMLSchema#boolean>'
-
-
 
 def make_unitig_node(node_id: str, nb_digits_for_nodes: int) -> str:
     """Generates the RDF node corresponding to a node name (i.e. int from table nodes)"""

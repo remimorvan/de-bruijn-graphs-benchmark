@@ -61,7 +61,7 @@ if ! qlever index --name "$DBNAME" --input-files "${DBNAME}.nt" --overwrite-exis
 fi
 
 # Create the materialized view for the reachability_between_annotations query
-if ! qlever start && qlever materialized-view --load directannot && qlever stop; then
+if ! (qlever start && qlever materialized-view --load directannot && qlever stop --name ${DBNAME}); then
   echo "$0: qlever creation of materialized view directannot failed" >&2
   exit 1
 fi

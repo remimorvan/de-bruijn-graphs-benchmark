@@ -6,7 +6,6 @@ import sqlite3
 
 
 import argparse
-from pathlib import Path
 from sqlite3 import Cursor
 from typing import Iterator, List, Tuple, Set
 
@@ -15,23 +14,26 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 from utils.rdf_to_from_raw_data import *
 
-# TODO : should go in docs/engines.md
 """
 Creates RDF De Bruijn graph by querying SQLite representation of such graph.
 
-Simple format (shapes schema, where sh: is any prefix used for shape names (not in the data), and : is the base prefix)
+Shapes schema, where sh: is any prefix used for shape names (not in the data), and : is the base prefix)
 On the right, the name of the function that writes the triple, and which table is used.
 
 When the edges are not annotated, the Unitig node also plays the role of an unitig port.
 It only takes a :UnitigPort property, its :unitig property points to itself, and has no sign.
 
+PREFIX : <http://dbgbench/>
+PREFIX sh: <http://dbgbench/schema>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
 sh:Unitig {
   a :Unitig ;                         # iter_sequence_rdftype_triples (table nodes)
-  :sequence STR ;                     # iter_sequence_rdftype_triples (table nodes)
-  :annotation sh:Annotation * ;       # iter_annotation_triples (table annotations)               
+  :sequence xsd:string ;              # iter_sequence_rdftype_triples (table nodes)
+  :annotation @sh:Annotation * ;      # iter_annotation_triples (table annotations)               
   :colour {                           # iter_colour_triples (table colors)
-    :colour sh:Colour ;               # iter_colour_triples (table colors)
-    :abundance int ;                  # iter_colour_triples (table colors)
+    :colour @sh:Colour ;              # iter_colour_triples (table colors)
+    :colourAbundance xsd:int ;        # iter_colour_triples (table colors)
   } *
 }
 
@@ -39,7 +41,7 @@ sh:UnitigPort {
   a :UnitigPort ;                     # iter_successor_triples (table edges)
   :unitig @sh:Unitig ;                # iter_successor_triples (table edges)
   (
-    :portSign xsd:bool                # iter_successor_triples (table edges) added when the port is created if the port is not the unitig itself
+    :portSign xsd:boolean             # iter_successor_triples (table edges) added when the port is created if the port is not the unitig itself
     |
     a :Unitig                         # iter_sequence_rdftype_triples, added with the unitig if the port is the unitig itself
   ) ;
@@ -47,16 +49,23 @@ sh:UnitigPort {
 }
 
 sh:Colour {
-  a :Colour                           # iter_colours (table color_names)
-  :name xsd:str                       # iter_colours (table color_names)
+  a :Colour ;                         # iter_colours (table color_names)
+  :colourName xsd:string              # iter_colours (table color_names)
 }
 
 sh:Annotation {                       
-  a :Annotation                       # iter_annotations (table annotation_names) 
-  :type STR;                          # iter_annotations (table annotation_names) 
-  :name STR;                          # iter_annotations (table annotation_names) 
-  :fullname STR;                      # iter_annotations (table annotation_names) 
+  a :Annotation ;                     # iter_annotations (table annotation_names) 
+  :annotationType xsd:string ;        # iter_annotations (table annotation_names) 
+  :annotationName xsd:string ;        # iter_annotations (table annotation_names) 
+  :annotationFullname xsd:string ;    # iter_annotations (table annotation_names) 
 }
+
+sh:GraphInfo {
+  a :GraphInfo ;                      # iter_graph_info (table graph_info)
+  :graphName xsd:string ;             # iter_graph_info (table graph_info)
+  :k xsd:int                          # iter_graph_info (table graph_info)            
+}
+
 """
 
 def literal (value: str) -> str:
@@ -85,8 +94,6 @@ def iter_colours (cur: Cursor, nb_digits_for_nodes: int, created_ports: Tuple[Se
 
 def iter_successor_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     """Constructs the successor triples and the ports using the edges table"""
-
-    colours_names = None
 
     def create_port_triples(unitig_id, created_ports_set, port_sign) -> List[str]:
         result = list()
@@ -136,7 +143,7 @@ def iter_colour_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=No
         colour_reif_node = make_colour_reif_blank_node(row[0], row[1])
         yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{COLOUR_PRED_IRI}> <{colour_reif_node}> .'
         yield f'{colour_reif_node} <{COLOUR_PRED_IRI}> <{make_colour_node(row[1])}> .'
-        yield f'{colour_reif_node} <{ABUNDANCE_PRED_IRI}> {row[2]} .'
+        yield f'{colour_reif_node} <{COLOUR_ABUNDANCE_PRED_IRI}> {row[2]} .'
 
 
 def iter_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
