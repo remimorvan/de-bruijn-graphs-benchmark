@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/reachability_between_annotations/reachability_between_annotations.py covid_032768g_k31_f1 ''"'"'Gene(gene-GU280_gp01)'"'"'' ''"'"'Gene(gene-GU280_gp11)'"'"'' ''"'"'Gene'"'"'' 139858

@@ -1,0 +1,3 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: line 52: 74468 Killed                  "$ENGINE" ${DBG_LBUG_BUFFER_MB:+-d "$DBG_LBUG_BUFFER_MB"} -m csv -s -b "$DB" < "$TMP_CYPHER"
+     74469 Done                    | tee "${TMP_OUT:?}"
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: lbug failed to build covid_032768g_k31_f1.lbug (exit code 137)

@@ -1,0 +1,55 @@
+===== BUILD OOM | covid_032768g_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-11-10-27-48-UTC-oar7015187/export_logs/covid_032768g_k31_f1/lbug.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: line 52: 74468 Killed                  "$ENGINE" ${DBG_LBUG_BUFFER_MB:+-d "$DBG_LBUG_BUFFER_MB"} -m csv -s -b "$DB" < "$TMP_CYPHER"
+     74469 Done                    | tee "${TMP_OUT:?}"
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: lbug failed to build covid_032768g_k31_f1.lbug (exit code 137)
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | covid_032768g_k31_f1 | lbug | (all) | (all) =====
+no database: its lbug export failed (OOM); its 6 queries are not run
+
+===== BUILD TIMEOUT | covid_032768g_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-11-10-27-48-UTC-oar7015187/export_logs/covid_032768g_k31_f1/virtuoso.log)
+
+no OOM kill counted during this step
+
+===== ERROR | covid_032768g_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (TIMEOUT); its 5 queries are not run
+
+===== BUILD TIMEOUT | covid_032768g_k31_f1 | qlever =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-11-10-27-48-UTC-oar7015187/export_logs/covid_032768g_k31_f1/qlever.log)
+2026-11-12 06:47:36.390 - INFO: Triples sorted: 600,000,000 [average speed 6.6 M/s, last batch 6.5 M/s, fastest 21.3 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:36.856 - INFO: Triples sorted: 610,000,000 [average speed 6.6 M/s, last batch 21.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:38.305 - INFO: Triples sorted: 620,000,000 [average speed 6.6 M/s, last batch 6.9 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:40.261 - INFO: Triples sorted: 630,000,000 [average speed 6.6 M/s, last batch 5.1 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:41.718 - INFO: Triples sorted: 640,000,000 [average speed 6.6 M/s, last batch 6.9 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:43.274 - INFO: Triples sorted: 650,000,000 [average speed 6.6 M/s, last batch 6.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:44.730 - INFO: Triples sorted: 660,000,000 [average speed 6.6 M/s, last batch 6.9 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:46.782 - INFO: Triples sorted: 670,000,000 [average speed 6.6 M/s, last batch 4.9 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:47.272 - INFO: Triples sorted: 680,000,000 [average speed 6.6 M/s, last batch 20.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:48.765 - INFO: Triples sorted: 690,000,000 [average speed 6.6 M/s, last batch 6.7 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:50.261 - INFO: Triples sorted: 700,000,000 [average speed 6.6 M/s, last batch 6.7 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:51.825 - INFO: Triples sorted: 710,000,000 [average speed 6.6 M/s, last batch 6.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:53.818 - INFO: Triples sorted: 720,000,000 [average speed 6.6 M/s, last batch 5.0 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:55.293 - INFO: Triples sorted: 730,000,000 [average speed 6.6 M/s, last batch 6.8 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:56.775 - INFO: Triples sorted: 740,000,000 [average speed 6.6 M/s, last batch 6.7 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:58.220 - INFO: Triples sorted: 750,000,000 [average speed 6.6 M/s, last batch 6.9 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:47:59.286 - INFO: Triples sorted: 760,000,000 [average speed 6.6 M/s, last batch 9.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:48:00.691 - INFO: Triples sorted: 770,000,000 [average speed 6.7 M/s, last batch 7.1 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:48:02.192 - INFO: Triples sorted: 780,000,000 [average speed 6.7 M/s, last batch 6.7 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:48:03.764 - INFO: Triples sorted: 790,000,000 [average speed 6.6 M/s, last batch 6.4 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:48:05.722 - INFO: Triples sorted: 800,000,000 [average speed 6.6 M/s, last batch 5.1 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:48:07.321 - INFO: Triples sorted: 810,000,000 [average speed 6.6 M/s, last batch 6.3 M/s, fastest 21.4 M/s, slowest 4.5 M/s] 
+2026-11-12 06:49:23.021 - INFO: Triples sorted: 820,000,000 [average speed 4.1 M/s, last batch 0.1 M/s, fastest 21.4 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:24.059 - INFO: Triples sorted: 830,000,000 [average speed 4.2 M/s, last batch 9.6 M/s, fastest 21.4 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:24.878 - INFO: Triples sorted: 840,000,000 [average speed 4.2 M/s, last batch 12.2 M/s, fastest 21.4 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:25.344 - INFO: Triples sorted: 850,000,000 [average speed 4.2 M/s, last batch 21.5 M/s, fastest 21.5 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:26.417 - INFO: Triples sorted: 860,000,000 [average speed 4.3 M/s, last batch 9.3 M/s, fastest 21.5 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:27.358 - INFO: Triples sorted: 870,000,000 [average speed 4.3 M/s, last batch 10.6 M/s, fastest 21.5 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:28.077 - INFO: Triples sorted: 880,000,000 [average speed 4.3 M/s, last batch 13.9 M/s, fastest 21.5 M/s, slowest 0.1 M/s] 
+2026-11-12 06:49:29.476 - INFO: Triples sorted: 890,000,000 [average speed 4.4 M/s, last batch 7.1 M/s, fastest 21.5 M/s, slowest 0.1 M/s] 
+no OOM kill counted during this step
+
+===== ERROR | covid_032768g_k31_f1 | qlever | (all) | (all) =====
+no database: its qlever export failed (TIMEOUT); its 5 queries are not run
+
