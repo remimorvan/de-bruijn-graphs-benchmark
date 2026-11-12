@@ -193,7 +193,7 @@ def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     #                iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
 
 
-def process_db(db_name: str, path_to_db: Path, output_dir: Path, annotation_type: str) -> None:
+def process_db(db_name: str, path_to_db: Path, output_dir: Path, annotation_type: str = "node") -> None:
     """Writes an .nt file to the given output directory."""
     with (sqlite3.connect(Path(path_to_db)) as db_connector):
         cur = db_connector.cursor()
