@@ -1,4 +1,5 @@
-# Query classes and engines: all of them, left out. Graphs: on the command line.
+# Engines: all of them, left out. Graphs: on the command line.
+classes = ["simple_bubbles", "bicoloured_bubbles", "reachability_between_annotations"]
 timeout_min = 15
 repeat = 1
 evict = true
