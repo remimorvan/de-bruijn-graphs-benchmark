@@ -68,7 +68,11 @@ OTHER_OUTPUT = {
     ("human_chr21_k31_f1", "tips"): {"nx_sqlite_signed"},
     ("covid_000100g_k31_f1", "reachability_between_annotations['Exon(a)','Exon(b)','Exon']"):
         {"sqlite3", "duckdb20", "duckpgq", "lbug"},
+    ("covid_100000g_k31_f1", "tips"): {"sqlite3"},
 }
+# (graph, query class without parameters or groups) -> an engine not in engines.toml, run on it alone, with
+# another output than the others'
+UNPLOTTED = {("covid_000100g_k31_f1", "tips"): "kuzu"}
 # (graph, engine, query) -> the one repetition whose output differs from the others'
 INCONSISTENT = {("covid_000010g_k31_f1", "duckdb20", "tips"): 2}
 # timeouts other than TIMEOUT_MS, by (query class, group)
@@ -170,6 +174,13 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                                 *((1, sha) if value.isdigit() else ("", ""))])
                                 if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
                                     break
+            for (graph, cls), e in UNPLOTTED.items():
+                if graph != g or old:
+                    continue
+                sha = hashlib.sha256(f"{g} {cls} {e}".encode()).hexdigest()
+                for repetition in range(1, repeats + 1):
+                    w.writerow(row(g, e, cls, "", cls, repetition, TIMEOUT_MS * timeout_factor, "1000"))
+                    outputs.append([g, e, cls, "", cls, repetition, 1, sha])
 
     if not old:
         with (run / "result.csv").open("w", newline="") as f:

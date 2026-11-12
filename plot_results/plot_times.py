@@ -79,6 +79,8 @@ LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
 LEGEND_GAP, LEGEND_CATEGORY_GAP = 0.4, 0.08
 RIGHT_MARGIN = 0.03
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
+# in points, between the time label and the measured range's tick labels
+TIME_LABEL_GAP = 3
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
 ROW_GAP = 0.73
@@ -149,6 +151,34 @@ class Engines:
     categories: list[str]
 
 
+# an engine's vote on a query whose outputs differ (disputes())
+MOST_COMMON, OTHER_OUTPUT, VARIES, TIE = "most common", "other output", "varies", "tie"
+UNKNOWN_ENGINE = "not plotted (unknown engine)"
+WRONG_VOTES = (OTHER_OUTPUT, VARIES)
+
+
+@dataclass(frozen=True)
+class Output:
+    """An engine's output on a disputed query, with its vote; one per repetition (`repetition` set) when they vary."""
+
+    engine: str
+    repetition: str
+    rows: str
+    sha: str
+    vote: str
+
+
+@dataclass(frozen=True)
+class Dispute:
+    """A query of a run whose outputs differ across engines or repetitions."""
+
+    run: Path
+    db: str
+    cls: str
+    query: str
+    outputs: tuple[Output, ...]
+
+
 @dataclass
 class Data:
     results: dict[Key, Result]
@@ -171,6 +201,20 @@ def listing(items: list[str], limit: int = 12) -> str:
     if len(items) > limit:
         shown.append(f"  … and {len(items) - limit} more")
     return "\n".join(shown)
+
+
+def table(header: list[str], rows: list[list[str]], limit: int | None = 12, indent: str = "  ") -> str:
+    """rows under header in aligned columns, integer columns right-aligned; past limit rows, how many are left out."""
+    shown = rows if limit is None else rows[:limit]
+    widths = [max(len(row[i]) for row in [header, *shown]) for i in range(len(header))]
+    numeric = [any(row[i] for row in shown) and all(row[i].isdigit() for row in shown if row[i])
+               for i in range(len(header))]
+    lines = [indent + "  ".join(cell.rjust(w) if right else cell.ljust(w)
+                                for cell, w, right in zip(row, widths, numeric)).rstrip()
+             for row in [header, *shown]]
+    if limit is not None and len(rows) > limit:
+        lines.append(f"{indent}… and {len(rows) - limit} more")
+    return "\n".join(lines)
 
 
 def read_timeout_s(run: Path) -> float:
@@ -313,13 +357,14 @@ def parse_database(name: str, sizes: Sizes) -> Database | None:
 
 
 def confirm_duplicates(duplicates: dict[Key, list[Path]]) -> None:
-    lines = [
-        f"{q} on {db} with {e}: {', '.join(str(r) for r in runs)}"
+    rows = [
+        [q, db, e, ", ".join(str(r) for r in runs)]
         for (db, e, _, q), runs in sorted(duplicates.items())
     ]
     note(
         "Experiments in several runs",
-        f"{len(lines)} experiment(s) appear in more than one run:\n{listing(lines)}\n"
+        f"{len(rows)} experiment(s) appear in more than one run:\n"
+        f"{table(['query', 'graph', 'engine', 'runs'], rows)}\n"
         "Each takes its value (a time or a status) from the last of its runs on the command line; "
         "the values from the other runs are ignored."
     )
@@ -347,34 +392,87 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
-def wrong_answers(run: Path, engines: Engines) -> tuple[set[Key], list[str]]:
-    """The experiments of run's result.csv whose repetitions disagree, or whose output is not the one most of
-    the other plotted engines returned; and the queries where no output has strictly the most votes."""
+def disputes(run: Path, engines: Engines) -> list[Dispute]:
+    """The queries of run's result.csv whose hashes differ across engines or repetitions. An engine whose
+    repetitions differ varies; every other plotted engine votes for its hash, the hash with strictly the most
+    votes is the most common and the others are other outputs; with no such hash, the voting engines tie."""
     path = run / "result.csv"
     if not path.exists():
-        return set(), []
-    outputs: dict[tuple[str, str, str], dict[str, set[str]]] = {}
+        return []
+    # (graph, class, query) -> engine -> its hashed repetitions: (repetition, rows, sha256)
+    outputs: dict[tuple[str, str, str], dict[str, list[tuple[str, str, str]]]] = {}
     with path.open(newline="") as f:
         for row in csv.DictReader(f):
             if not row["sha256"]:
                 continue
             engine, query = series(row["engine"], row["query class"], row["query"])
-            if engine not in engines.styles:
+            outputs.setdefault((row["database"], row["query class"], query), {}).setdefault(engine, []).append(
+                (row.get("repetition") or "", row["rows"], row["sha256"]))
+    order = {engine: i for i, engine in enumerate(engines.styles)}
+    found = []
+    for (db, cls, query), by_engine in sorted(outputs.items()):
+        shas = {engine: {sha for _, _, sha in reps} for engine, reps in by_engine.items()}
+        if len(set().union(*shas.values())) < 2:
+            continue
+        votes = collections.Counter(
+            sha for engine, s in shas.items() if engine in engines.styles and len(s) == 1 for sha in s)
+        ranked = votes.most_common(2)
+        top = ranked[0][0] if ranked and (len(ranked) == 1 or ranked[0][1] > ranked[1][1]) else None
+        lines: list[Output] = []
+        for engine in sorted(by_engine, key=lambda e: (order.get(e, len(order)), e)):
+            reps = by_engine[engine]
+            if len(shas[engine]) > 1:
+                vote = VARIES if engine in engines.styles else UNKNOWN_ENGINE
+                lines += [Output(engine, r, n, sha, vote) for r, n, sha in reps]
                 continue
-            outputs.setdefault((row["database"], row["query class"], query), {}).setdefault(
-                engine, set()).add(row["sha256"])
-    wrong, tied = set(), []
-    for (db, cls, query), by_engine in outputs.items():
-        wrong |= {(db, engine, cls, query) for engine, shas in by_engine.items() if len(shas) > 1}
-        votes = collections.Counter(sha for shas in by_engine.values() if len(shas) == 1 for sha in shas)
-        if len(votes) < 2:
-            continue
-        (top, n), (_, second) = votes.most_common(2)
-        if n == second:
-            tied.append(f"{query} on {db}")
-            continue
-        wrong |= {(db, engine, cls, query) for engine, shas in by_engine.items() if shas != {top}}
-    return wrong, tied
+            if engine not in engines.styles:
+                vote = UNKNOWN_ENGINE
+            elif top is None:
+                vote = TIE
+            else:
+                vote = MOST_COMMON if shas[engine] == {top} else OTHER_OUTPUT
+            lines.append(Output(engine, "", reps[0][1], reps[0][2], vote))
+        found.append(Dispute(run, db, cls, query, tuple(lines)))
+    return found
+
+
+def differing_outputs(found: list[Dispute], results: dict[Key, Result], seen: dict[Key, list[Path]],
+                      dropped: dict[Key, str], plotted_graphs: set[str]) -> None:
+    """The disputes as a warning, one table per query, each engine's vote with where a wrong one is plotted."""
+    wrong: set[Key] = set()
+    ties = 0
+    blocks = []
+    for d in found:
+        rows = []
+        for o in d.outputs:
+            key = (d.db, o.engine, d.cls, d.query)
+            runs = seen.get(key, [])
+            current = bool(runs) and runs[-1] == d.run
+            verdict = o.vote
+            if o.vote in WRONG_VOTES and current:
+                value = results.get(key)
+                if d.db not in plotted_graphs:
+                    verdict += ", graph not plotted"
+                elif value == "WRONG":
+                    verdict += ", in the 'wrong answer' band"
+                    wrong.add(key)
+                elif isinstance(value, str):
+                    verdict += f", in the '{FAILURES[value]}' band"
+                elif value is None:
+                    verdict += f", not plotted ({dropped.get(key, 'no time')})"
+            elif o.vote in WRONG_VOTES and not runs:
+                verdict += ", not in time.csv"
+            if runs and not current:
+                verdict += f"; overridden by {runs[-1]}"
+            rows.append([o.engine, o.repetition, o.rows, o.sha[:12], verdict])
+        ties += any(o.vote == TIE for o in d.outputs)
+        blocks.append(f"  {d.query} on {d.db} ({d.run})\n"
+                      + table(["engine", "rep", "rows", "sha256", "verdict"], rows, limit=None, indent="    "))
+    note(
+        "Differing outputs",
+        f"{len(found)} query(ies) whose outputs differ across engines or repetitions; {len(wrong)} experiment(s) "
+        f"in the 'wrong answer' band; {ties} with tied votes, no voting engine plotted as wrong:\n\n" + "\n\n".join(blocks)
+    )
 
 
 def figure_name(cls: str, group: str) -> str:
@@ -391,9 +489,9 @@ def load(runs: list[Path], engines: Engines) -> Data:
     size_runs: dict[str, Path] = {}
     unknown_engines, not_plotted, below_1ms = set(), [], 0
     lost_exports: set[tuple[str, str]] = set()
-    mismatches: list[str] = []
-    marked: dict[Key, Path] = {}
-    ties: list[str] = []
+    found: list[Dispute] = []
+    # each experiment's failure, when it is not plotted for it
+    dropped: dict[Key, str] = {}
     for run in runs:
         if not run.is_dir():
             sys.exit(
@@ -408,10 +506,6 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     f"and in {run} ({size})"
                 )
             sizes[name], size_runs[name] = size, run
-        log = run / "mismatches.log"
-        found = log.read_text().strip() if log.exists() else ""
-        if found:
-            mismatches.append(f"in {run}:\n{found}")
         repetitions: dict[Key, list[str]] = {}
         settings: dict[Key, tuple[str, float]] = {}
         with (run / "time.csv").open(newline="") as f:
@@ -452,13 +546,16 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 (v for v in values if v in NOT_PLOTTED or v in FAILURES), None
             )
             if failure in NOT_PLOTTED:
-                not_plotted.append(f"{query} on {db} with {engine}: {failure} ({run})")
+                not_plotted.append([query, db, engine, failure, str(run)])
+                dropped[key] = failure
                 results.pop(key, None)
             elif failure is not None:
+                dropped.pop(key, None)
                 if failure == "NOEXPORT":
                     lost_exports.add((db, engine))
                 results[key] = failure
             else:
+                dropped.pop(key, None)
                 ms = [int(v) for v in values]
                 below_1ms += ms.count(0)
                 seconds = [max(t, 1) / 1000 for t in ms]
@@ -471,45 +568,30 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     statistics.median(seconds),
                     *((quartiles[0], quartiles[2]) if quartiles else ()),
                 )
-        wrong, tied = wrong_answers(run, engines)
-        ties += [f"{query} ({run})" for query in tied]
+        run_disputes = disputes(run, engines)
+        found += run_disputes
+        wrong = {(d.db, o.engine, d.cls, d.query) for d in run_disputes for o in d.outputs if o.vote in WRONG_VOTES}
         for key in sorted(wrong & repetitions.keys()):
             if isinstance(results.get(key), Timing):
                 results[key] = "WRONG"
-                marked[key] = run
     for key in seen:
         instances.setdefault((key[0], key[2], groups[key]), set()).add(key[3])
     duplicates = {key: rs for key, rs in seen.items() if len(rs) > 1}
     if duplicates:
         confirm_duplicates(duplicates)
-    if mismatches:
-        note("Mismatches", "\n\n".join(f"engines disagree {found}" for found in mismatches))
-    moved = [f"{key[3]} on {key[0]} with {key[1]} ({run})"
-             for key, run in marked.items() if results.get(key) == "WRONG"]
-    if moved:
-        note(
-            "Wrong answers",
-            f"{len(moved)} experiment(s) whose output varies between repetitions or is not the most common one, in the 'wrong answer' band:\n"
-            + listing(moved)
-        )
-    if ties:
-        note(
-            "No most common output",
-            f"{len(ties)} query(ies) where several outputs are the most common, none plotted as a wrong answer:\n"
-            + listing(ties)
-        )
     if unknown_engines:
         note("Unknown engines", f"not plotted: {', '.join(sorted(unknown_engines))}")
     if not_plotted:
         note(
             "Errors",
-            f"{len(not_plotted)} experiment(s) without a time are not plotted:\n{listing(not_plotted)}"
+            f"{len(not_plotted)} experiment(s) without a time are not plotted:\n"
+            + table(["query", "graph", "engine", "status", "run"], not_plotted)
         )
     if lost_exports:
         note(
             "Failed exports",
             f"{len(lost_exports)} graph and engine pair(s) whose export failed, in the 'export failed' band:\n"
-            + listing([f"{db} with {engine}" for db, engine in sorted(lost_exports)])
+            + table(["graph", "engine"], [[db, engine] for db, engine in sorted(lost_exports)])
         )
     if below_1ms:
         note(
@@ -559,6 +641,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
             "plot_times: one figure, one timeout; these mix several:\n"
             + "\n".join(mixed)
         )
+    if found:
+        differing_outputs(found, results, seen, dropped, set(databases))
     return Data(results, databases, groups, timeouts, instances)
 
 
@@ -744,17 +828,23 @@ def draw_time_axis(
         ax.axhline(b, color="white", lw=1.0, zorder=0.5, path_effects=[])
 
 
-def align_time_labels(fig: Figure, axes: list[Axes]) -> None:
+def align_time_labels(fig: Figure, axes: list[Axes], scale: TimeScale) -> None:
+    """Centres the time label on the measured range, TIME_LABEL_GAP left of that range's tick labels."""
     fig.canvas.draw()
+    middle = 0.5 * math.log(scale.hi / scale.lo) / math.log(scale.top / scale.lo)
     for ax in axes:
         if not ax.get_ylabel():
             continue
-        labels = [t.get_window_extent() for t in ax.get_yticklabels() if t.get_text()]
-        distance = (ax.get_window_extent().x0 - min(b.x0 for b in labels)) * 72 / fig.dpi
+        labels = [
+            tick.label1.get_window_extent()
+            for tick in ax.yaxis.get_major_ticks()
+            if tick.label1.get_text() and tick.get_loc() <= scale.hi
+        ] or [t.get_window_extent() for t in ax.get_yticklabels() if t.get_text()]
+        distance = (ax.get_window_extent().x0 - min(b.x0 for b in labels)) * 72 / fig.dpi + TIME_LABEL_GAP
         ax.yaxis.label.set_rotation_mode("anchor")
-        ax.yaxis.label.set_verticalalignment("top")
+        ax.yaxis.label.set_verticalalignment("bottom")
         ax.yaxis.set_label_coords(
-            0.0, 0.5, transform=offset_copy(ax.transAxes, fig=fig, x=-distance, units="points")
+            0.0, middle, transform=offset_copy(ax.transAxes, fig=fig, x=-distance, units="points")
         )
 
 
@@ -1049,27 +1139,21 @@ def merge_overlapping_positions(
     return results
 
 
-def note_partial_columns(
+def partial_columns(
     cls: str,
     group: str,
     times: dict[tuple[str, str, str], Result],
     instances: dict[tuple[str, str, str], set[str]],
-) -> None:
+) -> list[list[str]]:
+    """The figure's columns merging fewer parameter instances than their graph has: figure, graph, engine, count."""
     counts: dict[tuple[str, str], int] = {}
     for db, _, engine in times:
         counts[(db, engine)] = counts.get((db, engine), 0) + 1
-    partial = [
-        f"{db} with {engine}: {n} of {len(instances[(db, cls, group)])}"
+    return [
+        [figure_name(cls, group), db, engine, f"{n} of {len(instances[(db, cls, group)])}"]
         for (db, engine), n in sorted(counts.items())
         if n < len(instances[(db, cls, group)])
     ]
-    if partial:
-        note(
-            "Partial columns",
-            f"{figure_name(cls, group)}: {len(partial)} column(s) merge fewer parameter instances "
-            f"than their graph has:\n"
-            f"{listing(partial)}"
-        )
 
 
 def figure(
@@ -1280,7 +1364,7 @@ def figure(
                 va="bottom",
             )
 
-    align_time_labels(fig, all_axes)
+    align_time_labels(fig, all_axes, scale)
     fit(
         fig,
         gs,
@@ -1417,6 +1501,7 @@ def main() -> None:
         help="the engine legend: in rows above the plots, or on their right, one engine per line "
         "under its category's title (default: %(default)s)",
     )
+    parser.add_argument("--open", action="store_true", help="open the output directory at the end")
     args = parser.parse_args()
     if args.out is None and not RESULTS_DIR.is_dir():
         parser.error(f"no results worktree at {RESULTS_DIR}: give -o OUT_DIR")
@@ -1451,12 +1536,21 @@ def main() -> None:
     log.write(early.getvalue())
     for tee in tees:
         tee.log = log
+    figures = []
     for cls, group in sorted({(key[2], data.groups[key]) for key in data.results}):
         keys = [k for k in data.results if k[2] == cls and data.groups[k] == group]
         times = {(db, q, e): data.results[(db, e, c, q)] for db, e, c, q in keys}
+        figures.append((cls, group, keys, times))
+    partial = [] if args.all else [
+        row for cls, group, _, times in figures for row in partial_columns(cls, group, times, data.instances)]
+    if partial:
+        note(
+            "Partial columns",
+            f"{len(partial)} column(s) merge fewer parameter instances than their graph has:\n"
+            + table(["figure", "graph", "engine", "instances"], partial)
+        )
+    for cls, group, keys, times in figures:
         dbs = [data.databases[name] for name in sorted({db for db, _, _ in times})]
-        if not args.all:
-            note_partial_columns(cls, group, times, data.instances)
         title = class_title(cls) + (f", {group.replace('_', ' ')}" if group else "")
         fig = figure(
             title,
@@ -1473,10 +1567,9 @@ def main() -> None:
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
         plt.close(fig)
-        print(pdf)
-        print(png)
     print(f"\nPlots and plot.log in {out}")
-    open_dir(out)
+    if args.open:
+        open_dir(out)
 
 
 if __name__ == "__main__":
