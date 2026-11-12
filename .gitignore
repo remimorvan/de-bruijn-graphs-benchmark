@@ -4,5 +4,6 @@
 /abstract-seqbim/
 /code-graphdb-schema-change/
 /code-vizitig-optim/
+/code-datalog/
 /.vscode/
 **/*.DS_Store
