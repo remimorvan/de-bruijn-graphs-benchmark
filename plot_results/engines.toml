@@ -10,9 +10,9 @@
 offset_step = 0.07
 
 [categories]
-blue = "Relational engines"
-purple = "Relational/graph hybrid"
-pink = "Graph DB engines"
+blue = "Relational DBs"
+purple = "Relational/graph DBs"
+pink = "Graph DBs"
 orange = "Graph algos over DBs"
 green = "Datalog engines"
 
