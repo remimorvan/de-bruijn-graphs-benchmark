@@ -1,21 +1,17 @@
 PREFIX : <http://dbgbench/>
 PREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>
+PREFIX view: <https://qlever.cs.uni-freiburg.de/materializedView/>
 
 SELECT (MIN(?number_nucl_excluding_start + strlen(?start_seq)) as ?output)
 WHERE {
    ?start_port :unitig/:sequence ?start_seq .
 {
-SELECT ?start_port
+SELECT ?start_port #?end_port ?end ?path ?edge
 	   (SUM(?seq_len) - (?k-1) * (MAX(?edge) + 1) AS ?number_nucl_excluding_start)
 WHERE {
-   :GraphInfo :k ?k .
-  {
-    SELECT ?start_port ?end_port
-    WHERE {
-      ?start_port :unitig/:annotation/:annotationFullname :LEFT .
-      ?end_port :unitig/:annotation/:annotationFullname :RIGHT .
-    }
-  }
+  :GraphInfo :k ?k .
+  :LEFT view:directannot-port ?start_port .
+  :RIGHT view:directannot-port ?end_port .
   SERVICE pathSearch: {
     _:path pathSearch:algorithm pathSearch:allPaths ;
           pathSearch:source ?start_port ;
@@ -25,7 +21,7 @@ WHERE {
           pathSearch:start ?start ;
           pathSearch:end ?end ;
 		  pathSearch:edgeProperty ?seq_len ;
-		  pathSearch:maxDepth 10;
+		  pathSearch:maxDepth :MAXDEPTH;
     {
       SELECT * WHERE {
         ?start :successor ?end .
@@ -34,14 +30,10 @@ WHERE {
 		      :annotationType :BLOCK ;
 			  :annotationFullname ?ne
 		    ]
-		  FILTER (?n != :RIGHT)
+			MINUS { ?end :unitig/:annotation/:annotationFullname :RIGHT }
 		}
 		FILTER NOT EXISTS {
-		  ?start :unitig/:annotation [
-		      :annotationType 'Gene' ;
-			  :annotationFullname ?ns
-		    ]
-		  FILTER (?s != :LEFT)
+		  ?start :unitig/:annotation/:annotationFullname :RIGHT
 		}
 		?end :unitig/:sequence ?seq .
 		BIND (strlen(?seq) as ?seq_len)

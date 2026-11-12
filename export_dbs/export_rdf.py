@@ -65,13 +65,13 @@ def literal (value: str) -> str:
     return f'"{escaped}"'
 
 
-def iter_graph_info (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
+def iter_graph_info (cur: Cursor, nb_digits_for_nodes: int, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     for row in cur.execute("SELECT name, k FROM graph_info"):
         yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_NAME_PRED_IRI}> {literal(row[0])} .'
         yield f'<{GRAPH_INFO_IRI}> <{GRAPHINFO_K_PRED_IRI}> {row[1]} .'
 
 
-def iter_colours (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
+def iter_colours (cur: Cursor, nb_digits_for_nodes: int, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     """Constructs the colour nodes and their names from table color_names"""
     for row in cur.execute("SELECT id, name FROM color_names"):
         colour_node = make_colour_node(row[0])
@@ -83,7 +83,7 @@ def iter_colours (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iter
                f'{literal(row[1])} .')
 
 
-def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
+def iter_successor_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports: Tuple[Set[str], Set[str]]) -> Iterator[str]:
     """Constructs the successor triples and the ports using the edges table"""
 
     colours_names = None
@@ -91,8 +91,8 @@ def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]
     def create_port_triples(unitig_id, created_ports_set, port_sign) -> List[str]:
         result = list()
         if unitig_id not in created_ports_set:
-            unitig_iri = make_unitig_node(unitig_id)
-            port_iri = make_port_node(unitig_id, port_sign)
+            unitig_iri = make_unitig_node(unitig_id, nb_digits_for_nodes)
+            port_iri = make_port_node(unitig_id, nb_digits_for_nodes, port_sign)
             result.append(f'<{port_iri}> <{RDF_TYPE}> <{UNITIG_PORT_CLASS}> .')
             created_ports_set.add(unitig_id)
             result.append(f'<{port_iri}> <{UNITIG_PRED_IRI}> <{unitig_iri}> .')
@@ -113,45 +113,33 @@ def iter_successor_triples (cur: Cursor, created_ports: Tuple[Set[str], Set[str]
             yield triple
 
         # yield the edge itself
-        yield (f'<{make_port_node(src_unitig_id, src_port_sign)}> '
+        yield (f'<{make_port_node(src_unitig_id, nb_digits_for_nodes, src_port_sign)}> '
                f'<{SUCCESSOR_PRED_IRI}> '
-               f'<{make_port_node(tgt_unitig_id, tgt_port_sign)}> .')
+               f'<{make_port_node(tgt_unitig_id, nb_digits_for_nodes, tgt_port_sign)}> .')
 #        yield (f'<{make_port_node(tgt_unitig_id, not tgt_port_sign)}> '
 #               f'<{SUCCESSOR_PRED_IRI}> '
 #               f'<{make_port_node(src_unitig_id, not src_port_sign)}> .')
 
 
-def iter_sequence_rdftype_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+def iter_sequence_rdftype_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
     """Constructs the sequence triples from the sequences table, and also adds the rdf:type triples for unitigs"""
     for row in cur.execute("SELECT node, sequence FROM nodes"):
-        subject = make_unitig_node(row[0])
+        subject = make_unitig_node(row[0], nb_digits_for_nodes)
         yield f'<{subject}> <{SEQUENCE_PRED_IRI}> {literal(row[1])} .'
         yield f'<{subject}> <{RDF_TYPE}> <{UNITIG_CLASS}> .'
 
 
-def iter_colour_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+def iter_colour_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
     """Constructs the colour and abundance triples of unitigs from table colors_by_line"""
 
     for row in cur.execute("SELECT node, colorid, abundance FROM colors"):
         colour_reif_node = make_colour_reif_blank_node(row[0], row[1])
-        yield f'<{make_unitig_node(row[0])}> <{COLOUR_PRED_IRI}> <{colour_reif_node}> .'
+        yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{COLOUR_PRED_IRI}> <{colour_reif_node}> .'
         yield f'{colour_reif_node} <{COLOUR_PRED_IRI}> <{make_colour_node(row[1])}> .'
         yield f'{colour_reif_node} <{ABUNDANCE_PRED_IRI}> {row[2]} .'
 
 
-#def iter_colour_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
-#    """Iterates over the colour degree triples from table degrees_color"""
-#    for row in cur.execute("SELECT node, colorid, degree FROM degrees_color"):
-#        yield f'<{make_colour_reif_blank_node(row[0], row[1])}> <{DEGREE_PRED_IRI}> {row[2]} .'
-
-
-#def iter_total_degree_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
-#    """Iterates over the total degree triples from table degrees_total"""
-#    for row in cur.execute("SELECT node, total FROM degrees_total"):
-#        yield f'<{make_unitig_node(row[0])}> <{TOTALDEGREE_PRED_IRI}> {row[1]} .'
-
-
-def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
+def iter_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
     """Iterates over the unitig annotations from table annotations"""
     for row in cur.execute("SELECT id, type, name, fullname FROM annotation_names"):
         annotation_node = make_annotation_node(row[0])
@@ -161,75 +149,41 @@ def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
         yield f'<{annotation_node}> <{ANNOTATION_FULLNAME_PRED_IRI}> {literal(row[3])} .'
 
 
-def iter_annotation_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
+def iter_annotation_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
     """Iterates over the unitig annotations from table annotations"""
     for row in cur.execute("SELECT node, annotationid FROM annotations"):
-        yield f'<{make_unitig_node(row[0])}> <{ANNOTATION_PRED_IRI}> <{make_annotation_node(row[1])}> .'
+        yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{ANNOTATION_PRED_IRI}> <{make_annotation_node(row[1])}> .'
 
-#def iter_sign_triples (cur: Cursor, colours_names=None, created_ports=None) -> Iterator[str]:
-#    """Reifies each annotated edge (leftsign/rightsign both non-NULL) as a
-#    blank node linking to its endpoints and strand-orientation signs --
-#    ex:successor alone can't carry edge-attached data. Values are encoded
-#    the same way as the SQL leftsign/rightsign columns (1 for '+', -1 for
-#    '-'). Edges with no strand annotation (graph built without
-#    `vizitig create --edge-annotation`) emit nothing, mirroring the SQL
-#    side's NULL/NULL."""
-#    query = ("SELECT id, source, target, leftsign, rightsign FROM edges "
-#              "WHERE leftsign IS NOT NULL")
-#    for edge_id, source, target, leftsign, rightsign in cur.execute(query):
-#        edge_node = make_edge_reif_blank_node(edge_id)
-#        yield f'{edge_node} <{EDGE_SOURCE_PRED_IRI}> <{make_unitig_node(source)}> .'
-#        yield f'{edge_node} <{EDGE_TARGET_PRED_IRI}> <{make_unitig_node(target)}> .'
-#        yield f'{edge_node} <{LEFTSIGN_PRED_IRI}> "{leftsign}"^^<{XSD_BYTE}> .'
-#        yield f'{edge_node} <{RIGHTSIGN_PRED_IRI}> "{rightsign}"^^<{XSD_BYTE}> .'
-#def make_edge_reif_blank_node(edge_id: str) -> str:
-#    return f'_:edge_{edge_id}'
+def iter_annotation_triples_string_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
+    """Iterates over the unitig annotations from tables annotations and annotation_names.
+    Creates annotation triples with a string value for the annotations (and not an annotation node)."""
+    for row in cur.execute("SELECT node, fullname "
+                           "FROM annotations JOIN annotation_names "
+                           "WHERE annotations.annotationid = annotation_names.id"):
+        yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{ANNOTATION_PRED_IRI}> {literal(row[1])} .'
 
 
-
-
-#def iter_colour_triples_with_colour_edges (cur: Cursor, colours_names: List[str], created_ports=None) -> Iterator[str]:
-
-#    raise ValueError("Not implemented")
-#    def query(col):
-#        return (f'SELECT edges.source, edges.target FROM edges '
-#                f'JOIN colors c1 ON c1.name = edges.source AND c1."{col}" >= 1 '
-#                f'JOIN colors c2 ON c2.name = edges.target AND c2."{col}" >= 1')
-
-#    for col in colours_names:
-#        colour_pred = make_colour_node(col)
-#        q = query(col)
-#        for row in cur.execute(q):
-#            src_node = make_unitig_node(row[0])
-#            tgt_node = make_unitig_node(row[1])
-#            yield f'<{src_node}> <{colour_pred}> <{tgt_node}> .'
-
-
-#def retrieve_colours (path_to_colours_map_csv: Path) -> List[str]:
-#    """Retrieves the colour names from the colours map file produced when generating the sqlite database"""
-#    l = []
-#    with open(path_to_colours_map_csv) as csv_file:
-#        reader = csv.DictReader(csv_file)
-#        for row in reader:
-#            l.append(row['name'])
-#    return l
-
-
-def _export (cur: Cursor, output_nt_path: Path,
+def _export (cur: Cursor, output_nt_path: Path, nb_digits_for_nodes: int,
              iterators: List) -> None:
     """Exports sqlite db to .nt using a list of triple-creating iterators."""
     created_ports: Tuple[Set[str], Set[str]] = (set(), set())
     with open(output_nt_path, 'w') as f:
         for iterator in iterators:
-            for triple in iterator(cur=cur, created_ports=created_ports):
+            for triple in iterator(cur=cur, created_ports=created_ports, nb_digits_for_nodes=nb_digits_for_nodes):
                 f.write(triple + '\n')
 
 
-def export_no_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
-    _export(cur, output_nt_path,
+def export_with_annotation_nodes (cur: Cursor, output_nt_path: Path, nb_digits_for_nodes: int) -> None:
+    _export(cur, output_nt_path, nb_digits_for_nodes,
             [iter_graph_info, iter_colours, iter_annotations,
                     iter_successor_triples, iter_sequence_rdftype_triples,
                     iter_colour_triples, iter_annotation_triples])
+
+def export_with_annotation_strings (cur: Cursor, output_nt_path: Path, nb_digits_for_nodes: int) -> None:
+    _export(cur, output_nt_path, nb_digits_for_nodes,
+            [iter_graph_info, iter_colours,
+                    iter_successor_triples, iter_sequence_rdftype_triples,
+                    iter_colour_triples, iter_annotation_triples_string_annotations])
 
 
 def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
@@ -239,12 +193,21 @@ def export_with_colour_edges (cur: Cursor, output_nt_path: Path) -> None:
     #                iter_colour_triples, iter_colour_degree_triples, iter_colour_triples_with_colour_edges])
 
 
-def process_db(db_name: str, path_to_db: Path, output_dir: Path) -> None:
+def process_db(db_name: str, path_to_db: Path, output_dir: Path, annotation_type: str = "node") -> None:
     """Writes an .nt file to the given output directory."""
-    with sqlite3.connect(Path(path_to_db)) as db_connector:
+    with (sqlite3.connect(Path(path_to_db)) as db_connector):
         cur = db_connector.cursor()
+        # Determine the number of nodes
+        cur.execute("SELECT COUNT(*) FROM nodes")
+        nb_nodes = cur.fetchone()[0]
+        nb_digits_for_nodes = len(str(nb_nodes))
         output_nt_path: Path = output_dir / f"{db_name}.nt"
-        export_no_colour_edges(cur, output_nt_path)
+        if annotation_type == "node":
+            export_with_annotation_nodes(cur, output_nt_path, nb_digits_for_nodes)
+        elif annotation_type == "string":
+            export_with_annotation_strings(cur, output_nt_path, nb_digits_for_nodes)
+        else:
+            raise ValueError(f"Unknown annotation type: {annotation_type}")
 
 
 def main() -> None:
@@ -255,7 +218,12 @@ def main() -> None:
                         help="The sqlite database file used as source when --vizitig-db-name is not present.")
     parser.add_argument("--nt-output-dir", type=str, required=True,
                         help="The directory where result .nt files are written. Directory must exist.")
+    parser.add_argument("--annotation-type", type=str, choices=["node", "string"],
+                        default="node",
+                        help="The annotation type to use. Valid values: 'node', 'string'.")
+
     args = parser.parse_args()
+
 
     output_dir = Path(args.nt_output_dir)
     if not output_dir.exists():
@@ -274,7 +242,7 @@ def main() -> None:
     if not db_path.exists():
         raise ValueError(f"Database file {db_path} does not exist.")
 
-    process_db(db_path.stem, db_path, output_dir)
+    process_db(db_path.stem, db_path, output_dir, args.annotation_type)
 
 
 if __name__ == '__main__':
