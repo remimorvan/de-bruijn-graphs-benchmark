@@ -33,7 +33,7 @@ WITH RECURSIVE
 			bicoloured_nodes
 			JOIN annotations ON annotations.node = bicoloured_nodes.node
 		WHERE
-			annotations.annotation = (
+			annotations.annotationid = (
 				SELECT
 					id
 				FROM

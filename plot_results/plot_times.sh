@@ -2,8 +2,8 @@
 set -euo pipefail
 # ---
 # Runs plot_times.py in plot_results/venv, created or updated as needed; the plots and plot.log go into
-# ../results/<UTC time>-plot/ (or OUT_DIR), opened at the end.
-# Usage: plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund] [--legend top|right]
+# ../results/<UTC time>-plot/ (or OUT_DIR), opened at the end with --open.
+# Usage: plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund] [--legend top|right] [--open]
 # ---
 
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -36,7 +36,7 @@ Shared by SQLite and DuckDB:
 | `nodes` | `node`, `sequence` | `node` |
 | `edges` | `source`, `target`, `leftsign`, `rightsign` | `(source, target)` |
 | `annotation_names` | `id` (from 1, in `fullname` order), `type`, `name`, `fullname` (`type(name)`, e.g. `Exon(exon-X-3)`; unique) | `id` |
-| `annotations` | `node`, `annotation` (an `annotation_names.id`) | `(node, annotation)` |
+| `annotations` | `node`, `annotationid` (an `annotation_names.id`) | `(node, annotationid)` |
 | `color_names` | `id` (from 1), `name` | `id` |
 | `colors` | `node`, `colorid`, `abundance` (nonzero) | `(node, colorid)` |
 | `graph_info` | `name`, `k` (one row) | `name` |

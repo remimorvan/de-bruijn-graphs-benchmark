@@ -66,8 +66,8 @@ Stages run in order, each consuming the previous one's output:
    - `signed_edges` PK `(source, target)`, `WITHOUT ROWID`: successors,
      out-degrees; index `signed_edges_target (target, source)`:
      predecessors, in-degrees (`tips`, `simple_bubbles`);
-   - `annotations` PK `(node, annotation)`: a node's annotations (Dijkstra);
-     index `annotations_annotation (annotation, node)`: `tagged()`;
+   - `annotations` PK `(node, annotationid)`: a node's annotations (Dijkstra);
+     index `annotations_annotation (annotationid, node)`: `tagged()`;
    - `colors` PK `(node, colorid)`; `annotation_names.fullname` UNIQUE;
    - `nodes_length (node, length(sequence))`, as in the `.sqlite`: no reader
      call asks SQL for a length (queries take `len()` in Python), so it only

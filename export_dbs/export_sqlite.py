@@ -163,8 +163,8 @@ with db_connector:
     cur.execute("""
         CREATE TABLE annotations (
             node INTEGER NOT NULL REFERENCES nodes(node),
-            annotation INTEGER NOT NULL REFERENCES annotation_names(id),
-            PRIMARY KEY (node, annotation)
+            annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
+            PRIMARY KEY (node, annotationid)
         ) WITHOUT ROWID""")
     timed(cur, "annotations", """
         INSERT INTO annotations

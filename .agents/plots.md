@@ -5,7 +5,7 @@ Read before changing `plot_results/`. The user-facing summary is the
 
 ## Running
 
-`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund] [--legend top|right]` creates `plot_results/venv` if it is
+`plot_times.sh RUN_DIR... [-o OUT_DIR] [--engines FILE] [--all] [--dachshund] [--legend top|right] [--open]` creates `plot_results/venv` if it is
 missing, reinstalls `requirements.txt` whenever it differs from the copy kept
 in `venv/requirements.txt`, then runs `plot_times.py`. The vizitig venv is
 not used. Output: `<class>.pdf` and `<class>.png` (300 dpi), or
@@ -32,8 +32,9 @@ line, then everything printed on stdout and stderr, colours stripped (a `Tee`
 on both; kept in memory until the inputs are checked, so that a failed check
 leaves no directory, then written as it goes; the duplicates prompt and its
 answer recorded too). A plot started in the same second gets `<time>-2-plot`;
-run directories given by mistake that end in `-plot` are skipped, with a note. The directory is then opened (`open` on macOS, `xdg-open` on Linux with
-a display, else nothing). A one-row-per-database layout at `\columnwidth` was tried and
+run directories given by mistake that end in `-plot` are skipped, with a note. The produced files are not
+listed, only their directory (last line). With `--open`, the directory is then opened (`open` on macOS, `xdg-open` on Linux with
+a display, else nothing); by default it is not. A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
 
 By default, each graph gets a single column holding all its parameter
@@ -44,8 +45,8 @@ thin white stroke); a vertical bar joins the lowest and highest markers.
 `TIMEOUT`, `DISKFULL`, `OOM`, "export failed", "wrong answer" and the two bands of queries without a file take part at their band's centre. Q1–Q3 bars
 are never drawn in this mode, even for a class without parameters. A column
 merging fewer instances than its graph has (an `ERROR`, a `SKIPPED`, or a
-missing row) is listed in a warning; engines with no result on the graph are
-not.
+missing row) is listed in one "Partial columns" warning for all figures, before plotting; engines with no
+result on the graph are not.
 
 `--all` gives each parameter instance its own column, with its Q1–Q3 bar.
 Both modes write to the same output directory.
@@ -93,7 +94,9 @@ on chr 01, the two from `NOT_RUN`, duckpgq and nx_sqlite_signed_ram
 on bicoloured bubbles, and "wrong answer" from `OTHER_OUTPUT`, lbug's simple
 bubbles on covid 1000, nx_sqlite_signed's tips on chr 21, and duckdb20's tips
 on covid 10, whose second repetition differs (`INCONSISTENT`), with a tie on
-`reachability_between_annotations`' first instance on covid 100), an `ERROR`, a `0 ms`, `cic`, and
+`reachability_between_annotations`' first instance on covid 100; sqlite3's tips on covid 100000
+differ too but keep their "disk full" band; `UNPLOTTED`: `kuzu`, unknown, alone on covid 100's tips with
+another output, in `run-covid` only), an `ERROR`, a `0 ms`, `cic`, and
 `reachability_between_annotations` with 3 instances, `INSTANCES`, run by
 Neo4j as its `_gds` and `_all` variants (`VARIANTS`, the latter 20× slower), on every
 graph: in group `near`, two nearly equal, which merge, with timeouts that
@@ -107,24 +110,39 @@ graph, every timeout doubled, `TIMEOUT_FACTOR`) the timeout error with
 experiment (quartile bars under `--all`, with a wide spread,
 `REPETITION_SPREAD`, so the bars show), `run-chromosomes` 3 (medians only), with each failure after two
 successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`); `run-overlap` has no `repetition`, `group` or
-`timeout (in ms)` column.
+`timeout (in ms)` column. Adding `run-overlap` to those two shows disputes overridden by a later run.
 
 - Runs are merged in command-line order. An experiment (graph, engine, query
   class) present in several runs takes its value from the last one, but only
   after a warning listing them all and a `y` on a terminal; without a
   terminal the script stops.
-- Each run's `mismatches.log`, when not empty, is printed as a warning, as
-  the runner wrote it (every engine's row count and hash); runs are not
-  compared with each other.
-- Wrong answers (`wrong_answers()`): in each run's `result.csv` (none: nothing
-  marked), per graph and parameter instance, an engine whose repetitions
-  returned different hashes is wrong and does not vote; every other engine of
+- Wrong answers (`disputes()`): in each run's `result.csv` (none: nothing
+  marked; runs without a `repetition` column have one row per experiment),
+  per graph and parameter instance, a query is disputed when its hashes differ
+  across engines or repetitions, every engine counted (the runner's
+  `mismatches.log` criterion; that file is not read). An engine whose repetitions
+  returned different hashes varies, is wrong and does not vote; every other engine of
   the file that `engines.toml` plots votes for its hash (Neo4j's `_gds` and
   `_all` as two engines, through `series()`; an unknown engine does not
-  vote), the hash with strictly the most votes is right, and an
+  vote), the hash with strictly the most votes is the most common, and an
   engine with another hash is wrong. A tie marks no voting engine. A wrong
   engine is plotted as `WRONG` (the "wrong answer" band) when its value would
-  be a time, a failure keeping its band. Both are listed in warnings.
+  be a time, a failure keeping its band.
+- One "Differing outputs" warning (`differing_outputs()`, last of `load()`'s)
+  lists every disputed query of every run, uncapped: a count line, then per
+  query (run order, then graph and query) a heading and a table of its engines
+  (`engines.toml` order, unknown ones last): `rep` (filled, one line per
+  repetition, only for an engine whose repetitions vary), `rows`, the hash's first 12
+  hex digits, and the verdict: the vote (`most common`, `other output`,
+  `varies`, `tie`, `not plotted (unknown engine)`), for a wrong one where it
+  is plotted (the "wrong answer" band, its failure's band, not plotted with
+  its status, or graph not plotted), and `; overridden by <run>` when a later
+  run gives the experiment its value. On a terminal, the rows of wrong
+  engines (other output, varies) are red and those of a tie yellow
+  (`VOTE_COLOURS`); `plot.log` is plain, as always.
+- Warnings listing several fields are tables (`table()`: aligned columns,
+  integer ones right-aligned, 12 rows then `… and N more`): duplicates,
+  errors, failed exports, partial columns; one-field lists use `listing()`.
 - Warnings go to stderr, each kind under its own headline (`note(title,
   message)`: an empty line, then the title, bold and orange on a terminal).
 - A graph whose sizes differ between runs is an error; a blank cell of
@@ -178,8 +196,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   `--all` the lowest Q1. Band heights are fixed in
   inches (`BAND_HEIGHT`), not in decades, so they match across figures whose
   time axes span different ranges. `0 ms` is drawn at 1 ms, the resolution of `time.csv`. The `query time` label is
-  left-aligned with the widest tick label (`align_time_labels()`),
-  usually the timeout band's.
+  centred vertically on the measured range (bands excluded), and horizontally
+  between the left edges of the widest band label and of the measured range's
+  widest tick label (`align_time_labels()`).
 - Clusters come from graph names: `covid_<n>g_…` (ordered by genomes),
   `human_chr<id>_…`, `wheat_chr<id>_…` and `barley_chr<id>_…` (ordered by node count). Other
   graphs, such as `cic_k31_f1`, are skipped. All graphs of a cluster must

@@ -158,7 +158,7 @@ def iter_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None)
 
 def iter_annotation_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
     """Iterates over the unitig annotations from table annotations"""
-    for row in cur.execute("SELECT node, annotation FROM annotations"):
+    for row in cur.execute("SELECT node, annotationid FROM annotations"):
         yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{ANNOTATION_PRED_IRI}> <{make_annotation_node(row[1])}> .'
 
 def iter_annotation_triples_string_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
@@ -166,7 +166,7 @@ def iter_annotation_triples_string_annotations (cur: Cursor, nb_digits_for_nodes
     Creates annotation triples with a string value for the annotations (and not an annotation node)."""
     for row in cur.execute("SELECT node, fullname "
                            "FROM annotations JOIN annotation_names "
-                           "WHERE annotations.annotation = annotation_names.id"):
+                           "WHERE annotations.annotationid = annotation_names.id"):
         yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{ANNOTATION_PRED_IRI}> {literal(row[1])} .'
 
 

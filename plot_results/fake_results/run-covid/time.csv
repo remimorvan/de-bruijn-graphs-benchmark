@@ -433,6 +433,11 @@ covid_000100g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,far,"
 covid_000100g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",4,6000000,6562
 covid_000100g_k31_f1,nx_sqlite_signed_ram,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",5,6000000,20325
 covid_000100g_k31_f1,nx_sqlite_signed_ram,bicoloured_bubbles,,bicoloured_bubbles,,600000,NOT_IMPLEMENTED
+covid_000100g_k31_f1,kuzu,tips,,tips,1,600000,1000
+covid_000100g_k31_f1,kuzu,tips,,tips,2,600000,1000
+covid_000100g_k31_f1,kuzu,tips,,tips,3,600000,1000
+covid_000100g_k31_f1,kuzu,tips,,tips,4,600000,1000
+covid_000100g_k31_f1,kuzu,tips,,tips,5,600000,1000
 covid_001000g_k31_f1,sqlite3,simple_bubbles,,simple_bubbles,1,600000,2098
 covid_001000g_k31_f1,sqlite3,simple_bubbles,,simple_bubbles,2,600000,887
 covid_001000g_k31_f1,sqlite3,simple_bubbles,,simple_bubbles,3,600000,2579
