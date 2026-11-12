@@ -1,0 +1,7 @@
+reachability_between_annotations['Exon(exon-XR_006432879.1-9)','Exon(exon-XM_044489862.1-1)','Exon',79197738] on wheat_chr3B_k31_f1: outputs differ across engines or repetitions
+  reachability_between_annotations with duckdb20: 1 rows, sha256=9c40d9cfddffb02fae586debd06bbe56cb737ec1e72709405bd9376f82ab4045
+  reachability_between_annotations with qlever: 0 rows, sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  reachability_between_annotations with duckpgq: 1 rows, sha256=9c40d9cfddffb02fae586debd06bbe56cb737ec1e72709405bd9376f82ab4045
+  reachability_between_annotations with lbug: 1 rows, sha256=9c40d9cfddffb02fae586debd06bbe56cb737ec1e72709405bd9376f82ab4045
+  reachability_between_annotations_gds with neo4j: 1 rows, sha256=9c40d9cfddffb02fae586debd06bbe56cb737ec1e72709405bd9376f82ab4045
+  reachability_between_annotations with nx_sqlite_signed: 1 rows, sha256=9c40d9cfddffb02fae586debd06bbe56cb737ec1e72709405bd9376f82ab4045

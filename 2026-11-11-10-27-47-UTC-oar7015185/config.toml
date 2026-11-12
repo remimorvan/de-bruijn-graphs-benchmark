@@ -1,0 +1,23 @@
+# graphs: wheat_chr3B_k31_f1
+# Query classes and engines: all of them, left out. Graphs: on the command line.
+timeout_min = 15
+repeat = 1
+evict = true
+
+[class_timeout_min]
+simple_bubbles = 60
+bicoloured_bubbles = 120
+reachability_between_annotations = { short = 15, long = 120, no_path = 120 }
+
+# Only read by benchmark_full.py.
+[full]
+# "export": copy each vizitig graph from vizitig_dir; "build": build it with build_graphs/.
+source = "export"
+vizitig_dir = "~/.vizitig"
+# On the node's local disk; {job} is the OAR job id.
+local_root = "/tmp/dbg-bench-{job}"
+export_timeout_min = 120
+# Cap on the whole run, exports and queries, in a cgroup (needs sudo-g5k): memory
+# in GiB, page cache included, and threads, as whole cores; leave both out for no cap.
+memory_gib = 64
+threads = 32
