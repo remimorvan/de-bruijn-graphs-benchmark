@@ -36,26 +36,26 @@ FALSE_RDF = '"false"^^<http://www.w3.org/2001/XMLSchema#boolean>'
 
 
 
-def make_unitig_node(node_id: str) -> str:
+def make_unitig_node(node_id: str, nb_digits_for_nodes: int) -> str:
     """Generates the RDF node corresponding to a node name (i.e. int from table nodes)"""
 
     # Blank node variant
     # return f'_:node_{node_id}'
 
     # IRI variant
-    return f'{UNITIG_NODE_PREFIX}{node_id}'
+    return f'{UNITIG_NODE_PREFIX}{str(node_id).zfill(nb_digits_for_nodes)}'
 
 def unmake_unitig_node(unitig_node_str) -> str:
     """Returns the node id that was used to construct this unitig node"""
-    return unitig_node_str[len(UNITIG_NODE_PREFIX):]
+    return str(int(unitig_node_str[len(UNITIG_NODE_PREFIX):]))
 
-def make_port_node(node_id: str, sign: bool | None) -> str:
+def make_port_node(node_id: str, nb_digits_for_nodes: int, sign: bool | None) -> str:
     """Generates the RDF node corresponding to a port.
     If the sign is None, then the port is the unitig itself."""
     if sign is None:
-        return make_unitig_node(node_id)
+        return make_unitig_node(node_id, nb_digits_for_nodes)
     else:
-        return f'{UNITIG_PORT_NODE_PREFIX}{node_id}_{"pos" if sign else "neg"}'
+        return f'{UNITIG_PORT_NODE_PREFIX}{str(node_id).zfill(nb_digits_for_nodes)}_{"pos" if sign else "neg"}'
 
 def make_colour_node(colour_idx: int) -> str:
     """A colour node from a colour id"""
