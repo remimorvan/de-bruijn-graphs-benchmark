@@ -79,8 +79,6 @@ LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
 LEGEND_GAP, LEGEND_CATEGORY_GAP = 0.4, 0.08
 RIGHT_MARGIN = 0.03
 GRAPH_LINE_EXTEND = 5 / 72  # in inches, 5 pt below and above canvas
-# in points, between the time label and the measured range's tick labels
-TIME_LABEL_GAP = 3
 MAX_COLUMNS = 6
 MIN_COLUMNS = 4
 ROW_GAP = 0.73
@@ -155,6 +153,8 @@ class Engines:
 MOST_COMMON, OTHER_OUTPUT, VARIES, TIE = "most common", "other output", "varies", "tie"
 UNKNOWN_ENGINE = "not plotted (unknown engine)"
 WRONG_VOTES = (OTHER_OUTPUT, VARIES)
+# ANSI colour of a vote's rows in the "Differing outputs" warning: red, yellow
+VOTE_COLOURS = {OTHER_OUTPUT: "31", VARIES: "31", TIE: "33"}
 
 
 @dataclass(frozen=True)
@@ -203,15 +203,20 @@ def listing(items: list[str], limit: int = 12) -> str:
     return "\n".join(shown)
 
 
-def table(header: list[str], rows: list[list[str]], limit: int | None = 12, indent: str = "  ") -> str:
-    """rows under header in aligned columns, integer columns right-aligned; past limit rows, how many are left out."""
+def table(header: list[str], rows: list[list[str]], limit: int | None = 12, indent: str = "  ",
+          colours: list[str | None] | None = None) -> str:
+    """rows under header in aligned columns, integer columns right-aligned, each row in its colour (an ANSI
+    code, on a terminal); past limit rows, how many are left out."""
     shown = rows if limit is None else rows[:limit]
     widths = [max(len(row[i]) for row in [header, *shown]) for i in range(len(header))]
     numeric = [any(row[i] for row in shown) and all(row[i].isdigit() for row in shown if row[i])
                for i in range(len(header))]
-    lines = [indent + "  ".join(cell.rjust(w) if right else cell.ljust(w)
-                                for cell, w, right in zip(row, widths, numeric)).rstrip()
+    lines = ["  ".join(cell.rjust(w) if right else cell.ljust(w)
+                       for cell, w, right in zip(row, widths, numeric)).rstrip()
              for row in [header, *shown]]
+    if colours is not None and sys.stderr.isatty():
+        lines[1:] = [f"\033[{c}m{line}\033[0m" if c else line for line, c in zip(lines[1:], colours)]
+    lines = [indent + line for line in lines]
     if limit is not None and len(rows) > limit:
         lines.append(f"{indent}… and {len(rows) - limit} more")
     return "\n".join(lines)
@@ -443,7 +448,7 @@ def differing_outputs(found: list[Dispute], results: dict[Key, Result], seen: di
     ties = 0
     blocks = []
     for d in found:
-        rows = []
+        rows, colours = [], []
         for o in d.outputs:
             key = (d.db, o.engine, d.cls, d.query)
             runs = seen.get(key, [])
@@ -465,9 +470,11 @@ def differing_outputs(found: list[Dispute], results: dict[Key, Result], seen: di
             if runs and not current:
                 verdict += f"; overridden by {runs[-1]}"
             rows.append([o.engine, o.repetition, o.rows, o.sha[:12], verdict])
+            colours.append(VOTE_COLOURS.get(o.vote))
         ties += any(o.vote == TIE for o in d.outputs)
         blocks.append(f"  {d.query} on {d.db} ({d.run})\n"
-                      + table(["engine", "rep", "rows", "sha256", "verdict"], rows, limit=None, indent="    "))
+                      + table(["engine", "rep", "rows", "sha256", "verdict"], rows, limit=None, indent="    ",
+                            colours=colours))
     note(
         "Differing outputs",
         f"{len(found)} query(ies) whose outputs differ across engines or repetitions; {len(wrong)} experiment(s) "
@@ -829,20 +836,20 @@ def draw_time_axis(
 
 
 def align_time_labels(fig: Figure, axes: list[Axes], scale: TimeScale) -> None:
-    """Centres the time label on the measured range, TIME_LABEL_GAP left of that range's tick labels."""
+    """Centres the time label vertically on the measured range, and horizontally between the left edges of
+    the band labels and of the measured range's tick labels."""
     fig.canvas.draw()
     middle = 0.5 * math.log(scale.hi / scale.lo) / math.log(scale.top / scale.lo)
     for ax in axes:
         if not ax.get_ylabel():
             continue
-        labels = [
-            tick.label1.get_window_extent()
-            for tick in ax.yaxis.get_major_ticks()
-            if tick.label1.get_text() and tick.get_loc() <= scale.hi
-        ] or [t.get_window_extent() for t in ax.get_yticklabels() if t.get_text()]
-        distance = (ax.get_window_extent().x0 - min(b.x0 for b in labels)) * 72 / fig.dpi + TIME_LABEL_GAP
+        ticks = [tick for tick in ax.yaxis.get_major_ticks() if tick.label1.get_text()]
+        measured = [t.label1.get_window_extent().x0 for t in ticks if t.get_loc() <= scale.hi]
+        bands = [t.label1.get_window_extent().x0 for t in ticks if t.get_loc() > scale.hi]
+        left = (min(measured or bands) + min(bands or measured)) / 2
+        distance = (ax.get_window_extent().x0 - left) * 72 / fig.dpi
         ax.yaxis.label.set_rotation_mode("anchor")
-        ax.yaxis.label.set_verticalalignment("bottom")
+        ax.yaxis.label.set_verticalalignment("center")
         ax.yaxis.set_label_coords(
             0.0, middle, transform=offset_copy(ax.transAxes, fig=fig, x=-distance, units="points")
         )

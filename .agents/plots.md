@@ -137,7 +137,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   `varies`, `tie`, `not plotted (unknown engine)`), for a wrong one where it
   is plotted (the "wrong answer" band, its failure's band, not plotted with
   its status, or graph not plotted), and `; overridden by <run>` when a later
-  run gives the experiment its value.
+  run gives the experiment its value. On a terminal, the rows of wrong
+  engines (other output, varies) are red and those of a tie yellow
+  (`VOTE_COLOURS`); `plot.log` is plain, as always.
 - Warnings listing several fields are tables (`table()`: aligned columns,
   integer ones right-aligned, 12 rows then `… and N more`): duplicates,
   errors, failed exports, partial columns; one-field lists use `listing()`.
@@ -194,8 +196,9 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   `--all` the lowest Q1. Band heights are fixed in
   inches (`BAND_HEIGHT`), not in decades, so they match across figures whose
   time axes span different ranges. `0 ms` is drawn at 1 ms, the resolution of `time.csv`. The `query time` label is
-  centred vertically on the measured range (bands excluded), its right edge
-  `TIME_LABEL_GAP` (3 pt) left of that range's widest tick label (`align_time_labels()`).
+  centred vertically on the measured range (bands excluded), and horizontally
+  between the left edges of the widest band label and of the measured range's
+  widest tick label (`align_time_labels()`).
 - Clusters come from graph names: `covid_<n>g_…` (ordered by genomes),
   `human_chr<id>_…`, `wheat_chr<id>_…` and `barley_chr<id>_…` (ordered by node count). Other
   graphs, such as `cic_k31_f1`, are skipped. All graphs of a cluster must
