@@ -45,7 +45,7 @@ COPY (
 COPY (
 	SELECT
 		node AS ":START_ID(Unitigs)",
-		annotation AS ":END_ID(Annotations)"
+		annotationid AS ":END_ID(Annotations)"
 	FROM
 		read_csv(':DBNAME_csv/annotations.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
 ) TO ':OUT/has_annotation.csv' (HEADER);

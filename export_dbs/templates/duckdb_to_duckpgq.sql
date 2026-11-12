@@ -29,11 +29,11 @@ INSERT INTO annotation_names SELECT id, type, name, fullname FROM src.annotation
 
 CREATE TABLE annotations (
 	node INTEGER NOT NULL,
-	annotation INTEGER NOT NULL REFERENCES annotation_names(id),
-	PRIMARY KEY (node, annotation)
+	annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
+	PRIMARY KEY (node, annotationid)
 );
 
-INSERT INTO annotations SELECT node, annotation FROM src.annotations;
+INSERT INTO annotations SELECT node, annotationid FROM src.annotations;
 
 -- the signed graph: state 2 * node + (sign = -1), as in the CSV export's States
 CREATE TABLE pgq_vertices AS

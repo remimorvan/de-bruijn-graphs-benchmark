@@ -163,7 +163,7 @@ def iter_annotations (cur: Cursor, created_ports=None) -> Iterator[str]:
 
 def iter_annotation_triples (cur: Cursor, created_ports=None) -> Iterator[str]:
     """Iterates over the unitig annotations from table annotations"""
-    for row in cur.execute("SELECT node, annotation FROM annotations"):
+    for row in cur.execute("SELECT node, annotationid FROM annotations"):
         yield f'<{make_unitig_node(row[0])}> <{ANNOTATION_PRED_IRI}> <{make_annotation_node(row[1])}> .'
 
 #def iter_sign_triples (cur: Cursor, colours_names=None, created_ports=None) -> Iterator[str]:

@@ -63,21 +63,21 @@ FROM
 CREATE TEMP TABLE annotations_staging AS
 SELECT
 	node,
-	annotation
+	annotationid
 FROM
 	sqlite.annotations;
 
 CREATE TABLE annotations (
 	node INTEGER NOT NULL REFERENCES nodes(node),
-	annotation INTEGER NOT NULL REFERENCES annotation_names(id),
-	PRIMARY KEY (node, annotation)
+	annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
+	PRIMARY KEY (node, annotationid)
 );
 
 INSERT INTO
 	annotations
 SELECT
 	node,
-	annotation
+	annotationid
 FROM
 	annotations_staging;
 

@@ -1,10 +1,10 @@
 CREATE TEMP TABLE query_vertices AS
 SELECT v.rowid::BIGINT AS idx, v.id, v.node, v.length,
-       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotation
+       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotationid
                WHERE a.node = v.node AND n.fullname = :LEFT) AS is_left,
-       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotation
+       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotationid
                WHERE a.node = v.node AND n.fullname = :RIGHT) AS is_right,
-       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotation
+       EXISTS (SELECT 1 FROM annotations a JOIN annotation_names n ON n.id = a.annotationid
                WHERE a.node = v.node AND n.type = :BLOCK) AS is_blocked
 FROM pgq_vertices v;
 

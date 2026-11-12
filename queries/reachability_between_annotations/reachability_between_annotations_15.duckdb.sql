@@ -16,7 +16,7 @@ WITH RECURSIVE
 					-1
 			) AS signs
 		WHERE
-			annotations.annotation = (
+			annotations.annotationid = (
 				SELECT
 					id
 				FROM
@@ -56,7 +56,7 @@ WITH RECURSIVE
 							annotations
 						WHERE
 							annotations.node = reachable.node
-							AND annotations.annotation = (
+							AND annotations.annotationid = (
 								SELECT
 									id
 								FROM
@@ -74,7 +74,7 @@ WITH RECURSIVE
 								annotations
 							WHERE
 								annotations.node = edges.target
-								AND annotations.annotation = (
+								AND annotations.annotationid = (
 									SELECT
 										id
 									FROM
@@ -97,7 +97,7 @@ WITH RECURSIVE
 									FROM
 										annotation_names
 									WHERE
-										annotation_names.id = annotations.annotation
+										annotation_names.id = annotations.annotationid
 										AND annotation_names.type = :BLOCK
 								)
 						)
@@ -115,7 +115,7 @@ WITH RECURSIVE
 								recurring.reachable AS best
 								JOIN annotations ON annotations.node = best.node
 							WHERE
-								annotations.annotation = (
+								annotations.annotationid = (
 									SELECT
 										id
 									FROM
@@ -142,7 +142,7 @@ FROM
 	reachable
 	JOIN annotations ON annotations.node = reachable.node
 WHERE
-	annotations.annotation = (
+	annotations.annotationid = (
 		SELECT
 			id
 		FROM

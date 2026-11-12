@@ -591,7 +591,7 @@ class _SignedNodeView:
                 "SELECT colorid, abundance FROM colors WHERE node = ?", (node,)))
         if "annotations" not in g.drop:
             res.update((g._annotation_metadata[a], True) for (a,) in g.conn.execute(
-                "SELECT annotation FROM annotations WHERE node = ?", (node,)))
+                "SELECT annotationid FROM annotations WHERE node = ?", (node,)))
         if not res and state not in g:
             raise KeyError(state)
         return res
@@ -618,7 +618,7 @@ class _SignedNodeView:
             return ((s, default if v is None else v) for s, v in rows)
         rows = g.conn.execute(
             f"SELECT state, annotations.node FROM {_STATES} AS s"
-            " LEFT JOIN annotations ON annotations.node = s.node AND annotations.annotation = ?",
+            " LEFT JOIN annotations ON annotations.node = s.node AND annotations.annotationid = ?",
             (g._annotation_id[data],))
         return ((s, default if v is None else True) for s, v in rows)
 
@@ -766,7 +766,7 @@ class SignedSqliteGraph:
         if metadata_id in self._colorid:
             sql, key = "SELECT node FROM colors WHERE colorid = ?", self._colorid[metadata_id]
         elif metadata_id in self._annotation_id:
-            sql, key = "SELECT node FROM annotations WHERE annotation = ?", self._annotation_id[metadata_id]
+            sql, key = "SELECT node FROM annotations WHERE annotationid = ?", self._annotation_id[metadata_id]
         else:
             return []
         return [row[0] for row in self.conn.execute(sql, (key,))]
@@ -804,7 +804,7 @@ class SignedSqliteGraph:
             for node, c, a in self.conn.execute("SELECT node, colorid, abundance FROM colors"):
                 data.setdefault(node, {})[self._colour_metadata[c]] = a
         if "annotations" not in drop:
-            for node, a in self.conn.execute("SELECT node, annotation FROM annotations"):
+            for node, a in self.conn.execute("SELECT node, annotationid FROM annotations"):
                 data.setdefault(node, {})[self._annotation_metadata[a]] = True
         nodes: dict[int, dict[str | int, Any]] = H._node  # type: ignore[attr-defined]
         for state in nodes:

@@ -75,11 +75,11 @@ try:
         cur.execute("""
             CREATE TABLE annotations (
                 node INTEGER NOT NULL REFERENCES nodes(node),
-                annotation INTEGER NOT NULL REFERENCES annotation_names(id),
-                PRIMARY KEY (node, annotation)
+                annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
+                PRIMARY KEY (node, annotationid)
             ) WITHOUT ROWID""")
-        cur.execute("INSERT INTO annotations SELECT node, annotation FROM src.annotations")
-        cur.execute("CREATE INDEX annotations_annotation ON annotations (annotation, node)")
+        cur.execute("INSERT INTO annotations SELECT node, annotationid FROM src.annotations")
+        cur.execute("CREATE INDEX annotations_annotation ON annotations (annotationid, node)")
         cur.execute("""
             CREATE TABLE graph_info (
                 name TEXT NOT NULL PRIMARY KEY,
