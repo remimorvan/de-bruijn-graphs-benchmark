@@ -1,0 +1,2 @@
+database,nodes,edges,genomes,colourings,annotations,sequences (bp),csv size (bytes),diameter (signed graph)
+wheat_chr2D_k31_f1,20897174,65656820,3,58030166,328062,987937770,6201395674,743
