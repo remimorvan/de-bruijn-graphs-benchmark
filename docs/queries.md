@@ -87,6 +87,11 @@ language cannot express the class (DuckPGQ for bicoloured bubbles: its path
 patterns only find shortest paths). A selected engine with no file for a
 class is recorded as `NOT_EXPRESSIBLE` if named there, else as
 `NOT_IMPLEMENTED`, and plotted in a band of its own.
+A line `# <symmetric> :A :B` (two of the class's placeholders) runs each
+instance a second time with the values of `:A` and `:B` swapped, in the same
+group (`reachability_between_annotations`: `:LEFT :RIGHT`;
+`bicoloured_bubbles`: `:COLORTOP :COLORDOWN`). The two orientations must
+give each engine the same number of rows; their outputs are not compared.
 
 `:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
 number of nodes of the graph. The benchmark warns about any other value, and

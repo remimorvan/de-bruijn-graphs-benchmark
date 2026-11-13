@@ -46,7 +46,7 @@ ISQL_ERROR = re.compile(r"^(\*\*\* Error|ERROR: )", re.M)
 # shares of the available RAM; buffers by OpenLink's RDF tuning formula, (free memory * 0.66) / 8000
 BUFFER_SHARE = 0.66
 QUERY_MEMORY_SHARE = 0.16
-TRANSITIVE_MEMORY_SHARE = 0.16
+TRANSITIVE_MEMORY_SHARE = 0.25
 
 
 class VirtuosoError(Exception):

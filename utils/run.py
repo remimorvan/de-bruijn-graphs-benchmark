@@ -24,10 +24,11 @@ from utils.qlever_server import memory_for as qlever_memory_for, orphaned_server
 from utils.virtuoso_docker import DOCKER_IMAGE
 from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
 from utils.execution import Sections, choose_eviction, engine_has_queries, record_not_run, run_engine_block
-from utils.query_specs import (MAXDEPTH_PLACEHOLDER, NOT_EXPRESSIBLE_MARKER, QuerySpec, combo_groups, read_data_rows,
+from utils.query_specs import (MAXDEPTH_PLACEHOLDER, NOT_EXPRESSIBLE_MARKER, QuerySpec, combo_groups, combo_swaps,
+                               read_data_rows,
                                read_header_tokens, read_output_types, read_placeholders)
 from utils.recording import (NO_OUTPUT_VALUES, NOT_EXPRESSIBLE, NOT_IMPLEMENTED, database_sizes, log_error,
-                             print_run_dir, print_section, query_outcomes, write_databases_csv, write_result_csvs)
+                             check_orientations, print_run_dir, print_section, query_outcomes, write_databases_csv, write_result_csvs)
 from utils.results_git import (CRASHED_SUFFIX, commit_run_dir, ensure_results_worktree, finish_interrupted,
                                mark_run_dir, push_run_dir)
 from utils.run_state import CODE_DIR as HERE, PYTHON, QUERIESDIR, RESULTS_DIR, STATE, Timeouts
@@ -287,6 +288,8 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
             STATE.qlever_memory = qlever_memory_for(available_mb)
     choose_eviction(sel.evict)
     n_mismatches = 0
+    # (query, engine) pairs whose row count differs between the two orientations of an instance
+    n_asymmetric = 0
     started = time.time()
     if not sel.scratch_results:
         ensure_results_worktree(run_dir.parent)
@@ -364,6 +367,9 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                                                              STATE.placeholders[queryclass], dbname)
                                     for queryclass in classes}
                     class_combos = {queryclass: sorted(groups) for queryclass, groups in class_groups.items()}
+                    STATE.swaps = {queryclass: combo_swaps(class_params[queryclass], STATE.placeholders[queryclass],
+                                                           dbname)
+                                   for queryclass in classes if STATE.placeholders[queryclass]}
                     check_maxdepth(dbname, class_combos)
                     sections: Sections = {}
                     active = [e for e in engines if engine_has_queries(e, specs, class_combos)]
@@ -380,6 +386,7 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                         for combo in combos:
                             if print_section(dbname, queryclass, combo, sections.get((queryclass, combo), [])):
                                 n_mismatches += 1
+                    n_asymmetric += check_orientations(dbname, sections)
                 except BaseException:
                     stopping = True
                     raise
@@ -422,6 +429,9 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
                         f"(see {run_dir / 'mismatches.log'}).")))
     else:
         print(green(bold("✓ All comparable outputs matched across engines.")))
+    if n_asymmetric:
+        print(red(bold(f"⚠ {n_asymmetric} query and engine pair(s) produced different row counts on the two "
+                        f"orientations of an instance (see {run_dir / 'mismatches.log'}).")))
 
     # Whether the engines agreed and whether they all ran are different facts:
     # a run where an engine never produced a number would otherwise read like

@@ -243,21 +243,22 @@ class Neo4jServer:
             return ""
         return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
 
-    def died_of_oom(self, wait_s: float = 0) -> bool:
-        """Whether the running process stopped, within `wait_s`, on a Java
-        OutOfMemoryError, or after the kernel's OOM killer killed one of our cgroup's processes."""
+    def died_of_oom(self, wait_s: float = 0) -> str | None:
+        """Why the running process stopped within `wait_s`, if for lack of memory: "oom" after the
+        kernel's OOM killer killed one of our cgroup's processes, "memlimit" on a Java
+        OutOfMemoryError; None otherwise."""
         if self.process is None or self.work is None:
-            return False
+            return None
         try:
             self.process.wait(timeout=wait_s)
         except subprocess.TimeoutExpired:
-            return False
+            return None
         kills = oom_kills()
         if kills is not None and self.oom_kills_start is not None and kills > self.oom_kills_start:
-            return True
+            return "oom"
         with open(self.work / "console.log", "rb") as log:
             log.seek(self.log_start)
-            return b"OutOfMemoryError" in log.read()
+            return "memlimit" if b"OutOfMemoryError" in log.read() else None
 
     def stop(self) -> None:
         """Stops the server, waiting for its clean shutdown up to

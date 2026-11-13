@@ -30,6 +30,9 @@ semantics of each class are in `docs/queries.md`.
 - Substitution into `.sql` is plain text (`sql.replace`); the `:NAME` sigil
   only keeps SQL formatters from mangling placeholders. Values never reach an
   engine as bound parameters.
+- `# <symmetric>  :A  :B` (optional): each instance also runs with the values
+  of `:A` and `:B` swapped (see `.agents/benchmark.md`, "`--repeat N`", for
+  how it runs and is checked).
 
 ## Query files
 

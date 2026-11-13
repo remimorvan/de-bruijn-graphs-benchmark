@@ -75,7 +75,9 @@ FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory
 NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 NOT_PLOTTED = ("ERROR", "SKIPPED")
 # time.csv value of a query not run, its export having failed -> its band; others: NOEXPORT
-EXPORT_FAILURES = {"TIMEOUT": "EXPORT_TIMEOUT", "OOM": "EXPORT_OOM"}
+EXPORT_FAILURES = {"TIMEOUT": "EXPORT_TIMEOUT", "OOM": "EXPORT_OOM", "MEMLIMIT": "EXPORT_OOM"}
+# time.csv value of an engine that ran out of the memory it may use, plotted in the "out of memory" band
+MEMLIMIT = "MEMLIMIT"
 EXPORT_BANDS = (*EXPORT_FAILURES.values(), "NOEXPORT")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
@@ -420,6 +422,31 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
+def asymmetric_counts(run: Path, engines: Engines) -> list[list[str]]:
+    """Each graph, plotted engine and swapped instance (result.csv's `swap of`) of the run whose
+    row count differs from its count on the instance it swaps, both having an output."""
+    path = run / "result.csv"
+    if not path.exists():
+        return []
+    counts: dict[tuple[str, str, str], set[str]] = {}
+    swaps: set[tuple[str, str, str, str]] = set()
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            engine, query = series(row["engine"], row["query class"], row["query"])
+            if engine not in engines.styles:
+                continue
+            if row["sha256"]:
+                counts.setdefault((row["database"], engine, query), set()).add(row["rows"])
+            if row.get("swap of"):
+                _, original = series(row["engine"], row["query class"], row["swap of"])
+                swaps.add((row["database"], engine, original, query))
+    return [[db, engine, original, ", ".join(sorted(counts[(db, engine, original)])), swapped,
+             ", ".join(sorted(counts[(db, engine, swapped)])), str(run)]
+            for db, engine, original, swapped in sorted(swaps)
+            if (db, engine, original) in counts and (db, engine, swapped) in counts
+            and counts[(db, engine, original)] != counts[(db, engine, swapped)]]
+
+
 def disputes(run: Path, engines: Engines) -> list[Dispute]:
     """The queries of run's result.csv whose hashes differ across engines or repetitions. An engine whose
     repetitions differ varies; every other plotted engine votes for its hash, the hash with strictly the most
@@ -520,6 +547,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
     size_runs: dict[str, Path] = {}
     unknown_engines, not_plotted, below_1ms = set(), [], 0
     lost_exports: set[tuple[str, str, str]] = set()
+    asymmetric: list[list[str]] = []
+    memlimits: dict[tuple[str, ...], None] = {}
     found: list[Dispute] = []
     # each experiment's failure, when it is not plotted for it
     dropped: dict[Key, str] = {}
@@ -560,9 +589,14 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 if engine not in engines.styles:
                     unknown_engines.add(engine)
                     continue
+                if value == MEMLIMIT:
+                    lost = row.get("repetition") == ""
+                    memlimits[(db, engine, "(its export)" if lost else query, str(run))] = None
                 # a blank repetition: the query was not run, its export having failed
                 if row.get("repetition") == "" and value not in NOT_RUN:
                     value = EXPORT_FAILURES.get(value, "NOEXPORT")
+                elif value == MEMLIMIT:
+                    value = "OOM"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
                 settings[(db, engine, cls, query)] = (
                     row.get("group") or "",
@@ -603,6 +637,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 )
         run_disputes = disputes(run, engines)
         found += run_disputes
+        asymmetric += asymmetric_counts(run, engines)
         wrong = {(d.db, o.engine, d.cls, d.query) for d in run_disputes for o in d.outputs if o.vote in WRONG_VOTES}
         for key in sorted(wrong & repetitions.keys()):
             if isinstance(results.get(key), Timing):
@@ -626,6 +661,19 @@ def load(runs: list[Path], engines: Engines) -> Data:
             f"{len(lost_exports)} graph and engine pair(s) whose export failed, in an export band:\n"
             + table(["graph", "engine", "band"],
                     [list(lost) for lost in sorted(lost_exports)])
+        )
+    if memlimits:
+        note(
+            "Engine memory limits",
+            f"{len(memlimits)} experiment(s) whose engine ran out of the memory it may use (MEMLIMIT), "
+            "in an out-of-memory band:\n"
+            + table(["graph", "engine", "query", "run"], [list(m) for m in memlimits])
+        )
+    if asymmetric:
+        note(
+            "Row counts differ between orientations",
+            f"{len(asymmetric)} swapped instance(s) whose row count differs from the instance they swap:\n"
+            + table(["graph", "engine", "query", "rows", "swapped", "rows", "run"], asymmetric)
         )
     if below_1ms:
         note(

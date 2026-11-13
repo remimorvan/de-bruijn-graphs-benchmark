@@ -101,7 +101,7 @@ For each graph, on the node's local disk (`local_root`), it:
 Each of these steps is timed in `export.csv`. An export running longer than
 `export_timeout_min` is stopped and recorded `TIMEOUT`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
-database are not run, and get that export's status (`OOM`, `DISKFULL`,
+database are not run, and get that export's status (`OOM`, `MEMLIMIT`, `DISKFULL`,
 `TIMEOUT`, or `ERROR` for any other failure). A failed copy or build skips the graph.
 
 It refuses to start outside an OAR job holding one whole node (unless
@@ -198,16 +198,16 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (including a query killed by the kernel's OOM killer)/`DISKFULL` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), in `swap of` the instance a `<symmetric>` line swapped to make it (blank for a row's own instance), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (a process killed by the kernel's OOM killer)/`MEMLIMIT` (an engine out of the memory it may use)/`DISKFULL` |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
-| `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`DISKFULL` |
-| `mismatches.log` | the queries (class and parameters) on which engines, or the runs of one engine, disagreed |
+| `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`MEMLIMIT`/`DISKFULL` |
+| `mismatches.log` | the queries (class and parameters) on which engines, or the runs of one engine, disagreed, and the engines whose row counts differ between the two orientations of a `<symmetric>` instance |
 | `environment.log` | versions, machine, storage, databases, and the run's command line |
 | `databases.csv` | per graph: its numbers of nodes, edges, genomes (colours), colourings and annotations, total sequence length, CSV export size, and an estimate of its signed graph's diameter (in edges) |
 | `pip.log` | `pip freeze` of the venv |
 | `config.toml` | the config file, if any |
-| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, including a step killed by the kernel's OOM killer, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced, peak RSS of its largest process (MB), and the processes of the job the kernel's OOM killer killed meanwhile (blank where unknown) |
+| `export.csv` | full mode: per graph and step, in the order they ran (copy, copy and decompress, or build; each export; `sync` before each engine; `delete <export>` once no later engine reads it; `delete` for what is left): time (ms), status (`ok`, `ERROR`, `OOM`, a step killed by the kernel's OOM killer, `MEMLIMIT`, `DISKFULL`, `TIMEOUT`, `SKIPPED`, `INTERRUPTED`), size produced, peak RSS of its largest process (MB), and the processes of the job the kernel's OOM killer killed meanwhile (blank where unknown) |
 | `export_logs/` | full mode: the output of each step, and the vizitig build's own log |
 
 `time.csv`, `result.csv`, `databases.csv` and `export.csv` are rewritten after

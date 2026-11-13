@@ -113,6 +113,10 @@ experiment (quartile bars under `--all`, with a wide spread,
 `REPETITION_SPREAD`, so the bars show), `run-chromosomes` 3 (medians only), with each failure after two
 successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`); `run-overlap` has no `repetition`, `group` or
 `timeout (in ms)` column. Adding `run-overlap` to those two shows disputes overridden by a later run.
+Group `near` also holds a swapped instance (`SWAPS`, `swap of` set), on which
+lbug gives 2 rows on chr 21 (`ROW_COUNTS`), against 1 on its original: the
+orientation warning. duckdb20's bicoloured bubbles on chr 08 are `MEMLIMIT`
+(`SPECIAL`): the "Engine memory limits" warning.
 
 - Runs are merged in command-line order. An experiment (graph, engine, query
   class) present in several runs takes its value from the last one, but only
@@ -142,6 +146,12 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   run gives the experiment its value. On a terminal, the rows of wrong
   engines (other output, varies) are red and those of a tie yellow
   (`VOTE_COLOURS`); `plot.log` is plain, as always.
+- A swapped instance (`result.csv`'s `swap of`, from a `<symmetric>` line)
+  is plotted as one more instance of its graph's column, merged like the
+  others. A "Row counts differ between orientations" warning
+  (`asymmetric_counts()`) lists each graph, engine and swapped instance whose
+  row count differs from the instance it swaps (both with an output; runs
+  without the column have none).
 - Warnings listing several fields are tables (`table()`: aligned columns,
   integer ones right-aligned, 12 rows then `… and N more`): duplicates,
   errors, failed exports, partial columns; one-field lists use `listing()`.
@@ -181,12 +191,13 @@ successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`)
   with later rows taking the remainder. Each row aligns on the left and maintains
   consistent column widths across rows. `ERROR` and `SKIPPED` (written only by `--faster`, removed on
   2026-10-25) are dropped with a warning; `TIMEOUT`,
-  `DISKFULL` and `OOM` are drawn in shaded bands above the measured range,
+  `DISKFULL` and `OOM` (and `MEMLIMIT`, an engine out of the memory it may
+  use, listed in an "Engine memory limits" warning) are drawn in shaded bands above the measured range,
   in that order, then the three export bands, "export timeout"
   (`EXPORT_TIMEOUT`), "export out of memory" (`EXPORT_OOM`) and "export
   failed" (`NOEXPORT`), none a `time.csv` value: every row with a blank
   `repetition`, which the runner writes for a query not run because its
-  database's export failed, by its value (`TIMEOUT`, `OOM`, anything else:
+  database's export failed, by its value (`TIMEOUT`, `OOM` or `MEMLIMIT`, anything else:
   `ERROR`, `DISKFULL`; `EXPORT_FAILURES`; runs before 2026-11-13 wrote
   `ERROR` for an export's `TIMEOUT`, so theirs are "export failed"), but for the two
   values `NOT_RUN` of a class an engine has no file for, which get bands of

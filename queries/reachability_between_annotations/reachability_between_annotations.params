@@ -1,6 +1,7 @@
 # reachability_between_annotations.sqlite.sql, reachability_between_annotations_*.duckdb.sql, reachability_between_annotations.duckpgq.sql, reachability_between_annotations.lbug.cypher, reachability_between_annotations_*.neo4j.cypher, reachability_between_annotations.py, reachability_between_annotations.virtuoso.sparql
 # <output>      length:int
 # <dbname>      :LEFT                                   :RIGHT                                  :BLOCK    :MAXDEPTH
+# <symmetric>  :LEFT  :RIGHT
 # Params below: human, wheat and barley, consecutive exons of a transcript; a short path without an exon in between, few unitigs reachable
 # <group> short
 human_chr21_k31_f1    'Exon(exon-NM_058175.3-20)'      'Exon(exon-NM_058175.3-21)'      'Exon'    1415338

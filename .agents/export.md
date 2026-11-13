@@ -206,6 +206,12 @@ The former formats (`<graph>_{1,2,3}.nt`, base `http://example.org/`,
 `howto/ExportRdfEtRequetes.md`) are no longer written; the `.sparql` files
 with an `_N` suffix still assume them. Serving with Qlever: `howto/Qlever.md`.
 
+`export_qlever.sh` gives the index build half the available memory
+(`available_memory_mb()`, at least qlever-control's default 5 GB) as the
+Qleverfile's `STXXL_MEMORY` (user decision, 2026-11-13): with the default,
+barley's build (12.4 G triples, 11,304 partial vocabularies) stopped with
+`Insufficient memory for merging 796 blocks` at 5.6 GB of RSS (oar7015937).
+
 ## Build scripts
 
 Each `build_graphs/build_*.sh` takes at most one argument and, with `--name`

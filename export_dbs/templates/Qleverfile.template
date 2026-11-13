@@ -11,6 +11,7 @@ INPUT_FILES  = :INPUT_FILE
 INPUT_FILES     = :INPUT_FILE
 CAT_INPUT_FILES = cat ${INPUT_FILES}
 SETTINGS_JSON   = { "num-triples-per-batch": 1000000 }
+STXXL_MEMORY    = :STXXL_MEMORY
 MATERIALIZED_VIEWS = { "directannot" : "select ?annotfullname ?port where { ?port <http://dbgbench/unitig> ?x . ?x <http://dbgbench/annotation> ?y . ?y <http://dbgbench/annotationFullname> ?annotfullname . }" }
 
 [server]

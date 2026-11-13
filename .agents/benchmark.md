@@ -253,9 +253,10 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   MaxQueryMem ¼ of 2026-10-23): NumberOfBuffers by its formula,
   `(Free Memory * 0.66)/8000` (its table: 5 450 000 for 64 GB), which with
   8 KiB buffers is 0.676 of the RAM; MaxDirtyBuffers ¾ of those (the page);
-  MaxQueryMem 0.16 (at least the default 2 GB) and `tn_max_memory` 0.16
-  (at least 1 GB, the default being 10⁹ bytes), so the three sum to about
-  the RAM above ~13 GB available (the floors overcommit smaller machines),
+  MaxQueryMem 0.16 (at least the default 2 GB) and `tn_max_memory` 0.25
+  (user decision, 2026-11-13, was 0.16: its 11 GB stopped reachability on
+  chr21 and covid; at least 1 GB, the default being 10⁹ bytes), so the three
+  sum to more than the RAM above ~13 GB available (the floors overcommit smaller machines),
   more than the other servers get (QLever's `-m` ⅔, Neo4j's heap and page
   cache ~0.8: a stated difference);
   ThreadsPerQuery the CPU count. The page
@@ -398,6 +399,19 @@ disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
 `mismatches.log`. Experiment counts (console, `environment.log`) count
 queries, not runs (`query_outcomes`).
 
+A class's `# <symmetric> :A :B` line (`read_symmetric`) adds, for each
+`.params` tuple, the tuple with the values of `:A` and `:B` swapped
+(`combo_swaps`; not when it is already a row's tuple, e.g. `:A` = `:B`), in
+the same group (`combo_groups`). Each is an instance of its own, cold, with
+its own section. `STATE.swaps` holds a graph's swaps, `STATE.swap_of` the
+running one's original, and `Row.swap_of` that original's label, written to
+the `swap of` column of `time.csv` and `result.csv`. After a graph's
+sections, `check_orientations` compares, per query and engine, the row counts
+of each swapped instance and its original (both with an output; hashes are
+not compared, as an orientation may name its rows differently): each
+difference is printed in red and logged in `mismatches.log`, and the run ends
+with their count.
+
 ## RAM and disk limits
 
 Disk is unbounded. RAM and CPUs are unbounded too, except under full mode's
@@ -476,8 +490,8 @@ queries, export scripts and `environment.log`'s probes alike:
 
 `oom_kills()` (now in `utils/resource_cap.py`) reads the process's own
 memory cgroup, so under the cap it counts the cap's. A Neo4j server that dies
-after that counter moved (since its start) makes the run `OOM`, like one
-dying of a Java `OutOfMemoryError` (`died_of_oom`): the cgroup's OOM killer
+after that counter moved (since its start) makes the run `OOM`, and one
+dying of a Java `OutOfMemoryError` `MEMLIMIT` (`died_of_oom`): the cgroup's OOM killer
 SIGKILLs the JVM, which then logs nothing. Kwollect's agent runs outside the cap. Times measured under
 it are not comparable with grappe runs (earlier full runs, uncapped).
 Checked on the laptop (2026-10-27, covid 256, sqlite3/DuckDB/LadybugDB): the
@@ -503,19 +517,23 @@ laptop (8 cores, 16 GB) and grappe; grappe's results are in
   321 s in oar6988755, 80 threads, cold) comes from the machine, not the
   thread count.
 
-`OOM` and `DISKFULL` are recorded when
-the engine itself fails for lack of memory or disk: an error whose message
-matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
+`MEMLIMIT` and `DISKFULL` are recorded when
+the engine itself fails for lack of memory or disk (`MEMLIMIT`: the memory it
+may use; since 2026-11-13, `OOM` before): an error whose message
+matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, QLever's
+`Insufficient memory for merging`, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
 `MemoryPoolOutOfMemoryError`/`OutOfMemoryError`, GDS's `Memory required to
 run … exceeds available memory`, its refusal to start an algorithm whose
 estimate exceeds the free heap: wheat's Yen's runs, 2026-10-25), and `TIMEOUT` for Neo4j's
-`Neo.ClientError.Transaction.TransactionTimedOut…`; also `OOM` for a
-Neo4j run whose server died of a Java `OutOfMemoryError`, and for a query
-killed by SIGKILL with no such message, likely by the kernel's OOM killer
-(`SIGKILLED`, as for exports; in both modes). Its message
-still goes to `errors.log`, under an `OOM`/`DISKFULL` header, and so does
+`Neo.ClientError.Transaction.TransactionTimedOut…`; also `MEMLIMIT` for a
+Neo4j run whose server died of a Java `OutOfMemoryError`. `OOM` is a process
+killed by the kernel: a Neo4j server after the cgroup's OOM-kill counter
+moved, a Virtuoso or QLever server killed by SIGKILL, and a query killed by
+SIGKILL, unless it reported a full disk (`SIGKILLED`, as for exports; in both
+modes). A server found killed after a `MEMLIMIT` message is `OOM` too.
+Its message still goes to `errors.log`, under an `OOM`/`MEMLIMIT`/`DISKFULL` header, and so does
 a note for a SIGKILL. Kùzu and LadybugDB keep their data in a buffer
 pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
 a query that needs more pages while all are pinned fails with
@@ -733,12 +751,14 @@ time includes the wrapper's Python start (some 30–50 ms) since 2026-10-26; a s
 SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
 `Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
 session, outside the group, and only `neo4j_server.py` (in the group) can
-stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status: `OOM`/`DISKFULL` when the log matches
-`ENGINE_FAILURES`, else `OOM` if the job's OOM-kill counter moved during
-the step and `ERROR` if it did not; without a counter, `OOM` too for a
-SIGKILL without message (on a whole node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
-took the node down to 3.4 GiB free on 2026-10-18), else `ERROR`, with the
-log's tail in `errors.log` (`BUILD` header). An engine whose database such
+stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status (`failure_status`): `DISKFULL` when the log
+matches `ENGINE_FAILURES`' disk pattern, else `OOM` if the job's OOM-kill
+counter moved during the step, or, without a counter, for a SIGKILL (on a
+whole node, the OOM killer: the lbug export of covid_032768g, 818 M
+colourings, took the node down to 3.4 GiB free on 2026-10-18), else
+`MEMLIMIT` if the log matches its memory pattern (DuckDB's `Out of Memory
+Error` on barley's colours, QLever's `Insufficient memory for merging` on
+barley's index, 2026-11-12), else `ERROR`, with the log's tail in `errors.log` (`BUILD` header). An engine whose database such
 a failure left missing (its stage in `ENGINE_STAGE`, through `SKIPPED`
 stages to the one that failed) is in
 `STATE.lost_exports` (cleared for the graph at each `before_graph`, set at
@@ -757,7 +777,7 @@ not including the stop (a Ctrl-C during that stop is re-raised once
 recorded). A failed stage's work directories (`dbs/.<graph><suffix>.*`, e.g.
 the Neo4j and Virtuoso exports') are removed with its outputs, in case the
 stop's SIGKILL cut their own cleanup short. Its engine's queries get the
-export's `TIMEOUT` (`lost_query_value`: `OOM`/`DISKFULL`/`TIMEOUT` pass
+export's `TIMEOUT` (`lost_query_value`: `OOM`/`MEMLIMIT`/`DISKFULL`/`TIMEOUT` pass
 through, anything else is `ERROR`); their blank `repetition` keeps the plots
 from drawing them in the query timeout band, and the console summary shows
 them red and ranks them as an `ERROR` (`QueryRuns.export_timed_out`), not

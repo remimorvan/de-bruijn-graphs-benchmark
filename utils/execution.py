@@ -53,14 +53,16 @@ LOST_CONNECTION = re.compile(r"08S01|Lost connection|Connect failed")
 # curl's errors when no server answers: cannot connect, empty reply
 CURL_NO_SERVER = re.compile(r"^curl: \((7|52)\)", re.M)
 
-# kind of a failure that the engine itself reports, by its error message
+# kind of a failure that the engine itself reports, by its error message; "memlimit": it ran out of
+# the memory it may use, as opposed to "oom", a process killed by the kernel's OOM killer
 ENGINE_FAILURES = (
     ("diskfull", re.compile(r"No space left on device|database or disk is full")),
-    ("oom", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
-                       r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
-                       r"|Memory required to run .* exceeds available memory"
-                       r"|Exceeded \d+ bytes in transitive temp memory"
-                       r"|Tried to allocate .* but only .* available|std::bad_alloc", re.IGNORECASE)),
+    ("memlimit", re.compile(r"Buffer manager exception: Unable to allocate memory|out of memory|\bMemoryError\b"
+                            r"|MemoryPoolOutOfMemoryError|OutOfMemoryError"
+                            r"|Memory required to run .* exceeds available memory"
+                            r"|Exceeded \d+ bytes in transitive temp memory"
+                            r"|Insufficient memory for merging"
+                            r"|Tried to allocate .* but only .* available|std::bad_alloc", re.IGNORECASE)),
     ("timeout", re.compile(r"Neo\.ClientError\.Transaction\.TransactionTimedOut"
                            r'|"exception":\s*"Operation timed out')),
 )
@@ -192,7 +194,7 @@ def save_result(kind: str, raw_path: Path, qtype: str,
     """If the experiment succeeded, post-processes (untimed) the raw captured
     output into (n_rows, sha). Either way, removes the raw file.
     Returns (None, None) when there's nothing to read
-    (TIMEOUT, ERROR, OOM, DISKFULL)."""
+    (TIMEOUT, ERROR, OOM, MEMLIMIT, DISKFULL)."""
     try:
         if kind == "ok":
             # TODO for debugging, to be removed. Writes the query results only if the debug dir exists
@@ -301,10 +303,10 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
     err_path.unlink(missing_ok=True)
     if proc.returncode == 0:
         return "ok", elapsed_ms, None
-    # a SIGKILL with no message comes from the OOM killer
-    if proc.returncode in SIGKILLED and engine_failure("error", stderr_text) == "error":
+    # a SIGKILL comes from the OOM killer, unless the engine said its disk was full
+    if proc.returncode in SIGKILLED and engine_failure("error", stderr_text) != "diskfull":
         return "oom", None, "\n".join(filter(None, (stderr_text.rstrip("\n"),
-                                                     "killed by SIGKILL with no message: likely the OOM killer")))
+                                                     "killed by SIGKILL: likely the OOM killer")))
     return "error", None, stderr_text
 
 
@@ -314,7 +316,7 @@ def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: s
     rest = (n_rows, sha, repetition)
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
-    elif kind in ("oom", "diskfull"):
+    elif kind in ("oom", "memlimit", "diskfull"):
         value = kind.upper()
         emit(dbname, engine, queryclass, queryname, label, value, *rest)
         if err:
@@ -327,7 +329,7 @@ def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: s
 
 
 def engine_failure(kind: str, err: str | None) -> str:
-    """'oom' or 'diskfull' for an error the engine reports as one, else kind."""
+    """'memlimit' or 'diskfull' for an error the engine reports as one, else kind."""
     if kind == "error" and err:
         for failure, pattern in ENGINE_FAILURES:
             if pattern.search(err):
@@ -383,10 +385,12 @@ def run_cli(dbname: str, engine: str, queryclass: str, queryname: str, label: st
                 kind, ms = "error", None
         kind = engine_failure(kind, err)
         # a dropped connection gives the dying server a moment to exit
-        if (engine == NEO4J_ENGINE and kind in ("error", "timeout") and isinstance(STATE.server, Neo4jServer)
-                and STATE.server.died_of_oom(5 if "ServiceUnavailable" in (err or "") else 0)):
-            kind = "oom"
-            err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{STATE.server.log_tail()}"
+        server = STATE.server
+        if engine == NEO4J_ENGINE and kind in ("error", "timeout", "memlimit") and isinstance(server, Neo4jServer):
+            death = server.died_of_oom(5 if "ServiceUnavailable" in (err or "") else 0)
+            if death is not None:
+                kind = death
+                err = f"{err or ''}\nthe Neo4j server died; its log ended with:\n{server.log_tail()}"
         n_rows, sha = save_result(kind, raw_path, qtype=qtype, queryclass=queryclass)
         finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
                  repetition)
@@ -490,7 +494,7 @@ def run_virtuoso(dbname: str, engine: str, queryclass: str, queryname: str, labe
             STATE.server_stale = True
         # a dropped connection gives the dying server a moment to exit
         dropped = kind == "error" and LOST_CONNECTION.search(err or "") is not None
-        if kind in ("error", "timeout") and server.killed(2 if dropped else 0):
+        if kind in ("error", "timeout", "memlimit") and server.killed(2 if dropped else 0):
             kind = "oom"
             err = f"{err or ''}\nthe Virtuoso server was killed; its log ended with:\n{server.log_tail()}"
         n_rows, sha = save_result(kind, raw_path, qtype="virtuoso.sparql", queryclass=queryclass)
@@ -584,7 +588,7 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             STATE.server_stale = True
         # a dropped connection gives the dying server a moment to exit
         dropped = kind == "error" and CURL_NO_SERVER.search(err or "") is not None
-        if kind in ("error", "timeout") and server.killed(2 if dropped else 0):
+        if kind in ("error", "timeout", "memlimit") and server.killed(2 if dropped else 0):
             kind = "oom"
             err = f"{err or ''}\nthe QLever server was killed; its log ended with:\n{server.log_tail()}"
         n_rows, sha = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
@@ -597,8 +601,8 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
 
 def lost_query_value(export_status: str) -> str:
     """time.csv's value for a query whose database's export failed with `export_status`:
-    OOM, DISKFULL and TIMEOUT pass through, anything else is ERROR."""
-    return export_status if export_status in ("OOM", "DISKFULL", "TIMEOUT") else "ERROR"
+    OOM, MEMLIMIT, DISKFULL and TIMEOUT pass through, anything else is ERROR."""
+    return export_status if export_status in ("OOM", "MEMLIMIT", "DISKFULL", "TIMEOUT") else "ERROR"
 
 
 def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) -> None:
@@ -967,6 +971,7 @@ def record_not_run(dbname: str, engine: str, class_combos: dict[str, list[tuple[
             continue
         for combo in combos:
             STATE.group = class_groups[queryclass][combo]
+            STATE.swap_of = STATE.swaps.get(queryclass, {}).get(combo)
             STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
             label = f"{queryclass}[{','.join(combo)}]" if combo else queryclass
             emit(dbname, engine, queryclass, queryclass, label, value, repetition=None)
@@ -999,6 +1004,7 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                 continue
             for combo in combos:
                 STATE.group = class_groups[queryclass][combo]
+                STATE.swap_of = STATE.swaps.get(queryclass, {}).get(combo)
                 STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
                 n_before = len(STATE.rows)
                 for spec in engine_specs[queryclass]:

@@ -16,7 +16,8 @@ fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DBNAME="$1"
 
-DBDIR="${DBG_DBS_DIR:-$(cd "$HERE/.." && pwd)/dbs}"
+CODE="$(cd "$HERE/.." && pwd)"
+DBDIR="${DBG_DBS_DIR:-$CODE/dbs}"
 TEMPLATE="$HERE/templates/Qleverfile.template"
 
 # Check that qlever is available
@@ -46,8 +47,14 @@ DESCRIPTION="QLever database for ${DBNAME} - $(date +%Y-%m-%d-%H-%M-%S)"
 # Generate a random access token
 ACCESS_TOKEN="$(openssl rand -hex 16)"
 
+# The index build's memory: half the available memory, at least qlever's default 5 GB
+STXXL_GB="$(cd "$CODE" && "$CODE/venv/bin/python" -c \
+	'from utils.resource_cap import available_memory_mb; print(max(5, available_memory_mb() // 2 // 1024))' \
+	2> /dev/null || echo 5)"
+
 # Generate Qleverfile from template
 sed -e "s|:DBNAME|${DBNAME}|g" \
+    -e "s|:STXXL_MEMORY|${STXXL_GB}G|g" \
     -e "s|:DESCRIPTION|${DESCRIPTION}|g" \
     -e "s|:INPUT_FILE|${DBNAME}.nt|g" \
     -e "s|:ACCESS_TOKEN|${ACCESS_TOKEN}|g" \
