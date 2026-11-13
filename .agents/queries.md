@@ -302,8 +302,16 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
 - On the human graphs, the exon-free unitigs reachable from an exon are
   either a few hundred (node, sign) states at most or one giant component:
   1.26 M of chr21's 1.42 M states, 3.64 M of chr08's 4.11 M, reached from
-  ~80% of exons. The `.py` has no early exit, so any pair in it explores the
-  whole component (`nx_sqlite_signed`: ~55 s on chr21, 165–210 s on chr08).
+  ~80% of exons. Until 2026-11-13 the `.py` had no early exit, so any pair in
+  it explored the whole component (`nx_sqlite_signed`: ~55 s on chr21,
+  165–210 s on chr08). It now runs a bidirectional Dijkstra from a
+  virtual source (weight-0 edges to the `:LEFT` states) to a virtual sink
+  (an edge of weight len(r) from each `:RIGHT` state r), on the graph
+  wrapped in `WithEnds` (`_succ`, `_pred`, `in` and `is_directed` only).
+  The Dijkstra is a copy of networkx 2.8's `bidirectional_dijkstra` keeping
+  only distances: networkx's builds the path to every node it relaxes
+  (`paths[dir][w] = paths[dir][v] + [w]`). On covid 256/2048 it gives the
+  old outputs.
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.

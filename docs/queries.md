@@ -62,7 +62,8 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`). `reachability_between_annotations` enumerates walks in SQLite
 and runs Bellman–Ford in DuckDB, whose two `.duckdb.sql` queries drop the
-paths no shorter than the shortest path found so far. Dijkstra variants for
+paths no shorter than the shortest path found so far; the `.py` runs a
+copy of networkx's bidirectional Dijkstra that keeps no paths. Dijkstra variants for
 SQLite and DuckDB, never faster, are in
 `queries/_archive/reachability_between_annotations/`.
 
