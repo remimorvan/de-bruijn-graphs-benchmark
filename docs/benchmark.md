@@ -99,11 +99,10 @@ For each graph, on the node's local disk (`local_root`), it:
 4. deletes what is left.
 
 Each of these steps is timed in `export.csv`. An export running longer than
-`export_timeout_min` is stopped and recorded `TIMEOUT`; its engine's queries
-then get `ERROR`. A failed export skips only the
+`export_timeout_min` is stopped and recorded `TIMEOUT`. A failed export skips only the
 exports built from it; the queries of the engines that lose their
-database are not run, and get that export's status (`OOM`, `DISKFULL` or
-`ERROR`). A failed copy or build skips the graph.
+database are not run, and get that export's status (`OOM`, `DISKFULL`,
+`TIMEOUT`, or `ERROR` for any other failure). A failed copy or build skips the graph.
 
 It refuses to start outside an OAR job holding one whole node (unless
 `--not-whole-node`), or on a local root that is not on a local disk (tmpfs and
@@ -162,7 +161,7 @@ reachability_between_annotations = { short = 10, long = 120 }
 source = "export"             # or "build"
 vizitig_dir = "~/.vizitig"    # optional: where "export" copies graphs from
 local_root = "/tmp/dbg-bench-{job}"  # optional; {job}: the OAR job id
-export_timeout_min = 120      # optional: no cap on an export
+export_timeout_min = 240      # optional: no cap on an export
 memory_gib = 64               # optional, with threads: the resource cap
 threads = 32
 ```

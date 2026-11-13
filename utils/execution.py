@@ -597,8 +597,8 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
 
 def lost_query_value(export_status: str) -> str:
     """time.csv's value for a query whose database's export failed with `export_status`:
-    OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
-    return export_status if export_status in ("OOM", "DISKFULL") else "ERROR"
+    OOM, DISKFULL and TIMEOUT pass through, anything else is ERROR."""
+    return export_status if export_status in ("OOM", "DISKFULL", "TIMEOUT") else "ERROR"
 
 
 def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) -> None:

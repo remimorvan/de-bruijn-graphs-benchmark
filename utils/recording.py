@@ -121,6 +121,12 @@ class QueryRuns:
         return next((r for r in self.rows if r.value in NOT_TIMED), None)
 
     @property
+    def export_timed_out(self) -> bool:
+        """Whether the query never ran, its database's export having timed out."""
+        failure = self.failure
+        return failure is not None and failure.value == "TIMEOUT" and failure.repetition is None
+
+    @property
     def times(self) -> list[float]:
         return [float(r.value) for r in self.rows if r.value not in NOT_TIMED]
 
@@ -148,7 +154,8 @@ class QueryRuns:
     def sort_key(self) -> tuple[int, float, str, str]:
         failure = self.failure
         if failure is not None:
-            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, NOT_IMPLEMENTED: 5, NOT_EXPRESSIBLE: 6}.get(failure.value, 4)
+            rank = 4 if self.export_timed_out else {
+                "TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, NOT_IMPLEMENTED: 5, NOT_EXPRESSIBLE: 6}.get(failure.value, 4)
             return (rank, 0.0, self.queryname, self.engine)
         return (0, statistics.median(self.times), self.queryname, self.engine)
 
@@ -183,7 +190,7 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         status = g.status()
         if failure is None:
             status = dim(status) if mismatch else green(status)
-        elif failure.value == "TIMEOUT":
+        elif failure.value == "TIMEOUT" and not g.export_timed_out:
             status = yellow(status)
         elif failure.value in ("OOM", "DISKFULL"):
             status = magenta(status)

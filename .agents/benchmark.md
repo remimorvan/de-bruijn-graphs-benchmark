@@ -756,9 +756,13 @@ deletes) is capped at `[full] export_timeout_min` (none when absent): past it,
 not including the stop (a Ctrl-C during that stop is re-raised once
 recorded). A failed stage's work directories (`dbs/.<graph><suffix>.*`, e.g.
 the Neo4j and Virtuoso exports') are removed with its outputs, in case the
-stop's SIGKILL cut their own cleanup short. Its engine's queries get `ERROR`, not the
-export's `TIMEOUT` (`lost_query_value`: only `OOM`/`DISKFULL` pass through),
-so no plot draws them in a query timeout band. A Python step (`_timed`) that
+stop's SIGKILL cut their own cleanup short. Its engine's queries get the
+export's `TIMEOUT` (`lost_query_value`: `OOM`/`DISKFULL`/`TIMEOUT` pass
+through, anything else is `ERROR`); their blank `repetition` keeps the plots
+from drawing them in the query timeout band, and the console summary shows
+them red and ranks them as an `ERROR` (`QueryRuns.export_timed_out`), not
+as a query's timeout. Runs before 2026-11-13 wrote
+`ERROR` for an export's `TIMEOUT`. A Python step (`_timed`) that
 raises any `Exception` is `ERROR`, its traceback in `errors.log` (only
 `BaseException` is `INTERRUPTED`); a
 stage that exits 0 without its main output (first suffix), or whose outputs

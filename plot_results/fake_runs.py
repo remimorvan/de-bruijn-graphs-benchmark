@@ -46,7 +46,9 @@ SPECIAL = {
 LOST_EXPORTS = {
     ("covid_100000g_k31_f1", "lbug"): "ERROR",
     ("human_chr01_k31_f1", "duckdb20"): "OOM",
+    ("wheat_chr4D_k63_f1", "neo4j"): "TIMEOUT",
 }
+EXPORT_TIMEOUT_MIN = 120
 # (engine, query class) with no query file -> its value, given to each of its queries, not run
 NOT_RUN = {
     ("duckpgq", "bicoloured_bubbles"): "NOT_EXPRESSIBLE",
@@ -104,7 +106,8 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
     overrides = "" if old else "".join(f"timeout {cls}.{group}  {ms * timeout_factor} ms\n"
                                        for (cls, group), ms in GROUP_TIMEOUT_MS.items())
     (run / "environment.log").write_text(f"[run]\nstarted       invented\n"
-                                         f"timeout       {TIMEOUT_MS * timeout_factor} ms\n" + overrides)
+                                         f"timeout       {TIMEOUT_MS * timeout_factor} ms\n" + overrides
+                                         + ("" if old else f"export timeout  {EXPORT_TIMEOUT_MIN} min\n"))
     with (run / "databases.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "nodes", "genomes", "colourings", "annotations", "sequences (bp)",
