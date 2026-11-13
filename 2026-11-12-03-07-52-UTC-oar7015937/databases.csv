@@ -1,0 +1,2 @@
+database,nodes,edges,genomes,colourings,annotations,sequences (bp),csv size (bytes),diameter (signed graph)
+barley_chr1H_k31_f1,105819676,330986816,76,3750947478,960662,4248609757,83674271091,1408

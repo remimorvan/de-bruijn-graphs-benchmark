@@ -1,0 +1,225 @@
+===== BUILD OOM | barley_chr1H_k31_f1 | duckdb =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-12-03-07-52-UTC-oar7015937/export_logs/barley_chr1H_k31_f1/duckdb.log)
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+INSERT INTO
+	colors
+SELECT
+	node,
+	colorid,
+	abundance
+FROM
+	colors_staging;
+
+DROP TABLE colors_staging;
+
+CREATE TABLE graph_info (
+	name VARCHAR NOT NULL PRIMARY KEY,
+	k INTEGER NOT NULL
+);
+
+INSERT INTO
+	graph_info
+SELECT
+	name,
+	k
+FROM
+	sqlite.graph_info;
+
+EXPORT DATABASE 'barley_chr1H_k31_f1_parquet' (FORMAT parquet);
+no OOM kill counted during this step
+
+===== OOM | barley_chr1H_k31_f1 | duckdb15 | (all) | (all) =====
+no database: its duckdb export failed (OOM); its 6 queries are not run
+
+===== OOM | barley_chr1H_k31_f1 | duckdb20 | (all) | (all) =====
+no database: its duckdb export failed (OOM); its 6 queries are not run
+
+===== OOM | barley_chr1H_k31_f1 | duckpgq | (all) | (all) =====
+no database: its duckdb export failed (OOM); its 5 queries are not run
+
+===== BUILD OOM | barley_chr1H_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-12-03-07-52-UTC-oar7015937/export_logs/barley_chr1H_k31_f1/lbug.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: line 52: 382679 Killed                  "$ENGINE" ${DBG_LBUG_BUFFER_MB:+-d "$DBG_LBUG_BUFFER_MB"} -m csv -s -b "$DB" < "$TMP_CYPHER"
+     382680 Done                    | tee "${TMP_OUT:?}"
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_pg.sh: lbug failed to build barley_chr1H_k31_f1.lbug (exit code 137)
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | barley_chr1H_k31_f1 | lbug | (all) | (all) =====
+no database: its lbug export failed (OOM); its 6 queries are not run
+
+===== OOM | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045124797.1-9)','Exon(exon-XM_045115616.1-14)','Exon',211639352] =====
+[#C9A4]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 53771)) (ResolvedIPv4Address(('127.0.0.1', 53771))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 53771)) (ResolvedIPv4Address(('127.0.0.1', 53771)))
+
+the Neo4j server died; its log ended with:
+2026-11-12 13:46:35.894+0000 INFO  Started.
+2026-11-12 13:46:37.595+0000 INFO  Called db.clearQueryCaches(): Query caches successfully cleared of 3 queries.
+2026-11-12 13:47:24.521+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Start
+2026-11-12 13:47:24.522+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation :: Start
+2026-11-12 13:48:24.201+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 0%
+2026-11-12 13:49:32.519+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 1%
+2026-11-12 13:51:23.000+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 2%
+2026-11-12 13:52:36.491+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 3%
+2026-11-12 13:54:27.127+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 4%
+2026-11-12 13:55:39.849+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 5%
+2026-11-12 13:57:29.054+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 6%
+2026-11-12 13:58:44.136+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 7%
+2026-11-12 14:00:30.976+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 8%
+2026-11-12 14:03:35.075+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 9%
+2026-11-12 14:05:04.475+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 10%
+2026-11-12 14:07:44.103+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 11%
+2026-11-12 14:12:30.567+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 12%
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-12 13:46:35.894+0000 INFO  Started.
+2026-11-12 13:46:37.595+0000 INFO  Called db.clearQueryCaches(): Query caches successfully cleared of 3 queries.
+2026-11-12 13:47:24.521+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Start
+2026-11-12 13:47:24.522+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation :: Start
+2026-11-12 13:48:24.201+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 0%
+2026-11-12 13:49:32.519+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 1%
+2026-11-12 13:51:23.000+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 2%
+2026-11-12 13:52:36.491+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 3%
+2026-11-12 13:54:27.127+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 4%
+2026-11-12 13:55:39.849+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 5%
+2026-11-12 13:57:29.054+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 6%
+2026-11-12 13:58:44.136+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 7%
+2026-11-12 14:00:30.976+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 8%
+2026-11-12 14:03:35.075+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 9%
+2026-11-12 14:05:04.475+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 10%
+2026-11-12 14:07:44.103+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 11%
+2026-11-12 14:12:30.567+0000 INFO  [5cfc00a4-b730-40f2-b570-e019d44a9e47] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51620]] Graph aggregation :: Update aggregation 12%
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== OOM | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045128704.1-1)','Exon(exon-XM_045128704.1-2)','Exon',211639352] =====
+[#9646]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 43549)) (ResolvedIPv4Address(('127.0.0.1', 43549))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 43549)) (ResolvedIPv4Address(('127.0.0.1', 43549)))
+
+the Neo4j server died; its log ended with:
+2026-11-12 16:43:43.469+0000 INFO  Started.
+2026-11-12 16:43:44.930+0000 INFO  Called db.clearQueryCaches(): Query caches successfully cleared of 3 queries.
+2026-11-12 16:44:34.242+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Start
+2026-11-12 16:44:34.243+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation :: Start
+2026-11-12 16:45:34.199+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 0%
+2026-11-12 16:46:42.784+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 1%
+2026-11-12 16:48:34.053+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 2%
+2026-11-12 16:49:48.428+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 3%
+2026-11-12 16:51:41.125+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 4%
+2026-11-12 16:52:54.432+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 5%
+2026-11-12 16:54:44.705+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 6%
+2026-11-12 16:56:00.408+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 7%
+2026-11-12 16:57:48.226+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 8%
+2026-11-12 17:00:53.080+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 9%
+2026-11-12 17:02:22.779+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 10%
+2026-11-12 17:05:01.345+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 11%
+2026-11-12 17:09:37.063+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 12%
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-12 16:43:43.469+0000 INFO  Started.
+2026-11-12 16:43:44.930+0000 INFO  Called db.clearQueryCaches(): Query caches successfully cleared of 3 queries.
+2026-11-12 16:44:34.242+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Start
+2026-11-12 16:44:34.243+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation :: Start
+2026-11-12 16:45:34.199+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 0%
+2026-11-12 16:46:42.784+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 1%
+2026-11-12 16:48:34.053+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 2%
+2026-11-12 16:49:48.428+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 3%
+2026-11-12 16:51:41.125+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 4%
+2026-11-12 16:52:54.432+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 5%
+2026-11-12 16:54:44.705+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 6%
+2026-11-12 16:56:00.408+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 7%
+2026-11-12 16:57:48.226+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 8%
+2026-11-12 17:00:53.080+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 9%
+2026-11-12 17:02:22.779+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 10%
+2026-11-12 17:05:01.345+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 11%
+2026-11-12 17:09:37.063+0000 INFO  [7e93b3b1-0750-472d-83a5-ddbde42ba5ed] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38470]] Graph aggregation :: Update aggregation 12%
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045124797.1-9)','Exon(exon-XM_045115616.1-14)','Exon',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128704.1-1)','Exon(exon-XM_045128704.1-2)','Exon',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006621641.1-1)',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045124797.1-9)','Exon(exon-XM_045115616.1-14)','Exon',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128486.1-9)','Exon(exon-XM_045128486.1-10)','Exon',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128704.1-1)','Exon(exon-XM_045128704.1-2)','Exon',211639352] =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | simple_bubbles | simple_bubbles =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | nx_sqlite_signed_ram | tips | tips =====
+killed by SIGKILL with no message: likely the OOM killer
+
+===== BUILD OOM | barley_chr1H_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-12-03-07-52-UTC-oar7015937/export_logs/barley_chr1H_k31_f1/virtuoso.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py: loading failed:
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+at line 2 of Top-Level:
+rdf_loader_run()
+
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | barley_chr1H_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (OOM); its 5 queries are not run
+
+===== BUILD OOM | barley_chr1H_k31_f1 | qlever =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-12-03-07-52-UTC-oar7015937/export_logs/barley_chr1H_k31_f1/qlever.log)
+2026-11-13 03:49:01.936 - INFO: Triples sorted: 12,290,000,000 [average speed 9.3 M/s, last batch 34.4 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:02.803 - INFO: Triples sorted: 12,300,000,000 [average speed 9.3 M/s, last batch 11.5 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:03.655 - INFO: Triples sorted: 12,310,000,000 [average speed 9.3 M/s, last batch 11.7 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:03.928 - INFO: Triples sorted: 12,320,000,000 [average speed 9.3 M/s, last batch 36.6 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:04.792 - INFO: Triples sorted: 12,330,000,000 [average speed 9.3 M/s, last batch 11.6 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:05.598 - INFO: Triples sorted: 12,340,000,000 [average speed 9.3 M/s, last batch 12.4 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:05.897 - INFO: Triples sorted: 12,350,000,000 [average speed 9.4 M/s, last batch 33.5 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:06.694 - INFO: Triples sorted: 12,360,000,000 [average speed 9.4 M/s, last batch 12.5 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:07.495 - INFO: Triples sorted: 12,370,000,000 [average speed 9.4 M/s, last batch 12.5 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:08.344 - INFO: Triples sorted: 12,380,000,000 [average speed 9.4 M/s, last batch 11.8 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:08.640 - INFO: Triples sorted: 12,390,000,000 [average speed 9.4 M/s, last batch 33.7 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:09.459 - INFO: Triples sorted: 12,400,000,000 [average speed 9.4 M/s, last batch 12.2 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:10.080 - INFO: Triples sorted: 12,410,000,000 [average speed 9.4 M/s, last batch 16.1 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:10.370 - INFO: Triples sorted: 12,420,000,000 [average speed 9.4 M/s, last batch 34.5 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:10.679 - INFO: Triples sorted: 12,430,000,000 [average speed 9.4 M/s, last batch 32.4 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:10.739 - INFO: Number of inputs to `uniqueView`: 12,431,484,918
+2026-11-13 03:49:10.739 - INFO: Number of unique elements: 12,431,484,918
+2026-11-13 03:49:10.739 - INFO: Triples sorted: 12,431,484,918 [average speed 9.4 M/s, last batch 32.4 M/s, fastest 58.9 M/s, slowest 5.8 M/s] 
+2026-11-13 03:49:11.072 - INFO: Statistics for SPO: #relations = 4,068,440,498, #blocks = 265,267, #triples = 12,431,484,918
+2026-11-13 03:49:11.072 - INFO: Statistics for SOP: #relations = 4,068,440,498, #blocks = 265,267, #triples = 12,431,484,918
+2026-11-13 03:49:11.243 - INFO: Number of distinct patterns: 8
+2026-11-13 03:49:11.243 - INFO: Number of subjects with pattern: 4,068,440,498 [all]
+2026-11-13 03:49:11.243 - INFO: Total number of distinct subject-predicate pairs: 8,666,530,300
+2026-11-13 03:49:11.243 - INFO: Average number of predicates per subject: 2.1
+2026-11-13 03:49:11.243 - INFO: Average number of subjects per predicate: 666,656,177
+2026-11-13 03:49:14.321 - INFO: Index at barley_chr1H_k31_f1 was unloaded.
+2026-11-13 03:49:14.321 - ERROR: Creating the index for QLever failed with the following exception: Insufficient memory for merging 796 blocks. Please increase the memory settings
+[31mBuilding the index failed: Command failed with exit code 2,  nothing written to stderr (stdout: None)[0m
+
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_qlever.sh: qlever index failed for barley_chr1H_k31_f1
+no OOM kill counted during this step
+
+===== OOM | barley_chr1H_k31_f1 | qlever | (all) | (all) =====
+no database: its qlever export failed (OOM); its 5 queries are not run
+
