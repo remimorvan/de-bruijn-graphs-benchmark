@@ -97,7 +97,7 @@ WITH RECURSIVE
 			bn2.node || CASE s2.sign WHEN 1 THEN '+' ELSE '-' END
 		FROM
 			endpoints AS bn1
-			JOIN endpoints AS bn2 ON bn1.node <> bn2.node
+			JOIN endpoints AS bn2 ON bn1.node < bn2.node
 			CROSS JOIN alltwocolors
 			CROSS JOIN allsigns AS s1
 			CROSS JOIN allsigns AS s2
@@ -213,7 +213,7 @@ WITH RECURSIVE
 			leftnode = rightnode
 			AND leftsign = rightsign
 	),
-	-- Complete paths, and edges between two endpoints as paths of either colour
+	-- Complete paths, and edges from an endpoint to a larger one as paths of either colour
 	paths AS (
 		SELECT
 			*
@@ -232,6 +232,8 @@ WITH RECURSIVE
 			JOIN edges ON edges.source = e1.node
 			JOIN endpoints AS e2 ON e2.node = edges.target
 			CROSS JOIN alltwocolors
+		WHERE
+			edges.source < edges.target
 	)
 	-- Output
 SELECT
@@ -243,8 +245,7 @@ FROM
 	paths
 	JOIN color_names ON color_names.id = paths.colorid
 WHERE
-	paths.sourcenode < paths.targetnode
-	AND EXISTS (
+	EXISTS (
 		SELECT
 			1
 		FROM

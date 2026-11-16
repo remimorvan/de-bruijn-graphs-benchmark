@@ -65,7 +65,10 @@ and runs Bellman–Ford in DuckDB, whose two `.duckdb.sql` queries drop the
 paths no shorter than the shortest path found so far; the `.py` runs a
 copy of networkx's bidirectional Dijkstra that keeps no paths. Dijkstra variants for
 SQLite and DuckDB, never faster, are in
-`queries/_archive/reachability_between_annotations/`.
+`queries/_archive/reachability_between_annotations/`. SQLite and DuckDB run
+`bicoloured_bubbles` twice: from both ends of each pair of endpoints at once
+(`bicoloured_bubbles`), and from each endpoint alone, like the `.py`
+(`bicoloured_bubbles_onesided`).
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

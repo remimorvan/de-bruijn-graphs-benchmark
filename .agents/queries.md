@@ -363,7 +363,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
 - `bicoloured_bubbles`'s SQL seeds its bidirectional search with every
-  ordered pair of endpoints and every pair of signs: 8 × |E|² rows, E the
+  pair of endpoints s < t (every ordered pair before 2026-11-16, when the
+  output's s < t filter moved to the seeds), every pair of signs and both
+  colours: 4 × |E|² rows (8 × |E|² before), E the
   nodes having both colours and tagged with `:REGION`. Without `:REGION`
   (E = B, all nodes having both colours; 2026-10-24) |B| was 1.8 k–24 k on
   covid 128–32768 (`BS007347.1`/`BS010629.1`), 0.42 M / 2.9 M on human
@@ -372,6 +374,19 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
   and 2 s. Wheat and barley carry only Exon labels, the largest holding
   ~400–520 (wheat) and ~2.5 k (barley) nodes of B.
+- `bicoloured_bubbles_onesided` (2026-11-16) avoids that pairing: it
+  extends the paths from each endpoint state (2 × 2 × |E| seeds), as the
+  `.py` does, and a path ends when its next step is onto an endpoint (an
+  edge to one, from the seed itself, is a path of either colour). Its rows
+  are a sum over endpoints, not a product over pairs of them; its s < t
+  filter is in `paths`, the earliest point where t is known.
+  `bicoloured_bubbles`, two-sided, stops each pair's halves when one of them dies, but
+  stores every left half with every right half. Same output as
+  `bicoloured_bubbles` on covid 256/2048 (3 `:REGION`s each, SQLite and
+  DuckDB 1.5.5/2.0.0) and on covid 256 with every node of B an endpoint;
+  two-sided with ordered pairs → two-sided with s < t → one-sided, covid
+  2048 `gp02`: SQLite 31 → 15.6 → 0.55 s, DuckDB 2.0 0.68 → 0.40 → 0.06 s;
+  covid 256 with E = B, DuckDB 2.0: 7.8 → 3.0 → 0.05 s (laptop, 2026-11-16).
 - `bicoloured_bubbles`' SQL never extends onto an endpoint: its recursion
   finds the paths with an internal node, and an edge between two endpoints
   is joined in at output as a path of either colour. Letting the search
