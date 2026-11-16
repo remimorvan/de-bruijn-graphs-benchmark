@@ -4,13 +4,35 @@
 # <dbname>      :COLORTOP       :COLORDOWN    :REGION                     :MAXDEPTH
 # <symmetric>  :COLORTOP  :COLORDOWN
 covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    6590
+covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    6590
+covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    6590
 covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    10464
+covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    10464
+covid_000256g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    10464
 covid_000512g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    16866
+covid_000512g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    16866
+covid_000512g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    16866
 covid_002048g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    40448
+covid_002048g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    40448
+covid_002048g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    40448
 covid_008192g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    81404
+covid_008192g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    81404
+covid_008192g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    81404
 covid_032768g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    139858
+covid_032768g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp07)'    139858
+covid_032768g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp03)'    139858
 human_chr21_k31_f1    'GRCh38'    'HG002_mat'    'Gene(gene-LOC124905002)'    1415338
+human_chr21_k31_f1    'GRCh38'    'HG002_mat'    'Gene(gene-LOC124905050)'    1415338
+human_chr21_k31_f1    'GRCh38'    'HG002_mat'    'Gene(gene-FRGCA)'    1415338
 human_chr01_k31_f1    'GRCh38'    'HG002_mat'    'Exon(exon-NM_001013355.2-2)'    7564054
+human_chr01_k31_f1    'GRCh38'    'HG002_mat'    'Exon(exon-XR_001738352.2-1)'    7564054
+human_chr01_k31_f1    'GRCh38'    'HG002_mat'    'Exon(exon-NM_001387844.1-19)'    7564054
 wheat_chr2D_k31_f1    'ChineseSpring'    'Paragon'    'Exon(id-LOC123054924)'    41794348
+wheat_chr2D_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XR_006424288.1-8)'    41794348
+wheat_chr2D_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XM_044478445.1-7)'    41794348
 wheat_chr3B_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XR_006435198.1-1)'    79197738
+wheat_chr3B_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XR_006432893.1-3)'    79197738
+wheat_chr3B_k31_f1    'ChineseSpring'    'Paragon'    'Exon(exon-XM_044493217.1-2)'    79197738
 barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XR_006621641.1-1)'    211639352
+barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XM_045106810.1-7)'    211639352
+barley_chr1H_k31_f1    'MorexV3'    'FT262'    'Exon(exon-XR_006631023.1-4)'    211639352

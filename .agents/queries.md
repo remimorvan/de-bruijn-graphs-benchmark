@@ -34,6 +34,50 @@ semantics of each class are in `docs/queries.md`.
   of `:A` and `:B` swapped (see `.agents/benchmark.md`, "`--repeat N`", for
   how it runs and is checked).
 
+## Parameter instances
+
+`reachability_between_annotations` and `bicoloured_bubbles` have three
+instances per graph and group (user decision, 2026-11-13): the hand-picked
+one, and two drawn by `utils/pick_params.py`, seeded by graph (or `covid`) and
+group, among the candidates that pass an exact check:
+
+- covid (the same pairs and regions on every covid graph, checked on each):
+  short = adjacent genes `gp_i → gp_{i+1}`, `:BLOCK` Gene, a path; long =
+  `gp_i → gp_j` with at least 5 genes in between, `:BLOCK` None, a path;
+  no_path = the long pairs with `:BLOCK` Gene and no path; bicoloured = the
+  same colour pair, a gene with a non-empty answer.
+- human, wheat, barley (per graph): short = consecutive exons of one
+  transcript (`Exon(exon-<transcript>-<rank>)`), `:BLOCK` Exon, a path; long =
+  exons of different genes (disjoint `Gene` annotations on their unitigs;
+  different transcripts on a graph without `Gene` annotations), a path;
+  no_path = consecutive exons, no path, and more than half of the unitigs
+  reachable from `:LEFT` by the query's paths; bicoloured = the same colour
+  pair, a region of the hand-picked one's type with a non-empty answer.
+
+Paths are checked by a BFS on the signed graph in memory (numpy), with the
+query's rules (no step out of a `:RIGHT` unitig, onto a `:BLOCK` one unless
+it is `:RIGHT`): it decides the same existence as the queries, much faster
+than the `.py` one on barley. Bicoloured bubbles run the class's DuckDB
+query on DuckDB 2.0 (`dbs/<graph>.duckdb`; user decision, 2026-11-14, for its
+speed: a candidate rejected because NetworkX could not decide it within the
+timeout would shape the instances by an engine's limits). A candidate still
+undecided after 3 h, or whose check fails, is set aside, neither kept nor
+rejected, and printed as a `# set aside` line for the user; the draw stops
+after 3 of them. Set aside so far: chr21's `Gene(gene-U2AF1)` (DuckDB out
+of memory after 2.5 h, uncapped grappe node, 2026-11-14; NetworkX also
+undecided after 3 h), recorded as rejected by the script of that run, which
+gave the same picks. The
+covid, wheat and barley regions were drawn with the `.py` query before that
+change, none undecided, so the choice is the same.
+The script reads `dbs/<graph>_signed.sqlite` and `dbs/<graph>.duckdb`. In
+the `.params` files, a graph's first row in a group is the hand-picked one,
+the drawn ones follow it: the script reads only the first, so it draws the
+same rows again. `pick_params_g5k.oar` runs it on a Grid'5000 node (one job per
+graph, the covid graphs in one, since they share their pairs). The rows of graphs
+outside the benchmark (human chr08, covid 1024, 4096 and 16384), which had
+only their hand-picked instance, are commented out (user decision,
+2026-11-16).
+
 ## Query files
 
 TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
