@@ -191,8 +191,11 @@ mode's `virtuoso` stage, after `move into dbs`) writes that file into a work
 directory `dbs/.<graph>.virtuoso.*`, loads it with a server on a new
 database there (`ld_dir` + `rdf_loader_run()` + `checkpoint`, into the graph
 `http://dbgbench/graph`; an error in `DB.DBA.LOAD_LIST` fails the export),
-deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`
-(`virtuoso.db`, `virtuoso.trx`). On covid 256, 2026-10-23: 2.34 M triples,
+deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`. That
+server's buffers are by 0.4 in OpenLink's formula (about 0.43 of the
+available memory), not the queries' 0.66 (`EXPORT_BUFFER_SHARE`; the buffer
+count comes from the ini at each start, not from the database). The database
+is `virtuoso.db` and `virtuoso.trx`. On covid 256, 2026-10-23: 2.34 M triples,
 92 MB, 49 s. Virtuoso's own graphs (~2,500 triples) sit beside it; queries
 without `FROM` read every graph.
 

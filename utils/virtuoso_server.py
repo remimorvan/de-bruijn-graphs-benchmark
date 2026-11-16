@@ -47,6 +47,8 @@ ISQL_ERROR = re.compile(r"^(\*\*\* Error|ERROR: )", re.M)
 BUFFER_SHARE = 0.66
 QUERY_MEMORY_SHARE = 0.16
 TRANSITIVE_MEMORY_SHARE = 0.25
+# buffers' share while export_virtuoso.py loads a graph
+EXPORT_BUFFER_SHARE = 0.4
 
 
 class VirtuosoError(Exception):
@@ -65,11 +67,11 @@ class VirtuosoMemory:
     available_mb: int | None = None
 
 
-def memory_for(available_mb: int) -> VirtuosoMemory:
-    """The sizing for `available_mb` of RAM: buffers by the BUFFER_SHARE formula, ¾ of them
+def memory_for(available_mb: int, buffer_share: float = BUFFER_SHARE) -> VirtuosoMemory:
+    """The sizing for `available_mb` of RAM: buffers by the `buffer_share` formula, ¾ of them
     allowed dirty, QUERY_MEMORY_SHARE of it for query memory (at least the default 2 GB)
     and TRANSITIVE_MEMORY_SHARE for transitive memory (at least the default 1 GB)."""
-    buffers = int(available_mb * 2**20 * BUFFER_SHARE / 8000)
+    buffers = int(available_mb * 2**20 * buffer_share / 8000)
     return VirtuosoMemory(buffers, buffers * 3 // 4, max(2048, int(available_mb * QUERY_MEMORY_SHARE)),
                           usable_cpus(), max(1024, int(available_mb * TRANSITIVE_MEMORY_SHARE)), available_mb)
 

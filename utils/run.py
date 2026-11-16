@@ -22,7 +22,8 @@ from utils.neo4j_server import Neo4jError, memory_recommendation, orphaned_serve
 from utils.resource_cap import MemoryProbeError, available_memory_mb
 from utils.qlever_server import memory_for as qlever_memory_for, orphaned_servers as orphaned_qlever_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
-from utils.virtuoso_server import memory_for, orphaned_servers as orphaned_virtuoso_servers
+from utils.virtuoso_server import (BUFFER_SHARE, EXPORT_BUFFER_SHARE, memory_for,
+                                   orphaned_servers as orphaned_virtuoso_servers)
 from utils.execution import Sections, choose_eviction, engine_has_queries, record_not_run, run_engine_block
 from utils.query_specs import (MAXDEPTH_PLACEHOLDER, NOT_EXPRESSIBLE_MARKER, QuerySpec, combo_groups, combo_swaps,
                                read_data_rows,
@@ -141,7 +142,9 @@ def virtuoso_settings() -> str:
             f"MaxQueryMem={memory.query_mem_mb}M   "
             f"tn_max_memory={memory.transitive_mb}M   "
             f"ThreadsPerQuery={memory.threads}   "
-            f"(for {memory.available_mb} MB available)   CheckpointInterval=0   " + VIRTUOSO_SETTINGS_NOTE)
+            f"(for {memory.available_mb} MB available)   CheckpointInterval=0   " + VIRTUOSO_SETTINGS_NOTE
+            + f"   (export_virtuoso.py loads with buffers by {EXPORT_BUFFER_SHARE} instead of {BUFFER_SHARE},"
+            " since 2026-11-16)")
 
 
 def qlever_settings() -> str:

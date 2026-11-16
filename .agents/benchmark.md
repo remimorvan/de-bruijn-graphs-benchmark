@@ -264,7 +264,10 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   which its own buffer table already exceeds; that sentence is set aside.
   Fallback, if the cgroup ever kills Virtuoso: buffers 0.66 × ⅔ ≈ 0.44 and
   MaxQueryMem and `tn_max_memory` ≈ 0.11 each, ⅔ in all (user decision,
-  2026-11-04). `tn_max_memory` is `OPTION (TRANSITIVE …)`'s temporary memory
+  2026-11-04; set aside on 2026-11-13, when the cgroup killed barley's load:
+  the queries' sizing stays, and the export's buffers are by 0.4 in the
+  formula, about 0.43 of the RAM, `EXPORT_BUFFER_SHARE`, query and transitive
+  memory unchanged, user decision 2026-11-16). `tn_max_memory` is `OPTION (TRANSITIVE …)`'s temporary memory
   (1 GB by default, which made the long chr21 reachability pair `OOM` on
   2026-11-04), set by `select __dbf_set('tn_max_memory', …)` once the server
   answers, at each start (no ini key sets it; it lasts until the server
@@ -457,7 +460,8 @@ exports, servers, queries, warm-up):
 
 The cap holds the engines; their own sizing follows it, as their defaults
 would on such a machine, through environment variables set by `apply_cap`
-(`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_THREADS`), read by
+(`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_EXPORT_BUFFER_MB`,
+`DBG_LBUG_THREADS`), read by
 queries, export scripts and `environment.log`'s probes alike:
 
 - DuckDB: `-cmd "SET memory_limit='<80%>MiB'; SET threads=<threads>;"`
@@ -470,10 +474,13 @@ queries, export scripts and `environment.log`'s probes alike:
 - LadybugDB: `-d <⅔ in MiB>` (below its default buffer pool ratio, 80%: its
   allocations outside the pool and the page cache come on top, and a 32 GiB
   pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
-  Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04) and `CALL
-  threads=<threads>;` before the script (`cap_prefix`), inside the timed
-  process like the MAXDEPTH call (one blank line before the header, dropped);
-  `export_pg.sh` too. `query/` keeps the query file's text. Queries keep `-r`:
+  Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04)
+  and `CALL threads=<threads>;` before the script (`cap_prefix`), inside the
+  timed process like the MAXDEPTH call (one blank line before the header,
+  dropped); `export_pg.sh` too, but with `-d <½ in MiB>`
+  (`DBG_LBUG_EXPORT_BUFFER_MB`, `LBUG_EXPORT_MEMORY_SHARE`, falling back to
+  the queries' pool when unset; user decision, 2026-11-16: at ⅔, covid
+  32768's and barley's exports were killed by the cgroup, 2026-11-11/12). `query/` keeps the query file's text. Queries keep `-r`:
   LadybugDB spills only during `COPY FROM` (its docs; a 16 MB pool fails alike
   with and without `-r`), and a read-write open rewrites the database file,
   even for `RETURN 1` (0.22.0, checked 2026-11-04; user decision).
