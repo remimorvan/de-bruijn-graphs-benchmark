@@ -1,0 +1,126 @@
+[run]
+started       2026-11-16T14:42:24Z
+command       ./benchmark_test.py 5
+cwd           /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+timeout       300000 ms
+--repeat      1
+cache eviction  sudo purge (whole cache)
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+queries dir   /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/queries
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-11-16-14-42-02-UTC
+--no-commit   off
+--results-dir off
+graphs        covid_000256g_k31_f1, covid_002048g_k31_f1
+classes       reachability_between_annotations
+engines       sqlite3, duckdb15, duckdb20, lbug, neo4j, nx_sqlite_signed
+
+[benchmark repo]
+path          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+branch        code
+commit        ec161f7008fc097846f355e9e4f29db360cbb2d2 2026-11-16T15:38:34+01:00 Three parameter instances per graph and group for reachability_between_annotations and bicoloured_bubbles (user decision), drawn by utils/pick_params.py.
+tree          clean
+
+[engines]
+sqlite3       3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (64-bit)   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/sqlite3)
+duckdb15      v1.5.5 (Variegata) d8cdaa33fd   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/duckdb-1.5)
+duckdb20      v2.0.0 (Cyanoptera) d54cbbe3df   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/duckdb-2.0)
+duckpgq       9c11bc192a on duckdb-2.0   sha256 4ebefd0fe88d4b31ca6ca89a6fcb77b2343dd8dda032ee7df74310cedddc5faf   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/duckpgq-9c11bc192a/v2.0.0/osx_arm64/duckpgq.duckdb_extension)
+lbug          Lbug 0.22.0   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/lbug)
+neo4j         neo4j 5.26.31   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/bin/neo4j)
+java          openjdk version "21.0.12.1" 2026-08-18 LTS   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/jdk-21.0.12.1+1/Contents/Home)
+neo4j driver  6.3.1   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-venv/bin/python)
+neo4j gds     neo4j-graph-data-science-2.13.13.jar   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds-2.13.13)
+virtuoso      Version 7.2.17.3243-pthreads as of May  7 2026 (c4fd28e38e)   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/virtuoso-7.2.17/bin/virtuoso-t)
+scipy         1.17.1   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/scipy-venv/bin/python)
+python        3.12.2   (/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python)
+networkdisk   1.1.9
+networkx      2.8
+
+[engine settings]
+sqlite3       58 compile options:
+              ATOMIC_INTRINSICS=1 COMPILER=clang-21.0.0 DEFAULT_AUTOVACUUM DEFAULT_CACHE_SIZE=-2000
+              DEFAULT_FILE_FORMAT=4 DEFAULT_JOURNAL_SIZE_LIMIT=-1 DEFAULT_MMAP_SIZE=0
+              DEFAULT_PAGE_SIZE=4096 DEFAULT_PCACHE_INITSZ=20 DEFAULT_RECURSIVE_TRIGGERS
+              DEFAULT_SECTOR_SIZE=4096 DEFAULT_SYNCHRONOUS=2 DEFAULT_WAL_AUTOCHECKPOINT=1000
+              DEFAULT_WAL_SYNCHRONOUS=2 DEFAULT_WORKER_THREADS=0 DIRECT_OVERFLOW_READ DQS=0
+              ENABLE_BYTECODE_VTAB ENABLE_CARRAY ENABLE_DBPAGE_VTAB ENABLE_DBSTAT_VTAB
+              ENABLE_EXPLAIN_COMMENTS ENABLE_FTS3 ENABLE_FTS4 ENABLE_FTS5 ENABLE_GEOPOLY
+              ENABLE_MATH_FUNCTIONS ENABLE_OFFSET_SQL_FUNC ENABLE_PERCENTILE ENABLE_PREUPDATE_HOOK
+              ENABLE_RTREE ENABLE_SESSION ENABLE_STMTVTAB ENABLE_STMT_SCANSTATUS
+              ENABLE_UNKNOWN_SQL_FUNCTION HAVE_ISNAN MALLOC_SOFT_LIMIT=1024 MAX_ATTACHED=10
+              MAX_COLUMN=2000 MAX_COMPOUND_SELECT=500 MAX_DEFAULT_PAGE_SIZE=8192 MAX_EXPR_DEPTH=1000
+              MAX_FUNCTION_ARG=1000 MAX_LENGTH=1000000000 MAX_LIKE_PATTERN_LENGTH=50000
+              MAX_MMAP_SIZE=0x7fff0000 MAX_PAGE_COUNT=0xfffffffe MAX_PAGE_SIZE=65536
+              MAX_SQL_LENGTH=1000000000 MAX_TRIGGER_DEPTH=1000 MAX_VARIABLE_NUMBER=32766
+              MAX_VDBE_OP=250000000 MAX_WORKER_THREADS=8 MUTEX_PTHREADS STRICT_SUBTYPE SYSTEM_MALLOC
+              TEMP_STORE=1 THREADSAFE=1
+duckdb15      memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_000256g_k31_f1.duckdb.tmp
+duckdb20      memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_000256g_k31_f1.duckdb.tmp
+              (as read from covid_000256g_k31_f1.duckdb)
+duckpgq       memory_limit=12.7 GiB   threads=8   temp_directory=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_000256g_k31_f1.duckpgq.tmp
+              (as read from covid_000256g_k31_f1.duckpgq)
+lbug          threads=8   timeout=0   var_length_extend_max_depth=30
+              (in-memory; buffer pool size not queryable; a class with :MAXDEPTH sets var_length_extend_max_depth to it first)
+neo4j         heap=1300m   pagecache=513m   (neo4j-admin memory-recommendation for 3078 MB available)   dbms.memory.transaction.total.max=default (70% of the heap)   -XX:+ExitOnOutOfMemoryError   db.transaction.timeout=360s   read-only   (one server per graph, restarted before each query (file and parameter row) but its first, untimed; query caches cleared before each run)
+virtuoso      (not run)
+qlever        (not run)
+
+[vizitig]
+pip           vizitig @ git+https://gitlab.inria.fr/vizisoft/vizitig.git@c9ae844f1e87ea7d75a91bdb911ddda246878f53
+path          /Users/rmorvan/research/vizitig/venv/lib/python3.12/site-packages
+install       pip-installed, version unavailable
+
+[machine]
+hostname      macbookpro.home
+uname -a      Darwin macbookpro.home 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:17:12 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T8103 arm64
+os            macOS 26.6.2 (25G83)
+arch          arm64
+cpu           Apple M1
+cores         8 logical, 8 physical
+ram           16.0 GB
+
+[storage]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       11.5 GB free of 460.4 GB
+run dir       /Users/rmorvan/research/de-bruijn-graphs-benchmark/results/2026-11-16-14-42-02-UTC
+  device      /dev/disk3s5 on /System/Volumes/Data
+  media       SSD, Apple Fabric
+  space       11.5 GB free of 460.4 GB
+
+[load]
+power         Now drawing from 'AC Power' / -InternalBattery-0 (id=40763491) 100%; charged; 0:00 remaining present: true
+load avg      4.68 5.86 7.11 (1/5/15 min)
+
+[databases]
+db dir        /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs
+vizitig dir   /Users/rmorvan/.vizitig/data
+covid_000256g_k31_f1   k=31   2×nodes=10464
+  .sqlite     9.3 MB   built 2026-11-12T13:05:21Z   pages 16 KiB, 0 free
+  .duckdb     33.0 MB   built 2026-11-12T13:05:22Z
+  .duckpgq    3.5 MB   built 2026-11-12T13:05:23Z
+  .lbug       13.2 MB   built 2026-11-12T13:05:23Z
+  .neo4j      61.0 MB   built 2026-11-12T13:05:33Z
+  .virtuoso   90.0 MB   built 2026-11-12T13:06:10Z
+  _signed.sqlite  9.4 MB   built 2026-11-12T13:05:21Z   pages 16 KiB, 0 free
+  .db         34.4 MB   built 2026-10-27T13:43:22Z   pages 16 KiB, 0 free
+covid_002048g_k31_f1   k=31   2×nodes=40448
+  .sqlite     248.1 MB   built 2026-11-12T13:06:56Z   pages 16 KiB, 0 free
+  .duckdb     727.8 MB   built 2026-11-12T13:07:34Z
+  .duckpgq    4.8 MB   built 2026-11-12T13:07:34Z
+  .lbug       205.4 MB   built 2026-11-12T13:07:43Z
+  .neo4j      1.5 GB   built 2026-11-12T13:08:07Z
+  .virtuoso   986.0 MB   built 2026-11-12T13:12:44Z
+  _signed.sqlite  248.4 MB   built 2026-11-12T13:07:03Z   pages 16 KiB, 0 free
+  .db         963.3 MB   built 2026-11-07T12:35:15Z   pages 16 KiB, 0 free
+
+[packages]
+venv          /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/venv/bin/python
+pip freeze    102 packages, in pip.log
+
+[completed]
+finished      2026-11-16T19:40:43Z
+duration      4h 58m 18s
+experiments   252 (204 produced output, 48 TIMEOUT)
+mismatches    0
