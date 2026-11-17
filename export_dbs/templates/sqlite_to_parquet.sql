@@ -13,7 +13,7 @@ ATTACH ':DBNAME.duckdb' AS duckdb;
 USE duckdb;
 
 CREATE TABLE nodes (
-	node INTEGER NOT NULL PRIMARY KEY,
+	node INTEGER NOT NULL,
 	sequence VARCHAR NOT NULL
 );
 
@@ -26,11 +26,10 @@ FROM
 	sqlite.nodes;
 
 CREATE TABLE edges (
-	source INTEGER NOT NULL REFERENCES nodes(node),
-	target INTEGER NOT NULL REFERENCES nodes(node),
+	source INTEGER NOT NULL,
+	target INTEGER NOT NULL,
 	leftsign TINYINT NOT NULL CHECK (leftsign IN (-1, 1)),
-	rightsign TINYINT NOT NULL CHECK (rightsign IN (-1, 1)),
-	PRIMARY KEY (source, target)
+	rightsign TINYINT NOT NULL CHECK (rightsign IN (-1, 1))
 );
 
 INSERT INTO
@@ -44,10 +43,10 @@ FROM
 	sqlite.edges;
 
 CREATE TABLE annotation_names (
-	id INTEGER NOT NULL PRIMARY KEY,
+	id INTEGER NOT NULL,
 	type VARCHAR NOT NULL,
 	name VARCHAR NOT NULL,
-	fullname VARCHAR NOT NULL UNIQUE
+	fullname VARCHAR NOT NULL
 );
 
 INSERT INTO
@@ -68,9 +67,8 @@ FROM
 	sqlite.annotations;
 
 CREATE TABLE annotations (
-	node INTEGER NOT NULL REFERENCES nodes(node),
-	annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
-	PRIMARY KEY (node, annotationid)
+	node INTEGER NOT NULL,
+	annotationid INTEGER NOT NULL
 );
 
 INSERT INTO
@@ -84,8 +82,8 @@ FROM
 DROP TABLE annotations_staging;
 
 CREATE TABLE color_names (
-	id INTEGER NOT NULL PRIMARY KEY,
-	name VARCHAR NOT NULL UNIQUE
+	id INTEGER NOT NULL,
+	name VARCHAR NOT NULL
 );
 
 INSERT INTO
@@ -105,10 +103,9 @@ FROM
 	sqlite.colors;
 
 CREATE TABLE colors (
-	node INTEGER NOT NULL REFERENCES nodes(node),
-	colorid INTEGER NOT NULL REFERENCES color_names(id),
-	abundance INTEGER NOT NULL CHECK (abundance <> 0),
-	PRIMARY KEY (node, colorid)
+	node INTEGER NOT NULL,
+	colorid INTEGER NOT NULL,
+	abundance INTEGER NOT NULL CHECK (abundance <> 0)
 );
 
 INSERT INTO
@@ -123,7 +120,7 @@ FROM
 DROP TABLE colors_staging;
 
 CREATE TABLE graph_info (
-	name VARCHAR NOT NULL PRIMARY KEY,
+	name VARCHAR NOT NULL,
 	k INTEGER NOT NULL
 );
 

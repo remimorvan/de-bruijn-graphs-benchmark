@@ -31,7 +31,7 @@ The other `.sparql` files of `queries/` are not run.
 
 Shared by SQLite and DuckDB:
 
-| table | columns | key |
+| table | columns | key (SQLite only) |
 |---|---|---|
 | `nodes` | `node`, `sequence` | `node` |
 | `edges` | `source`, `target`, `leftsign`, `rightsign` | `(source, target)` |
@@ -45,6 +45,8 @@ Shared by SQLite and DuckDB:
   orientation.
 - An abundance of `-1` means the colour is present without an abundance.
 - No column is `NULL`.
+- Only SQLite declares the keys: DuckDB (1.5 and 2.0.0) would have to hold
+  their indexes in memory, which caps the graph size (`.agents/export.md`).
 - SQLite only: the index `nodes_length` on `(node, length(sequence))` covers
   the reads of node ids and sequence lengths, and the index `edges_target` on
   `target` finds a node's predecessors. DuckDB has neither.
