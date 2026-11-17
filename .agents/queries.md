@@ -432,10 +432,14 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Wheat, barley: SQLite timed out even with 30 endpoints, so the label is the
   largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
   Python that matched the SQL's pair counts on covid and human; SQLite then
-  ran past 30 min (timeout) on the wheat and barley rows. Historical: on
-  2026-11-16 (grdix, job 7036348) the same wheat 2D row,
-  `Exon(id-LOC123054924)`, took 36 s two-sided and 22 s one-sided in SQLite;
-  why it no longer times out was not checked.
+  ran past 30 min (timeout) on the wheat and barley rows. Historical: those
+  timeouts were all measured (on grappe, with `edges_target`) with the SQL
+  from before that day's fix (98fd63b), whose halves stepped onto states
+  already listed without listing them, so walked on through them. Every
+  recorded run since finished in SQLite: wheat 2D `Exon(id-LOC123054924)`
+  40 s (grappe, 2026-10-25), 50 s (grvingt, 2026-11-11), 36 s two-sided and
+  22 s one-sided (grdix, 2026-11-16); wheat 3B 57 s, 78 s; barley 1H 341 s,
+  233 s. The fix as the cause is an inference from these runs, not rerun.
 
 ## DuckPGQ
 
