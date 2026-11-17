@@ -237,6 +237,40 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   unblocked (1.5: 3.4 s against 1.3 s; 2.0: 1.5 s against 0.24 s). Pruning
   took `gp07 → gp09` unblocked from 6.3 s to 0.08 s (1.5) and from 1.3 s to
   0.06 s (2.0) (2026-11-04).
+- `reachability_between_annotations_twosided_15`/`_20` (2026-11-17, user
+  request; on trial, to be kept or archived) meet in the middle. One CTE,
+  key (dir, node, sign): dir 0 is `_15`/`_20`'s forward search (f, length up
+  to and including the state); dir 1 starts at the `:RIGHT` states with 0
+  and steps back over an edge y → z with b(y) = b(z) + len(z) − k + 1 (b, the
+  nucleotides after the state), under the forward rule checked on the same
+  edge (y not `:RIGHT`; z `:RIGHT` or not `:BLOCK`). μ, the least f + b over
+  states holding both rows, is read from `recurring.reachable` in every
+  iteration; a row extends only if 2 × its length < μ, an extension is kept
+  only if shorter than μ, and while μ is unset (NULL) a side extends only if
+  the working table still holds rows of the other side (no-path stop; on 2.0
+  and 1.5 the step's `reachable` is the last iteration's rows only, checked
+  on toy data: a side stops one hop after the other runs out). The
+  answer is μ at the fixpoint. Exact (sketch): every f + b is a legal path's
+  length, so μ* ≥ d*. Suppose μ* > d*, and let x_0 … x_n be a shortest path,
+  F_i its prefix lengths, B_i = d* − F_i (μ only decreases, so every bound
+  applied was ≥ μ*). If no j has 2F_j ≥ μ*, forward reaches x_n, a backward
+  seed, so μ* ≤ d*. Otherwise take the least such j: forward reaches x_j
+  with f ≤ F_j (earlier states are below the bound); for i > j, F_i > F_j,
+  so 2B_i < 2d* − 2F_j ≤ 2d* − μ* < μ* (the last since d* < μ*), and
+  backward reaches x_j with b ≤ B_j. So μ* ≤ d*, a contradiction.
+  The no-path stop is exact because an exhausted side, with μ unset, holds
+  the other side's seeds if a path exists. Both sides advance one hop per
+  iteration, in lockstep: SQL cannot alternate by pops or pick the smaller
+  side. SQLite cannot express it: its recursive step references the CTE once
+  and cannot aggregate (both parse errors in 3.53.4), so it has no meeting
+  test. Laptop, covid 256/2048, all 36 instances: same outputs as `_15`/`_20`
+  and on `:LEFT` = `:RIGHT` (31, the shortest `gp01` unitig). On 2.0 it is
+  slower (covid 2048 `gp01 → gp11` unblocked 0.70 s against 0.40 s), on 1.5
+  faster (2.05 s against 2.92 s). Covid 2048 rows kept, one-sided → two-sided
+  (forward + backward): `gp01 → gp11` unblocked 32,316 (to 7,884 nt) →
+  28,536 (to 4,007) + 4,607; blocked, no path, 25,290 → 25,244 + 849. Most
+  states near `:LEFT` lie within half the distance, so halving the radius
+  saves little there.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each

@@ -61,8 +61,10 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 `bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`). `reachability_between_annotations` enumerates walks in SQLite
-and runs Bellman–Ford in DuckDB, whose two `.duckdb.sql` queries drop the
-paths no shorter than the shortest path found so far; the `.py` runs a
+and runs Bellman–Ford in DuckDB, as two queries: from `:LEFT`, dropping the
+paths no shorter than the shortest path found so far, and (`…_twosided`)
+from `:LEFT` and from `:RIGHT` at once, each side stopping at half the
+shortest length found where they meet; the `.py` runs a
 copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
 its two directions. Dijkstra variants for SQLite and DuckDB, never faster,
 and a `.py` expanding at each step the side with fewer reached, unsettled
