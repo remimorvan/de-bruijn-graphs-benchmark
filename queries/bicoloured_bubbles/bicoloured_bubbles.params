@@ -1,4 +1,4 @@
-# bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles_onesided.duckdb.sql, bicoloured_bubbles_onesided.sqlite.sql, bicoloured_bubbles.lbug.cypher, bicoloured_bubbles_all.neo4j.cypher, bicoloured_bubbles_gds.neo4j.cypher, bicoloured_bubbles.py
+# bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher, bicoloured_bubbles_all.neo4j.cypher, bicoloured_bubbles_gds.neo4j.cypher, bicoloured_bubbles.py
 # <output>      sourcenode:int  targetnode:int  colorname:str   nodelist:str
 # <not_expressible>  duckpgq
 # <dbname>      :COLORTOP       :COLORDOWN    :REGION                     :MAXDEPTH

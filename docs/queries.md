@@ -67,10 +67,10 @@ copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
 its two directions; `…_smaller.py`, the same otherwise, expands at each step
 the side with fewer reached, unsettled signed nodes. Dijkstra variants for
 SQLite and DuckDB, never faster, are in
-`queries/_archive/reachability_between_annotations/`. SQLite and DuckDB run
-`bicoloured_bubbles` twice: from both ends of each pair of endpoints at once
-(`bicoloured_bubbles`), and from each endpoint alone, like the `.py`
-(`bicoloured_bubbles_onesided`).
+`queries/_archive/reachability_between_annotations/`. SQLite and DuckDB
+search `bicoloured_bubbles` from each endpoint alone, like the `.py`; a
+variant searching from both ends of each pair of endpoints at once, never
+faster, is in `queries/_archive/bicoloured_bubbles/`.
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:

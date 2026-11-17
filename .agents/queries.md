@@ -377,7 +377,8 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   mostly startup (0.15–0.5 s), `_smaller` 0.74–1.09× per instance (median by
   group). `plot_results/` has no `VARIANTS` entry for it: its rows are
   merged into the `nx_sqlite_signed*` columns as extra instances.
-- `bicoloured_bubbles`'s SQL seeds its bidirectional search with every
+- `bicoloured_bubbles`'s two-sided SQL (run until 2026-11-17, now in
+  `queries/_archive/bicoloured_bubbles/`) seeds its bidirectional search with every
   pair of endpoints s < t (every ordered pair before 2026-11-16, when the
   output's s < t filter moved to the seeds), every pair of signs and both
   colours: 4 × |E|² rows (8 × |E|² before), E the
@@ -389,31 +390,40 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
   and 2 s. Wheat and barley carry only Exon labels, the largest holding
   ~400–520 (wheat) and ~2.5 k (barley) nodes of B.
-- `bicoloured_bubbles_onesided` (2026-11-16) avoids that pairing: it
+- The one-sided SQL (written 2026-11-16 as `bicoloured_bubbles_onesided`,
+  `bicoloured_bubbles.{sqlite,duckdb}.sql` since 2026-11-17, user decision) avoids that pairing: it
   extends the paths from each endpoint state (2 × 2 × |E| seeds), as the
   `.py` does, and a path ends when its next step is onto an endpoint (an
   edge to one, from the seed itself, is a path of either colour). Its rows
   are a sum over endpoints, not a product over pairs of them; its s < t
-  filter is in `paths`, the earliest point where t is known.
-  `bicoloured_bubbles`, two-sided, stops each pair's halves when one of them dies, but
-  stores every left half with every right half. Same output as
-  `bicoloured_bubbles` on covid 256/2048 (3 `:REGION`s each, SQLite and
+  filter is in `paths`, the earliest point where t is known, so each path
+  is also built reversed from t, then dropped.
+  The two-sided SQL stops each pair's halves when one of them dies, but
+  stores every left half with every right half. Same output as the
+  two-sided SQL on covid 256/2048 (3 `:REGION`s each, SQLite and
   DuckDB 1.5.5/2.0.0) and on covid 256 with every node of B an endpoint;
   two-sided with ordered pairs → two-sided with s < t → one-sided, covid
   2048 `gp02`: SQLite 31 → 15.6 → 0.55 s, DuckDB 2.0 0.68 → 0.40 → 0.06 s;
   covid 256 with E = B, DuckDB 2.0: 7.8 → 3.0 → 0.05 s (laptop, 2026-11-16).
+  Wheat 2D, its 3 `:REGION`s (16, 4, 34 rows), grdix capped at 64 GiB / 32
+  threads (job 7036348, `~/bb-onesided-20261116/` on Nancy), two-sided →
+  one-sided: SQLite 28, 28, 36 → 22 s; DuckDB 1.5 7.0, 7.6, 10.6 → 5.3–6.7
+  s; DuckDB 2.0 7.4–7.7 → 6.8–7.0 s. The one-sided times hardly vary with
+  `:REGION`, so they are likely the colour and endpoint setup (not checked).
 - `bicoloured_bubbles`' SQL never extends onto an endpoint: its recursion
-  finds the paths with an internal node, and an edge between two endpoints
-  is joined in at output as a path of either colour. Letting the search
+  finds the paths with an internal node, the step onto t is added after it
+  (in `paths`), and an edge between two endpoints is a path of either
+  colour (joined in at output in the two-sided SQL). Letting the search
   step onto s or t gave walks through them (human chr21, `TMPRSS2`: a pair
   whose GRCh38 "path" went back through s, 70 (s, t) pairs instead of 69;
   fixed 2026-10-25).
   Its lists hold signed states, projected onto node ids at output, and a
-  step onto a state already on the path is refused, except the one meeting
-  the other half's current state (as in the `.py`, LadybugDB's `ACYCLIC` and
-  Neo4j's `_all`). Before, the step was taken but not listed, so a walk with
-  a loop printed a list that was not its route. The extra membership test
-  costs SQLite 13–33 % (chr21 `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
+  step onto a state already on the path is refused (in the two-sided SQL,
+  except the one meeting the other half's current state; as in the `.py`,
+  LadybugDB's `ACYCLIC` and Neo4j's `_all`). Before, the step was taken but
+  not listed, so a walk with a loop printed a list that was not its route.
+  The extra membership test cost the two-sided SQLite 13–33 % (chr21
+  `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
 - DuckDB 1.5.5 prints a deprecation warning on stdout for the `x -> …`
   lambda syntax, which the runner reads as output rows (4 extra rows,
   `MISMATCH`): write `lambda x: …`.
@@ -422,7 +432,10 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Wheat, barley: SQLite timed out even with 30 endpoints, so the label is the
   largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
   Python that matched the SQL's pair counts on covid and human; SQLite then
-  runs past 30 min (timeout) on the wheat and barley rows.
+  ran past 30 min (timeout) on the wheat and barley rows. Historical: on
+  2026-11-16 (grdix, job 7036348) the same wheat 2D row,
+  `Exon(id-LOC123054924)`, took 36 s two-sided and 22 s one-sided in SQLite;
+  why it no longer times out was not checked.
 
 ## DuckPGQ
 
