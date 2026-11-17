@@ -1,4 +1,4 @@
-# reachability_between_annotations.sqlite.sql, reachability_between_annotations_*.duckdb.sql, reachability_between_annotations.duckpgq.sql, reachability_between_annotations.lbug.cypher, reachability_between_annotations_*.neo4j.cypher, reachability_between_annotations.py, reachability_between_annotations.virtuoso.sparql
+# reachability_between_annotations.sqlite.sql, reachability_between_annotations_*.duckdb.sql, reachability_between_annotations.duckpgq.sql, reachability_between_annotations.lbug.cypher, reachability_between_annotations_*.neo4j.cypher, reachability_between_annotations.py, reachability_between_annotations_smaller.py, reachability_between_annotations.virtuoso.sparql
 # <output>      length:int
 # <dbname>      :LEFT                                   :RIGHT                                  :BLOCK    :MAXDEPTH
 # <symmetric>  :LEFT  :RIGHT

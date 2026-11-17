@@ -63,7 +63,9 @@ fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`). `reachability_between_annotations` enumerates walks in SQLite
 and runs Bellman–Ford in DuckDB, whose two `.duckdb.sql` queries drop the
 paths no shorter than the shortest path found so far; the `.py` runs a
-copy of networkx's bidirectional Dijkstra that keeps no paths. Dijkstra variants for
+copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
+its two directions; `…_smaller.py`, the same otherwise, expands at each step
+the side with fewer reached, unsettled signed nodes. Dijkstra variants for
 SQLite and DuckDB, never faster, are in
 `queries/_archive/reachability_between_annotations/`. SQLite and DuckDB run
 `bicoloured_bubbles` twice: from both ends of each pair of endpoints at once

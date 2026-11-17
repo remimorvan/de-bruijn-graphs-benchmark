@@ -362,6 +362,21 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
+- `reachability_between_annotations_smaller.py` (2026-11-17, user request)
+  is the same Dijkstra, but pops from the side with fewer reached, unsettled
+  states (`len(seen[dir]) - len(dists[dir])`, forward on ties) instead of
+  alternating, as `nx.bidirectional_shortest_path` does for BFS levels. When
+  a heap empties it returns `finaldist` if set: under that schedule one side
+  can settle the other's root before the other side pops it, so networkx's
+  "settled from both sides" stop may never fire (alternation settles both
+  roots in the first two pops). It is exact because each root starts in its
+  side's `seen`: the emptied side, having settled everything it reaches,
+  relaxed the other root if reachable, which set `finaldist` to the shortest
+  length (every candidate being a real path's). Same outputs as the `.py` on covid 256/2048
+  (18 instances each, both `nx_sqlite_signed` engines); times there are
+  mostly startup (0.15–0.5 s), `_smaller` 0.74–1.09× per instance (median by
+  group). `plot_results/` has no `VARIANTS` entry for it: its rows are
+  merged into the `nx_sqlite_signed*` columns as extra instances.
 - `bicoloured_bubbles`'s SQL seeds its bidirectional search with every
   pair of endpoints s < t (every ordered pair before 2026-11-16, when the
   output's s < t filter moved to the seeds), every pair of signs and both
