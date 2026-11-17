@@ -30,6 +30,7 @@ Notably, while we did not add any index in
 in "SQLite" on the nodes table, on ids and the \emph{length} of their sequences, to help with the "reachability between annotations query",
 and (2) an index on edge targets, to help with the two-sided breadth-first search done
 for the "bicoloured bubble query".
+We removed key constraints for DuckDB because it prevents it from spilling ``"ART indexes must currently be able to fit in memory during index creation."'' \cite{DuckDB2026Indexes}.
 
 \paragraph*{Query implementation.}
 The main subtlety for implementing our queries is to express the notion
@@ -55,7 +56,7 @@ an iterative step only has access to the \emph{delta} computed at the last
 step, "ie" $X_k$, and so the fixpoint is computed by the sequence
 \[
 X_0,\hspace{1em} X_1 \defeq X_0 \cup f(X_0),\hspace{1em}
-X_k \defeq X_0 \cup f(X_0) \cup f(f(X_0)),\; \hdots,
+X_2 \defeq X_{0} \cup f(X_0) \cup f(f(X_0)),\; \hdots,
 \]
 see \cite{PostgreSQL2025RecursiveQueries}.
 The issue it raises is not one of expressiveness, but rather of
