@@ -19,7 +19,7 @@ green = "Datalog engines"
 [sqlite3]
 name = "SQLite"
 colour = "blue"
-marker = "p"
+marker = "^"
 fill = "full"
 legend_row = 1
 
@@ -48,7 +48,7 @@ legend_row = 1
 # [kuzu]
 # name = "Kùzu"
 # colour = "pink"
-# marker = "^"
+# marker = "p"
 # fill = "full"
 # legend_row = 1
 
@@ -69,7 +69,7 @@ legend_row = 1
 [lbug]
 name = "LadybugDB"
 colour = "pink"
-marker = "^"
+marker = "p"
 fill = "none"
 legend_row = 1
 

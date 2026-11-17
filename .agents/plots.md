@@ -254,7 +254,7 @@ text is not selectable.
 - Engine colours (in `engines.toml`) are the paper's `mBlue`, `mPink`, `mOrange`
   (`paper/header/palette.tex`), one per query language (SQL, Cypher, Python;
   user decision), plus `mGreen` for Datalog (Soufflé) and `mPurple` for
-  DuckPGQ. SQLite is a filled pentagon, DuckDB 1.5 a hollow circle, DuckDB 2.0
+  DuckPGQ. SQLite is a filled upper triangle, DuckDB 1.5 a hollow circle, DuckDB 2.0
   a filled one, DuckPGQ a circle with its left half filled, Virtuoso a
   hollow square, QLever a filled one, Soufflé a filled plus (user decision);
   the other engines' styles are in `engines.toml`.
