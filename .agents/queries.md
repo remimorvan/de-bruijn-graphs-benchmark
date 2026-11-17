@@ -362,7 +362,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
-- `reachability_between_annotations_smaller.py` (2026-11-17, user request)
+- `reachability_between_annotations_smaller.py` (2026-11-17, user request;
+  in `queries/_archive/reachability_between_annotations/` since the same
+  day, user decision: no faster than the alternating `.py`, see below)
   is the same Dijkstra, but pops from the side with fewer reached, unsettled
   states (`len(seen[dir]) - len(dists[dir])`, forward on ties) instead of
   alternating, as `nx.bidirectional_shortest_path` does for BFS levels. When
@@ -375,8 +377,16 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   length (every candidate being a real path's). Same outputs as the `.py` on covid 256/2048
   (18 instances each, both `nx_sqlite_signed` engines); times there are
   mostly startup (0.15–0.5 s), `_smaller` 0.74–1.09× per instance (median by
-  group). `plot_results/` has no `VARIANTS` entry for it: its rows are
-  merged into the `nx_sqlite_signed*` columns as extra instances.
+  group). Grappe, capped at 64 GiB / 32 threads, `nx_sqlite_signed`
+  (job 7044217, 2026-11-17, `results/2026-11-17-15-40-36-UTC-oar7044217` on
+  Nancy, not committed), all 36 instances agreeing: covid 2048, 0.2–0.7 s
+  either way, `_smaller` −45 % to +8 % (mostly faster); human chr01, no difference beyond
+  noise: long 12.6–27.3 s, `_smaller` −6 % to +1.3 %; short 0.46–1.7 s,
+  no_path 0.45–0.52 s (one side exhausts quickly in both). Wheat 3B, same
+  setup (job 7044226, `results/2026-11-17-16-00-22-UTC-oar7044226`), 18
+  instances agreeing: long 26–61 s, `_smaller` 0.94–1.02×; short and
+  no_path 0.26–0.53 s. Whether the two schedules pop different states was
+  not checked. No committed run has `_smaller` rows.
 - `bicoloured_bubbles`'s two-sided SQL (run until 2026-11-17, now in
   `queries/_archive/bicoloured_bubbles/`) seeds its bidirectional search with every
   pair of endpoints s < t (every ordered pair before 2026-11-16, when the
