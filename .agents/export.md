@@ -435,11 +435,13 @@ Measured on `covid2k_k31_f1` (19 M `colors` rows):
   (`colors`: 45 s → 11 s). Reading it in node order through its
   `(name, key)` index is slower still: `value` is not in the index.
 - DuckDB: inserting into a table with FKs straight from the SQLite scanner was
-  ~3× slower than staging in a temp table first, hence `colors_staging` and
-  `annotations_staging`. A larger SQLite `cache_size` or
-  `journal_mode = OFF` gained nothing. Without keys (2026-11-17), covid 2048
-  took 2.0–2.2 s with the staging and 2.6 s without; on barley the staging
-  copy filled the 51 GiB `memory_limit` and spilled 33 GiB.
+  ~3× slower than staging in a temp table first, so `colors` and
+  `annotations` used to be staged. Without keys, the staging was dropped
+  (2026-11-17): on barley (oar 7044375) the export took 7 min 44 s and
+  12 GiB peak RSS without it, against 7 min 59 s and 55 GiB with it (the
+  staging copy filled the 51 GiB `memory_limit` and spilled 31 GiB); covid
+  2048 took 2.6 s without, 2.0–2.2 s with. A larger SQLite `cache_size` or
+  `journal_mode = OFF` gained nothing.
 - Kùzu/LadybugDB's parallel CSV reader rejects a newline inside a quoted
   field (the `\n` in UTR labels, `.agents/queries.md`), hence
   `parallel = false` when loading `annotation_names.csv`, the only CSV with

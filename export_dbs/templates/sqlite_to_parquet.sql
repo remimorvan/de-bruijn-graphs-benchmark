@@ -59,13 +59,6 @@ SELECT
 FROM
 	sqlite.annotation_names;
 
-CREATE TEMP TABLE annotations_staging AS
-SELECT
-	node,
-	annotationid
-FROM
-	sqlite.annotations;
-
 CREATE TABLE annotations (
 	node INTEGER NOT NULL,
 	annotationid INTEGER NOT NULL
@@ -77,9 +70,7 @@ SELECT
 	node,
 	annotationid
 FROM
-	annotations_staging;
-
-DROP TABLE annotations_staging;
+	sqlite.annotations;
 
 CREATE TABLE color_names (
 	id INTEGER NOT NULL,
@@ -94,14 +85,6 @@ SELECT
 FROM
 	sqlite.color_names;
 
-CREATE TEMP TABLE colors_staging AS
-SELECT
-	node,
-	colorid,
-	abundance
-FROM
-	sqlite.colors;
-
 CREATE TABLE colors (
 	node INTEGER NOT NULL,
 	colorid INTEGER NOT NULL,
@@ -115,9 +98,7 @@ SELECT
 	colorid,
 	abundance
 FROM
-	colors_staging;
-
-DROP TABLE colors_staging;
+	sqlite.colors;
 
 CREATE TABLE graph_info (
 	name VARCHAR NOT NULL,
