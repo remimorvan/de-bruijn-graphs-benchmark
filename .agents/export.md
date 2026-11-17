@@ -210,7 +210,9 @@ database there (`ld_dir` + `rdf_loader_run()` + `checkpoint`, into the graph
 deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`. That
 server's buffers are by 0.4 in OpenLink's formula (about 0.43 of the
 available memory), not the queries' 0.66 (`EXPORT_BUFFER_SHARE`; the buffer
-count comes from the ini at each start, not from the database). The database
+count comes from the ini at each start, not from the database). It does not
+fit barley under the cap: the cgroup killed the load after 198 min at 64.1 GB
+peak RSS (oar 7036339); kept anyway (user decision, 2026-11-17). The database
 is `virtuoso.db` and `virtuoso.trx`. On covid 256, 2026-10-23: 2.34 M triples,
 92 MB, 49 s. Virtuoso's own graphs (~2,500 triples) sit beside it; queries
 without `FROM` read every graph.

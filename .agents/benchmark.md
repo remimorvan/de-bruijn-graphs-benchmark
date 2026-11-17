@@ -480,7 +480,11 @@ queries, export scripts and `environment.log`'s probes alike:
   dropped); `export_pg.sh` too, but with `-d <½ in MiB>`
   (`DBG_LBUG_EXPORT_BUFFER_MB`, `LBUG_EXPORT_MEMORY_SHARE`, falling back to
   the queries' pool when unset; user decision, 2026-11-16: at ⅔, covid
-  32768's and barley's exports were killed by the cgroup, 2026-11-11/12). `query/` keeps the query file's text. Queries keep `-r`:
+  32768's and barley's exports were killed by the cgroup, 2026-11-11/12).
+  ½ does not fit them either: covid 32768 fails with `MEMLIMIT` after 90 s
+  (pool full, 50 GB peak RSS; oar 7036338) and the cgroup killed barley's
+  after 27 min (65 GB; oar 7036339); kept anyway (user decision,
+  2026-11-17). `query/` keeps the query file's text. Queries keep `-r`:
   LadybugDB spills only during `COPY FROM` (its docs; a 16 MB pool fails alike
   with and without `-r`), and a read-write open rewrites the database file,
   even for `RETURN 1` (0.22.0, checked 2026-11-04; user decision).
