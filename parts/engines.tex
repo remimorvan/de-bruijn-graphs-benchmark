@@ -143,14 +143,16 @@ from $u$ to $v$ "iff" there exists signs $s, t \in \set{+,-}$
 "st" there is a "directed path" from $\tup{u,s}$ to $\tup{v,t}$
 in the "signed graph". Paths can hence be expressed as projections
 of a single Kleene star. We mimic this Kleene star in LBug
-using the same trick as for SQLite: we use a graph-depending upper bound to to mimic unbounded recursion.
+using the same trick as for SQLite: we use a graph-depending upper bound to mimic unbounded recursion.
 
 From there, the "reachability between annotation query" becomes expressible
 in "LBug": we consider paths in the "signed graph", filter-out on the fly
 the paths that do not respect the constraint, and ask for
 \texttt{WSHORTEST} path satisfying these conditions.%
 \footnote{The semantics of this keyword was actually broken when nested with filters, like we do, and was actually fixed a few weeks before this work was done \mimi{add cite: \url{https://github.com/LadybugDB/ladybug/issues/680}}.}
-"Neo4j" however does not handle natively weighted shortest paths.
+Note however that \texttt{WSHORTEST} only supports edge-labels, and so while sequences are an attribute of the "unitig" nodes, we had to duplicate the informationby storing the sequence length over the edges.
+
+Still, even with this permissive schema, "Neo4j" cannot handle natively weighted shortest paths.
 We hence have to collect all trails, and keep the lightest among them.
 \mimi{à finir: pointeur vers GDS de la prochaine ss-section}
 
