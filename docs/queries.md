@@ -94,6 +94,6 @@ number of nodes of the graph. The benchmark warns about any other value, and
 sets LadybugDB's maximum recursion depth to it.
 
 Queries need no `ORDER BY`: outputs are sorted before being compared.
-A `.dl` query starts with `#include "schema.dl"` and outputs its answer as the
-relation `result` (`.output result`); as a relation, it holds no duplicate rows.
+A `.dl` query starts with `#include "schema.dl"` and has exactly one `.output`,
+its answer; as a relation, it holds no duplicate rows.
 To archive a class, move it to `queries/_archive/`.

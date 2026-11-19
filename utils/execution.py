@@ -660,11 +660,13 @@ def run_souffle(dbname: str, engine: str, queryclass: str, queryname: str, label
                                     None, work / "run.out", timeout_s=STATE.timeout_s - ms / 1000)
             if kind == "ok" and ms is not None:
                 exec_ms = round(ms)
-                result = out_dir / "result.csv"
-                if result.exists():
-                    shutil.move(result, raw_path)
+                outputs = sorted(out_dir.iterdir())
+                if len(outputs) == 1:
+                    shutil.move(outputs[0], raw_path)
                 else:
-                    kind, exec_ms, err = "error", None, "no result.csv: the program has no `.output result`"
+                    kind, exec_ms, err = "error", None, (
+                        f"the program wrote {len(outputs)} output files, not 1: "
+                        + (", ".join(p.name for p in outputs) or "no `.output` to a file"))
         kind = engine_failure(kind, err)
         total = compile_ms + exec_ms if compile_ms is not None and exec_ms is not None else None
         n_rows, sha = save_result(kind, raw_path, qtype="dl", queryclass=queryclass)
