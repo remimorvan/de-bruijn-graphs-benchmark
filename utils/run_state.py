@@ -66,6 +66,10 @@ class RunState:
     # The running query's timeout and group, set before each combo by run_engine_block.
     timeout_s: float = 0.0
     group: str = ""
+    # The running combo's original, if the <symmetric> line made it by swapping that combo.
+    swap_of: tuple[str, ...] | None = None
+    # The graph's swapped combos per class (combo_swaps), set before its engine blocks.
+    swaps: dict[str, dict[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
     repeat: int = 1  # runs of each query
     errlog: TextIO = sys.stderr  # errors.log, once open
     env_log: Path = Path()
@@ -98,6 +102,8 @@ class RunState:
     server_stale: bool = False
     # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.
     neo4j_memory: "Neo4jMemory | None" = None
+    # Theirs for `_gds` queries (gds_memory), sized with it.
+    neo4j_gds_memory: "Neo4jMemory | None" = None
     # Whether virtuoso runs in Docker (benchmark_test.py --docker) rather than from tools/.
     virtuoso_docker: bool = False
     # The virtuoso blocks' buffers and query memory, sized once per run; None without virtuoso.

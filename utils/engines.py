@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_THREADS_ENV, usable_cpus
+from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_QUERY_THREADS, LBUG_THREADS_ENV, usable_cpus
 
 # .py queries, on each graph's signed graph (see graph_backend.py), read
 # through a plain sqlite3 reader (utils/vzgraph.py), on disk or copied into
@@ -138,10 +138,10 @@ def cap_args(engine: str) -> list[str]:
 
 
 def cap_prefix(engine: str) -> str:
-    """What `engine`'s script starts with under the resource cap: LadybugDB's
-    thread count, which no CLI option sets."""
-    threads = os.environ.get(LBUG_THREADS_ENV)
-    return f"CALL threads={threads};\n" if engine in KUZU_ENGINES and threads else ""
+    """What `engine`'s script starts with: LadybugDB's thread count, which no CLI
+    option sets: at most LBUG_QUERY_THREADS and the usable CPUs, capped or not."""
+    threads = os.environ.get(LBUG_THREADS_ENV) or min(usable_cpus(), LBUG_QUERY_THREADS)
+    return f"CALL threads={threads};\n" if engine in KUZU_ENGINES else ""
 
 
 def souffle_threads() -> int:

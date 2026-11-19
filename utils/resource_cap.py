@@ -13,14 +13,20 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 CONTROLLERS = ("memory", "cpuset")
 SUDO = "sudo-g5k"
 SUDO_TIMEOUT_S = 60
-# DuckDB's memory_limit: its default share of the RAM
-ENGINE_MEMORY_SHARE = 0.8
+# DuckDB's memory_limit: below its default 80%, as its process may exceed it
+ENGINE_MEMORY_SHARE = 0.7
 # LadybugDB's buffer pool: below its default 80%, as it allocates outside the pool too
 LBUG_MEMORY_SHARE = 2 / 3
+# and during its export, which allocates more outside the pool
+LBUG_EXPORT_MEMORY_SHARE = 1 / 2
+# LadybugDB's threads for queries, at most: faster than 32 on grvingt's long queries
+LBUG_QUERY_THREADS = 8
 # read by utils/engines.py and the export scripts; unset without a cap
 DUCKDB_SETTINGS_ENV = "DBG_DUCKDB_SETTINGS"
 LBUG_BUFFER_ENV = "DBG_LBUG_BUFFER_MB"
+LBUG_EXPORT_BUFFER_ENV = "DBG_LBUG_EXPORT_BUFFER_MB"
 LBUG_THREADS_ENV = "DBG_LBUG_THREADS"
+LBUG_EXPORT_THREADS_ENV = "DBG_LBUG_EXPORT_THREADS"
 # v1's memory.limit_in_bytes when there is no limit is about 2^63
 NO_LIMIT_BYTES = 1 << 60
 
@@ -144,7 +150,9 @@ def apply_cap(memory_gib: int, threads: int) -> Cap:
     engine_mib = int((memory_gib << 10) * ENGINE_MEMORY_SHARE)
     os.environ[DUCKDB_SETTINGS_ENV] = f"SET memory_limit='{engine_mib}MiB'; SET threads={threads};"
     os.environ[LBUG_BUFFER_ENV] = str(int((memory_gib << 10) * LBUG_MEMORY_SHARE))
-    os.environ[LBUG_THREADS_ENV] = str(threads)
+    os.environ[LBUG_EXPORT_BUFFER_ENV] = str(int((memory_gib << 10) * LBUG_EXPORT_MEMORY_SHARE))
+    os.environ[LBUG_THREADS_ENV] = str(min(threads, LBUG_QUERY_THREADS))
+    os.environ[LBUG_EXPORT_THREADS_ENV] = str(threads)
     return cap
 
 

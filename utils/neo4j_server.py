@@ -60,12 +60,35 @@ def size_mb(size: str) -> int:
     return int(match[1]) * {"": 1, "k": 1 << 10, "m": 1 << 20, "g": 1 << 30}[match[2]] // (1 << 20)
 
 
+GDS_QUERY_SUFFIX = "_gds"
+GDS_HEAP_MAX_MB = 31 << 10
+GDS_HEAP_SHARE = 0.9
+GDS_TRANSACTION_SHARE = 0.9
+
+
+def is_gds_query(queryname: str) -> bool:
+    """Whether the Neo4j query `queryname` (a file name without its suffixes) runs on GDS."""
+    return queryname.endswith(GDS_QUERY_SUFFIX)
+
+
 @dataclass
 class Neo4jMemory:
-    """A server's heap and page cache, and the available RAM they were sized for."""
+    """A server's heap and page cache, the available RAM they were sized for, and the
+    memory all its transactions may use (`dbms.memory.transaction.total.max`; None: Neo4j's
+    default, 70% of the heap)."""
     heap: str
     pagecache: str
     available_mb: int | None = None
+    transaction_max: str | None = None
+
+
+def gds_memory(memory: Neo4jMemory) -> Neo4jMemory:
+    """`memory`'s total split for a GDS query: a heap of min(31g, 90%) of it, the rest as page
+    cache, and 90% of the heap for its transactions."""
+    total_mb = size_mb(memory.heap) + size_mb(memory.pagecache)
+    heap_mb = min(GDS_HEAP_MAX_MB, int(total_mb * GDS_HEAP_SHARE))
+    return Neo4jMemory(f"{heap_mb}m", f"{total_mb - heap_mb}m", memory.available_mb,
+                       f"{int(heap_mb * GDS_TRANSACTION_SHARE)}m")
 
 
 def memory_recommendation(available_mb: int) -> Neo4jMemory:
@@ -173,6 +196,8 @@ class Neo4jServer:
         }
         if self.http_port is not None:
             settings["server.http.listen_address"] = f":{self.http_port}"
+        if self.memory.transaction_max is not None:
+            settings["dbms.memory.transaction.total.max"] = self.memory.transaction_max
         if self.transaction_timeout_s is not None:
             settings["db.transaction.timeout"] = f"{max(1, round(self.transaction_timeout_s * 1000))}ms"
         return settings
@@ -243,21 +268,22 @@ class Neo4jServer:
             return ""
         return "\n".join(log.read_text(errors="replace").splitlines()[-lines:])
 
-    def died_of_oom(self, wait_s: float = 0) -> bool:
-        """Whether the running process stopped, within `wait_s`, on a Java
-        OutOfMemoryError, or after the kernel's OOM killer killed one of our cgroup's processes."""
+    def died_of_oom(self, wait_s: float = 0) -> str | None:
+        """Why the running process stopped within `wait_s`, if for lack of memory: "oom" after the
+        kernel's OOM killer killed one of our cgroup's processes, "memlimit" on a Java
+        OutOfMemoryError; None otherwise."""
         if self.process is None or self.work is None:
-            return False
+            return None
         try:
             self.process.wait(timeout=wait_s)
         except subprocess.TimeoutExpired:
-            return False
+            return None
         kills = oom_kills()
         if kills is not None and self.oom_kills_start is not None and kills > self.oom_kills_start:
-            return True
+            return "oom"
         with open(self.work / "console.log", "rb") as log:
             log.seek(self.log_start)
-            return b"OutOfMemoryError" in log.read()
+            return "memlimit" if b"OutOfMemoryError" in log.read() else None
 
     def stop(self) -> None:
         """Stops the server, waiting for its clean shutdown up to

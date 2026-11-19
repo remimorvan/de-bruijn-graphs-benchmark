@@ -1,0 +1,52 @@
+#! /bin/bash
+set -euo pipefail
+
+# ---
+# Runs utils/pick_params.py on a Grid'5000 node, uncapped: for each graph,
+# copies its vizitig graph from ~/.vizitig/data/ to the node's local disk,
+# builds its .sqlite, signed and .duckdb exports there, deletes the graph and
+# the .sqlite, then picks.
+# Usage, from the code worktree on a frontend:
+#   oarsub -n dbg-pick -p CLUSTER -l host=1,walltime=HH:00:00 "./pick_params_g5k.oar OUT_DIR GRAPH..."
+# Writes OUT_DIR/rows-<job>.txt (the .params rows) and OUT_DIR/log-<job>.txt.
+# ---
+
+if [ $# -lt 2 ]; then
+	echo "Usage: $0 OUT_DIR GRAPH..." >&2
+	exit 1
+fi
+
+CODE="${DBG_CODE:-$(cd "$(dirname "$0")" && pwd)}"
+# a copy of utils/pick_params.py to run instead, e.g. one not yet committed
+PICK="${DBG_PICK_SCRIPT:-}"
+OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
+shift
+JOB="${OAR_JOB_ID:-local}"
+LOCAL="/tmp/dbg-pick-$JOB"
+mkdir -p "${LOCAL:?}/vizitig/data" "${LOCAL:?}/dbs"
+trap 'rm -rf "${LOCAL:?}"' EXIT
+LOG="$OUT/log-$JOB.txt"
+
+for GRAPH in "$@"; do
+	SRC="$HOME/.vizitig/data/$GRAPH.db"
+	DST="$LOCAL/vizitig/data/$GRAPH.db"
+	echo "$(date +%T) export $GRAPH" >> "${LOG:?}"
+	if [ -f "$SRC.gz" ]; then
+		gzip -dc "$SRC.gz" > "${DST:?}"
+	else
+		cp "$SRC" "${DST:?}"
+	fi
+	VIZITIG_DIR="$LOCAL/vizitig" "$CODE/venv/bin/python" "$CODE/export_dbs/export_sqlite.py" "$GRAPH" >> "${LOG:?}" 2>&1
+	rm -f "${DST:?}"
+	"$CODE/venv/bin/python" "$CODE/export_dbs/export_signed_sqlite.py" "$GRAPH" \
+		"$LOCAL/vizitig/data/$GRAPH.sqlite" "${LOCAL:?}/dbs/${GRAPH:?}_signed.sqlite" >> "${LOG:?}" 2>&1
+	PATH="$CODE/tools/bin:$PATH" VIZITIG_DIR="$LOCAL/vizitig" "$CODE/export_dbs/export_parquet.sh" "$GRAPH" \
+		>> "${LOG:?}" 2>&1
+	mv "${LOCAL:?}/vizitig/data/${GRAPH:?}.duckdb" "${LOCAL:?}/dbs/"
+	rm -rf "${LOCAL:?}/vizitig/data/${GRAPH:?}.sqlite" "${LOCAL:?}/vizitig/data/${GRAPH:?}_parquet"
+done
+
+cd "$CODE"
+DBG_DBS_DIR="$LOCAL/dbs" PYTHONPATH="$CODE" "$CODE/tools/scipy-venv/bin/python" ${PICK:-"-m" "utils.pick_params"} "$@" \
+	> "${OUT:?}/rows-${JOB:?}.txt" 2>> "${LOG:?}"
+echo "$(date +%T) done" >> "${LOG:?}"

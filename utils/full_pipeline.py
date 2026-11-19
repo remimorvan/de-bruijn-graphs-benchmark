@@ -271,14 +271,16 @@ class BuildRow:
 def failure_status(returncode: int, log: str, oom_killed: int | None = None) -> str:
     """export.csv status of a step that exited with `returncode`, its output being `log`,
     during which the OOM killer killed `oom_killed` processes of the job (None: unknown)."""
-    for failure, pattern in ENGINE_FAILURES:
-        if failure in ("oom", "diskfull") and pattern.search(log):
-            return failure.upper()
-    if oom_killed is not None:
-        return "OOM" if oom_killed > 0 else "ERROR"
-    # on a whole node held by the run, a SIGKILL with no message comes from the OOM killer
-    if returncode in SIGKILLED:
+    patterns = dict(ENGINE_FAILURES)
+    if patterns["diskfull"].search(log):
+        return "DISKFULL"
+    if oom_killed is not None and oom_killed > 0:
         return "OOM"
+    # on a whole node held by the run, a SIGKILL comes from the OOM killer
+    if oom_killed is None and returncode in SIGKILLED:
+        return "OOM"
+    if patterns["memlimit"].search(log):
+        return "MEMLIMIT"
     return "ERROR"
 
 

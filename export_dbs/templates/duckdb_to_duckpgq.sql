@@ -12,25 +12,24 @@ SELECT
 	END;
 
 CREATE TABLE graph_info (
-	name VARCHAR NOT NULL PRIMARY KEY,
+	name VARCHAR NOT NULL,
 	k INTEGER NOT NULL
 );
 
 INSERT INTO graph_info SELECT name, k FROM src.graph_info;
 
 CREATE TABLE annotation_names (
-	id INTEGER NOT NULL PRIMARY KEY,
+	id INTEGER NOT NULL,
 	type VARCHAR NOT NULL,
 	name VARCHAR NOT NULL,
-	fullname VARCHAR NOT NULL UNIQUE
+	fullname VARCHAR NOT NULL
 );
 
 INSERT INTO annotation_names SELECT id, type, name, fullname FROM src.annotation_names;
 
 CREATE TABLE annotations (
 	node INTEGER NOT NULL,
-	annotationid INTEGER NOT NULL REFERENCES annotation_names(id),
-	PRIMARY KEY (node, annotationid)
+	annotationid INTEGER NOT NULL
 );
 
 INSERT INTO annotations SELECT node, annotationid FROM src.annotations;
@@ -45,8 +44,6 @@ SELECT
 FROM
 	src.nodes
 	CROSS JOIN (VALUES (1), (-1)) AS signs (sign);
-
-ALTER TABLE pgq_vertices ADD PRIMARY KEY (id);
 
 -- weight: the nucleobases the target adds to a path
 CREATE TABLE pgq_edges AS

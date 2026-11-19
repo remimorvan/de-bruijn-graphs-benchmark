@@ -88,7 +88,7 @@ Stages run in order, each consuming the previous one's output:
    2.0 reads 1.5.5's, and writing into it keeps its format (2026-10-25).
    On covid 256, 2.0 ran `reachability_between_annotations_20` as fast on
    the 1.5.5 file as on a native 2.0 one (0.250 against 0.248 s).
-   `sqlite_to_parquet.sql` creates typed tables with keys, and
+   `sqlite_to_parquet.sql` creates typed tables without keys, and
    `EXPORT DATABASE` writes Parquet plus `schema.sql`. CSV has tables only,
    plus the signed graph the property graphs are built on, computed by
    `sqlite_to_csv.sql` from `nodes`, `edges` and `graph_info`:
@@ -163,13 +163,29 @@ Stages run in order, each consuming the previous one's output:
    7 M relationships) and property records (`abundance` on every
    `HasColour`).
 
-Constraints are identical in SQLite and DuckDB: all columns `NOT NULL`; FKs
-to `nodes(node)`, `color_names(id)` and `annotation_names(id)` (declared in
-SQLite but not enforced, `PRAGMA foreign_keys` being off);
-`color_names.name` and `annotation_names.fullname` `UNIQUE`; `CHECK`s on
-signs `IN (-1, 1)` and `abundance <> 0`. SQLite's composite-key tables are
-`WITHOUT ROWID`. `(source, target)` is a key because vizitig's `edges1` is
-`UNIQUE (source, target)`.
+SQLite and DuckDB share `NOT NULL` on every column and the `CHECK`s on signs
+`IN (-1, 1)` and `abundance <> 0`. Only SQLite declares keys: the primary
+keys of `docs/engines.md`; FKs to `nodes(node)`, `color_names(id)` and
+`annotation_names(id)` (declared but not enforced, `PRAGMA foreign_keys`
+being off); `color_names.name` and `annotation_names.fullname` `UNIQUE`.
+SQLite's composite-key tables are `WITHOUT ROWID`. `(source, target)` is a
+key because vizitig's `edges1` is `UNIQUE (source, target)`.
+
+DuckDB (`.duckdb` and `.duckpgq`) declares no `PRIMARY KEY`, `UNIQUE` or
+`REFERENCES` (since 2026-11-17): each gets an ART index, which DuckDB 1.5
+and 2.0.0 must hold whole in memory while building it and never evict
+([indexes](https://duckdb.org/docs/2.0/sql/indexes),
+[indexing guide](https://duckdb.org/docs/2.0/guides/performance/indexing);
+buffer-managed ART is in progress on DuckDB's `main`, not in 2.0.0). So a
+keyed table caps the graph size, whatever the spill space: barley's
+3.75 G `colors` rows failed under the 51 GiB `memory_limit` with keys
+(`PRIMARY KEY` + FKs, and FKs alone), and passed in 13 s without
+(oar 7036339). Without keys, on covid 2048 the `.duckdb` is 48 MB instead
+of 763 MB and the `.duckpgq` 1.8 MB instead of 5.0 MB, and every DuckDB and
+DuckPGQ query file has the same plan in 1.5 and 2.0 (`EXPLAIN`): DuckDB
+scanned and hash-joined these tables either way. Runs before 2026-11-17
+timed DuckDB on keyed files. Uniqueness is still enforced by SQLite's keys;
+nothing checks the FKs any more.
 
 ## Templates
 
@@ -191,8 +207,13 @@ mode's `virtuoso` stage, after `move into dbs`) writes that file into a work
 directory `dbs/.<graph>.virtuoso.*`, loads it with a server on a new
 database there (`ld_dir` + `rdf_loader_run()` + `checkpoint`, into the graph
 `http://dbgbench/graph`; an error in `DB.DBA.LOAD_LIST` fails the export),
-deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`
-(`virtuoso.db`, `virtuoso.trx`). On covid 256, 2026-10-23: 2.34 M triples,
+deletes the `.nt` and moves the database to `dbs/<graph>.virtuoso/`. That
+server's buffers are by 0.4 in OpenLink's formula (about 0.43 of the
+available memory), not the queries' 0.66 (`EXPORT_BUFFER_SHARE`; the buffer
+count comes from the ini at each start, not from the database). It does not
+fit barley under the cap: the cgroup killed the load after 198 min at 64.1 GB
+peak RSS (oar 7036339); kept anyway (user decision, 2026-11-17). The database
+is `virtuoso.db` and `virtuoso.trx`. On covid 256, 2026-10-23: 2.34 M triples,
 92 MB, 49 s. Virtuoso's own graphs (~2,500 triples) sit beside it; queries
 without `FROM` read every graph.
 
@@ -205,6 +226,12 @@ unquoted, which Virtuoso read as a relative IRI (`#covid_000256g_k31_f1`).
 The former formats (`<graph>_{1,2,3}.nt`, base `http://example.org/`,
 `howto/ExportRdfEtRequetes.md`) are no longer written; the `.sparql` files
 with an `_N` suffix still assume them. Serving with Qlever: `howto/Qlever.md`.
+
+`export_qlever.sh` gives the index build half the available memory
+(`available_memory_mb()`, at least qlever-control's default 5 GB) as the
+Qleverfile's `STXXL_MEMORY` (user decision, 2026-11-13): with the default,
+barley's build (12.4 G triples, 11,304 partial vocabularies) stopped with
+`Insufficient memory for merging 796 blocks` at 5.6 GB of RSS (oar7015937).
 
 ## Build scripts
 
@@ -409,9 +436,14 @@ Measured on `covid2k_k31_f1` (19 M `colors` rows):
   `WITHOUT ROWID` table keyed on `node` needs an `ORDER BY` on that key
   (`colors`: 45 s → 11 s). Reading it in node order through its
   `(name, key)` index is slower still: `value` is not in the index.
-- DuckDB: inserting into a table with FKs straight from the SQLite scanner is
-  ~3× slower than staging in a temp table first. A larger SQLite
-  `cache_size` or `journal_mode = OFF` gained nothing.
+- DuckDB: inserting into a table with FKs straight from the SQLite scanner was
+  ~3× slower than staging in a temp table first, so `colors` and
+  `annotations` used to be staged. Without keys, the staging was dropped
+  (2026-11-17): on barley (oar 7044375) the export took 7 min 44 s and
+  12 GiB peak RSS without it, against 7 min 59 s and 55 GiB with it (the
+  staging copy filled the 51 GiB `memory_limit` and spilled 31 GiB); covid
+  2048 took 2.6 s without, 2.0–2.2 s with. A larger SQLite `cache_size` or
+  `journal_mode = OFF` gained nothing.
 - Kùzu/LadybugDB's parallel CSV reader rejects a newline inside a quoted
   field (the `\n` in UTR labels, `.agents/queries.md`), hence
   `parallel = false` when loading `annotation_names.csv`, the only CSV with
@@ -456,11 +488,11 @@ DuckPGQ extension, from `dbs/<graph>.duckdb` attached read-only (so after
 `export_all.sh` has moved it into `dbs/`), in a `.<graph>.duckpgq.*`
 directory of `dbs/`, moved into place on success; it refuses an existing
 target. It copies only what the `.duckpgq.sql` queries read: `graph_info`,
-`annotation_names` and `annotations`, with the `.duckdb`'s keys (not the
-foreign key to `nodes`, which it leaves out), then `pgq_vertices` and
-`pgq_edges` and the property graph `dbg` on them, which DuckPGQ stores in
-its table `__duckpgq_internal`, so that a read-only connection can query it.
-Covid 256: 3.5 MB, against 34 MB for the `.duckdb`. It stops unless
+`annotation_names` and `annotations`, without keys like the `.duckdb`, then
+`pgq_vertices` and `pgq_edges` and the property graph `dbg` on them, which
+DuckPGQ stores in its table `__duckpgq_internal`, so that a read-only
+connection can query it; `dbg` needs no key on `pgq_vertices(id)`.
+Covid 256: 1.8 MB, against 3.7 MB for the `.duckdb`. It stops unless
 `graph_info` has one row with k ≥ 1 and every unitig is at least k long,
 which makes every weight positive. `-bail`: the CLI otherwise runs the
 statements after a failed one, exiting 1 only at the end.

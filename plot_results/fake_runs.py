@@ -41,6 +41,7 @@ GRAPHS = {
 SPECIAL = {
     ("covid_100000g_k31_f1", "sqlite3", "tips"): "DISKFULL",
     ("wheat_chr3B_k63_f1", "nx_sqlite_signed_ram", "tips"): "OOM",
+    ("human_chr08_k31_f1", "duckdb20", "bicoloured_bubbles"): "MEMLIMIT",
     ("human_chr08_k31_f1", "lbug", "tips"): "ERROR",
     ("covid_000010g_k31_f1", "sqlite3", "simple_bubbles"): "0",
     ("human_chr08_k31_f1", "lbug", "reachability_between_annotations['Exon(a)','Exon(c)','Exon']"): "ERROR",
@@ -49,7 +50,9 @@ SPECIAL = {
 LOST_EXPORTS = {
     ("covid_100000g_k31_f1", "lbug"): "ERROR",
     ("human_chr01_k31_f1", "duckdb20"): "OOM",
+    ("wheat_chr4D_k63_f1", "neo4j"): "TIMEOUT",
 }
+EXPORT_TIMEOUT_MIN = 120
 # (engine, query class) with no query file -> its value, given to each of its queries, not run
 NOT_RUN = {
     ("duckpgq", "bicoloured_bubbles"): "NOT_EXPRESSIBLE",
@@ -61,10 +64,16 @@ INSTANCES = {
         "near": {
             "reachability_between_annotations['Exon(a)','Exon(b)','Exon']": 1.0,
             "reachability_between_annotations['Exon(a)','Exon(c)','Exon']": 1.02,
+            "reachability_between_annotations['Exon(b)','Exon(a)','Exon']": 1.04,
         },
         "far": {"reachability_between_annotations['Exon(b)','Exon(c)','Exon']": 10.0},
     },
 }
+# swapped instance (<symmetric>) -> the instance it swaps
+SWAPS = {"reachability_between_annotations['Exon(b)','Exon(a)','Exon']":
+         "reachability_between_annotations['Exon(a)','Exon(b)','Exon']"}
+# (graph, engine, instance) -> its row count, when not 1: a swapped instance whose count differs from its original's
+ROW_COUNTS = {("human_chr21_k31_f1", "lbug", "reachability_between_annotations['Exon(b)','Exon(a)','Exon']"): 2}
 # (graph, query) -> the engines whose output differs from the others': a wrong answer, or half of them, a tie
 OTHER_OUTPUT = {
     ("covid_001000g_k31_f1", "simple_bubbles"): {"lbug"},
@@ -107,7 +116,8 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
     overrides = "" if old else "".join(f"timeout {cls}.{group}  {ms * timeout_factor} ms\n"
                                        for (cls, group), ms in GROUP_TIMEOUT_MS.items())
     (run / "environment.log").write_text(f"[run]\nstarted       invented\n"
-                                         f"timeout       {TIMEOUT_MS * timeout_factor} ms\n" + overrides)
+                                         f"timeout       {TIMEOUT_MS * timeout_factor} ms\n" + overrides
+                                         + ("" if old else f"export timeout  {EXPORT_TIMEOUT_MIN} min\n"))
     with (run / "databases.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "nodes", "genomes", "colourings", "annotations", "sequences (bp)",
@@ -123,13 +133,21 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
             value: str, compile_ms: int | str = "", exec_ms: int | str = "") -> list[str | int]:
         if old:
             return [g, e, cls, query, value, "", ""]
-        return [g, e, cls, group, query, repetition, timeout_ms, value, compile_ms, exec_ms]
+        return [g, e, cls, group, query, swap_of(query), repetition, timeout_ms, value, compile_ms, exec_ms]
+
+    def swap_of(query: str) -> str:
+        instance = cls_instance(query)
+        return "" if instance not in SWAPS else query[:query.index("[")] + SWAPS[instance][SWAPS[instance].index("["):]
+
+    def cls_instance(query: str) -> str:
+        cls = next((c for c in INSTANCES if query.startswith(c)), None)
+        return query if cls is None or "[" not in query else cls + query[query.index("["):]
 
     outputs: list[list[str | int]] = []
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "engine", "query class", "query", "time (in ms)", "max ram (MB)", "max disk (MB)"]
-                   if old else ["database", "engine", "query class", "group", "query", "repetition",
+                   if old else ["database", "engine", "query class", "group", "query", "swap of", "repetition",
                                 "timeout (in ms)", "time (in ms)", "compile time (in ms)",
                                 "execution time (in ms)"])
         for g in graphs:
@@ -156,11 +174,11 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                             special = SPECIAL.get((g, e, query), "")
                             if (e, cls) in NOT_RUN:
                                 w.writerow(row(g, e, cls, group, query, "", timeout_ms, NOT_RUN[(e, cls)]))
-                                outputs.append([g, e, cls, group, query, "", "", ""])
+                                outputs.append([g, e, cls, group, query, swap_of(query), "", "", ""])
                                 continue
                             if (g, e) in LOST_EXPORTS:
                                 w.writerow(row(g, e, cls, group, query, "", timeout_ms, LOST_EXPORTS[(g, e)]))
-                                outputs.append([g, e, cls, group, query, "", "", ""])
+                                outputs.append([g, e, cls, group, query, swap_of(query), "", "", ""])
                                 continue
                             for repetition, draw in enumerate(draws, 1):
                                 compile_ms = (round(COMPILE_MS[e] * math.exp(rng.gauss(0, 0.05)))
@@ -180,9 +198,10 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                 answer = ("other" if e in OTHER_OUTPUT.get((g, instance), ())
                                           or INCONSISTENT.get((g, e, instance)) == repetition else "same")
                                 sha = hashlib.sha256(f"{g} {instance} {answer}".encode()).hexdigest()
-                                outputs.append([g, e, cls, group, query, repetition,
-                                                *((1, sha) if value.isdigit() else ("", ""))])
-                                if value in ("TIMEOUT", "DISKFULL", "OOM", "ERROR"):
+                                rows = ROW_COUNTS.get((g, e, instance), 1)
+                                outputs.append([g, e, cls, group, query, swap_of(query), repetition,
+                                                *((rows, sha) if value.isdigit() else ("", ""))])
+                                if value in ("TIMEOUT", "DISKFULL", "OOM", "MEMLIMIT", "ERROR"):
                                     break
             for (graph, cls), e in UNPLOTTED.items():
                 if graph != g or old:
@@ -190,12 +209,13 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                 sha = hashlib.sha256(f"{g} {cls} {e}".encode()).hexdigest()
                 for repetition in range(1, repeats + 1):
                     w.writerow(row(g, e, cls, "", cls, repetition, TIMEOUT_MS * timeout_factor, "1000"))
-                    outputs.append([g, e, cls, "", cls, repetition, 1, sha])
+                    outputs.append([g, e, cls, "", cls, "", repetition, 1, sha])
 
     if not old:
         with (run / "result.csv").open("w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
-            w.writerow(["database", "engine", "query class", "group", "query", "repetition", "rows", "sha256"])
+            w.writerow(["database", "engine", "query class", "group", "query", "swap of", "repetition", "rows",
+                        "sha256"])
             w.writerows(outputs)
 
 

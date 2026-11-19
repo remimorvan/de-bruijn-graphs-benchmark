@@ -50,6 +50,8 @@ BLUE, PINK, ORANGE, GREEN, PURPLE = "#2196F3", "#E91E63", "#F59200", "#4CAF50", 
 PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple": PURPLE}
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
+# size factor of a marker, in the panels and the legend; 1 if absent
+MARKER_SCALE = {"p": 1.44, "v": 1.2}
 ENGINES_FILE = HERE / "engines.toml"
 # (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
 VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j"}
@@ -64,14 +66,21 @@ DATA_NAME = {
     "barley": re.compile(r"barley_chr(?P<id>\w+)"),
 }
 
-# NOEXPORT: not a time.csv value, but a query not run because its database's export failed
+# EXPORT_TIMEOUT, EXPORT_OOM, NOEXPORT: not time.csv values, but a query not run because its database's export
+# timed out, ran out of memory, or failed otherwise
 # WRONG: not a time.csv value, but an output that varies between repetitions or is not the run's most common one
-FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory", "NOEXPORT": "export failed",
+FAILURES = {"TIMEOUT": "timeout", "DISKFULL": "disk full", "OOM": "out of memory",
+            "EXPORT_TIMEOUT": "export timeout", "EXPORT_OOM": "export out of memory", "NOEXPORT": "export failed",
             "NOT_IMPLEMENTED": "not implemented yet", "WRONG": "wrong answer",
             "NOT_EXPRESSIBLE": "not expressible"}
 # time.csv values of a query with no file for the engine, also with a blank repetition
 NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 NOT_PLOTTED = ("ERROR", "SKIPPED")
+# time.csv value of a query not run, its export having failed -> its band; others: NOEXPORT
+EXPORT_FAILURES = {"TIMEOUT": "EXPORT_TIMEOUT", "OOM": "EXPORT_OOM", "MEMLIMIT": "EXPORT_OOM"}
+# time.csv value of an engine that ran out of the memory it may use, plotted in the "out of memory" band
+MEMLIMIT = "MEMLIMIT"
+EXPORT_BANDS = (*EXPORT_FAILURES.values(), "NOEXPORT")
 PLOT_HEIGHT, BAND_HEIGHT, BAND_GAP = 1.6, 0.11, 0.06
 TITLE_HEIGHT = 0.27
 LEGEND_ROW_HEIGHT = 0.15  # in inches, one row of the engine legend
@@ -188,6 +197,8 @@ class Data:
     # each experiment's group and timeout (s), from the run its result comes from
     groups: dict[Key, str]
     timeouts: dict[Key, float]
+    # each experiment's export timeout (s; None: none), from the run its result comes from
+    export_timeouts: dict[Key, float | None]
     # (graph, class, group) -> its parameter instances
     instances: dict[tuple[str, str, str], set[str]]
 
@@ -234,6 +245,22 @@ def read_timeout_s(run: Path) -> float:
     if match is None:
         sys.exit(f"plot_times: no timeout found in {log}")
     return int(match[1]) / 1000
+
+
+def read_export_timeout_s(run: Path) -> float | None:
+    """The run's export timeout, None for none (or a run that does not give it)."""
+    log = run / "environment.log"
+    match = (
+        re.search(r"^export timeout\s+(.*)$", log.read_text(), re.MULTILINE)
+        if log.exists()
+        else None
+    )
+    if match is None or match[1] == "none":
+        return None
+    try:
+        return float(match[1].removesuffix(" min")) * 60
+    except ValueError:
+        sys.exit(f"plot_times: unreadable export timeout in {log}: {match[1]}")
 
 
 def read_sizes(run: Path) -> dict[str, Sizes]:
@@ -399,6 +426,31 @@ def series(engine: str, cls: str, query: str) -> tuple[str, str]:
     return engine, query
 
 
+def asymmetric_counts(run: Path, engines: Engines) -> list[list[str]]:
+    """Each graph, plotted engine and swapped instance (result.csv's `swap of`) of the run whose
+    row count differs from its count on the instance it swaps, both having an output."""
+    path = run / "result.csv"
+    if not path.exists():
+        return []
+    counts: dict[tuple[str, str, str], set[str]] = {}
+    swaps: set[tuple[str, str, str, str]] = set()
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            engine, query = series(row["engine"], row["query class"], row["query"])
+            if engine not in engines.styles:
+                continue
+            if row["sha256"]:
+                counts.setdefault((row["database"], engine, query), set()).add(row["rows"])
+            if row.get("swap of"):
+                _, original = series(row["engine"], row["query class"], row["swap of"])
+                swaps.add((row["database"], engine, original, query))
+    return [[db, engine, original, ", ".join(sorted(counts[(db, engine, original)])), swapped,
+             ", ".join(sorted(counts[(db, engine, swapped)])), str(run)]
+            for db, engine, original, swapped in sorted(swaps)
+            if (db, engine, original) in counts and (db, engine, swapped) in counts
+            and counts[(db, engine, original)] != counts[(db, engine, swapped)]]
+
+
 def disputes(run: Path, engines: Engines) -> list[Dispute]:
     """The queries of run's result.csv whose hashes differ across engines or repetitions. An engine whose
     repetitions differ varies; every other plotted engine votes for its hash, the hash with strictly the most
@@ -492,12 +544,15 @@ def load(runs: list[Path], engines: Engines) -> Data:
     results: dict[Key, Result] = {}
     groups: dict[Key, str] = {}
     timeouts: dict[Key, float] = {}
+    export_timeouts: dict[Key, float | None] = {}
     instances: dict[tuple[str, str, str], set[str]] = {}
     seen: dict[Key, list[Path]] = {}
     sizes: dict[str, Sizes] = {}
     size_runs: dict[str, Path] = {}
     unknown_engines, not_plotted, below_1ms = set(), [], 0
-    lost_exports: set[tuple[str, str]] = set()
+    lost_exports: set[tuple[str, str, str]] = set()
+    asymmetric: list[list[str]] = []
+    memlimits: dict[tuple[str, ...], None] = {}
     found: list[Dispute] = []
     # each experiment's failure, when it is not plotted for it
     dropped: dict[Key, str] = {}
@@ -518,6 +573,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
         repetitions: dict[Key, list[str]] = {}
         compiles: dict[Key, list[str]] = {}
         settings: dict[Key, tuple[str, float]] = {}
+        run_export_timeout = read_export_timeout_s(run)
         with (run / "time.csv").open(newline="") as f:
             reader = csv.DictReader(f)
             # runs from before the group and timeout columns: one timeout, no group
@@ -538,9 +594,14 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 if engine not in engines.styles:
                     unknown_engines.add(engine)
                     continue
+                if value == MEMLIMIT:
+                    lost = row.get("repetition") == ""
+                    memlimits[(db, engine, "(its export)" if lost else query, str(run))] = None
                 # a blank repetition: the query was not run, its export having failed
                 if row.get("repetition") == "" and value not in NOT_RUN:
-                    value = "NOEXPORT"
+                    value = EXPORT_FAILURES.get(value, "NOEXPORT")
+                elif value == MEMLIMIT:
+                    value = "OOM"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
                 compiles.setdefault((db, engine, cls, query), []).append(row.get("compile time (in ms)") or "")
                 settings[(db, engine, cls, query)] = (
@@ -553,6 +614,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
             db, engine, cls, query = key
             seen.setdefault(key, []).append(run)
             groups[key], timeouts[key] = settings[key]
+            export_timeouts[key] = run_export_timeout
             failure = next(
                 (v for v in values if v in NOT_PLOTTED or v in FAILURES), None
             )
@@ -562,8 +624,8 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 results.pop(key, None)
             elif failure is not None:
                 dropped.pop(key, None)
-                if failure == "NOEXPORT":
-                    lost_exports.add((db, engine))
+                if failure in EXPORT_BANDS:
+                    lost_exports.add((db, engine, FAILURES[failure]))
                 results[key] = failure
             else:
                 dropped.pop(key, None)
@@ -585,6 +647,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 )
         run_disputes = disputes(run, engines)
         found += run_disputes
+        asymmetric += asymmetric_counts(run, engines)
         wrong = {(d.db, o.engine, d.cls, d.query) for d in run_disputes for o in d.outputs if o.vote in WRONG_VOTES}
         for key in sorted(wrong & repetitions.keys()):
             if isinstance(results.get(key), Timing):
@@ -605,8 +668,22 @@ def load(runs: list[Path], engines: Engines) -> Data:
     if lost_exports:
         note(
             "Failed exports",
-            f"{len(lost_exports)} graph and engine pair(s) whose export failed, in the 'export failed' band:\n"
-            + table(["graph", "engine"], [[db, engine] for db, engine in sorted(lost_exports)])
+            f"{len(lost_exports)} graph and engine pair(s) whose export failed, in an export band:\n"
+            + table(["graph", "engine", "band"],
+                    [list(lost) for lost in sorted(lost_exports)])
+        )
+    if memlimits:
+        note(
+            "Engine memory limits",
+            f"{len(memlimits)} experiment(s) whose engine ran out of the memory it may use (MEMLIMIT), "
+            "in an out-of-memory band:\n"
+            + table(["graph", "engine", "query", "run"], [list(m) for m in memlimits])
+        )
+    if asymmetric:
+        note(
+            "Row counts differ between orientations",
+            f"{len(asymmetric)} swapped instance(s) whose row count differs from the instance they swap:\n"
+            + table(["graph", "engine", "query", "rows", "swapped", "rows", "run"], asymmetric)
         )
     if below_1ms:
         note(
@@ -658,7 +735,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
         )
     if found:
         differing_outputs(found, results, seen, dropped, set(databases))
-    return Data(results, databases, groups, timeouts, instances)
+    return Data(results, databases, groups, timeouts, export_timeouts, instances)
 
 
 def setup_style(halo: bool) -> None:
@@ -810,16 +887,24 @@ def time_scale(
     return TimeScale(lo, hi, bands, start, decades_per_inch)
 
 
-def band_label(failure: str, timeout_s: float) -> str:
-    return (
-        f"{FAILURES[failure]} ({sig2(timeout_s / 60)} min)"
-        if failure == "TIMEOUT"
-        else FAILURES[failure]
-    )
+def band_label(failure: str, timeout_s: float, export_limit: str) -> str:
+    if failure == "TIMEOUT":
+        return f"{FAILURES[failure]} ({sig2(timeout_s / 60)} min)"
+    if failure == "EXPORT_TIMEOUT" and export_limit:
+        return f"{FAILURES[failure]} ({export_limit})"
+    return FAILURES[failure]
+
+
+def export_limit_label(timeouts: set[float | None]) -> str:
+    """The export timeout of a figure's runs, for its band's label: "" if none."""
+    if len(timeouts) > 1:
+        return "varying"
+    (t,) = timeouts
+    return "" if t is None else f"{sig2(t / 60)} min"
 
 
 def draw_time_axis(
-    ax: Axes, scale: TimeScale, label: str, band_alpha: float | None
+    ax: Axes, scale: TimeScale, label: str, band_alpha: float | None, export_limit: str
 ) -> None:
     ks = range(math.floor(math.log10(scale.lo)), math.floor(math.log10(scale.hi)) + 1)
     decades = [10.0**k for k in ks if scale.lo <= 10.0**k <= scale.hi]
@@ -830,7 +915,7 @@ def draw_time_axis(
     ax.set_ylim(scale.lo, scale.top)
     ax.set_yticks(
         decades + [math.sqrt(a * b) for a, b in scale.bands.values()],
-        [fmt_time(v) for v in decades] + [band_label(f, scale.hi) for f in scale.bands],
+        [fmt_time(v) for v in decades] + [band_label(f, scale.hi, export_limit) for f in scale.bands],
     )
     ax.set_ylabel(label)
     ax.minorticks_off()
@@ -876,7 +961,7 @@ def dot(ax: Axes, style: Style, x: float, y: float) -> None:
         [y],
         ls="none",
         marker=style.marker,
-        ms=3.1,
+        ms=3.1 * MARKER_SCALE.get(style.marker, 1),
         **marker_face(style),
         mec=style.colour,
         mew=0.7,
@@ -975,7 +1060,7 @@ def engine_handle(style: Style) -> Line2D:
         [],
         ls="none",
         marker=style.marker,
-        ms=3.6,
+        ms=3.6 * MARKER_SCALE.get(style.marker, 1),
         **marker_face(style),
         mec=style.colour,
         mew=0.7,
@@ -1227,6 +1312,7 @@ def figure(
     times: dict[tuple[str, str, str], Result],
     dbs: list[Database],
     timeout_s: float,
+    export_limit: str,
     engines: Engines,
     background: np.ndarray | None,
     all_columns: bool = False,
@@ -1336,6 +1422,7 @@ def figure(
                 scale,
                 "query time" if i == 0 else "",
                 None if background is None else 0.7,
+                export_limit,
             )
             if i > 0:
                 ax.tick_params(axis="y", labelleft=False, length=0)
@@ -1597,6 +1684,7 @@ def main() -> None:
             times,
             dbs,
             data.timeouts[keys[0]],
+            export_limit_label({data.export_timeouts[k] for k in keys}),
             engines,
             background,
             all_columns=args.all,
