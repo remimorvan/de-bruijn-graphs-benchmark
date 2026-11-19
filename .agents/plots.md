@@ -57,7 +57,9 @@ Both modes write to the same output directory.
 to plot as TOML tables `[<engine>]`, each with `name` (legend label),
 `colour` (`blue`, `pink`, `orange`, `green`, `purple` from `PALETTE`, or any
 matplotlib colour; the palette names win over matplotlib's), `marker` (a key of
-`Line2D.markers`), `fill` (`FILLS`: `full`, `none` for hollow with a white
+`Line2D.markers`; drawn at 3.1 pt in the panels and 3.6 pt in the legend,
+times `MARKER_SCALE` of the marker, 1.44 for the pentagon `p` and 1.2 for
+the down triangle `v`, since the user found them small), `fill` (`FILLS`: `full`, `none` for hollow with a white
 face, or the filled half, `left`, `right`, `top`, `bottom`, the other half
 white) and `legend_row` (≥ 1). A top-level `offset_step` (required) must
 come before the tables. A `[categories]` table (required) maps each colour, as written in the engines'

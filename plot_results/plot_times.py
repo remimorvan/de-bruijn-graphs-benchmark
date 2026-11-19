@@ -50,6 +50,8 @@ BLUE, PINK, ORANGE, GREEN, PURPLE = "#2196F3", "#E91E63", "#F59200", "#4CAF50", 
 PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple": PURPLE}
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
+# size factor of a marker, in the panels and the legend; 1 if absent
+MARKER_SCALE = {"p": 1.44, "v": 1.2}
 ENGINES_FILE = HERE / "engines.toml"
 # (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
 VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j"}
@@ -951,7 +953,7 @@ def dot(ax: Axes, style: Style, x: float, y: float) -> None:
         [y],
         ls="none",
         marker=style.marker,
-        ms=3.1,
+        ms=3.1 * MARKER_SCALE.get(style.marker, 1),
         **marker_face(style),
         mec=style.colour,
         mew=0.7,
@@ -1035,7 +1037,7 @@ def engine_handle(style: Style) -> Line2D:
         [],
         ls="none",
         marker=style.marker,
-        ms=3.6,
+        ms=3.6 * MARKER_SCALE.get(style.marker, 1),
         **marker_face(style),
         mec=style.colour,
         mew=0.7,
