@@ -1,0 +1,2 @@
+database,nodes,edges,genomes,colourings,annotations,sequences (bp),csv size (bytes),diameter (signed graph)
+covid_000256g_k31_f1,5232,14273,256,759261,10185,242718,9536184,3098

@@ -1,0 +1,4 @@
+database,engine,query class,group,query,repetition,timeout (in ms),time (in ms),compile time (in ms),execution time (in ms)
+covid_000256g_k31_f1,souffle,reachability_between_annotations,short,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464]",1,60000,ERROR,,
+covid_000256g_k31_f1,souffle,reachability_between_annotations,no_path,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','Gene',10464]",1,60000,ERROR,,
+covid_000256g_k31_f1,souffle,reachability_between_annotations,long,"reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464]",1,60000,ERROR,,

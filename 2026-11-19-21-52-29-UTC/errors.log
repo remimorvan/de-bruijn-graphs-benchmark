@@ -1,0 +1,27 @@
+===== ERROR | covid_000256g_k31_f1 | souffle | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp02)','Gene',10464] =====
+Error: Ungrounded variable w in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+Warning: Variable w only occurs once in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+1 errors generated, evaluation aborted
+
+===== ERROR | covid_000256g_k31_f1 | souffle | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','Gene',10464] =====
+Error: Ungrounded variable w in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+Warning: Variable w only occurs once in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+1 errors generated, evaluation aborted
+
+===== ERROR | covid_000256g_k31_f1 | souffle | reachability_between_annotations | reachability_between_annotations['Gene(gene-GU280_gp01)','Gene(gene-GU280_gp11)','None',10464] =====
+Error: Ungrounded variable w in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+Warning: Variable w only occurs once in file reachability_between_annotations.dl at line 37
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_length(u,lm), !block(w).
+-------------------------------------------------------------------------------------------------------^---
+1 errors generated, evaluation aborted
+
