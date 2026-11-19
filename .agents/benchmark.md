@@ -129,7 +129,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   cgroup bounds it. Full mode's `duckpgq` stage reads the `.duckdb`, which
   `_needed()` therefore keeps until that stage has run; `selected_stages()`
   follows `stage_closure()` so that a `duckpgq`-only run still exports it.
-- `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`. Kùzu, disabled
+- `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`, the script
+  starting with `CALL threads=<n>;` (`cap_prefix`: at most 8 and the usable
+  CPUs, with or without the cap; see the cap's LadybugDB item). Kùzu, disabled
   since 2026-10-12, ran the same files on `dbs/<graph>.kuzu`: Kùzu 0.11.3
   and LadybugDB 0.21.0 each reject the other's database (`KUZU` storage
   version 39, `LBUG` version 47). Both CLIs:
@@ -253,17 +255,26 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   MaxQueryMem ¼ of 2026-10-23): NumberOfBuffers by its formula,
   `(Free Memory * 0.66)/8000` (its table: 5 450 000 for 64 GB), which with
   8 KiB buffers is 0.676 of the RAM; MaxDirtyBuffers ¾ of those (the page);
-  MaxQueryMem 0.16 (at least the default 2 GB) and `tn_max_memory` 0.16
-  (at least 1 GB, the default being 10⁹ bytes), so the three sum to about
-  the RAM above ~13 GB available (the floors overcommit smaller machines),
+  MaxQueryMem 0.16 (at least the default 2 GB) and `tn_max_memory` 0.25
+  (user decision, 2026-11-13, was 0.16: its 11 GB stopped reachability on
+  chr21 and covid; at least 1 GB, the default being 10⁹ bytes), so the three
+  sum to more than the RAM above ~13 GB available (the floors overcommit smaller machines),
   more than the other servers get (QLever's `-m` ⅔, Neo4j's heap and page
   cache ~0.8: a stated difference);
-  ThreadsPerQuery the CPU count. The page
+  ThreadsPerQuery the CPU count. `AsyncQueueMaxThreads` (the pool those
+  threads come from; 10 in the shipped ini) is left unset: unset, it read
+  back 64 on grvingt (`sys_stat('aq_max_threads')`), and setting it to 32 or
+  48 changed nothing, `tips` and `simple_bubbles` running on one CPU
+  throughout (human chr01, warm, pinned to node 0, job 7047670,
+  2026-11-18). The page
   also says "the Virtuoso process" should use "2/3 to 3/5 of system RAM",
   which its own buffer table already exceeds; that sentence is set aside.
   Fallback, if the cgroup ever kills Virtuoso: buffers 0.66 × ⅔ ≈ 0.44 and
   MaxQueryMem and `tn_max_memory` ≈ 0.11 each, ⅔ in all (user decision,
-  2026-11-04). `tn_max_memory` is `OPTION (TRANSITIVE …)`'s temporary memory
+  2026-11-04; set aside on 2026-11-13, when the cgroup killed barley's load:
+  the queries' sizing stays, and the export's buffers are by 0.4 in the
+  formula, about 0.43 of the RAM, `EXPORT_BUFFER_SHARE`, query and transitive
+  memory unchanged, user decision 2026-11-16). `tn_max_memory` is `OPTION (TRANSITIVE …)`'s temporary memory
   (1 GB by default, which made the long chr21 reachability pair `OOM` on
   2026-11-04), set by `select __dbf_set('tn_max_memory', …)` once the server
   answers, at each start (no ini key sets it; it lasts until the server
@@ -398,6 +409,19 @@ disagree (`⚠ VARIES`) are a mismatch too, logged run by run in
 `mismatches.log`. Experiment counts (console, `environment.log`) count
 queries, not runs (`query_outcomes`).
 
+A class's `# <symmetric> :A :B` line (`read_symmetric`) adds, for each
+`.params` tuple, the tuple with the values of `:A` and `:B` swapped
+(`combo_swaps`; not when it is already a row's tuple, e.g. `:A` = `:B`), in
+the same group (`combo_groups`). Each is an instance of its own, cold, with
+its own section. `STATE.swaps` holds a graph's swaps, `STATE.swap_of` the
+running one's original, and `Row.swap_of` that original's label, written to
+the `swap of` column of `time.csv` and `result.csv`. After a graph's
+sections, `check_orientations` compares, per query and engine, the row counts
+of each swapped instance and its original (both with an output; hashes are
+not compared, as an orientation may name its rows differently): each
+difference is printed in red and logged in `mismatches.log`, and the run ends
+with their count.
+
 ## RAM and disk limits
 
 Disk is unbounded. RAM and CPUs are unbounded too, except under full mode's
@@ -443,23 +467,37 @@ exports, servers, queries, warm-up):
 
 The cap holds the engines; their own sizing follows it, as their defaults
 would on such a machine, through environment variables set by `apply_cap`
-(`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_THREADS`), read by
+(`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_EXPORT_BUFFER_MB`,
+`DBG_LBUG_THREADS`, `DBG_LBUG_EXPORT_THREADS`), read by
 queries, export scripts and `environment.log`'s probes alike:
 
-- DuckDB: `-cmd "SET memory_limit='<80%>MiB'; SET threads=<threads>;"`
+- DuckDB: `-cmd "SET memory_limit='<70%>MiB'; SET threads=<threads>;"`
   (`utils/engines.py`'s `cap_args`, and the `duckdb-1.5` calls of
   `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). Its default
   `threads` counts every CPU of the node, not the cpuset; `-cmd` prints nothing.
-  80% stays while no run records DuckDB killed by the kernel (none in
-  `results/` as of 2026-11-04; user decision): unlike LadybugDB's, its queries
-  spill to its temporary directory, but its limit does not bound the whole process.
+  80% (its default) until 2026-11-19, then 70% (user decision): its queries
+  spill to its temporary directory, unlike LadybugDB's, but its limit does not
+  bound the whole process (25% over it on the laptop), and DuckPGQ was killed
+  by the kernel on human chr21 and chr01 `simple_bubbles` (grappe, where one
+  NUMA node's ~46 GB was the real limit). 70% of 64 GiB is 44.8 GiB.
 - LadybugDB: `-d <⅔ in MiB>` (below its default buffer pool ratio, 80%: its
   allocations outside the pool and the page cache come on top, and a 32 GiB
   pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
-  Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04) and `CALL
-  threads=<threads>;` before the script (`cap_prefix`), inside the timed
-  process like the MAXDEPTH call (one blank line before the header, dropped);
-  `export_pg.sh` too. `query/` keeps the query file's text. Queries keep `-r`:
+  Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04)
+  and `CALL threads=<min(threads, 8)>;` before the script (`cap_prefix`,
+  `LBUG_QUERY_THREADS`; since 2026-11-19, user decision, and also without
+  the cap, `min(usable CPUs, 8)`: see "LadybugDB: threads" below; a stated
+  difference), inside the
+  timed process like the MAXDEPTH call (one blank line before the header,
+  dropped); `export_pg.sh` too, but with `-d <½ in MiB>`
+  (`DBG_LBUG_EXPORT_BUFFER_MB`, `LBUG_EXPORT_MEMORY_SHARE`, falling back to
+  the queries' pool when unset; user decision, 2026-11-16: at ⅔, covid
+  32768's and barley's exports were killed by the cgroup, 2026-11-11/12).
+  ½ does not fit them either: covid 32768 fails with `MEMLIMIT` after 90 s
+  (pool full, 50 GB peak RSS; oar 7036338) and the cgroup killed barley's
+  after 27 min (65 GB; oar 7036339); kept anyway (user decision,
+  2026-11-17), and all `<threads>` (`DBG_LBUG_EXPORT_THREADS`; its speed at
+  8 is unmeasured). `query/` keeps the query file's text. Queries keep `-r`:
   LadybugDB spills only during `COPY FROM` (its docs; a 16 MB pool fails alike
   with and without `-r`), and a read-write open rewrites the database file,
   even for `RETURN 1` (0.22.0, checked 2026-11-04; user decision).
@@ -476,8 +514,8 @@ queries, export scripts and `environment.log`'s probes alike:
 
 `oom_kills()` (now in `utils/resource_cap.py`) reads the process's own
 memory cgroup, so under the cap it counts the cap's. A Neo4j server that dies
-after that counter moved (since its start) makes the run `OOM`, like one
-dying of a Java `OutOfMemoryError` (`died_of_oom`): the cgroup's OOM killer
+after that counter moved (since its start) makes the run `OOM`, and one
+dying of a Java `OutOfMemoryError` `MEMLIMIT` (`died_of_oom`): the cgroup's OOM killer
 SIGKILLs the JVM, which then logs nothing. Kwollect's agent runs outside the cap. Times measured under
 it are not comparable with grappe runs (earlier full runs, uncapped).
 Checked on the laptop (2026-10-27, covid 256, sqlite3/DuckDB/LadybugDB): the
@@ -497,25 +535,38 @@ laptop (8 cores, 16 GB) and grappe; grappe's results are in
   25 s) and 1.55× on grappe, 80 logical CPUs (282 s against 182 s); covid 2048
   unchanged on the laptop. Cause unknown; suspected: the per-round cost of the
   parallel recursive join when frontiers are small, or cross-socket contention.
-  Untested: a thread sweep, and one socket against two.
+  Sweep on grvingt-11 (job 7047675, 2026-11-18; one export, pinned to NUMA
+  node 0 = 16 cores / 32 hardware threads, pool as under the cap, cold
+  start, 3 runs; same outputs at every count): 8 threads is the fastest on
+  every non-trivial chr01 reachability instance, 1.24–1.36× faster than 32
+  (16 threads in between; 4 threads 8–10 % slower than 8); chr01 `simple_bubbles` warm
+  37.1 s at 32, 19.1 at 16, 19.2 at 8, 26.9 at 4 (SMT siblings hurt);
+  `tips` and queries under 3 s barely change (chr01 `tips` 1.2 s at 32,
+  1.7 at 8). Queries run on at most 8 threads since 2026-11-19, with or
+  without the cap (`cap_prefix`; user decision).
+  Untested: one socket against two.
 - At 8 threads grappe is 7.4× slower than the laptop on chr01 and at least 9×
   on covid 2048 (timeout at 30 min): most of grappe's LadybugDB time (chr01:
   321 s in oar6988755, 80 threads, cold) comes from the machine, not the
   thread count.
 
-`OOM` and `DISKFULL` are recorded when
-the engine itself fails for lack of memory or disk: an error whose message
-matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, DuckDB's
+`MEMLIMIT` and `DISKFULL` are recorded when
+the engine itself fails for lack of memory or disk (`MEMLIMIT`: the memory it
+may use; since 2026-11-13, `OOM` before): an error whose message
+matches `ENGINE_FAILURES` (LadybugDB's full buffer pool, QLever's
+`Insufficient memory for merging`, DuckDB's
 `Out of Memory Error`, SQLite's `out of memory` and `database or disk is
 full`, Python's `MemoryError`, `No space left on device`, Neo4j's
 `MemoryPoolOutOfMemoryError`/`OutOfMemoryError`, GDS's `Memory required to
 run … exceeds available memory`, its refusal to start an algorithm whose
 estimate exceeds the free heap: wheat's Yen's runs, 2026-10-25), and `TIMEOUT` for Neo4j's
-`Neo.ClientError.Transaction.TransactionTimedOut…`; also `OOM` for a
-Neo4j run whose server died of a Java `OutOfMemoryError`, and for a query
-killed by SIGKILL with no such message, likely by the kernel's OOM killer
-(`SIGKILLED`, as for exports; in both modes). Its message
-still goes to `errors.log`, under an `OOM`/`DISKFULL` header, and so does
+`Neo.ClientError.Transaction.TransactionTimedOut…`; also `MEMLIMIT` for a
+Neo4j run whose server died of a Java `OutOfMemoryError`. `OOM` is a process
+killed by the kernel: a Neo4j server after the cgroup's OOM-kill counter
+moved, a Virtuoso or QLever server killed by SIGKILL, and a query killed by
+SIGKILL, unless it reported a full disk (`SIGKILLED`, as for exports; in both
+modes). A server found killed after a `MEMLIMIT` message is `OOM` too.
+Its message still goes to `errors.log`, under an `OOM`/`MEMLIMIT`/`DISKFULL` header, and so does
 a note for a SIGKILL. Kùzu and LadybugDB keep their data in a buffer
 pool fixed when the database opens (`-d`, not passed: about 80% of RAM);
 a query that needs more pages while all are pinned fails with
@@ -733,12 +784,14 @@ time includes the wrapper's Python start (some 30–50 ms) since 2026-10-26; a s
 SIGKILL once none of it is left or after `STOP_GRACE_S`, which must exceed
 `Neo4jServer.stop_timeout_s`: the Neo4j export's server runs in its own
 session, outside the group, and only `neo4j_server.py` (in the group) can
-stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status: `OOM`/`DISKFULL` when the log matches
-`ENGINE_FAILURES`, else `OOM` if the job's OOM-kill counter moved during
-the step and `ERROR` if it did not; without a counter, `OOM` too for a
-SIGKILL without message (on a whole node, the OOM killer: the lbug export of covid_032768g, 818 M colourings,
-took the node down to 3.4 GiB free on 2026-10-18), else `ERROR`, with the
-log's tail in `errors.log` (`BUILD` header). An engine whose database such
+stop it. `LocalRoot.remove` unlinks a symlink rather than following it. Status (`failure_status`): `DISKFULL` when the log
+matches `ENGINE_FAILURES`' disk pattern, else `OOM` if the job's OOM-kill
+counter moved during the step, or, without a counter, for a SIGKILL (on a
+whole node, the OOM killer: the lbug export of covid_032768g, 818 M
+colourings, took the node down to 3.4 GiB free on 2026-10-18), else
+`MEMLIMIT` if the log matches its memory pattern (DuckDB's `Out of Memory
+Error` on barley's colours, QLever's `Insufficient memory for merging` on
+barley's index, 2026-11-12), else `ERROR`, with the log's tail in `errors.log` (`BUILD` header). An engine whose database such
 a failure left missing (its stage in `ENGINE_STAGE`, through `SKIPPED`
 stages to the one that failed) is in
 `STATE.lost_exports` (cleared for the graph at each `before_graph`, set at
@@ -756,9 +809,13 @@ deletes) is capped at `[full] export_timeout_min` (none when absent): past it,
 not including the stop (a Ctrl-C during that stop is re-raised once
 recorded). A failed stage's work directories (`dbs/.<graph><suffix>.*`, e.g.
 the Neo4j and Virtuoso exports') are removed with its outputs, in case the
-stop's SIGKILL cut their own cleanup short. Its engine's queries get `ERROR`, not the
-export's `TIMEOUT` (`lost_query_value`: only `OOM`/`DISKFULL` pass through),
-so no plot draws them in a query timeout band. A Python step (`_timed`) that
+stop's SIGKILL cut their own cleanup short. Its engine's queries get the
+export's `TIMEOUT` (`lost_query_value`: `OOM`/`MEMLIMIT`/`DISKFULL`/`TIMEOUT` pass
+through, anything else is `ERROR`); their blank `repetition` keeps the plots
+from drawing them in the query timeout band, and the console summary shows
+them red and ranks them as an `ERROR` (`QueryRuns.export_timed_out`), not
+as a query's timeout. Runs before 2026-11-13 wrote
+`ERROR` for an export's `TIMEOUT`. A Python step (`_timed`) that
 raises any `Exception` is `ERROR`, its traceback in `errors.log` (only
 `BaseException` is `INTERRUPTED`); a
 stage that exits 0 without its main output (first suffix), or whose outputs

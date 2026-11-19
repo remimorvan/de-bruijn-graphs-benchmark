@@ -27,7 +27,8 @@ from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import (DUCKDB_CLI, DUCKPGQ_CLI, DUCKPGQ_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix,
                            duckpgq_binary, duckpgq_version)
-from utils.resource_cap import LBUG_BUFFER_ENV, usable_cpus
+from utils.resource_cap import (LBUG_BUFFER_ENV, LBUG_EXPORT_BUFFER_ENV, LBUG_EXPORT_THREADS_ENV, LBUG_QUERY_THREADS,
+                                 usable_cpus)
 from utils.run_state import SCIPY_PYTHON
 
 PROBE_TIMEOUT_S = 10
@@ -236,8 +237,13 @@ def engine_settings_lines(duckdb_file: Path | None, duckpgq_file: Path | None, n
     for engine in ("lbug",):
         lines.append(_kv(engine, _cypher_settings(engine)))
         buffer_pool = os.environ.get(LBUG_BUFFER_ENV)
+        export_pool = os.environ.get(LBUG_EXPORT_BUFFER_ENV)
+        export_threads = os.environ.get(LBUG_EXPORT_THREADS_ENV)
         lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool "
                      + (f"{buffer_pool} MiB (-d);" if buffer_pool else "size not queryable;")
+                     + (f" {export_pool} MiB for its export;" if export_pool else "")
+                     + (f" {export_threads} threads for its export;" if export_threads else "")
+                     + f" queries on at most {LBUG_QUERY_THREADS} threads;"
                      + " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     lines.append(_kv("virtuoso", virtuoso_settings))

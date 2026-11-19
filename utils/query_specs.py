@@ -22,6 +22,8 @@ GROUP_MARKER = "<group>"
 GROUP_NAME = re.compile(r"[a-z0-9_]+")
 # the comment line `# <not_expressible> ENGINE ...` naming the engines whose language cannot express the class
 NOT_EXPRESSIBLE_MARKER = "<not_expressible>"
+# the comment line `# <symmetric> :A :B`: each row also runs with the values of :A and :B swapped
+SYMMETRIC_MARKER = "<symmetric>"
 
 
 def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
@@ -249,14 +251,56 @@ def discover_queries() -> list[QuerySpec]:
     return kept
 
 
+def read_symmetric(params_path: Path, placeholders: list[str]) -> tuple[int, int] | None:
+    """The positions of the two placeholders the `<symmetric>` line names; None without one."""
+    tokens = read_header_tokens(params_path, SYMMETRIC_MARKER)
+    if tokens is None:
+        return None
+    if len(tokens) != 2 or tokens[0] == tokens[1] or not set(tokens) <= set(placeholders):
+        raise ValueError(f"{params_path}: '# {SYMMETRIC_MARKER} {' '.join(tokens)}': "
+                         f"two distinct placeholders of the <dbname> line")
+    return placeholders.index(tokens[0]), placeholders.index(tokens[1])
+
+
+def combo_swaps(params_path: Path, placeholders: list[str], dbname: str) -> dict[tuple[str, ...], tuple[str, ...]]:
+    """Each tuple the `<symmetric>` line adds for this graph -> the row's tuple it swaps;
+    a swap that is already a row's tuple, or another swap, is not added."""
+    return _swaps(params_path, placeholders, _row_combo_groups(params_path, placeholders, dbname))
+
+
+def _swaps(params_path: Path, placeholders: list[str],
+           originals: dict[tuple[str, ...], str]) -> dict[tuple[str, ...], tuple[str, ...]]:
+    """combo_swaps, given the rows' tuples."""
+    positions = read_symmetric(params_path, placeholders)
+    if positions is None:
+        return {}
+    i, j = positions
+    swaps: dict[tuple[str, ...], tuple[str, ...]] = {}
+    for combo in originals:
+        swapped = list(combo)
+        swapped[i], swapped[j] = combo[j], combo[i]
+        if tuple(swapped) not in originals:
+            swaps.setdefault(tuple(swapped), combo)
+    return swaps
+
+
 def combo_groups(params_path: Path, placeholders: list[str], dbname: str) -> dict[tuple[str, ...], str]:
     """The parameter-value tuples every query file in this class should run
     with for this graph, each with its row's group -- a single empty tuple,
     in no group, if the class takes no parameters, else every matching row's
     expanded (ranges/unions) Cartesian product, deduped (a shared file could
-    have overlapping rows). Raises ValueError if rows of two groups give one tuple."""
+    have overlapping rows), and their swaps (combo_swaps), in the group of the
+    tuple they swap. Raises ValueError if rows of two groups give one tuple."""
     if not placeholders:
         return {(): ""}
+    groups = _row_combo_groups(params_path, placeholders, dbname)
+    for swapped, combo in _swaps(params_path, placeholders, groups).items():
+        groups[swapped] = groups[combo]
+    return groups
+
+
+def _row_combo_groups(params_path: Path, placeholders: list[str], dbname: str) -> dict[tuple[str, ...], str]:
+    """combo_groups without the swaps."""
     groups: dict[tuple[str, ...], str] = {}
     for group, fields in read_grouped_rows(params_path):
         if fields[0] != dbname or len(fields) != len(placeholders) + 1:

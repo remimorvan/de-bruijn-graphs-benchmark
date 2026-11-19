@@ -30,6 +30,53 @@ semantics of each class are in `docs/queries.md`.
 - Substitution into `.sql` is plain text (`sql.replace`); the `:NAME` sigil
   only keeps SQL formatters from mangling placeholders. Values never reach an
   engine as bound parameters.
+- `# <symmetric>  :A  :B` (optional): each instance also runs with the values
+  of `:A` and `:B` swapped (see `.agents/benchmark.md`, "`--repeat N`", for
+  how it runs and is checked).
+
+## Parameter instances
+
+`reachability_between_annotations` and `bicoloured_bubbles` have three
+instances per graph and group (user decision, 2026-11-13): the hand-picked
+one, and two drawn by `utils/pick_params.py`, seeded by graph (or `covid`) and
+group, among the candidates that pass an exact check:
+
+- covid (the same pairs and regions on every covid graph, checked on each):
+  short = adjacent genes `gp_i → gp_{i+1}`, `:BLOCK` Gene, a path; long =
+  `gp_i → gp_j` with at least 5 genes in between, `:BLOCK` None, a path;
+  no_path = the long pairs with `:BLOCK` Gene and no path; bicoloured = the
+  same colour pair, a gene with a non-empty answer.
+- human, wheat, barley (per graph): short = consecutive exons of one
+  transcript (`Exon(exon-<transcript>-<rank>)`), `:BLOCK` Exon, a path; long =
+  exons of different genes (disjoint `Gene` annotations on their unitigs;
+  different transcripts on a graph without `Gene` annotations), a path;
+  no_path = consecutive exons, no path, and more than half of the unitigs
+  reachable from `:LEFT` by the query's paths; bicoloured = the same colour
+  pair, a region of the hand-picked one's type with a non-empty answer.
+
+Paths are checked by a BFS on the signed graph in memory (numpy), with the
+query's rules (no step out of a `:RIGHT` unitig, onto a `:BLOCK` one unless
+it is `:RIGHT`): it decides the same existence as the queries, much faster
+than the `.py` one on barley. Bicoloured bubbles run the class's DuckDB
+query on DuckDB 2.0 (`dbs/<graph>.duckdb`; user decision, 2026-11-14, for its
+speed: a candidate rejected because NetworkX could not decide it within the
+timeout would shape the instances by an engine's limits). A candidate still
+undecided after 3 h, or whose check fails, is set aside, neither kept nor
+rejected, and printed as a `# set aside` line for the user; the draw stops
+after 3 of them. Set aside so far: chr21's `Gene(gene-U2AF1)` (DuckDB out
+of memory after 2.5 h, uncapped grappe node, 2026-11-14; NetworkX also
+undecided after 3 h), recorded as rejected by the script of that run, which
+gave the same picks. The
+covid, wheat and barley regions were drawn with the `.py` query before that
+change, none undecided, so the choice is the same.
+The script reads `dbs/<graph>_signed.sqlite` and `dbs/<graph>.duckdb`. In
+the `.params` files, a graph's first row in a group is the hand-picked one,
+the drawn ones follow it: the script reads only the first, so it draws the
+same rows again. `pick_params_g5k.oar` runs it on a Grid'5000 node (one job per
+graph, the covid graphs in one, since they share their pairs). The rows of graphs
+outside the benchmark (human chr08, covid 1024, 4096 and 16384), which had
+only their hand-picked instance, are commented out (user decision,
+2026-11-16).
 
 ## Query files
 
@@ -171,6 +218,24 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
+- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision) look up
+  the two `Colours` nodes and the `:REGION` node first, behind
+  `WITH … LIMIT 1`, so that a colour test is a `HasColour` edge to a bound
+  node. Written `(u)-[:HasColour]->(:Colours {name: …})`, it walked every
+  `HasColour` of the unitig and read each colour's name (~1,500 per unitig on
+  covid 2048). Without the `LIMIT`, the planner lifted the colour tests out
+  of `_all`'s path search, which then ran unconstrained (> 300 s on covid
+  2048). `_gds` builds each colour's projection from that colour's node: the
+  states of its unitigs without the other colour, plus the endpoints, and
+  their edges into states of that colour that are single-coloured or
+  endpoints; it used to scan every `To` edge of the graph with four colour
+  tests each (95 % of its time on covid 2048). The edges left out (into or
+  out of non-endpoint bicoloured states) lie on no source → sink path.
+  Laptop, covid 256/2048, 12 instances, 3 runs, all outputs equal to the old
+  files' and DuckDB's: covid 2048 `_gds` 43–46 s → 1.6–2.9 s, `_all`
+  1.4–4.8 s → 0.8–1.2 s; covid 256 `_gds` 2.4–2.8 s → 0.7–0.9 s, `_all`
+  about the same (0.9–1.3 s, client start-up). On wheat and barley a colour
+  covers most of the graph, so `_gds` should gain less (not measured).
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this.
   In 1.5 (`reachability_between_annotations_15.duckdb.sql`), only if the
@@ -190,6 +255,122 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   unblocked (1.5: 3.4 s against 1.3 s; 2.0: 1.5 s against 0.24 s). Pruning
   took `gp07 → gp09` unblocked from 6.3 s to 0.08 s (1.5) and from 1.3 s to
   0.06 s (2.0) (2026-11-04).
+- `reachability_between_annotations_twosided_15`/`_20` (2026-11-17, user
+  request; on trial, to be kept or archived) meet in the middle. This
+  paragraph, its measurements included, is about the first design, now
+  `_twosided_15` and the archived `…_twosided_fulljoin_20`; the current
+  `_twosided_20` is described further down. One CTE,
+  key (dir, node, sign): dir 0 is `_15`/`_20`'s forward search (f, length up
+  to and including the state); dir 1 starts at the `:RIGHT` states with 0
+  and steps back over an edge y → z with b(y) = b(z) + len(z) − k + 1 (b, the
+  nucleotides after the state), under the forward rule checked on the same
+  edge (y not `:RIGHT`; z `:RIGHT` or not `:BLOCK`). μ, the least f + b over
+  states holding both rows, is read from `recurring.reachable` in every
+  iteration; a row extends only if 2 × its length < μ, an extension is kept
+  only if shorter than μ, and while μ is unset (NULL) a side extends only if
+  the working table still holds rows of the other side (no-path stop; on 2.0
+  and 1.5 the step's `reachable` is the last iteration's rows only, checked
+  on toy data: a side stops one hop after the other runs out). The
+  answer is μ at the fixpoint. Exact (sketch): every f + b is a legal path's
+  length, so μ* ≥ d*. Suppose μ* > d*, and let x_0 … x_n be a shortest path,
+  F_i its prefix lengths, B_i = d* − F_i (μ only decreases, so every bound
+  applied was ≥ μ*). If no j has 2F_j ≥ μ*, forward reaches x_n, a backward
+  seed, so μ* ≤ d*. Otherwise take the least such j: forward reaches x_j
+  with f ≤ F_j (earlier states are below the bound); for i > j, F_i > F_j,
+  so 2B_i < 2d* − 2F_j ≤ 2d* − μ* < μ* (the last since d* < μ*), and
+  backward reaches x_j with b ≤ B_j. So μ* ≤ d*, a contradiction.
+  The no-path stop is exact because an exhausted side, with μ unset, holds
+  the other side's seeds if a path exists. Both sides advance one hop per
+  iteration, in lockstep: SQL cannot alternate by pops or pick the smaller
+  side. SQLite cannot express it: its recursive step references the CTE once
+  and cannot aggregate (both parse errors in 3.53.4), so it has no meeting
+  test. Laptop, covid 256/2048, all 36 instances: same outputs as `_15`/`_20`
+  and on `:LEFT` = `:RIGHT` (31, the shortest `gp01` unitig). On 2.0 it is
+  slower (covid 2048 `gp01 → gp11` unblocked 0.70 s against 0.40 s), on 1.5
+  faster (2.05 s against 2.92 s). Covid 2048 rows kept, one-sided → two-sided
+  (forward + backward): `gp01 → gp11` unblocked 32,316 (to 7,884 nt) →
+  28,536 (to 4,007) + 4,607; blocked, no path, 25,290 → 25,244 + 849. Most
+  states near `:LEFT` lie within half the distance, so halving the radius
+  saves little there. Grid'5000 (grappe, 64 GiB / 32 threads, repeat 1,
+  30 min timeout, `--no-commit`; oar 7044599 chr01, 7044600 wheat 3B), all
+  outputs equal to `_15`/`_20`'s. No path: two-sided takes about the time of
+  the easier orientation in both orientations (chr01 1.5 582–588 s → 2–3 s,
+  2.0 72 s → 1.5–1.7 s; 3B 1.5 TIMEOUT → 10–17 s, 2.0 704–893 s → 6 s).
+  Path exists: slower. chr01's 8 slow instances, 1.4–3.3× on 1.5 (507–578 s
+  → 755–1,752 s) and 1.5–2.6× on 2.0 (57–101 s → 99–208 s); 3B's 6 long ones
+  on 2.0: 4 OOM (one-sided 1 OOM), 185 → 901 s, and one faster, 675 → 449 s
+  (1.5 times out on all 12 runs). 3B short on 1.5 is mixed (TIMEOUT → 38 s,
+  151 → 10 s, but 6.7 → 64 s).
+- `reachability_between_annotations_twosided_incr_20` (2026-11-18, user
+  request, on trial; 2.0 only, user decision) is `_twosided_20` with μ kept
+  in a row (dir 2, node 0, sign 0) of the CTE: each iteration joins only
+  the working table's dir 0/1 rows with the other side's rows in
+  `recurring.reachable`, takes `LEAST` with the stored μ (`LEAST` ignores
+  NULLs on 2.0), and emits the μ row only if that is shorter, so the
+  recursion still ends. The same μ as recomputing it from all rows: a pair's
+  current lengths meet when the later of its two rows is in the working
+  table, and `recurring` holds the working table's rows. The answer is the
+  μ row (none if the sides never met). Same outputs as `_20` and
+  `_twosided_20` on covid 256/2048 (36 instances) and on `:LEFT` = `:RIGHT`
+  (31). G5K test on 3B (oar 7047537, grappe, 64 GiB / 32 threads,
+  duckdb20, repeat 1, 30 min, `--no-commit`), all outputs agreeing: it is
+  killed by the kernel on the same 4 long runs as `_twosided_20` (`_20`: 1
+  of them); on the 2 long
+  runs it finishes, 0.76× and 0.92× `_twosided_20`'s time (901 → 685 s,
+  451 → 416 s), still slower than `_20` on one (188 s) and faster on the
+  other (672 s); short and no_path within 2% of `_twosided_20`. `_20` and
+  `_twosided_20` within 7% of oar 7044600's times. Its plan explains the
+  OOMs being unchanged: DuckDB still builds the join's hash table on
+  `recurring.reachable` (the whole table, in every iteration) and probes it
+  with the working table; profiled on covid 2048 `gp01 → gp11` unblocked,
+  it reads 11.46 M rows of the ~33,000-row table twice (once more for the
+  stored μ, read by `WHERE dir = 2`), against none for `_20`, whose `:RIGHT`
+  bound is a `RECURSIVE_KEY_JOIN` into the CTE's own key table.
+- Archived on 2026-11-19 (user decision) to
+  `queries/_archive/reachability_between_annotations/`: the first
+  `_twosided_20` (as `…_twosided_fulljoin_20.duckdb.sql`) and
+  `_twosided_incr_20`. `_twosided_15` still runs the first design on 1.5, so
+  query `…_twosided` is not the same algorithm on 1.5 and 2.0.
+- Since 2026-11-19 (user request), `_20` and `_twosided_20` compute their
+  node sets once, in `AS MATERIALIZED` CTEs before `reachable`
+  (`rightnodes` and `blockednodes`, and `leftnodes` in `_twosided_20` only,
+  for its backward rule; `:LEFT` is read once anyway, by the seeds),
+  instead of correlated
+  subqueries on `annotations` in the step: covid 2048 `gp01 → gp11`
+  unblocked, `_20` read `annotations` 1.49 M times (37,294 rows) and now
+  9,272 rows once; operator time 0.61 → 0.10–0.13 s. `_15` and SQLite are
+  unchanged (user decision). `_20` still checks "not yet at `:RIGHT`" on
+  the row's own node, before the join with `edges`.
+- `_twosided_20` (since 2026-11-19, user request) is `_twosided_incr_20`
+  with: the meeting written as an equality on the whole key (the working
+  row's other dir, node, sign), and the stored μ looked up by its key
+  (2, 0, 0): both are `RECURSIVE_KEY_JOIN`s, with no read of the whole table
+  (a `1 - dir = dir` join condition was a `HASH_JOIN` built on
+  `recurring`); and the user's backward rule, the forward one mirrored: a
+  backward step from z onto y (edge y → z) needs z not `:LEFT`, and y
+  `:LEFT` or not `:BLOCK` (the first design checked the forward rule on the
+  same edge, so it kept blocked dead ends and went on through `:LEFT` when
+  `:LEFT` is not `:BLOCK`). Still exact (sketch): every f + b is at least a
+  legal path's length (a blocked meeting state is a seed of one side, so the
+  walk's start or end; the backward rule does not stop at other `:RIGHT`
+  states, so the walk may pass one, and then its prefix up to it is a
+  legal, shorter path); and cutting a shortest path at its first `:RIGHT`
+  state, then at its last `:LEFT` state before it, gives a legal path no
+  longer, with no `:LEFT` or `:RIGHT` state inside, on which every forward
+  and backward step passes both rules, so the halving argument above
+  applies to it. Covid 256/2048, all 36 instances and `:LEFT` = `:RIGHT`
+  (31, blocked or not): same outputs as `_15`, `_20`, `_twosided_15` and
+  `_twosided_incr_20`; runner, 180 experiments agreeing. Covid 2048
+  `gp01 → gp11` unblocked: 0.32–0.36 s against 0.11–0.16 s for the new
+  `_20`; backward rows 849 → 838 on `gp01 → gp11` `Gene`-blocked.
+  On no-path instances the no-path stop fires one iteration after the small
+  side's last change, which includes length improvements long after its last
+  new state (covid 2048 `gp01 → gp11` `Gene`: backward 849 rows, last new
+  state at iteration 29, last change at 42; forward stops at 43 with 25,244
+  rows, already 25,086 by iteration 30): in lockstep the large side finds
+  most of its states meanwhile. Expanding only the smaller side would need a
+  waiting side's rows carried over explicitly, since the working table holds
+  only the rows changed in the last iteration.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
@@ -302,13 +483,56 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
 - On the human graphs, the exon-free unitigs reachable from an exon are
   either a few hundred (node, sign) states at most or one giant component:
   1.26 M of chr21's 1.42 M states, 3.64 M of chr08's 4.11 M, reached from
-  ~80% of exons. The `.py` has no early exit, so any pair in it explores the
-  whole component (`nx_sqlite_signed`: ~55 s on chr21, 165–210 s on chr08).
+  ~80% of exons. Until 2026-11-13 the `.py` had no early exit, so any pair in
+  it explored the whole component (`nx_sqlite_signed`: ~55 s on chr21,
+  165–210 s on chr08). It now runs a bidirectional Dijkstra from a
+  virtual source (weight-0 edges to the `:LEFT` states) to a virtual sink
+  (an edge of weight len(r) from each `:RIGHT` state r), on the graph
+  wrapped in `WithEnds` (`_succ`, `_pred`, `in` and `is_directed` only).
+  The Dijkstra is a copy of networkx 2.8's `bidirectional_dijkstra` keeping
+  only distances: networkx's builds the path to every node it relaxes
+  (`paths[dir][w] = paths[dir][v] + [w]`). On covid 256/2048 it gives the
+  old outputs.
+  Its per-node cache `unitig()` holds (is `:RIGHT`, is blocked, length)
+  since 2026-11-18 (user decision); it held the node's label and type sets,
+  ~1 KB per node, tens of GB on barley's giant component (a likely cause of
+  its `OOM`). An entry still costs ~150–200 B (unbounded cache), on top of
+  the search's own dicts: whether barley now fits is not known. Same outputs
+  on covid 256/2048 (36 instances); covid 2048 `gp11 → gp01` unblocked:
+  peak RSS 62 → 52 MB.
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
-- `bicoloured_bubbles`'s SQL seeds its bidirectional search with every
-  ordered pair of endpoints and every pair of signs: 8 × |E|² rows, E the
+- `reachability_between_annotations_smaller.py` (2026-11-17, user request;
+  in `queries/_archive/reachability_between_annotations/` since the same
+  day, user decision: no faster than the alternating `.py`, see below)
+  is the same Dijkstra, but pops from the side with fewer reached, unsettled
+  states (`len(seen[dir]) - len(dists[dir])`, forward on ties) instead of
+  alternating, as `nx.bidirectional_shortest_path` does for BFS levels. When
+  a heap empties it returns `finaldist` if set: under that schedule one side
+  can settle the other's root before the other side pops it, so networkx's
+  "settled from both sides" stop may never fire (alternation settles both
+  roots in the first two pops). It is exact because each root starts in its
+  side's `seen`: the emptied side, having settled everything it reaches,
+  relaxed the other root if reachable, which set `finaldist` to the shortest
+  length (every candidate being a real path's). Same outputs as the `.py` on covid 256/2048
+  (18 instances each, both `nx_sqlite_signed` engines); times there are
+  mostly startup (0.15–0.5 s), `_smaller` 0.74–1.09× per instance (median by
+  group). Grappe, capped at 64 GiB / 32 threads, `nx_sqlite_signed`
+  (job 7044217, 2026-11-17, `results/2026-11-17-15-40-36-UTC-oar7044217` on
+  Nancy, not committed), all 36 instances agreeing: covid 2048, 0.2–0.7 s
+  either way, `_smaller` −45 % to +8 % (mostly faster); human chr01, no difference beyond
+  noise: long 12.6–27.3 s, `_smaller` −6 % to +1.3 %; short 0.46–1.7 s,
+  no_path 0.45–0.52 s (one side exhausts quickly in both). Wheat 3B, same
+  setup (job 7044226, `results/2026-11-17-16-00-22-UTC-oar7044226`), 18
+  instances agreeing: long 26–61 s, `_smaller` 0.94–1.02×; short and
+  no_path 0.26–0.53 s. Whether the two schedules pop different states was
+  not checked. No committed run has `_smaller` rows.
+- `bicoloured_bubbles`'s two-sided SQL (run until 2026-11-17, now in
+  `queries/_archive/bicoloured_bubbles/`) seeds its bidirectional search with every
+  pair of endpoints s < t (every ordered pair before 2026-11-16, when the
+  output's s < t filter moved to the seeds), every pair of signs and both
+  colours: 4 × |E|² rows (8 × |E|² before), E the
   nodes having both colours and tagged with `:REGION`. Without `:REGION`
   (E = B, all nodes having both colours; 2026-10-24) |B| was 1.8 k–24 k on
   covid 128–32768 (`BS007347.1`/`BS010629.1`), 0.42 M / 2.9 M on human
@@ -317,18 +541,40 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `:REGION`: on covid 256, `Gene(gene-GU280_gp02)` (|E| = 305) takes 0.4 s
   and 2 s. Wheat and barley carry only Exon labels, the largest holding
   ~400–520 (wheat) and ~2.5 k (barley) nodes of B.
+- The one-sided SQL (written 2026-11-16 as `bicoloured_bubbles_onesided`,
+  `bicoloured_bubbles.{sqlite,duckdb}.sql` since 2026-11-17, user decision) avoids that pairing: it
+  extends the paths from each endpoint state (2 × 2 × |E| seeds), as the
+  `.py` does, and a path ends when its next step is onto an endpoint (an
+  edge to one, from the seed itself, is a path of either colour). Its rows
+  are a sum over endpoints, not a product over pairs of them; its s < t
+  filter is in `paths`, the earliest point where t is known, so each path
+  is also built reversed from t, then dropped.
+  The two-sided SQL stops each pair's halves when one of them dies, but
+  stores every left half with every right half. Same output as the
+  two-sided SQL on covid 256/2048 (3 `:REGION`s each, SQLite and
+  DuckDB 1.5.5/2.0.0) and on covid 256 with every node of B an endpoint;
+  two-sided with ordered pairs → two-sided with s < t → one-sided, covid
+  2048 `gp02`: SQLite 31 → 15.6 → 0.55 s, DuckDB 2.0 0.68 → 0.40 → 0.06 s;
+  covid 256 with E = B, DuckDB 2.0: 7.8 → 3.0 → 0.05 s (laptop, 2026-11-16).
+  Wheat 2D, its 3 `:REGION`s (16, 4, 34 rows), grdix capped at 64 GiB / 32
+  threads (job 7036348, `~/bb-onesided-20261116/` on Nancy), two-sided →
+  one-sided: SQLite 28, 28, 36 → 22 s; DuckDB 1.5 7.0, 7.6, 10.6 → 5.3–6.7
+  s; DuckDB 2.0 7.4–7.7 → 6.8–7.0 s. The one-sided times hardly vary with
+  `:REGION`, so they are likely the colour and endpoint setup (not checked).
 - `bicoloured_bubbles`' SQL never extends onto an endpoint: its recursion
-  finds the paths with an internal node, and an edge between two endpoints
-  is joined in at output as a path of either colour. Letting the search
+  finds the paths with an internal node, the step onto t is added after it
+  (in `paths`), and an edge between two endpoints is a path of either
+  colour (joined in at output in the two-sided SQL). Letting the search
   step onto s or t gave walks through them (human chr21, `TMPRSS2`: a pair
   whose GRCh38 "path" went back through s, 70 (s, t) pairs instead of 69;
   fixed 2026-10-25).
   Its lists hold signed states, projected onto node ids at output, and a
-  step onto a state already on the path is refused, except the one meeting
-  the other half's current state (as in the `.py`, LadybugDB's `ACYCLIC` and
-  Neo4j's `_all`). Before, the step was taken but not listed, so a walk with
-  a loop printed a list that was not its route. The extra membership test
-  costs SQLite 13–33 % (chr21 `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
+  step onto a state already on the path is refused (in the two-sided SQL,
+  except the one meeting the other half's current state; as in the `.py`,
+  LadybugDB's `ACYCLIC` and Neo4j's `_all`). Before, the step was taken but
+  not listed, so a walk with a loop printed a list that was not its route.
+  The extra membership test cost the two-sided SQLite 13–33 % (chr21
+  `TMPRSS2` 73 → 97 s); DuckDB 9 s there.
 - DuckDB 1.5.5 prints a deprecation warning on stdout for the `x -> …`
   lambda syntax, which the runner reads as output rows (4 extra rows,
   `MISMATCH`): write `lambda x: …`.
@@ -337,7 +583,14 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   Wheat, barley: SQLite timed out even with 30 endpoints, so the label is the
   largest (≤ 2,000 endpoints) with an (s, t) pair by a reachability check in
   Python that matched the SQL's pair counts on covid and human; SQLite then
-  runs past 30 min (timeout) on the wheat and barley rows.
+  ran past 30 min (timeout) on the wheat and barley rows. Historical: those
+  timeouts were all measured (on grappe, with `edges_target`) with the SQL
+  from before that day's fix (98fd63b), whose halves stepped onto states
+  already listed without listing them, so walked on through them. Every
+  recorded run since finished in SQLite: wheat 2D `Exon(id-LOC123054924)`
+  40 s (grappe, 2026-10-25), 50 s (grvingt, 2026-11-11), 36 s two-sided and
+  22 s one-sided (grdix, 2026-11-16); wheat 3B 57 s, 78 s; barley 1H 341 s,
+  233 s. The fix as the cause is an inference from these runs, not rerun.
 
 ## DuckPGQ
 
@@ -357,10 +610,25 @@ and checked on its build for DuckDB 2.0.0, 2026-11-07:
 - `ANY SHORTEST` counts edges. Hence `reachability_between_annotations.duckpgq.sql`
   does not use `MATCH`: it builds a CSR of the edges into unblocked nodes or
   `:RIGHT`, out of non-`:RIGHT` nodes, plus a virtual source with an edge of
-  weight len(v) to each `:LEFT` node (`create_csr_vertex`, `create_csr_edge`),
-  and calls `cheapest_path_length`, a batched Bellman–Ford, one lane per
-  `:RIGHT` node, all from the same source. No `:MAXDEPTH`: positive weights
-  make a shortest walk simple.
+  weight len(v) to each `:LEFT` node and a virtual sink with an edge of weight
+  0 from each `:RIGHT` node (`create_csr_vertex`, `create_csr_edge`), and
+  calls `cheapest_path_length`, a batched Bellman–Ford, once, from the source
+  to the sink. No `:MAXDEPTH`: the graph's edges have positive weights (only
+  the sink's in-edges and two self-loops weigh 0), so a shortest walk is simple.
+  The sink since 2026-11-19 (user decision); before, one lane per `:RIGHT`
+  node, all from the same source, cost about proportional to their number
+  (covid 32768 short 362 s against duckdb20's 0.6 s, run of 2026-11-11).
+  Laptop, covid 256/2048, 18 instances each and `:LEFT` = `:RIGHT`, outputs
+  equal to duckdb20's, ≤ 1.2 s each (covid 2048 `gp11 → gp01`: 194 s before). `cheapest_path_length` has
+  no early stop: with few `:RIGHT` nodes (human, wheat) the sink gains little.
+- `simple_bubbles.duckpgq.sql` matches one path x → y → z (y of length
+  2k − 1) and pairs two such paths by a self-join on (x, z) in SQL, outside
+  `GRAPH_TABLE` (2026-11-19, user decision). Matching both paths in one
+  `MATCH` let the planner pair the middles on `firstpath < secondpath` alone,
+  a cross product of the (2k − 1)-long states: covid 256 0.4 s / 647 MB →
+  0.08 s / 49 MB, covid 2048 unchanged (0.1 s), same rows as before and as
+  duckdb20 (the CTE is materialized once: one CTE node, two CTE scans); the
+  likely cause of the human chr21/chr01 OOMs (not measured).
 - Bicoloured bubbles needs every simple path, with conditions on inner
   nodes: not expressible (`# <not_expressible> duckpgq`). A "hybrid" query
   (DuckDB's recursive CTE reading `edges` through `GRAPH_TABLE`) was

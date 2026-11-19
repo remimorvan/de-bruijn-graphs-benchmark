@@ -61,10 +61,20 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 `bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`). `reachability_between_annotations` enumerates walks in SQLite
-and runs Bellman–Ford in DuckDB, whose two `.duckdb.sql` queries drop the
-paths no shorter than the shortest path found so far. Dijkstra variants for
-SQLite and DuckDB, never faster, are in
-`queries/_archive/reachability_between_annotations/`.
+and runs Bellman–Ford in DuckDB, as two queries: from `:LEFT`, dropping the
+paths no shorter than the shortest path found so far, and (`…_twosided`)
+from `:LEFT` and from `:RIGHT` at once, each side stopping at half the
+shortest length found where they meet (on DuckDB 2.0, found by looking
+the new rows up in the other side's); the `.py` runs a
+copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
+its two directions. Dijkstra variants for SQLite and DuckDB, never faster,
+a `.py` expanding at each step the side with fewer reached, unsettled
+signed nodes, no faster, and two earlier two-sided queries for DuckDB 2.0,
+which hashed a whole side in every iteration, are in
+`queries/_archive/reachability_between_annotations/`. SQLite and DuckDB
+search `bicoloured_bubbles` from each endpoint alone, like the `.py`; a
+variant searching from both ends of each pair of endpoints at once, never
+faster, is in `queries/_archive/bicoloured_bubbles/`.
 
 Each class has one `<class>.params` file declaring the output columns and,
 if the class takes parameters, one row per graph and parameter instance:
@@ -86,6 +96,11 @@ language cannot express the class (DuckPGQ for bicoloured bubbles: its path
 patterns only find shortest paths). A selected engine with no file for a
 class is recorded as `NOT_EXPRESSIBLE` if named there, else as
 `NOT_IMPLEMENTED`, and plotted in a band of its own.
+A line `# <symmetric> :A :B` (two of the class's placeholders) runs each
+instance a second time with the values of `:A` and `:B` swapped, in the same
+group (`reachability_between_annotations`: `:LEFT :RIGHT`;
+`bicoloured_bubbles`: `:COLORTOP :COLORDOWN`). The two orientations must
+give each engine the same number of rows; their outputs are not compared.
 
 `:MAXDEPTH` bounds the number of steps of a recursion: it must be twice the
 number of nodes of the graph. The benchmark warns about any other value, and

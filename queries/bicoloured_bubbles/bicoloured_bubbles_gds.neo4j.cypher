@@ -1,28 +1,34 @@
 MATCH (state:States)
 WITH max(state.id) + 1 AS m, 10000000 AS k
-WITH m, k, COLLECT {
-	MATCH (s:States)-[:Of]->(su:Unitigs)
-	WHERE EXISTS { (su)-[:HasColour]->(:Colours {name: :COLORTOP}) } AND
-		EXISTS { (su)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AND
-		EXISTS { (su)-[:HasAnnotation]->(:Annotations {fullname: :REGION}) }
+MATCH (ctop:Colours {name: :COLORTOP}), (cdown:Colours {name: :COLORDOWN}), (reg:Annotations {fullname: :REGION})
+WITH m, k, ctop, cdown, reg LIMIT 1
+WITH m, k, ctop, cdown, reg, COLLECT {
+	MATCH (reg)<-[:HasAnnotation]-(su:Unitigs)<-[:Of]-(s:States)
+	WHERE EXISTS { (su)-[:HasColour]->(ctop) } AND EXISTS { (su)-[:HasColour]->(cdown) }
 	RETURN s.id
 } AS endpoints
-CALL (m, endpoints) {
+CALL (m, endpoints, ctop, cdown, reg) {
 	UNWIND ['top', 'down'] AS side
 	UNWIND endpoints AS s
 	UNWIND [[2 * m, s], [s + m, 2 * m + 1]] AS edge
 	RETURN side, edge[0] AS tail, edge[1] AS head
 	UNION ALL
-	MATCH (a:States)-[:To]->(b:States), (a)-[:Of]->(au:Unitigs), (b)-[:Of]->(bu:Unitigs)
-	WITH a, b,
-		EXISTS { (au)-[:HasColour]->(:Colours {name: :COLORTOP}) } AS atop,
-		EXISTS { (au)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AS adown,
-		EXISTS { (bu)-[:HasColour]->(:Colours {name: :COLORTOP}) } AS btop,
-		EXISTS { (bu)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AS bdown
-	UNWIND [['top', atop AND btop], ['down', adown AND bdown]] AS kept
-	WITH a, b, btop, bdown, kept
-	WHERE kept[1]
-	RETURN kept[0] AS side, a.id AS tail, CASE WHEN btop AND bdown THEN b.id + m ELSE b.id END AS head
+	UNWIND [['top', ctop, cdown], ['down', cdown, ctop]] AS sd
+	WITH sd[0] AS side, sd[1] AS cin, sd[2] AS cout, endpoints, m, reg
+	CALL (cin, cout, endpoints) {
+		MATCH (cin)<-[:HasColour]-(u:Unitigs)
+		WHERE NOT EXISTS { (u)-[:HasColour]->(cout) }
+		MATCH (u)<-[:Of]-(a:States)
+		RETURN a
+		UNION ALL
+		UNWIND endpoints AS eid
+		MATCH (a:States {id: eid})
+		RETURN a
+	}
+	MATCH (a)-[:To]->(b:States)-[:Of]->(bu:Unitigs)
+	WITH side, m, reg, a, b, bu, EXISTS { (bu)-[:HasColour]->(cin) } AS bin, EXISTS { (bu)-[:HasColour]->(cout) } AS bout
+	WHERE bin AND (NOT bout OR EXISTS { (bu)-[:HasAnnotation]->(reg) })
+	RETURN side, a.id AS tail, CASE WHEN bout THEN b.id + m ELSE b.id END AS head
 	UNION ALL
 	UNWIND ['top', 'down'] AS side
 	UNWIND [2 * m, 2 * m + 1] AS tail

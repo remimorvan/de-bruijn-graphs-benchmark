@@ -1,26 +1,27 @@
-MATCH (src:Unitigs)<-[:Of]-(srcsgn:States),
-	(src)-[:HasColour]->(:Colours {name: :COLORTOP}),
-	(src)-[:HasColour]->(:Colours {name: :COLORDOWN}),
-	(src)-[:HasAnnotation]->(:Annotations {fullname: :REGION})
+MATCH (ctop:Colours {name: :COLORTOP}), (cdown:Colours {name: :COLORDOWN}), (reg:Annotations {fullname: :REGION})
+WITH ctop, cdown, reg LIMIT 1
+MATCH (src:Unitigs)-[:HasAnnotation]->(reg)
+WHERE EXISTS { (src)-[:HasColour]->(ctop) } AND EXISTS { (src)-[:HasColour]->(cdown) }
+MATCH (src)<-[:Of]-(srcsgn:States)
 MATCH top = (srcsgn) (
 		()-[:To]->(intermsgn:States)
 		WHERE
-			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORTOP}) } AND
-			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORDOWN}) }
+			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) } AND
+			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) }
 	)* ()-[:To]->(tgtsgn:States WHERE
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORTOP}) } AND
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AND
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasAnnotation]->(:Annotations {fullname: :REGION}) }
+		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) } AND
+		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) } AND
+		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasAnnotation]->(reg) }
 	),
 	(tgtsgn)-[:Of]->(tgt:Unitigs)
 WHERE src.node < tgt.node
 	AND size(nodes(top)) = COUNT { UNWIND nodes(top) AS x WITH DISTINCT x RETURN x }
-WITH src, tgt, srcsgn, tgtsgn, collect([x IN nodes(top) | x.node]) AS toplists
+WITH ctop, cdown, src, tgt, srcsgn, tgtsgn, collect([x IN nodes(top) | x.node]) AS toplists
 MATCH down = (srcsgn) (
 		()-[:To]->(intermsgn:States)
 		WHERE
-			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AND
-			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORTOP}) }
+			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) } AND
+			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) }
 	)* ()-[:To]->(tgtsgn)
 WHERE size(nodes(down)) = COUNT { UNWIND nodes(down) AS x WITH DISTINCT x RETURN x }
 WITH src, tgt, srcsgn, tgtsgn, toplists, collect([x IN nodes(down) | x.node]) AS downlists

@@ -20,7 +20,7 @@ from export_rdf import process_db
 from utils.resource_cap import MemoryProbeError, available_memory_mb
 from utils.rdf_to_from_raw_data import BASE_IRI
 from utils.run_state import db_dir
-from utils.virtuoso_server import VirtuosoError, VirtuosoServer, memory_for
+from utils.virtuoso_server import EXPORT_BUFFER_SHARE, VirtuosoError, VirtuosoServer, memory_for
 
 # the named graph the triples go into; the queries, with no FROM, read every graph
 GRAPH_IRI = BASE_IRI + "graph"
@@ -33,8 +33,9 @@ def export_from_nt(dbname: str, path_to_nt: Path) -> Path:
     try:
         data = work / "db"
         data.mkdir()
-        server = VirtuosoServer(data, memory=memory_for(available_memory_mb()),
-                                dirs_allowed=(work, dbs), work_parent=work)
+        server = VirtuosoServer(data, memory=memory_for(available_memory_mb(), EXPORT_BUFFER_SHARE),
+                                dirs_allowed=(work,),
+                                work_parent=work)
         with server:
             loaded = server.query(f"ld_dir('{dbs.resolve()}', '{path_to_nt.name}', '{GRAPH_IRI}');\n"
                                   "rdf_loader_run();\ncheckpoint;\n", timeout_s=None)

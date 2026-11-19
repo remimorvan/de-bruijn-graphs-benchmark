@@ -24,7 +24,7 @@ from utils.run_state import CODE_DIR, SCIPY_PYTHON, STATE
 # fewest runs of a query whose quartiles the console shows
 QUARTILES_FROM = 5
 # time.csv values of an experiment that produced no output, most serious first
-NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "DISKFULL")
+NO_OUTPUT_VALUES = ("ERROR", "TIMEOUT", "OOM", "MEMLIMIT", "DISKFULL")
 # time.csv values of a query that has no file for the engine, not an experiment: how the console shows them
 NOT_IMPLEMENTED, NOT_EXPRESSIBLE = "NOT_IMPLEMENTED", "NOT_EXPRESSIBLE"
 NOT_RUN_VALUES = {NOT_IMPLEMENTED: "not implemented yet", NOT_EXPRESSIBLE: "not expressible"}
@@ -39,7 +39,8 @@ NOT_TIMED = (*NO_OUTPUT_VALUES, *NOT_RUN_VALUES)
 # experiments.
 # `repetition` counts from 1, and is None for a query that never ran (its export failed,
 # or it has no file for the engine).
-# `group` and `timeout_s` are the query's, as it ran.
+# `group` and `timeout_s` are the query's, as it ran; `swap_of` is the label of the
+# instance it swaps (<symmetric>), "" for a row's own instance.
 class Row(NamedTuple):
     dbname: str
     engine: str
@@ -52,13 +53,15 @@ class Row(NamedTuple):
     repetition: int | None
     group: str
     timeout_s: float
+    swap_of: str
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
          n_rows: int | None = None, sha: str | None = None,
          repetition: int | None = 1) -> None:
+    swap_of = "" if STATE.swap_of is None else f"{queryname}[{','.join(STATE.swap_of)}]"
     STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, sha,
-                          repetition, STATE.group, STATE.timeout_s))
+                          repetition, STATE.group, STATE.timeout_s, swap_of))
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
@@ -121,6 +124,12 @@ class QueryRuns:
         return next((r for r in self.rows if r.value in NOT_TIMED), None)
 
     @property
+    def export_timed_out(self) -> bool:
+        """Whether the query never ran, its database's export having timed out."""
+        failure = self.failure
+        return failure is not None and failure.value == "TIMEOUT" and failure.repetition is None
+
+    @property
     def times(self) -> list[float]:
         return [float(r.value) for r in self.rows if r.value not in NOT_TIMED]
 
@@ -148,7 +157,8 @@ class QueryRuns:
     def sort_key(self) -> tuple[int, float, str, str]:
         failure = self.failure
         if failure is not None:
-            rank = {"TIMEOUT": 1, "OOM": 2, "DISKFULL": 3, NOT_IMPLEMENTED: 5, NOT_EXPRESSIBLE: 6}.get(failure.value, 4)
+            rank = 4 if self.export_timed_out else {
+                "TIMEOUT": 1, "OOM": 2, "MEMLIMIT": 2, "DISKFULL": 3, NOT_IMPLEMENTED: 5, NOT_EXPRESSIBLE: 6}.get(failure.value, 4)
             return (rank, 0.0, self.queryname, self.engine)
         return (0, statistics.median(self.times), self.queryname, self.engine)
 
@@ -183,9 +193,9 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
         status = g.status()
         if failure is None:
             status = dim(status) if mismatch else green(status)
-        elif failure.value == "TIMEOUT":
+        elif failure.value == "TIMEOUT" and not g.export_timed_out:
             status = yellow(status)
-        elif failure.value in ("OOM", "DISKFULL"):
+        elif failure.value in ("OOM", "MEMLIMIT", "DISKFULL"):
             status = magenta(status)
         elif failure.value in NOT_RUN_VALUES:
             status = dim(status)
@@ -219,6 +229,35 @@ def print_section(dbname: str, queryclass: str, combo: tuple[str, ...], rows: li
     return mismatch
 
 
+def check_orientations(dbname: str, sections: dict[tuple[str, tuple[str, ...]], list[Row]]) -> int:
+    """Prints, and logs in mismatches.log, each query and engine whose row count on a swapped
+    instance (<symmetric>) differs from its count on the instance it swaps, both having an
+    output; returns how many."""
+    rows = [r for rs in sections.values() for r in rs]
+    counts: dict[tuple[str, str, str], set[int]] = {}
+    for r in rows:
+        if r.sha is not None and r.n_rows is not None:
+            counts.setdefault((r.queryclass, r.label, r.engine), set()).add(r.n_rows)
+    pairs = sorted({(r.queryclass, r.swap_of, r.label, r.engine) for r in rows if r.swap_of})
+    differing = [(queryclass, original, swapped, engine, counts[(queryclass, original, engine)],
+                  counts[(queryclass, swapped, engine)])
+                 for queryclass, original, swapped, engine in pairs
+                 if (queryclass, original, engine) in counts and (queryclass, swapped, engine) in counts
+                 and counts[(queryclass, original, engine)] != counts[(queryclass, swapped, engine)]]
+    if not differing:
+        return 0
+    block = [f"on {dbname}: row counts differ between the two orientations of an instance"]
+    for queryclass, original, swapped, engine, n_original, n_swapped in differing:
+        line = (f"  {engine}: {original}: {', '.join(map(str, sorted(n_original)))} rows; "
+                f"{swapped}: {', '.join(map(str, sorted(n_swapped)))} rows")
+        block.append(line)
+        print(red(bold(f"⚠ orientations of {queryclass} on {dbname} differ:")) + line)
+    print()
+    sys.stdout.flush()
+    STATE.mismatch_log_blocks.append("\n".join(block) + "\n")
+    return len(differing)
+
+
 def print_run_dir(run_dir: Path) -> None:
     """The run directory, then what it holds, one file per line."""
     entries = [("time.csv", "times"),
@@ -246,19 +285,20 @@ def write_result_csvs(run_dir: Path) -> None:
                                                ENGINE_RANK.get(r.engine, len(ENGINE_RANK) + 1), r.repetition or 0))
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "group", "query", "repetition", "timeout (in ms)",
-                         "time (in ms)"])
+        writer.writerow(["database", "engine", "query class", "group", "query", "swap of", "repetition",
+                         "timeout (in ms)", "time (in ms)"])
         for r in ordered_rows:
-            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.repetition or "",
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.swap_of, r.repetition or "",
                              f"{r.timeout_s * 1000:.0f}", r.value])
 
     # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
     # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).
     with open(run_dir / "result.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["database", "engine", "query class", "group", "query", "repetition", "rows", "sha256"])
+        writer.writerow(["database", "engine", "query class", "group", "query", "swap of", "repetition", "rows",
+                         "sha256"])
         for r in ordered_rows:
-            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.repetition or "",
+            writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.swap_of, r.repetition or "",
                              "" if r.n_rows is None else r.n_rows, r.sha or ""])
 
 

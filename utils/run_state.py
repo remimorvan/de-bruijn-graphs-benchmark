@@ -66,6 +66,10 @@ class RunState:
     # The running query's timeout and group, set before each combo by run_engine_block.
     timeout_s: float = 0.0
     group: str = ""
+    # The running combo's original, if the <symmetric> line made it by swapping that combo.
+    swap_of: tuple[str, ...] | None = None
+    # The graph's swapped combos per class (combo_swaps), set before its engine blocks.
+    swaps: dict[str, dict[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
     repeat: int = 1  # runs of each query
     errlog: TextIO = sys.stderr  # errors.log, once open
     env_log: Path = Path()

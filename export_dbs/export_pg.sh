@@ -42,11 +42,15 @@ if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 fi
 
 {
-	# the resource cap's threads (utils/resource_cap.py)
-	[ -z "${DBG_LBUG_THREADS:-}" ] || echo "CALL threads=${DBG_LBUG_THREADS};"
+	# the resource cap's threads for exports (utils/resource_cap.py), else the queries' ones
+	THREADS="${DBG_LBUG_EXPORT_THREADS:-${DBG_LBUG_THREADS:-}}"
+	[ -z "$THREADS" ] || echo "CALL threads=$THREADS;"
 	# Replace all occurrences of NAME with the given argument
 	sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE"
 } > "${TMP_CYPHER:?}"
+
+# the resource cap's buffer pool for exports (utils/resource_cap.py), else the queries' one
+BUFFER_MB="${DBG_LBUG_EXPORT_BUFFER_MB:-${DBG_LBUG_BUFFER_MB:-}}"
 
 cd "$DBDIR"
 for ENGINE in "${ENGINES[@]}"; do
@@ -54,7 +58,7 @@ for ENGINE in "${ENGINES[@]}"; do
 	rm -f "${DB:?}" "${DB:?}.wal"
 	# printed as it comes, so that what a killed engine printed is kept
 	STATUS=0
-	"$ENGINE" ${DBG_LBUG_BUFFER_MB:+-d "$DBG_LBUG_BUFFER_MB"} -m csv -s -b "$DB" < "$TMP_CYPHER" | tee "${TMP_OUT:?}" \
+	"$ENGINE" ${BUFFER_MB:+-d "$BUFFER_MB"} -m csv -s -b "$DB" < "$TMP_CYPHER" | tee "${TMP_OUT:?}" \
 		|| { CODES=("${PIPESTATUS[@]}"); STATUS=$(( CODES[0] != 0 ? CODES[0] : CODES[1] )); }
 	if [ "$STATUS" -ne 0 ] || grep -q '^Error:' "$TMP_OUT"; then
 		rm -f "${DB:?}" "${DB:?}.wal"
