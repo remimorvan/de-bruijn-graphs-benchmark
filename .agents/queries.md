@@ -349,8 +349,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   instead of correlated
   subqueries on `annotations` in the step: covid 2048 `gp01 → gp11`
   unblocked, `_20` read `annotations` 1.49 M times (37,294 rows) and now
-  9,272 rows once; operator time 0.61 → 0.10–0.13 s. `_15` and SQLite are
-  unchanged (user decision). `_20` still checks "not yet at `:RIGHT`" on
+  9,272 rows once; operator time 0.61 → 0.10–0.13 s. `_15` and SQLite were
+  left unchanged then (user decision; `_15` got them later the same day, see
+  below). `_20` still checks "not yet at `:RIGHT`" on
   the row's own node, before the join with `edges`.
 - `_twosided_20` (since 2026-11-19, user request) is `_twosided_incr_20`
   with: the meeting written as an equality on the whole key (the working
@@ -382,6 +383,51 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   most of its states meanwhile. Expanding only the smaller side would need a
   waiting side's rows carried over explicitly, since the working table holds
   only the rows changed in the last iteration.
+- 3B, grappe-10, 64 GiB / 32 threads, duckdb20, repeat 1, 30 min,
+  `--no-commit` (oar 7052663, commit 055a2cd), against oar 7047537 (grappe-5,
+  the archived versions): every run finishes, no OOM, each instance one
+  output hash across both jobs. Peak memory: Kwollect's node MemTotal −
+  MemAvailable, 15 s samples, idle node ~1.8 GiB (in 7047537 every kill
+  showed ~46.4 GiB: the cap pins one NUMA node, and grappe's has ~46 GB, so
+  every grappe run in these notes was really capped at ~46 GB, not 64 GiB).
+  New `_20` against the old: long 2.7–3.1× faster (852 → 278 s,
+  188 → 64, 1,415 → 471, 896 → 304, 672 → 248, and the run the old one was
+  killed on, 652 s), peaks 17–28 GiB against 19–41; no_path, slow
+  orientation, 717–894 → 246–302 s. New `_twosided_20`: long 75–892 s at
+  26–45 GiB, slower than the new `_20` on 5 of 6 (1.3–2.3×) and faster on 1
+  (248 → 75 s); no_path 6 s in both orientations (new `_20`: 246–302 s or
+  5 s); short 6 s (new `_20` 5–10 s).
+- Since 2026-11-19 (user decision, after oar 7052663), the two-sided query
+  described above is DuckDB 2.0's only reachability query, under the name
+  `_20` (so query `reachability_between_annotations`, as `_15` on 1.5); the
+  one-sided `_20` with node sets is archived as `…_onesided_20.duckdb.sql`.
+  Until the 1.5 change below, query `reachability_between_annotations` ran
+  one-sided on 1.5 and two-sided on 2.0, and query `…_twosided` on 1.5 only. The notes above that name `_twosided_20` (since
+  2026-11-19) and "new `_twosided_20`" mean this file; "new `_20`" means
+  `…_onesided_20`.
+- Since 2026-11-19 (user decision), DuckDB 1.5 runs the same design: the
+  first `_twosided_15`, renamed `_15`, with the node sets and the user's
+  backward rule; the one-sided `_15`, given the node sets first, is archived
+  as `…_onesided_15.duckdb.sql`. So query `…_twosided` no longer exists, and
+  query `reachability_between_annotations` is two-sided on both versions.
+  1.5 cannot use the 2.0 query's key lookups: its binary has no
+  `RECURSIVE_KEY_JOIN`, and every join with `recurring.reachable` is a
+  `HASH_JOIN` built on the whole table, in every iteration (the meeting
+  self-join, and the strict-improvement `LEFT JOIN` that 1.5 needs without
+  `MIN` in `USING KEY`). It also reads `edges` and `nodes` again in every
+  iteration (covid 2048 `gp01 → gp11` unblocked: 38 M rows of the
+  58,633-row `edges`), where 2.0 reads them once. Covid 256/2048: same
+  outputs as `…_onesided_15` and `_20` on the 36 instances, 31 on
+  `:LEFT` = `:RIGHT` (blocked or not); runner, 108 experiments agreeing.
+  Profile, covid 2048 `gp01 → gp11` unblocked: `annotations` read 9,272
+  rows instead of 29.2 M, latency 2.77 → 2.35 s; for the one-sided `_15`,
+  the node sets took it from 3.70 to 2.89 s. In the notes above, written
+  before this change, `_15` means the one-sided query (now
+  `…_onesided_15`, without node sets then), and `_twosided_15` the first
+  two-sided design, whose file is gone: the current `_15` is its successor,
+  with the node sets and the new backward rule. Not run on Grid'5000 yet;
+  the first design on 1.5 was 1.4–3.3× slower than one-sided on chr01's
+  slow path-exists instances.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each

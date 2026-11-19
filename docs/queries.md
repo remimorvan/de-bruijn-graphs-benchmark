@@ -61,16 +61,16 @@ Files with different names `<q>` all run, each as its own query: Neo4j runs
 `bicoloured_bubbles` twice, with GDS's Yen's k-shortest paths (`…_gds`, which
 fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 (`…_all`). `reachability_between_annotations` enumerates walks in SQLite
-and runs Bellman–Ford in DuckDB, as two queries: from `:LEFT`, dropping the
-paths no shorter than the shortest path found so far, and (`…_twosided`)
-from `:LEFT` and from `:RIGHT` at once, each side stopping at half the
-shortest length found where they meet (on DuckDB 2.0, found by looking
-the new rows up in the other side's); the `.py` runs a
+and runs Bellman–Ford in DuckDB, from `:LEFT` and from `:RIGHT` at once,
+each side stopping at half the shortest length found where they meet
+(DuckDB 2.0 finds where they meet by looking the new rows up in the other
+side's; 1.5, which cannot, joins whole sides). The `.py` runs a
 copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
 its two directions. Dijkstra variants for SQLite and DuckDB, never faster,
 a `.py` expanding at each step the side with fewer reached, unsettled
-signed nodes, no faster, and two earlier two-sided queries for DuckDB 2.0,
-which hashed a whole side in every iteration, are in
+signed nodes, no faster, DuckDB queries searching from `:LEFT` only
+(`…_onesided_15`/`_20`), much slower when no path exists, and two earlier two-sided
+queries for DuckDB 2.0, which hashed a whole side in every iteration, are in
 `queries/_archive/reachability_between_annotations/`. SQLite and DuckDB
 search `bicoloured_bubbles` from each endpoint alone, like the `.py`; a
 variant searching from both ends of each pair of endpoints at once, never
