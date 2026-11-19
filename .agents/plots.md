@@ -48,7 +48,16 @@ merging fewer instances than its graph has (an `ERROR`, a `SKIPPED`, or a
 missing row) is listed in one "Partial columns" warning for all figures, before plotting; engines with no
 result on the graph are not.
 
-`--all` gives each parameter instance its own column, with its Q1–Q3 bar.
+An engine whose `time.csv` rows have a `compile time (in ms)` (Soufflé) also
+gets, for each experiment plotted as a time, a hollow marker at the median of
+its compile times (`Timing.compile`, `compile_style()`), in the same column
+as its filled marker (its total), merged by the same rule, drawn before it
+so that a total close to its compile time covers it; the legend gets
+"<engine> (compilation)" after the engine. No compile marker for a failure.
+The time axis starts low enough for the compile markers too.
+
+`--all` gives each parameter instance its own column, with its Q1–Q3 bar
+(none for the compile markers).
 Both modes write to the same output directory.
 
 ## Engines
@@ -110,7 +119,8 @@ graph, every timeout doubled, `TIMEOUT_FACTOR`) the timeout error with
 experiment (quartile bars under `--all`, with a wide spread,
 `REPETITION_SPREAD`, so the bars show), `run-chromosomes` 3 (medians only), with each failure after two
 successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`); `run-overlap` has no `repetition`, `group` or
-`timeout (in ms)` column. Adding `run-overlap` to those two shows disputes overridden by a later run.
+`timeout (in ms)` column. `souffle` has compile times (`COMPILE_MS`, about 4 s)
+in every run but `run-overlap`. Adding `run-overlap` to those two shows disputes overridden by a later run.
 
 - Runs are merged in command-line order. An experiment (graph, engine, query
   class) present in several runs takes its value from the last one, but only

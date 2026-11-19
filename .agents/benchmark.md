@@ -316,6 +316,35 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   (`qlever_server.orphaned_servers()`: a `qlever-server` whose parent is not
   a Python process).
 
+- `.dl` runs on `souffle` (`run_souffle()`), each repetition in a fresh
+  `<raw>.work/` scratch directory, removed after it: the query, placeholders
+  substituted (`'x'` becomes `"x"`, `souffle_value()`), is compiled by
+  `tools/souffle/bin/souffle -j <usable CPUs> -I queries/ -o program q.dl` (Soufflé, its
+  preprocessor, then `souffle-compile.py` and the C++ compiler at `-O3`: one
+  timed process group), then `program -F dbs/<graph>.souffle -D out -j <usable
+  CPUs>` runs (a second timed process). `souffle` must be started by that path:
+  it looks for `souffle-compile.py` beside the path it was started as, links not
+  followed. The query's timeout covers both: compilation gets it all,
+  execution what compilation left (`execute(timeout_s=…)`), so `time.csv`
+  never exceeds it. `out/result.csv` (tab-separated) is moved to the raw
+  path and re-encoded as CSV for hashing; a missing one is `ERROR`. A
+  compile failure is `ERROR` with Soufflé's stdout and stderr (it prints
+  some errors on stdout). `Row.compile_ms` is set once compilation succeeded,
+  `Row.exec_ms` once execution did; the time is their sum (each rounded to
+  the ms first), and `time.csv`'s last two columns hold them. Every
+  repetition recompiles (user decision, 2026-11-12). `-j` is
+  `resource_cap.usable_cpus()`, the cap's threads under the cap, given to
+  both: without `-j` at compile time Soufflé generates sequential code
+  (no `pfor`), and the program's own `-j` then does nothing (checked
+  2026-11-12 on `tips.dl`). No memory
+  setting. Soufflé loads only the input relations a program uses (checked
+  2026-11-12: a program reading `edges` reads no other `.facts`). Warm-up
+  compiles and runs a one-rule program in a temporary directory, so the
+  compiler and Soufflé's headers are read before the first timed compile;
+  compiling even that takes ~3.7 s on the laptop (the headers).
+  `environment.log` gives the version, `-j`, the compiler, its flags and the
+  preprocessor (`mcpp` if on `PATH`, else `gcc -E`, Soufflé's own order).
+
 ## What a Neo4j time is made of
 
 Measured 2026-10-02 on `cic_k31_f1` and `covid_001000g_k31_f1`, steady state:

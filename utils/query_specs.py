@@ -9,7 +9,7 @@ from pathlib import Path
 
 from utils.console import yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_VERSION_SUFFIX, DUCKPGQ_ENGINE, ENGINE_SUFFIX, PY_ENGINES,
-                           SQL_ENGINES, RDF_VIRTUOSO_ENGINE, RDF_QLEVER_ENGINE)
+                           SOUFFLE_ENGINE, SQL_ENGINES, RDF_VIRTUOSO_ENGINE, RDF_QLEVER_ENGINE)
 from utils.run_state import CODE_DIR as HERE, QUERIESDIR
 
 
@@ -166,7 +166,7 @@ class QuerySpec:
     path: Path
     queryclass: str
     queryname: str
-    qtype: str  # 'sql' | 'cypher' | 'py' | 'virtuoso.sparql'
+    qtype: str  # 'sql' | 'cypher' | 'py' | 'virtuoso.sparql' | 'qlever.sparql' | 'dl'
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
     engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: those engines only
     specific: bool  # whether the file names its engine, overriding <q>.sql / <q>.cypher there
@@ -189,11 +189,13 @@ def classify(path: Path) -> QuerySpec:
         base, qtype = path.with_name(name[: -len(".qlever.sparql")]), "qlever.sparql"
     elif name.endswith(".sql"):
         base, qtype = path.with_name(name[: -len(".sql")]), "sql"
+    elif name.endswith(".dl"):
+        base, qtype = path.with_name(name[: -len(".dl")]), "dl"
     else:
         raise ValueError("Unknown query type for file '%s'" % name)
     language_engines = {"sql": (*SQL_ENGINES, DUCKPGQ_ENGINE), "cypher": CYPHER_ENGINES,
                         "virtuoso.sparql": RDF_VIRTUOSO_ENGINE,
-                        "qlever.sparql": RDF_QLEVER_ENGINE}.get(qtype, tuple(PY_ENGINES))
+                        "qlever.sparql": RDF_QLEVER_ENGINE, "dl": (SOUFFLE_ENGINE,)}.get(qtype, tuple(PY_ENGINES))
     engines, specific = language_engines, False
     for engine in language_engines:
         suffix = ENGINE_SUFFIX.get(engine)
@@ -227,6 +229,7 @@ def discover_queries() -> list[QuerySpec]:
         + sorted(QUERIESDIR.glob("*/*.py"))
         + sorted(QUERIESDIR.glob("*/*.virtuoso.sparql"))
         + sorted(QUERIESDIR.glob("*/*.qlever.sparql"))
+        + sorted(QUERIESDIR.glob("*/*.dl"))
     )
     specs = [classify(p) for p in files if not p.parent.name.startswith("_")]
     overridden = {(s.queryclass, s.queryname, s.qtype, e) for s in specs if s.specific for e in s.engines}

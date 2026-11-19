@@ -1,0 +1,5 @@
+#include "schema.dl"
+
+.decl result(node:number)
+result(n) :- nodes(n, _), 1 = count : { edges(n, _, _, _) }.
+.output result

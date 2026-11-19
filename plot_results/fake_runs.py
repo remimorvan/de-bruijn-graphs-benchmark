@@ -12,7 +12,7 @@ TIMEOUT_MS = 600_000
 # Kùzu and NetworkDisk, disabled: their entries are commented out below.
 ENGINES = ["sqlite3", "duckdb20", "duckpgq", "lbug", "neo4j",
            # "networkdisk_signed", "networkdisk_signed_ram",
-           "nx_sqlite_signed", "nx_sqlite_signed_ram"]
+           "nx_sqlite_signed", "nx_sqlite_signed_ram", "souffle"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb20": (0.04, 4.0e-7, 1.5e-7),
@@ -24,7 +24,10 @@ COST = {
     # "networkdisk_signed_ram": (0.3, 7.0e-6, 1.2e-5),
     "nx_sqlite_signed": (0.15, 2.0e-6, 3.0e-6),
     "nx_sqlite_signed_ram": (0.15, 3.0e-6, 4.0e-6),
+    "souffle": (0.01, 1.0e-6, 5.0e-7),
 }
+# engines whose time is a compile time plus an execution time -> their typical compile time, in ms
+COMPILE_MS = {"souffle": 4000}
 GRAPHS = {
     **{f"covid_{g:06d}g_k31_f1": (int(8e3 * g**0.6), g) for g in (10, 100, 1_000, 10_000, 100_000)},
     "covid_001000g_k63_f1": (int(5e3 * 1_000**0.6), 1_000),
@@ -117,17 +120,18 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                         bases, csv_bytes])
 
     def row(g: str, e: str, cls: str, group: str, query: str, repetition: int | str, timeout_ms: int,
-            value: str) -> list[str | int]:
+            value: str, compile_ms: int | str = "", exec_ms: int | str = "") -> list[str | int]:
         if old:
             return [g, e, cls, query, value, "", ""]
-        return [g, e, cls, group, query, repetition, timeout_ms, value]
+        return [g, e, cls, group, query, repetition, timeout_ms, value, compile_ms, exec_ms]
 
     outputs: list[list[str | int]] = []
     with (run / "time.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["database", "engine", "query class", "query", "time (in ms)", "max ram (MB)", "max disk (MB)"]
                    if old else ["database", "engine", "query class", "group", "query", "repetition",
-                                "timeout (in ms)", "time (in ms)"])
+                                "timeout (in ms)", "time (in ms)", "compile time (in ms)",
+                                "execution time (in ms)"])
         for g in graphs:
             nodes, genomes = GRAPHS[g]
             for e in ENGINES:
@@ -159,14 +163,20 @@ def write_run(run: Path, graphs: list[str], seed: int) -> None:
                                 outputs.append([g, e, cls, group, query, "", "", ""])
                                 continue
                             for repetition, draw in enumerate(draws, 1):
-                                ms = typical * factor * variant * draw
+                                compile_ms = (round(COMPILE_MS[e] * math.exp(rng.gauss(0, 0.05)))
+                                              if e in COMPILE_MS else None)
+                                ms = typical * factor * variant * draw + (compile_ms or 0)
                                 if special == "0" or (special and repetition == min(3, repeats)):
                                     value = special
                                 elif special:
                                     value = str(round(min(ms, timeout_ms - 1)))
                                 else:
                                     value = "TIMEOUT" if ms > timeout_ms else str(round(ms))
-                                w.writerow(row(g, e, cls, group, query, repetition, timeout_ms, value))
+                                parts = (("", "") if compile_ms is None
+                                         else (compile_ms, int(value) - compile_ms)
+                                         if value.isdigit() and int(value) >= compile_ms
+                                         else (compile_ms, ""))
+                                w.writerow(row(g, e, cls, group, query, repetition, timeout_ms, value, *parts))
                                 answer = ("other" if e in OTHER_OUTPUT.get((g, instance), ())
                                           or INCONSISTENT.get((g, e, instance)) == repetition else "same")
                                 sha = hashlib.sha256(f"{g} {instance} {answer}".encode()).hexdigest()

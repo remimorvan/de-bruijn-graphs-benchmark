@@ -433,6 +433,22 @@ and writes. A later run succeeded (`human_chr01_k31_f1`, 4.2 GB); its
 timings were not recorded. An interrupted `annotate` leaves its temporary
 index in `$TMPDIR`.
 
+## Soufflé export
+
+`export_souffle.sh` writes `dbs/<graph>.souffle/`, one `<relation>.facts`
+per relation of `queries/schema.dl`, columns in its order, from
+`dbs/<graph>.sqlite` read with `sqlite3 -readonly` in `.mode list` with a tab
+separator (unquoted, tab-separated, no header: Soufflé's default input
+format, which keeps quotes as part of a symbol). Not `.mode tabs`: the pinned
+sqlite3 3.53.4 quotes text values there that hold a space, a non-ASCII
+character or nothing, which Apple's 3.51 does not (checked 2026-11-12). In a
+`.<graph>.souffle.*` directory of `dbs/` moved into place on success; it
+refuses an existing target. It stops if a text of `color_names`,
+`annotation_names` or `graph_info` holds a tab, a newline or a carriage
+return, which a `.facts` file cannot hold; `nodes.sequence` is not checked
+(nucleotides). Covid 256: under a second, 9 MB (`colors` 8.6 MB).
+In `export_all.sh` it comes after the `.sqlite` is moved into `dbs/`.
+
 ## DuckPGQ export
 
 `export_duckpgq.sh` builds `dbs/<graph>.duckpgq` with `duckdb-2.0` and the

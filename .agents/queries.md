@@ -102,6 +102,14 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   default; no ini key, no per-query option: `T_MAX_MEMORY` is a SPARQL syntax
   error), which the benchmark raises at each server start (see
   `.agents/benchmark.md`); exceeding it is recorded as `OOM`.
+- `.dl` files (Soufflé) start with `#include "schema.dl"` (`queries/schema.dl`,
+  found through `-I queries/`) and output the relation `result`; any other
+  `.output` is ignored. Placeholders are replaced as in `.sql`, but a value
+  in single quotes becomes a Datalog string (`'Exon'` → `"Exon"`,
+  `souffle_value()`). A program loads only the input relations it uses
+  (checked on the generated C++, 2026-11-12), but loading `nodes` interns
+  every sequence. `result` is a set: a class whose SQL output can repeat a
+  row would hash differently.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);

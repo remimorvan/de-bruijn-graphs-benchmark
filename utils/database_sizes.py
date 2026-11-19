@@ -44,6 +44,7 @@ DATABASE_STEPS = {
     "LadybugDB": ("lbug",),
     "Neo4j": ("neo4j",),
     "Virtuoso": ("virtuoso",),
+    "Soufflé": ("souffle",),
 }
 UNKNOWN = "?"
 # width of every graph column in LaTeX, so that tables with as many graphs line up

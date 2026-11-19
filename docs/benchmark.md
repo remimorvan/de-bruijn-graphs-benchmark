@@ -60,7 +60,8 @@ Graph by graph, each engine runs all its queries before the next engine
 starts, and each query (a query file with one parameter row) starts cold:
 the engine's data files are first dropped from the operating system's cache (on macOS with `sudo purge`, which
 asks for your password once per run), and Neo4j's, Virtuoso's and QLever's servers are restarted
-(OS eviction does not clear a server's internal caches).
+(OS eviction does not clear a server's internal caches). Soufflé compiles
+each query anew on every run, within the query's timeout.
 
 ### `benchmark_test.py`
 
@@ -199,7 +200,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (including a query killed by the kernel's OOM killer)/`DISKFULL` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (including a query killed by the kernel's OOM killer)/`DISKFULL`; for Soufflé, the time is the sum of the last two columns, its compile time and its execution time (ms), blank for the other engines |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`DISKFULL` |

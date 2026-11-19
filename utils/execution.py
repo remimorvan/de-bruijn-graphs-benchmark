@@ -12,6 +12,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -22,8 +23,9 @@ from typing import Callable, Iterator
 
 from utils.console import PROGRESS_EVERY, USE_COLOR, Progress, advance_progress, bold, warn, yellow
 from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, DUCKPGQ_ENGINE, ENGINE_CMD, ENGINE_SUFFIX, KUZU_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, PY_ENGINES,
-                           QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S, SIGNED_SQLITE_SUFFIX,
-                           cap_args, cap_prefix, duckpgq_problem)
+                           QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S, SIGNED_SQLITE_SUFFIX, SOUFFLE,
+                           SOUFFLE_ENGINE, SOUFFLE_INCLUDE_DIR, SOUFFLE_SCHEMA,
+                           cap_args, cap_prefix, duckpgq_problem, souffle_threads)
 from utils.environment import append_eviction_failure
 from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
 from utils.qlever_server import QLeverServer, QLeverError
@@ -94,6 +96,13 @@ def py_line_to_csv_row(line: str) -> str:
     return buf.getvalue()
 
 
+def tsv_line_to_csv_row(line: str) -> str:
+    """A row of a Soufflé output file (tab-separated, unquoted) as a CSV row."""
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="").writerow(line.split("\t"))
+    return buf.getvalue()
+
+
 def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
     if queryclass == "tips":
         return unmake_unitig_node(line)
@@ -145,6 +154,8 @@ def summarize(text: str, qtype: str, queryclass: str) -> tuple[int, str]:
         rows = rows[1:]
     elif qtype == "py":
         rows = [py_line_to_csv_row(line) for line in rows]
+    elif qtype == "dl":
+        rows = [tsv_line_to_csv_row(line) for line in rows]
     elif qtype == "virtuoso.sparql":
         if STATE.virtuoso_docker:
             rows = rows[0:-1]  # Remove the Rows -- time lines
@@ -243,12 +254,15 @@ def stop_group(proc: subprocess.Popen, grace_s: float) -> bool:
 
 
 def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
-            env: dict[str, str] | None = None) -> tuple[str, float | None, str | None]:
+            env: dict[str, str] | None = None,
+            timeout_s: float | None = None) -> tuple[str, float | None, str | None]:
     """Runs cmd with stdout/stderr redirected straight to temp files next to
     raw_out_path (OS-level, like shell `>`, so capturing output adds no
     overhead to the timed call), polling it instead of blocking so a query
     can be killed early on TIMEOUT rather than only on wall time.
+    The timeout is `timeout_s`, by default the query's (STATE.timeout_s).
     Returns (kind, ms, stderr) where kind is 'ok'/'timeout'/'oom'/'error'."""
+    limit_s = STATE.timeout_s if timeout_s is None else timeout_s
     stdin_path = raw_out_path.parent / (raw_out_path.name + ".stdin") if input_text is not None else None
     if stdin_path is not None and input_text is not None:
         stdin_path.write_text(input_text)
@@ -275,7 +289,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
                     except subprocess.TimeoutExpired:
                         pass
                     elapsed = time.perf_counter() - start
-                    if elapsed > STATE.timeout_s:
+                    if elapsed > limit_s:
                         kind = "timeout"
                     if STATE.progress is not None and tick % PROGRESS_EVERY == 0:
                         STATE.progress.draw()
@@ -292,7 +306,7 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
         if stdin_path is not None:
             stdin_path.unlink(missing_ok=True)
 
-    if kind is None and elapsed_ms > STATE.timeout_s * 1000:
+    if kind is None and elapsed_ms > limit_s * 1000:
         kind = "timeout"
     if kind is not None:
         err_path.unlink(missing_ok=True)
@@ -310,8 +324,9 @@ def execute(cmd: list[str], input_text: str | None, raw_out_path: Path,
 
 def finalize(dbname: str, engine: str, queryclass: str, queryname: str, label: str, kind: str,
              ms: float | None, err: str | None, n_rows: int | None = None,
-             sha: str | None = None, repetition: int = 1) -> None:
-    rest = (n_rows, sha, repetition)
+             sha: str | None = None, repetition: int = 1,
+             compile_ms: int | None = None, exec_ms: int | None = None) -> None:
+    rest = (n_rows, sha, repetition, compile_ms, exec_ms)
     if kind == "timeout":
         emit(dbname, engine, queryclass, queryname, label, "TIMEOUT", *rest)
     elif kind in ("oom", "diskfull"):
@@ -595,6 +610,72 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             break
 
 
+def souffle_value(value: str) -> str:
+    """A .params value as Datalog: a single-quoted string becomes a Datalog
+    string literal, anything else is kept."""
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return '"' + value[1:-1].replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return value
+
+
+def run_souffle(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
+                query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
+    """Runs a .dl query on Soufflé: compiles it, then runs the program on the
+    graph's facts, each repetition both; the time is their sum, under one timeout."""
+    record_query(queryclass, combo, qfile, query_text)
+    schema_copy = STATE.query_dir / SOUFFLE_SCHEMA.name
+    if not schema_copy.exists():
+        shutil.copyfile(SOUFFLE_SCHEMA, schema_copy)
+    facts_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
+    if not facts_dir.is_dir():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"db not found: {facts_dir}")
+        return
+    if not SOUFFLE.exists():
+        emit(dbname, engine, queryclass, queryname, label, "ERROR")
+        log_error(dbname, engine, queryclass, label, note=f"souffle not found: {SOUFFLE} (install/souffle.sh)")
+        return
+    raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    work = raw_path.with_name(raw_path.name + ".work")
+    for repetition in range(1, STATE.repeat + 1):
+        shutil.rmtree(work, ignore_errors=True)
+        out_dir = work / "out"
+        out_dir.mkdir(parents=True)
+        program, binary = work / qfile, work / "program"
+        program.write_text(query_text)
+        compile_ms = exec_ms = None
+        # -j at compile time too: without it, Soufflé emits no parallel loops
+        kind, ms, err = execute([str(SOUFFLE), "-j", str(souffle_threads()), "-I", str(SOUFFLE_INCLUDE_DIR),
+                                 "-o", str(binary), str(program)],
+                                None, work / "compile.out")
+        if kind == "error":
+            # Soufflé prints some of its errors on stdout
+            out = (work / "compile.out").read_text(errors="replace") if (work / "compile.out").exists() else ""
+            err = "\n".join(filter(None, (out.rstrip("\n"), (err or "").rstrip("\n"))))
+        if kind == "ok" and ms is not None:
+            compile_ms = round(ms)
+            kind, ms, err = execute([str(binary), "-F", str(facts_dir), "-D", str(out_dir),
+                                     "-j", str(souffle_threads())],
+                                    None, work / "run.out", timeout_s=STATE.timeout_s - ms / 1000)
+            if kind == "ok" and ms is not None:
+                exec_ms = round(ms)
+                result = out_dir / "result.csv"
+                if result.exists():
+                    shutil.move(result, raw_path)
+                else:
+                    kind, exec_ms, err = "error", None, "no result.csv: the program has no `.output result`"
+        kind = engine_failure(kind, err)
+        total = compile_ms + exec_ms if compile_ms is not None and exec_ms is not None else None
+        n_rows, sha = save_result(kind, raw_path, qtype="dl", queryclass=queryclass)
+        finalize(dbname, engine, queryclass, queryname, label, kind, total, err, n_rows, sha,
+                 repetition, compile_ms=compile_ms, exec_ms=exec_ms)
+        shutil.rmtree(work, ignore_errors=True)
+        advance_progress()
+        if kind != "ok":
+            break
+
+
 def lost_query_value(export_status: str) -> str:
     """time.csv's value for a query whose database's export failed with `export_status`:
     OOM and DISKFULL pass through, anything else (a TIMEOUT of the export included) is ERROR."""
@@ -632,6 +713,11 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
             else:
                 run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
             run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+        elif spec.qtype == "dl":
+            text = spec.path.read_text()
+            for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
+                text = text.replace(ph, souffle_value(v))
+            run_souffle(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
         else:
             text = spec.path.read_text()
             if vals:
@@ -667,6 +753,15 @@ def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
     }
     if virtuoso_docker:
         commands["virtuoso"] = [(["docker", "--version"], None)]
+    warm_dir = None
+    if SOUFFLE_ENGINE in engines:
+        # a program compiled and run, so the compiler and Soufflé's headers are read too
+        warm_dir = Path(tempfile.mkdtemp(prefix="souffle-warm-up."))
+        (warm_dir / "a.dl").write_text(".decl a(x:number)\na(1).\n.output a\n")
+        commands[SOUFFLE_ENGINE] = [([str(SOUFFLE), "--version"], None),
+                                    ([str(SOUFFLE), "-j", str(souffle_threads()), "-o", str(warm_dir / "a"),
+                                      str(warm_dir / "a.dl")], None),
+                                    ([str(warm_dir / "a"), "-D", str(warm_dir)], None)]
     py = [([str(PYTHON), "-c", "import networkx, networkdisk, vizitig"], None)]
     for engine in engines:
         for cmd, stdin in commands.get(engine, py if engine in PY_ENGINES else []):
@@ -677,6 +772,8 @@ def warm_up(engines: list[str], virtuoso_docker: bool = False) -> None:
                 failed = True
             if failed:
                 print(yellow(f"! warm-up of {engine} failed: {' '.join(cmd)}"))
+    if warm_dir is not None:
+        shutil.rmtree(warm_dir, ignore_errors=True)
 
 
 # --- cache eviction ----------------------------------------------------------
