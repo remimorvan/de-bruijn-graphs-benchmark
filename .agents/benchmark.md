@@ -259,7 +259,12 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   sum to more than the RAM above ~13 GB available (the floors overcommit smaller machines),
   more than the other servers get (QLever's `-m` ⅔, Neo4j's heap and page
   cache ~0.8: a stated difference);
-  ThreadsPerQuery the CPU count. The page
+  ThreadsPerQuery the CPU count. `AsyncQueueMaxThreads` (the pool those
+  threads come from; 10 in the shipped ini) is left unset: unset, it read
+  back 64 on grvingt (`sys_stat('aq_max_threads')`), and setting it to 32 or
+  48 changed nothing, `tips` and `simple_bubbles` running on one CPU
+  throughout (human chr01, warm, pinned to node 0, job 7047670,
+  2026-11-18). The page
   also says "the Virtuoso process" should use "2/3 to 3/5 of system RAM",
   which its own buffer table already exceeds; that sentence is set aside.
   Fallback, if the cgroup ever kills Virtuoso: buffers 0.66 × ⅔ ≈ 0.44 and
