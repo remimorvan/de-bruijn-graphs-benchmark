@@ -13,8 +13,8 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 CONTROLLERS = ("memory", "cpuset")
 SUDO = "sudo-g5k"
 SUDO_TIMEOUT_S = 60
-# DuckDB's memory_limit: its default share of the RAM
-ENGINE_MEMORY_SHARE = 0.8
+# DuckDB's memory_limit: below its default 80%, as its process may exceed it
+ENGINE_MEMORY_SHARE = 0.7
 # LadybugDB's buffer pool: below its default 80%, as it allocates outside the pool too
 LBUG_MEMORY_SHARE = 2 / 3
 # and during its export, which allocates more outside the pool

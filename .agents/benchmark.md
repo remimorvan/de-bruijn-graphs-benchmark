@@ -469,13 +469,15 @@ would on such a machine, through environment variables set by `apply_cap`
 `DBG_LBUG_THREADS`, `DBG_LBUG_EXPORT_THREADS`), read by
 queries, export scripts and `environment.log`'s probes alike:
 
-- DuckDB: `-cmd "SET memory_limit='<80%>MiB'; SET threads=<threads>;"`
+- DuckDB: `-cmd "SET memory_limit='<70%>MiB'; SET threads=<threads>;"`
   (`utils/engines.py`'s `cap_args`, and the `duckdb-1.5` calls of
   `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). Its default
   `threads` counts every CPU of the node, not the cpuset; `-cmd` prints nothing.
-  80% stays while no run records DuckDB killed by the kernel (none in
-  `results/` as of 2026-11-04; user decision): unlike LadybugDB's, its queries
-  spill to its temporary directory, but its limit does not bound the whole process.
+  80% (its default) until 2026-11-19, then 70% (user decision): its queries
+  spill to its temporary directory, unlike LadybugDB's, but its limit does not
+  bound the whole process (25% over it on the laptop), and DuckPGQ was killed
+  by the kernel on human chr21 and chr01 `simple_bubbles` (grappe, where one
+  NUMA node's ~46 GB was the real limit). 70% of 64 GiB is 44.8 GiB.
 - LadybugDB: `-d <⅔ in MiB>` (below its default buffer pool ratio, 80%: its
   allocations outside the pool and the page cache come on top, and a 32 GiB
   pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
