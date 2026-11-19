@@ -620,15 +620,19 @@ and checked on its build for DuckDB 2.0.0, 2026-11-07:
   (covid 32768 short 362 s against duckdb20's 0.6 s, run of 2026-11-11).
   Laptop, covid 256/2048, 18 instances each and `:LEFT` = `:RIGHT`, outputs
   equal to duckdb20's, ≤ 1.2 s each (covid 2048 `gp11 → gp01`: 194 s before). `cheapest_path_length` has
-  no early stop: with few `:RIGHT` nodes (human, wheat) the sink gains little.
+  no early stop: with few `:RIGHT` nodes the sink costs time. Human chr21,
+  9 pairs both ways: ~20 s against ~10 s with a path, equal without; kept for
+  covid's gain, both far behind duckdb20's ~1.5 s (2026-11-19, user decision).
 - `simple_bubbles.duckpgq.sql` matches one path x → y → z (y of length
   2k − 1) and pairs two such paths by a self-join on (x, z) in SQL, outside
   `GRAPH_TABLE` (2026-11-19, user decision). Matching both paths in one
   `MATCH` let the planner pair the middles on `firstpath < secondpath` alone,
   a cross product of the (2k − 1)-long states: covid 256 0.4 s / 647 MB →
   0.08 s / 49 MB, covid 2048 unchanged (0.1 s), same rows as before and as
-  duckdb20 (the CTE is materialized once: one CTE node, two CTE scans); the
-  likely cause of the human chr21/chr01 OOMs (not measured).
+  duckdb20 (the CTE is materialized once: one CTE node, two CTE scans). Human
+  chr21, laptop: the old query reached a 13.9 GB footprint and failed when
+  its spill and macOS's swap filled the disk; the new one 40,950 rows (as
+  duckdb20), 0.13 s / ~98 MB.
 - Bicoloured bubbles needs every simple path, with conditions on inner
   nodes: not expressible (`# <not_expressible> duckpgq`). A "hybrid" query
   (DuckDB's recursive CTE reading `edges` through `GRAPH_TABLE`) was
