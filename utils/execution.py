@@ -25,7 +25,7 @@ from utils.engines import (CYPHER_ENGINES, DUCKDB_CLI, DUCKPGQ_ENGINE, ENGINE_CM
                            QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S, SIGNED_SQLITE_SUFFIX,
                            cap_args, cap_prefix, duckpgq_problem)
 from utils.environment import append_eviction_failure
-from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL
+from utils.neo4j_server import CLIENT, CLIENT_PYTHON, JAVA_HOME, Neo4jError, Neo4jServer, GDS_DROP_ALL, is_gds_query
 from utils.qlever_server import QLeverServer, QLeverError
 
 from utils.virtuoso_docker import VirtuosoContainer, VirtuosoError, VIRTUOSO_DATABASES_DIR
@@ -894,13 +894,14 @@ def server_failed(kind: ServerKind, dbname: str, what: str, detail: str) -> str:
 
 
 @contextmanager
-def block_server(kind: ServerKind, dbname: str) -> Iterator[None]:
+def block_server(kind: ServerKind, dbname: str) -> Iterator[Server | None]:
     """Runs a server on `dbname`'s export for the duration of the block, if
-    that export exists; a server that does not start leaves STATE.server None."""
+    that export exists, and gives it (None without the export); a server that
+    does not start leaves STATE.server None."""
     STATE.server_failure, STATE.server_stale = "", False
     server = kind.open(dbname)
     if server is None:
-        yield
+        yield None
         return
     try:
         try:
@@ -908,23 +909,38 @@ def block_server(kind: ServerKind, dbname: str) -> Iterator[None]:
             STATE.server = server
         except kind.error as exc:
             STATE.server_failure = server_failed(kind, dbname, "did not start", str(exc))
-        yield
+        yield server
     finally:
         STATE.server = None
         server.close()
 
 
-def restart_server(kind: ServerKind, dbname: str) -> None:
-    """Restarts the block's server, untimed, if it runs; one that does not
-    restart leaves STATE.server None."""
-    server = STATE.server
+def set_neo4j_memory(server: Server | None, spec: QuerySpec) -> bool:
+    """Sets the block's Neo4j `server` (running or not) to `spec`'s memory, the GDS split for
+    a GDS file; whether that changed it (it then needs a restart)."""
+    if not isinstance(server, Neo4jServer):
+        return False
+    memory = STATE.neo4j_gds_memory if is_gds_query(spec.queryname) else STATE.neo4j_memory
+    assert memory is not None
+    if server.memory == memory:
+        return False
+    server.memory = memory
+    return True
+
+
+def restart_server(kind: ServerKind, dbname: str, server: Server | None = None) -> None:
+    """Restarts the block's server, untimed, if it runs, or `server` (the block's, with a
+    new configuration) even if an earlier start failed; one that does not restart leaves
+    STATE.server None."""
+    if server is None:
+        server = STATE.server
     if server is None:
         return
-    if not server.alive():
+    if server is STATE.server and not server.alive():
         server_failed(kind, dbname, "died, and was restarted", f"its log ended with:\n{server.log_tail()}")
     try:
         server.restart()
-        STATE.server_stale = False
+        STATE.server, STATE.server_failure, STATE.server_stale = server, "", False
     except kind.error as exc:
         STATE.server = None
         STATE.server_failure = server_failed(kind, dbname, "did not restart", str(exc))
@@ -995,7 +1011,7 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
         log_error(dbname, engine, "(all)", "(all)", value=lost_query_value(status),
                   note=f"no database: its {stage} export failed ({status}); its {n_queries} queries are not run")
     kind = None if lost else server_kind(engine)
-    with block_server(kind, dbname) if kind is not None else nullcontext():
+    with block_server(kind, dbname) if kind is not None else nullcontext() as server:
         STATE.progress = Progress(engine, dbname, n_queries * STATE.repeat, time.perf_counter())
         STATE.progress.start()
         fresh = True
@@ -1008,8 +1024,9 @@ def run_engine_block(dbname: str, engine: str, specs: list[QuerySpec],
                 STATE.timeout_s = STATE.timeouts.for_query(queryclass, STATE.group)
                 n_before = len(STATE.rows)
                 for spec in engine_specs[queryclass]:
-                    if kind is not None and not fresh:
-                        restart_server(kind, dbname)
+                    changed = kind is NEO4J_SERVER and set_neo4j_memory(server, spec)
+                    if kind is not None and (not fresh or changed):
+                        restart_server(kind, dbname, server if changed else None)
                     fresh = False
                     if not lost:
                         evict(engine, dbname)

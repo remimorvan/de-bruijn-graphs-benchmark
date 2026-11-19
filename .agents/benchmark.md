@@ -205,6 +205,20 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   12 of 96, 27 of 768), whatever the store's size. A failure stops the
   run. `dbms.memory.transaction.total.max` is left at Neo4j's default, 70% of the heap (memory Neo4j tracks for all running
   transactions, mostly heap: a ceiling within the heap, not an extra pool; 7/8 until 2026-10-21),
+  except for `_gds` files (query name ending in `_gds`; since 2026-11-19, user
+  decision): their server gets `STATE.neo4j_gds_memory` (`gds_memory()`), the
+  same total split as heap min(31g, 90%), page cache the rest, and
+  transactions 90% of that heap; under the cap 31744m / 21556m / 28569m
+  instead of 24600m / 28700m / 70%. GDS's System Requirements page (2.13)
+  recommends a heap of ~90% of the RAM for analytical work but "a higher page
+  cache" for Cypher projections, which both `_gds` files use; 31g keeps the
+  JVM's compressed pointers. `run_engine_block` sets the server's memory before
+  each query (`set_neo4j_memory`) and restarts it, untimed, also before a
+  block's first query when that changes it; a server that failed to start or
+  restart is tried again at the next change of memory, not before (`is_gds_query`,
+  `GDS_QUERY_SUFFIX` in `utils/neo4j_server.py`). A stated difference within Neo4j,
+  in `environment.log`'s neo4j line (before, barley `_gds` died of a Java heap
+  `OutOfMemoryError` building its projection, on the 24.6g heap);
   `-XX:+ExitOnOutOfMemoryError` (a Java OOM ends the server rather than
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is

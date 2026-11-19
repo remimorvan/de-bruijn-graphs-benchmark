@@ -12,7 +12,7 @@ A graph is built once with vizitig, then exported by
 | `duckdb20` | `.sql` queries, on DuckDB 2.0.0 | the same file |
 | `duckpgq` | `.duckpgq.sql` queries only, on DuckDB 2.0.0 with the DuckPGQ extension (SQL/PGQ) | `dbs/<graph>.duckpgq`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries, on at most 8 threads | `dbs/<graph>.lbug`, read-only |
-| `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
+| `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin; `_gds` files on a larger heap, the same total memory | `dbs/<graph>.neo4j/`, read-only |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read, with Python's cyclic garbage collector off during the copy and skipping it afterwards |
 | `virtuoso` | `.virtuoso.sparql` queries, with `isql`, through a server started for each query (untimed) | `dbs/<graph>.virtuoso/`, the graph's RDF export (`export_dbs/export_rdf.py`) loaded into Virtuoso |

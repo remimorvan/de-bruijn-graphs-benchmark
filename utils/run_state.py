@@ -102,6 +102,8 @@ class RunState:
     server_stale: bool = False
     # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.
     neo4j_memory: "Neo4jMemory | None" = None
+    # Theirs for `_gds` queries (gds_memory), sized with it.
+    neo4j_gds_memory: "Neo4jMemory | None" = None
     # Whether virtuoso runs in Docker (benchmark_test.py --docker) rather than from tools/.
     virtuoso_docker: bool = False
     # The virtuoso blocks' buffers and query memory, sized once per run; None without virtuoso.
