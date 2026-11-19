@@ -256,7 +256,10 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   took `gp07 → gp09` unblocked from 6.3 s to 0.08 s (1.5) and from 1.3 s to
   0.06 s (2.0) (2026-11-04).
 - `reachability_between_annotations_twosided_15`/`_20` (2026-11-17, user
-  request; on trial, to be kept or archived) meet in the middle. One CTE,
+  request; on trial, to be kept or archived) meet in the middle. This
+  paragraph, its measurements included, is about the first design, now
+  `_twosided_15` and the archived `…_twosided_fulljoin_20`; the current
+  `_twosided_20` is described further down. One CTE,
   key (dir, node, sign): dir 0 is `_15`/`_20`'s forward search (f, length up
   to and including the state); dir 1 starts at the `:RIGHT` states with 0
   and steps back over an edge y → z with b(y) = b(z) + len(z) − k + 1 (b, the
@@ -288,7 +291,86 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   (forward + backward): `gp01 → gp11` unblocked 32,316 (to 7,884 nt) →
   28,536 (to 4,007) + 4,607; blocked, no path, 25,290 → 25,244 + 849. Most
   states near `:LEFT` lie within half the distance, so halving the radius
-  saves little there.
+  saves little there. Grid'5000 (grappe, 64 GiB / 32 threads, repeat 1,
+  30 min timeout, `--no-commit`; oar 7044599 chr01, 7044600 wheat 3B), all
+  outputs equal to `_15`/`_20`'s. No path: two-sided takes about the time of
+  the easier orientation in both orientations (chr01 1.5 582–588 s → 2–3 s,
+  2.0 72 s → 1.5–1.7 s; 3B 1.5 TIMEOUT → 10–17 s, 2.0 704–893 s → 6 s).
+  Path exists: slower. chr01's 8 slow instances, 1.4–3.3× on 1.5 (507–578 s
+  → 755–1,752 s) and 1.5–2.6× on 2.0 (57–101 s → 99–208 s); 3B's 6 long ones
+  on 2.0: 4 OOM (one-sided 1 OOM), 185 → 901 s, and one faster, 675 → 449 s
+  (1.5 times out on all 12 runs). 3B short on 1.5 is mixed (TIMEOUT → 38 s,
+  151 → 10 s, but 6.7 → 64 s).
+- `reachability_between_annotations_twosided_incr_20` (2026-11-18, user
+  request, on trial; 2.0 only, user decision) is `_twosided_20` with μ kept
+  in a row (dir 2, node 0, sign 0) of the CTE: each iteration joins only
+  the working table's dir 0/1 rows with the other side's rows in
+  `recurring.reachable`, takes `LEAST` with the stored μ (`LEAST` ignores
+  NULLs on 2.0), and emits the μ row only if that is shorter, so the
+  recursion still ends. The same μ as recomputing it from all rows: a pair's
+  current lengths meet when the later of its two rows is in the working
+  table, and `recurring` holds the working table's rows. The answer is the
+  μ row (none if the sides never met). Same outputs as `_20` and
+  `_twosided_20` on covid 256/2048 (36 instances) and on `:LEFT` = `:RIGHT`
+  (31). G5K test on 3B (oar 7047537, grappe, 64 GiB / 32 threads,
+  duckdb20, repeat 1, 30 min, `--no-commit`), all outputs agreeing: it is
+  killed by the kernel on the same 4 long runs as `_twosided_20` (`_20`: 1
+  of them); on the 2 long
+  runs it finishes, 0.76× and 0.92× `_twosided_20`'s time (901 → 685 s,
+  451 → 416 s), still slower than `_20` on one (188 s) and faster on the
+  other (672 s); short and no_path within 2% of `_twosided_20`. `_20` and
+  `_twosided_20` within 7% of oar 7044600's times. Its plan explains the
+  OOMs being unchanged: DuckDB still builds the join's hash table on
+  `recurring.reachable` (the whole table, in every iteration) and probes it
+  with the working table; profiled on covid 2048 `gp01 → gp11` unblocked,
+  it reads 11.46 M rows of the ~33,000-row table twice (once more for the
+  stored μ, read by `WHERE dir = 2`), against none for `_20`, whose `:RIGHT`
+  bound is a `RECURSIVE_KEY_JOIN` into the CTE's own key table.
+- Archived on 2026-11-19 (user decision) to
+  `queries/_archive/reachability_between_annotations/`: the first
+  `_twosided_20` (as `…_twosided_fulljoin_20.duckdb.sql`) and
+  `_twosided_incr_20`. `_twosided_15` still runs the first design on 1.5, so
+  query `…_twosided` is not the same algorithm on 1.5 and 2.0.
+- Since 2026-11-19 (user request), `_20` and `_twosided_20` compute their
+  node sets once, in `AS MATERIALIZED` CTEs before `reachable`
+  (`rightnodes` and `blockednodes`, and `leftnodes` in `_twosided_20` only,
+  for its backward rule; `:LEFT` is read once anyway, by the seeds),
+  instead of correlated
+  subqueries on `annotations` in the step: covid 2048 `gp01 → gp11`
+  unblocked, `_20` read `annotations` 1.49 M times (37,294 rows) and now
+  9,272 rows once; operator time 0.61 → 0.10–0.13 s. `_15` and SQLite are
+  unchanged (user decision). `_20` still checks "not yet at `:RIGHT`" on
+  the row's own node, before the join with `edges`.
+- `_twosided_20` (since 2026-11-19, user request) is `_twosided_incr_20`
+  with: the meeting written as an equality on the whole key (the working
+  row's other dir, node, sign), and the stored μ looked up by its key
+  (2, 0, 0): both are `RECURSIVE_KEY_JOIN`s, with no read of the whole table
+  (a `1 - dir = dir` join condition was a `HASH_JOIN` built on
+  `recurring`); and the user's backward rule, the forward one mirrored: a
+  backward step from z onto y (edge y → z) needs z not `:LEFT`, and y
+  `:LEFT` or not `:BLOCK` (the first design checked the forward rule on the
+  same edge, so it kept blocked dead ends and went on through `:LEFT` when
+  `:LEFT` is not `:BLOCK`). Still exact (sketch): every f + b is at least a
+  legal path's length (a blocked meeting state is a seed of one side, so the
+  walk's start or end; the backward rule does not stop at other `:RIGHT`
+  states, so the walk may pass one, and then its prefix up to it is a
+  legal, shorter path); and cutting a shortest path at its first `:RIGHT`
+  state, then at its last `:LEFT` state before it, gives a legal path no
+  longer, with no `:LEFT` or `:RIGHT` state inside, on which every forward
+  and backward step passes both rules, so the halving argument above
+  applies to it. Covid 256/2048, all 36 instances and `:LEFT` = `:RIGHT`
+  (31, blocked or not): same outputs as `_15`, `_20`, `_twosided_15` and
+  `_twosided_incr_20`; runner, 180 experiments agreeing. Covid 2048
+  `gp01 → gp11` unblocked: 0.32–0.36 s against 0.11–0.16 s for the new
+  `_20`; backward rows 849 → 838 on `gp01 → gp11` `Gene`-blocked.
+  On no-path instances the no-path stop fires one iteration after the small
+  side's last change, which includes length improvements long after its last
+  new state (covid 2048 `gp01 → gp11` `Gene`: backward 849 rows, last new
+  state at iteration 29, last change at 42; forward stops at 43 with 25,244
+  rows, already 25,086 by iteration 30): in lockstep the large side finds
+  most of its states meanwhile. Expanding only the smaller side would need a
+  waiting side's rows carried over explicitly, since the working table holds
+  only the rows changed in the last iteration.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
@@ -528,10 +610,25 @@ and checked on its build for DuckDB 2.0.0, 2026-11-07:
 - `ANY SHORTEST` counts edges. Hence `reachability_between_annotations.duckpgq.sql`
   does not use `MATCH`: it builds a CSR of the edges into unblocked nodes or
   `:RIGHT`, out of non-`:RIGHT` nodes, plus a virtual source with an edge of
-  weight len(v) to each `:LEFT` node (`create_csr_vertex`, `create_csr_edge`),
-  and calls `cheapest_path_length`, a batched Bellman–Ford, one lane per
-  `:RIGHT` node, all from the same source. No `:MAXDEPTH`: positive weights
-  make a shortest walk simple.
+  weight len(v) to each `:LEFT` node and a virtual sink with an edge of weight
+  0 from each `:RIGHT` node (`create_csr_vertex`, `create_csr_edge`), and
+  calls `cheapest_path_length`, a batched Bellman–Ford, once, from the source
+  to the sink. No `:MAXDEPTH`: the graph's edges have positive weights (only
+  the sink's in-edges and two self-loops weigh 0), so a shortest walk is simple.
+  The sink since 2026-11-19 (user decision); before, one lane per `:RIGHT`
+  node, all from the same source, cost about proportional to their number
+  (covid 32768 short 362 s against duckdb20's 0.6 s, run of 2026-11-11).
+  Laptop, covid 256/2048, 18 instances each and `:LEFT` = `:RIGHT`, outputs
+  equal to duckdb20's, ≤ 1.2 s each (covid 2048 `gp11 → gp01`: 194 s before). `cheapest_path_length` has
+  no early stop: with few `:RIGHT` nodes (human, wheat) the sink gains little.
+- `simple_bubbles.duckpgq.sql` matches one path x → y → z (y of length
+  2k − 1) and pairs two such paths by a self-join on (x, z) in SQL, outside
+  `GRAPH_TABLE` (2026-11-19, user decision). Matching both paths in one
+  `MATCH` let the planner pair the middles on `firstpath < secondpath` alone,
+  a cross product of the (2k − 1)-long states: covid 256 0.4 s / 647 MB →
+  0.08 s / 49 MB, covid 2048 unchanged (0.1 s), same rows as before and as
+  duckdb20 (the CTE is materialized once: one CTE node, two CTE scans); the
+  likely cause of the human chr21/chr01 OOMs (not measured).
 - Bicoloured bubbles needs every simple path, with conditions on inner
   nodes: not expressible (`# <not_expressible> duckpgq`). A "hybrid" query
   (DuckDB's recursive CTE reading `edges` through `GRAPH_TABLE`) was

@@ -1,22 +1,11 @@
 -- Parameters:	:LEFT, :RIGHT and :BLOCK
 WITH RECURSIVE
-	-- dir 0: from :LEFT, length up to and including node; dir 1: to :RIGHT, length added after node
-	reachable (dir, node, sign, length) USING KEY (dir, node, sign, MIN(length)) AS (
+	-- :LEFT unitigs
+	leftnodes AS MATERIALIZED (
 		SELECT
-			0,
-			annotations.node,
-			signs.sign,
-			LENGTH(nodes.sequence)
+			annotations.node
 		FROM
 			annotations
-			JOIN nodes ON nodes.node = annotations.node
-			CROSS JOIN (
-				SELECT
-					1 AS sign
-				UNION
-				SELECT
-					-1
-			) AS signs
 		WHERE
 			annotations.annotationid = (
 				SELECT
@@ -26,21 +15,13 @@ WITH RECURSIVE
 				WHERE
 					fullname = :LEFT
 			)
-		UNION
+	),
+	-- :RIGHT unitigs
+	rightnodes AS MATERIALIZED (
 		SELECT
-			1,
-			annotations.node,
-			signs.sign,
-			0
+			annotations.node
 		FROM
 			annotations
-			CROSS JOIN (
-				SELECT
-					1 AS sign
-				UNION
-				SELECT
-					-1
-			) AS signs
 		WHERE
 			annotations.annotationid = (
 				SELECT
@@ -50,12 +31,59 @@ WITH RECURSIVE
 				WHERE
 					fullname = :RIGHT
 			)
+	),
+	-- Unitigs with an annotation of type :BLOCK
+	blockednodes AS MATERIALIZED (
+		SELECT
+			annotations.node
+		FROM
+			annotations
+			JOIN annotation_names ON annotation_names.id = annotations.annotationid
+		WHERE
+			annotation_names.type = :BLOCK
+	),
+	-- dir 0: from :LEFT, length up to and including node; dir 1: to :RIGHT, length added after node;
+	-- dir 2, node 0: the shortest :LEFT → :RIGHT length through a state reached from both sides so far
+	reachable (dir, node, sign, length) USING KEY (dir, node, sign, MIN(length)) AS (
+		SELECT
+			0,
+			leftnodes.node,
+			signs.sign,
+			LENGTH(nodes.sequence)
+		FROM
+			leftnodes
+			JOIN nodes ON nodes.node = leftnodes.node
+			CROSS JOIN (
+				SELECT
+					1 AS sign
+				UNION
+				SELECT
+					-1
+			) AS signs
+		UNION
+		SELECT
+			1,
+			rightnodes.node,
+			signs.sign,
+			0
+		FROM
+			rightnodes
+			CROSS JOIN (
+				SELECT
+					1 AS sign
+				UNION
+				SELECT
+					-1
+			) AS signs
 		UNION
 		SELECT
 			extensions.dir,
 			extensions.node,
 			extensions.sign,
-			extensions.length
+			CASE extensions.dir
+				WHEN 2 THEN meeting.length
+				ELSE extensions.length
+			END
 		FROM
 			(
 				SELECT
@@ -81,17 +109,9 @@ WITH RECURSIVE
 						SELECT
 							1
 						FROM
-							annotations
+							rightnodes
 						WHERE
-							annotations.node = edges.source
-							AND annotations.annotationid = (
-								SELECT
-									id
-								FROM
-									annotation_names
-								WHERE
-									fullname = :RIGHT
-							)
+							rightnodes.node = reachable.node
 					)
 					AND (
 						-- Paths that have reached :RIGHT
@@ -99,35 +119,18 @@ WITH RECURSIVE
 							SELECT
 								1
 							FROM
-								annotations
+								rightnodes
 							WHERE
-								annotations.node = edges.target
-								AND annotations.annotationid = (
-									SELECT
-										id
-									FROM
-										annotation_names
-									WHERE
-										fullname = :RIGHT
-								)
+								rightnodes.node = edges.target
 						)
 						-- Paths that have reached a non-blocked unitig
 						OR NOT EXISTS (
 							SELECT
 								1
 							FROM
-								annotations
+								blockednodes
 							WHERE
-								annotations.node = edges.target
-								AND EXISTS (
-									SELECT
-										1
-									FROM
-										annotation_names
-									WHERE
-										annotation_names.id = annotations.annotationid
-										AND annotation_names.type = :BLOCK
-								)
+								blockednodes.node = edges.target
 						)
 					)
 				UNION ALL
@@ -149,76 +152,49 @@ WITH RECURSIVE
 					JOIN nodes ON nodes.node = edges.target
 				WHERE
 					reachable.dir = 1
-					-- Paths that have not yet reached :RIGHT
+					-- Paths that have not yet reached :LEFT
 					AND NOT EXISTS (
 						SELECT
 							1
 						FROM
-							annotations
+							leftnodes
 						WHERE
-							annotations.node = edges.source
-							AND annotations.annotationid = (
-								SELECT
-									id
-								FROM
-									annotation_names
-								WHERE
-									fullname = :RIGHT
-							)
+							leftnodes.node = reachable.node
 					)
 					AND (
-						-- Paths that have reached :RIGHT
+						-- Paths that have reached :LEFT
 						EXISTS (
 							SELECT
 								1
 							FROM
-								annotations
+								leftnodes
 							WHERE
-								annotations.node = edges.target
-								AND annotations.annotationid = (
-									SELECT
-										id
-									FROM
-										annotation_names
-									WHERE
-										fullname = :RIGHT
-								)
+								leftnodes.node = edges.source
 						)
 						-- Paths that have reached a non-blocked unitig
 						OR NOT EXISTS (
 							SELECT
 								1
 							FROM
-								annotations
+								blockednodes
 							WHERE
-								annotations.node = edges.target
-								AND EXISTS (
-									SELECT
-										1
-									FROM
-										annotation_names
-									WHERE
-										annotation_names.id = annotations.annotationid
-										AND annotation_names.type = :BLOCK
-								)
+								blockednodes.node = edges.source
 						)
 					)
+				UNION ALL
+				SELECT
+					2,
+					0,
+					0,
+					NULL,
+					NULL
 			) AS extensions
 			CROSS JOIN (
 				-- Shortest :LEFT → :RIGHT length through a state reached from both sides so far (NULL if none),
-				-- and whether each side grew in the last iteration
+				-- the one known before the last iteration, and whether each side grew in the last iteration
 				SELECT
-					(
-						SELECT
-							MIN(forward.length + backward.length)
-						FROM
-							recurring.reachable AS forward
-							JOIN recurring.reachable AS backward ON forward.node = backward.node
-							AND forward.sign = backward.sign
-						WHERE
-							forward.dir = 0
-							AND backward.dir = 1
-					) AS length,
+					LEAST(known.length, latest.length) AS length,
+					known.length AS known,
 					EXISTS (
 						SELECT
 							1
@@ -235,10 +211,46 @@ WITH RECURSIVE
 						WHERE
 							last.dir = 1
 					) AS backward_grows
+				FROM
+					(
+						SELECT
+							MIN(stored.length) AS length
+						FROM
+							(
+								SELECT
+									2 AS dir,
+									0 AS node,
+									0 AS sign
+							) AS key
+							JOIN recurring.reachable AS stored ON stored.dir = key.dir
+							AND stored.node = key.node
+							AND stored.sign = key.sign
+					) AS known
+					CROSS JOIN (
+						SELECT
+							MIN(last.length + other.length) AS length
+						FROM
+							(
+								SELECT
+									1 - dir AS otherdir,
+									node,
+									sign,
+									length
+								FROM
+									reachable
+								WHERE
+									dir < 2
+							) AS last
+							JOIN recurring.reachable AS other ON other.dir = last.otherdir
+							AND other.node = last.node
+							AND other.sign = last.sign
+					) AS latest
 			) AS meeting
 		WHERE
-			-- Extended below half of it, while the other side still grows if there is none yet
+			-- Extended below half of it, while the other side still grows if there is none yet;
+			-- itself if shorter than the one known
 			CASE
+				WHEN extensions.dir = 2 THEN meeting.length IS DISTINCT FROM meeting.known
 				WHEN meeting.length IS NULL THEN CASE extensions.dir
 					WHEN 0 THEN meeting.backward_grows
 					ELSE meeting.forward_grows
@@ -248,13 +260,8 @@ WITH RECURSIVE
 			END
 	)
 SELECT
-	MIN(forward.length + backward.length)
+	length
 FROM
-	reachable AS forward
-	JOIN reachable AS backward ON forward.node = backward.node
-	AND forward.sign = backward.sign
+	reachable
 WHERE
-	forward.dir = 0
-	AND backward.dir = 1
-HAVING
-	COUNT(*) > 0;
+	dir = 2;

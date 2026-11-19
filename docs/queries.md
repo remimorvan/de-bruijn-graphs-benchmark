@@ -64,11 +64,13 @@ fails with `/ by zero` if a colour has 10⁷ paths, its limit) and in Cypher
 and runs Bellman–Ford in DuckDB, as two queries: from `:LEFT`, dropping the
 paths no shorter than the shortest path found so far, and (`…_twosided`)
 from `:LEFT` and from `:RIGHT` at once, each side stopping at half the
-shortest length found where they meet; the `.py` runs a
+shortest length found where they meet (on DuckDB 2.0, found by looking
+the new rows up in the other side's); the `.py` runs a
 copy of networkx's bidirectional Dijkstra that keeps no paths, alternating
 its two directions. Dijkstra variants for SQLite and DuckDB, never faster,
-and a `.py` expanding at each step the side with fewer reached, unsettled
-signed nodes, no faster, are in
+a `.py` expanding at each step the side with fewer reached, unsettled
+signed nodes, no faster, and two earlier two-sided queries for DuckDB 2.0,
+which hashed a whole side in every iteration, are in
 `queries/_archive/reachability_between_annotations/`. SQLite and DuckDB
 search `bicoloured_bubbles` from each endpoint alone, like the `.py`; a
 variant searching from both ends of each pair of endpoints at once, never
