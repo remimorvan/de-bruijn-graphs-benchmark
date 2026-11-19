@@ -317,7 +317,12 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   a Python process).
 
 - `.dl` runs on `souffle` (`run_souffle()`), each repetition in a fresh
-  `<raw>.work/` scratch directory, removed after it: the query, placeholders
+  `souffle.*` directory of the run's scratch directory (`mkdtemp`), removed
+  after it. Not named after the parameters, unlike the raw output's
+  directory: `souffle-compile.py` runs the C++ compiler through `/bin/sh`
+  with the paths unquoted, so a `'`, `(` or space in a path breaks the
+  compilation (2026-11-19). The paths of the run directory and of `tools/`
+  must not hold one either. The query, placeholders
   substituted (`'x'` becomes `"x"`, `souffle_value()`), is compiled by
   `tools/souffle/bin/souffle -j <usable CPUs> -I queries/ -o program q.dl` (Soufflé, its
   preprocessor, then `souffle-compile.py` and the C++ compiler at `-O3`: one

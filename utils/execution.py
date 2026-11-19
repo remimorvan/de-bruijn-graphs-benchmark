@@ -637,9 +637,9 @@ def run_souffle(dbname: str, engine: str, queryclass: str, queryname: str, label
         return
     raw_path = scratch_path(queryclass, combo, queryname, dbname, engine)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    work = raw_path.with_name(raw_path.name + ".work")
     for repetition in range(1, STATE.repeat + 1):
-        shutil.rmtree(work, ignore_errors=True)
+        # not named after the parameters: souffle-compile.py passes its paths through a shell, unquoted
+        work = Path(tempfile.mkdtemp(prefix="souffle.", dir=STATE.scratch_dir))
         out_dir = work / "out"
         out_dir.mkdir(parents=True)
         program, binary = work / qfile, work / "program"
