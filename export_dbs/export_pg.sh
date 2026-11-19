@@ -42,8 +42,9 @@ if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 fi
 
 {
-	# the resource cap's threads (utils/resource_cap.py)
-	[ -z "${DBG_LBUG_THREADS:-}" ] || echo "CALL threads=${DBG_LBUG_THREADS};"
+	# the resource cap's threads for exports (utils/resource_cap.py), else the queries' ones
+	THREADS="${DBG_LBUG_EXPORT_THREADS:-${DBG_LBUG_THREADS:-}}"
+	[ -z "$THREADS" ] || echo "CALL threads=$THREADS;"
 	# Replace all occurrences of NAME with the given argument
 	sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE"
 } > "${TMP_CYPHER:?}"

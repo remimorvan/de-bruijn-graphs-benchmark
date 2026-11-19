@@ -182,9 +182,10 @@ servers) runs in a cgroup holding it to that much memory, page cache
 included, and that many CPUs, whole cores, taken from NUMA node 0 on (one
 node if it has enough); DuckDB,
 LadybugDB, Neo4j and Virtuoso are sized as on a machine with that much
-(details in `.agents/benchmark.md`). This needs `sudo-g5k`, so the node is
-redeployed after the job. Builds are never capped, so `source = "build"`
-takes neither.
+(details in `.agents/benchmark.md`), except that LadybugDB's queries run on
+at most 8 threads, which made its long queries faster than 32 on grvingt.
+This needs `sudo-g5k`, so the node is redeployed after the job. Builds are
+never capped, so `source = "build"` takes neither.
 
 The file is copied into the run directory as `config.toml`, with a first line
 `# graphs: …` naming the command line's graphs.

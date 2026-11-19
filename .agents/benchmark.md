@@ -466,7 +466,7 @@ exports, servers, queries, warm-up):
 The cap holds the engines; their own sizing follows it, as their defaults
 would on such a machine, through environment variables set by `apply_cap`
 (`DBG_DUCKDB_SETTINGS`, `DBG_LBUG_BUFFER_MB`, `DBG_LBUG_EXPORT_BUFFER_MB`,
-`DBG_LBUG_THREADS`), read by
+`DBG_LBUG_THREADS`, `DBG_LBUG_EXPORT_THREADS`), read by
 queries, export scripts and `environment.log`'s probes alike:
 
 - DuckDB: `-cmd "SET memory_limit='<80%>MiB'; SET threads=<threads>;"`
@@ -480,7 +480,9 @@ queries, export scripts and `environment.log`'s probes alike:
   allocations outside the pool and the page cache come on top, and a 32 GiB
   pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
   Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04)
-  and `CALL threads=<threads>;` before the script (`cap_prefix`), inside the
+  and `CALL threads=<min(threads, 8)>;` before the script (`cap_prefix`,
+  `LBUG_QUERY_THREADS`; since 2026-11-19, user decision: see "LadybugDB:
+  threads" below; a stated difference), inside the
   timed process like the MAXDEPTH call (one blank line before the header,
   dropped); `export_pg.sh` too, but with `-d <½ in MiB>`
   (`DBG_LBUG_EXPORT_BUFFER_MB`, `LBUG_EXPORT_MEMORY_SHARE`, falling back to
@@ -489,7 +491,8 @@ queries, export scripts and `environment.log`'s probes alike:
   ½ does not fit them either: covid 32768 fails with `MEMLIMIT` after 90 s
   (pool full, 50 GB peak RSS; oar 7036338) and the cgroup killed barley's
   after 27 min (65 GB; oar 7036339); kept anyway (user decision,
-  2026-11-17). `query/` keeps the query file's text. Queries keep `-r`:
+  2026-11-17), and all `<threads>` (`DBG_LBUG_EXPORT_THREADS`; its speed at
+  8 is unmeasured). `query/` keeps the query file's text. Queries keep `-r`:
   LadybugDB spills only during `COPY FROM` (its docs; a 16 MB pool fails alike
   with and without `-r`), and a read-write open rewrites the database file,
   even for `RETURN 1` (0.22.0, checked 2026-11-04; user decision).
@@ -527,7 +530,15 @@ laptop (8 cores, 16 GB) and grappe; grappe's results are in
   25 s) and 1.55× on grappe, 80 logical CPUs (282 s against 182 s); covid 2048
   unchanged on the laptop. Cause unknown; suspected: the per-round cost of the
   parallel recursive join when frontiers are small, or cross-socket contention.
-  Untested: a thread sweep, and one socket against two.
+  Sweep on grvingt-11 (job 7047675, 2026-11-18; one export, pinned to NUMA
+  node 0 = 16 cores / 32 hardware threads, pool as under the cap, cold
+  start, 3 runs; same outputs at every count): 8 threads is the fastest on
+  every non-trivial chr01 reachability instance, 1.24–1.36× faster than 32
+  (16 threads in between; 4 threads 8–10 % slower than 8); chr01 `simple_bubbles` warm
+  37.1 s at 32, 19.1 at 16, 19.2 at 8, 26.9 at 4 (SMT siblings hurt);
+  `tips` and queries under 3 s barely change (chr01 `tips` 1.2 s at 32,
+  1.7 at 8). Queries run on 8 threads since 2026-11-19 (user decision).
+  Untested: one socket against two.
 - At 8 threads grappe is 7.4× slower than the laptop on chr01 and at least 9×
   on covid 2048 (timeout at 30 min): most of grappe's LadybugDB time (chr01:
   321 s in oar6988755, 80 threads, cold) comes from the machine, not the
