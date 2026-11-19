@@ -128,7 +128,15 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   on macOS, Homebrew's `bison`, `flex` and `libomp` (Apple clang with
   `-Xpreprocessor -fopenmp`), put first on `PATH` / passed as
   `OpenMP_CXX_*`. At query time, the C++ compiler, Python 3 (for
-  `souffle-compile.py`) and `mcpp` or `gcc`. Not yet checked on Grid'5000.
+  `souffle-compile.py`) and `mcpp` or `gcc`.
+- Grid'5000 (2026-11-19, grvingt-4, Debian 13, g++ 14.2, job 7055266): the
+  nodes have every build tool (bison 3.8.2, cmake 3.31) but no `mcpp`, so
+  Soufflé preprocesses with `gcc -E`. Built in 3 min 14 s into the shared
+  `tools/`, all checks passed (`libgomp`). A transitive closure on a
+  2,001-node path compiled in 10.4 s (vs ~3.7 s for the laptop's warm-up
+  program) and ran in 3.1 s on 64 threads, using 3 min 19 s of CPU time
+  (probably OpenMP threads busy-waiting; not checked). No `-march` among the
+  compile flags.
 - `souffle-compile.py`, which builds each program, is not relocatable: its
   JSON holds the source tree's include directory, and on macOS it leaves
   out libomp's library (upstream appends OpenMP's flags, not its library).
