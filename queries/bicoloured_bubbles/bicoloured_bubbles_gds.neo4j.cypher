@@ -4,7 +4,7 @@ MATCH (ctop:Colours {name: :COLORTOP}), (cdown:Colours {name: :COLORDOWN}), (reg
 WITH m, k, ctop, cdown, reg LIMIT 1
 WITH m, k, ctop, cdown, reg, COLLECT {
 	MATCH (reg)<-[:HasAnnotation]-(su:Unitigs)<-[:Of]-(s:States)
-	WHERE EXISTS { (su)-[:HasColour]->(ctop) } AND EXISTS { (su)-[:HasColour]->(cdown) }
+	WHERE ctop.id IN su.colours AND cdown.id IN su.colours
 	RETURN s.id
 } AS endpoints
 CALL (m, endpoints, ctop, cdown, reg) {
@@ -16,8 +16,8 @@ CALL (m, endpoints, ctop, cdown, reg) {
 	UNWIND [['top', ctop, cdown], ['down', cdown, ctop]] AS sd
 	WITH sd[0] AS side, sd[1] AS cin, sd[2] AS cout, endpoints, m, reg
 	CALL (cin, cout, endpoints) {
-		MATCH (cin)<-[:HasColour]-(u:Unitigs)
-		WHERE NOT EXISTS { (u)-[:HasColour]->(cout) }
+		MATCH (u:Unitigs)
+		WHERE cin.id IN u.colours AND NOT cout.id IN u.colours
 		MATCH (u)<-[:Of]-(a:States)
 		RETURN a
 		UNION ALL
@@ -26,7 +26,7 @@ CALL (m, endpoints, ctop, cdown, reg) {
 		RETURN a
 	}
 	MATCH (a)-[:To]->(b:States)-[:Of]->(bu:Unitigs)
-	WITH side, m, reg, a, b, bu, EXISTS { (bu)-[:HasColour]->(cin) } AS bin, EXISTS { (bu)-[:HasColour]->(cout) } AS bout
+	WITH side, m, reg, a, b, bu, cin.id IN bu.colours AS bin, cout.id IN bu.colours AS bout
 	WHERE bin AND (NOT bout OR EXISTS { (bu)-[:HasAnnotation]->(reg) })
 	RETURN side, a.id AS tail, CASE WHEN bout THEN b.id + m ELSE b.id END AS head
 	UNION ALL

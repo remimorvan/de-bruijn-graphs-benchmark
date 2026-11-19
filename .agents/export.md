@@ -102,6 +102,16 @@ Stages run in order, each consuming the previous one's output:
 5. **`export_pg.sh`**: builds `<graph>.lbug` in `dbs/` from
    `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher` (Kùzu, disabled,
    built `<graph>.kuzu` the same way, its CLI opening only its own files).
+   DuckDB first writes the unitigs with their colours
+   (`templates/csv_to_pg_unitigs.sql`) into a work directory
+   `dbs/.<graph>.lbug.XXXXXX`, removed on exit: `colours` and `abundances`
+   are lists sorted by colour id, empty for an uncoloured unitig. Colours
+   were a `HasColour` relationship until the `colour-schema` branch: its
+   `COPY` needs ~50–70 B of buffer pool per row and does not spill, so covid
+   32768's 818.6 M colourings (~40–57 GB) failed under the export's 32 GiB
+   pool; the lists need ~3× less (laptop, covid 2048). The stage's time now
+   includes the DuckDB step, and its CSV (every colouring as text) sits in
+   `dbs/` until the end of the stage.
    The CLI exits 0 on a failed statement, so the script fails, and
    deletes the partial database, when its output has an `Error:` line, or
    when the CLI fails, exiting with its status (137 for a SIGKILL, recorded
@@ -117,7 +127,11 @@ Stages run in order, each consuming the previous one's output:
      node per `annotation_names` row. The CSV dialect is given, not sniffed (a
      sample without quotes would break on a later quoted label). Values are
      read as text (`all_varchar`) and typed by the header, so ids, signs,
-     `k`, `weight` and `abundance` are integers, as in LadybugDB. The originals keep their header line, which
+     `k`, `weight` and `abundance` are integers, as in LadybugDB. A unitig's
+     colours and abundances are `colours:int[]` and `abundances:int[]`,
+     `;`-separated (`neo4j-admin`'s default array delimiter), sorted by colour
+     id; for an uncoloured unitig the field is empty, which no graph so far
+     has had (untested). The originals keep their header line, which
      `neo4j-admin` would import as data, hence the rewrite rather than
      separate header files.
    - `neo4j-admin database import full` with `--multiline-fields=true` (the

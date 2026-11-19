@@ -218,7 +218,8 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
-- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision) look up
+- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision; on the
+  `HasColour` schema, replaced by the colour lists below) look up
   the two `Colours` nodes and the `:REGION` node first, behind
   `WITH … LIMIT 1`, so that a colour test is a `HasColour` edge to a bound
   node. Written `(u)-[:HasColour]->(:Colours {name: …})`, it walked every
@@ -236,6 +237,20 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   1.4–4.8 s → 0.8–1.2 s; covid 256 `_gds` 2.4–2.8 s → 0.7–0.9 s, `_all`
   about the same (0.9–1.3 s, client start-up). On wheat and barley a colour
   covers most of the graph, so `_gds` should gain less (not measured).
+- Colours as lists (`colour-schema` branch, 2026-11-20, user decision): a
+  colour test is `c.id IN u.colours` (Neo4j) or `list_contains(u.colours,
+  c.id)` (LadybugDB), with `c` the `Colours` node looked up by name. `_gds`
+  now finds "the unitigs of colour c" by scanning every `Unitigs` node: there
+  is no index on list elements. LadybugDB 0.22 still refuses a variable bound
+  outside a recursive node filter (`Variable … is not in scope`), so its
+  filter looks both colours up by name in its `EXISTS` subquery, one
+  subquery for "this colour and not the other" since a state has one
+  unitig. Laptop, one run, covid 256/2048 and human chr21, 6 instances
+  each: every output equal to the old schema's and to DuckDB's; Neo4j
+  `_gds` covid 2048 4.2–8.3 s → 2.1–3.8 s, chr21 5.9–7.9 s → 4.6–6.4 s;
+  `_all` 10–30 % faster, and one chr21 instance went from `TIMEOUT` (10 min)
+  to 47 s. LadybugDB: `MEMLIMIT` on covid 256 with both schemas (its
+  unbounded search, not the colours).
 - `simple_bubbles.cypher` (2026-11-19, user decision) reads k first
   (`WITH g.k AS k`), tests the middles' length as `To.weight = k` (weight =
   target length − (k − 1)) and takes the ids from `States.node`. With
