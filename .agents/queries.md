@@ -236,6 +236,17 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   1.4–4.8 s → 0.8–1.2 s; covid 256 `_gds` 2.4–2.8 s → 0.7–0.9 s, `_all`
   about the same (0.9–1.3 s, client start-up). On wheat and barley a colour
   covers most of the graph, so `_gds` should gain less (not measured).
+- `simple_bubbles.cypher` (2026-11-19, user decision) reads k first
+  (`WITH g.k AS k`), tests the middles' length as `To.weight = k` (weight =
+  target length − (k − 1)) and takes the ids from `States.node`. With
+  `(g:GraphInfo)` in the pattern, both planners put it last, as a cross
+  product: every two-step diamond was built before the length test, which
+  read each middle's sequence (PROFILE, covid 2048). Laptop, one run, outputs
+  equal to the old file's and sqlite3's on covid 256/2048 and human chr21:
+  chr21 LadybugDB 8.3 → 1.5 s, Neo4j 10.5 → 4.7 s; covid 2048 0.54 → 0.25 s,
+  1.7 → 0.8 s. LadybugDB still joins on k at the top of its plan: only a
+  literal k would push the test onto the `To` scans (k stays read from the
+  database, user decision).
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this.
   In 1.5 (`reachability_between_annotations_15.duckdb.sql`), only if the
