@@ -242,8 +242,8 @@ def engine_settings_lines(duckdb_file: Path | None, duckpgq_file: Path | None, n
         lines.append(" " * KEY_WIDTH + "(in-memory; buffer pool "
                      + (f"{buffer_pool} MiB (-d);" if buffer_pool else "size not queryable;")
                      + (f" {export_pool} MiB for its export;" if export_pool else "")
-                     + (f" {export_threads} threads for its export, at most {LBUG_QUERY_THREADS} for queries;"
-                        if export_threads else "")
+                     + (f" {export_threads} threads for its export;" if export_threads else "")
+                     + f" queries on at most {LBUG_QUERY_THREADS} threads;"
                      + " a class with :MAXDEPTH sets var_length_extend_max_depth to it first)")
     lines.append(_kv("neo4j", neo4j_settings))
     lines.append(_kv("virtuoso", virtuoso_settings))

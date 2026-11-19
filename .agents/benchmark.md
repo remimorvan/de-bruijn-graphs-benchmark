@@ -129,7 +129,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   cgroup bounds it. Full mode's `duckpgq` stage reads the `.duckdb`, which
   `_needed()` therefore keeps until that stage has run; `selected_stages()`
   follows `stage_closure()` so that a `duckpgq`-only run still exports it.
-- `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`. Kùzu, disabled
+- `.cypher` runs as `lbug -r -m csv -s -b dbs/<graph>.lbug`, the script
+  starting with `CALL threads=<n>;` (`cap_prefix`: at most 8 and the usable
+  CPUs, with or without the cap; see the cap's LadybugDB item). Kùzu, disabled
   since 2026-10-12, ran the same files on `dbs/<graph>.kuzu`: Kùzu 0.11.3
   and LadybugDB 0.21.0 each reject the other's database (`KUZU` storage
   version 39, `LBUG` version 47). Both CLIs:
@@ -483,8 +485,9 @@ queries, export scripts and `environment.log`'s probes alike:
   pool in a 48 GiB cgroup was OOM-killed importing `HasColour`, Charles
   Paperman's `report_config` branch, 2026-10-27; user decision, 2026-11-04)
   and `CALL threads=<min(threads, 8)>;` before the script (`cap_prefix`,
-  `LBUG_QUERY_THREADS`; since 2026-11-19, user decision: see "LadybugDB:
-  threads" below; a stated difference), inside the
+  `LBUG_QUERY_THREADS`; since 2026-11-19, user decision, and also without
+  the cap, `min(usable CPUs, 8)`: see "LadybugDB: threads" below; a stated
+  difference), inside the
   timed process like the MAXDEPTH call (one blank line before the header,
   dropped); `export_pg.sh` too, but with `-d <½ in MiB>`
   (`DBG_LBUG_EXPORT_BUFFER_MB`, `LBUG_EXPORT_MEMORY_SHARE`, falling back to
@@ -539,7 +542,8 @@ laptop (8 cores, 16 GB) and grappe; grappe's results are in
   (16 threads in between; 4 threads 8–10 % slower than 8); chr01 `simple_bubbles` warm
   37.1 s at 32, 19.1 at 16, 19.2 at 8, 26.9 at 4 (SMT siblings hurt);
   `tips` and queries under 3 s barely change (chr01 `tips` 1.2 s at 32,
-  1.7 at 8). Queries run on 8 threads since 2026-11-19 (user decision).
+  1.7 at 8). Queries run on at most 8 threads since 2026-11-19, with or
+  without the cap (`cap_prefix`; user decision).
   Untested: one socket against two.
 - At 8 threads grappe is 7.4× slower than the laptop on chr01 and at least 9×
   on covid 2048 (timeout at 30 min): most of grappe's LadybugDB time (chr01:

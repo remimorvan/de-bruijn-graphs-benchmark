@@ -19,6 +19,7 @@ ENGINE_MEMORY_SHARE = 0.7
 LBUG_MEMORY_SHARE = 2 / 3
 # and during its export, which allocates more outside the pool
 LBUG_EXPORT_MEMORY_SHARE = 1 / 2
+# LadybugDB's threads for queries, at most: faster than 32 on grvingt's long queries
 LBUG_QUERY_THREADS = 8
 # read by utils/engines.py and the export scripts; unset without a cap
 DUCKDB_SETTINGS_ENV = "DBG_DUCKDB_SETTINGS"

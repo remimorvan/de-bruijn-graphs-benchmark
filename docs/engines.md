@@ -11,7 +11,7 @@ A graph is built once with vizitig, then exported by
 | `duckdb15` | `.sql` queries, on DuckDB 1.5.5 | `dbs/<graph>.duckdb`, read-only (written by DuckDB 1.5.5, which cannot read 2.0's files) |
 | `duckdb20` | `.sql` queries, on DuckDB 2.0.0 | the same file |
 | `duckpgq` | `.duckpgq.sql` queries only, on DuckDB 2.0.0 with the DuckPGQ extension (SQL/PGQ) | `dbs/<graph>.duckpgq`, read-only |
-| `lbug` (LadybugDB) | `.cypher` queries | `dbs/<graph>.lbug`, read-only |
+| `lbug` (LadybugDB) | `.cypher` queries, on at most 8 threads | `dbs/<graph>.lbug`, read-only |
 | `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read, with Python's cyclic garbage collector off during the copy and skipping it afterwards |
