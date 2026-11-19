@@ -218,6 +218,24 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
+- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision) look up
+  the two `Colours` nodes and the `:REGION` node first, behind
+  `WITH … LIMIT 1`, so that a colour test is a `HasColour` edge to a bound
+  node. Written `(u)-[:HasColour]->(:Colours {name: …})`, it walked every
+  `HasColour` of the unitig and read each colour's name (~1,500 per unitig on
+  covid 2048). Without the `LIMIT`, the planner lifted the colour tests out
+  of `_all`'s path search, which then ran unconstrained (> 300 s on covid
+  2048). `_gds` builds each colour's projection from that colour's node: the
+  states of its unitigs without the other colour, plus the endpoints, and
+  their edges into states of that colour that are single-coloured or
+  endpoints; it used to scan every `To` edge of the graph with four colour
+  tests each (95 % of its time on covid 2048). The edges left out (into or
+  out of non-endpoint bicoloured states) lie on no source → sink path.
+  Laptop, covid 256/2048, 12 instances, 3 runs, all outputs equal to the old
+  files' and DuckDB's: covid 2048 `_gds` 43–46 s → 1.6–2.9 s, `_all`
+  1.4–4.8 s → 0.8–1.2 s; covid 256 `_gds` 2.4–2.8 s → 0.7–0.9 s, `_all`
+  about the same (0.9–1.3 s, client start-up). On wheat and barley a colour
+  covers most of the graph, so `_gds` should gain less (not measured).
 - Recursive CTEs carrying a distance never reach a fixpoint under `UNION` on
   a cyclic region: each lap yields a new row. DuckDB's `USING KEY` fixes this.
   In 1.5 (`reachability_between_annotations_15.duckdb.sql`), only if the
