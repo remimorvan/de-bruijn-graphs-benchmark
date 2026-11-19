@@ -18,11 +18,17 @@ UNION ALL
 SELECT (SELECT count(*) FROM query_vertices)::BIGINT, idx, length
 FROM query_vertices WHERE is_left
 UNION ALL
-SELECT count(*)::BIGINT, count(*)::BIGINT, 0::BIGINT FROM query_vertices;
+SELECT idx, (SELECT count(*) + 1 FROM query_vertices)::BIGINT, 0::BIGINT
+FROM query_vertices WHERE is_right
+UNION ALL
+SELECT count(*)::BIGINT, count(*)::BIGINT, 0::BIGINT FROM query_vertices
+UNION ALL
+SELECT count(*) + 1::BIGINT, count(*) + 1::BIGINT, 0::BIGINT FROM query_vertices;
 
 CREATE TEMP TABLE csr_vertices AS
 SELECT idx FROM query_vertices
-UNION ALL SELECT count(*)::BIGINT FROM query_vertices;
+UNION ALL SELECT count(*)::BIGINT FROM query_vertices
+UNION ALL SELECT count(*) + 1::BIGINT FROM query_vertices;
 
 CREATE TEMP TABLE csr_vertex_init AS
 SELECT sum(create_csr_vertex(0, (SELECT count(*) FROM csr_vertices), degree.idx, degree.cnt))::BIGINT AS initialized
@@ -37,10 +43,10 @@ SELECT sum(create_csr_edge(0, (SELECT count(*) FROM csr_vertices),
                           e.source, e.target, e.rowid, e.weight)) AS initialized
 FROM query_edges e;
 
-SELECT min(distance)
+SELECT distance
 FROM (
     SELECT cheapest_path_length(0, (SELECT count(*) FROM csr_vertices),
-                                (SELECT count(*) FROM query_vertices), idx) AS distance
-    FROM query_vertices WHERE is_right
+                                (SELECT count(*) FROM query_vertices),
+                                (SELECT count(*) + 1 FROM query_vertices)) AS distance
 ) distances
-HAVING count(distance) > 0;
+WHERE distance IS NOT NULL;
