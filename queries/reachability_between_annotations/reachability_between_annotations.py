@@ -3,7 +3,7 @@ from collections.abc import Callable
 from functools import cache
 from heapq import heappop, heappush
 from itertools import count
-from typing import Any
+from typing import Any, NamedTuple
 
 import networkx as nx
 
@@ -21,19 +21,29 @@ k = meta.k
 left, right, block = (arg.strip("'") for arg in sys.argv[2:5])
 
 
+class Unitig(NamedTuple):
+    """Whether a node is annotated with `right`, whether it has an annotation of type `block`, and its sequence
+    length."""
+    right: bool
+    blocked: bool
+    length: int
+
+
 @cache
-def unitig(node: int) -> tuple[set[str], set[str], int]:
-    """Return the annotations of the inputnode, as "Type(id)" strings, their types, and its sequence length."""
+def unitig(node: int) -> Unitig:
+    """Return the Unitig of the input node."""
     data: dict[Any, Any] = H.nodes[node_states(node)[0]]
-    metas = [m for m in data if isinstance(m, int) and meta.metadata_types[m] != "Color"]
-    labels: set[str] = {meta.metadata_names[m] for m in metas}
-    types: set[str] = {meta.metadata_types[m] for m in metas}
-    return labels, types, len(data["sequence"])
+    is_right = is_blocked = False
+    for m in data:
+        if isinstance(m, int) and meta.metadata_types[m] != "Color":
+            is_right = is_right or meta.metadata_names[m] == right
+            is_blocked = is_blocked or meta.metadata_types[m] == block
+    return Unitig(is_right, is_blocked, len(data["sequence"]))
 
 
 def is_right(node: int) -> bool:
     """Returns whether the node is annotated with `right`."""
-    return right in unitig(node)[0]
+    return unitig(node).right
 
 
 SOURCE, SINK = -1, -2  # virtual states; real states are ≥ 0
@@ -46,13 +56,13 @@ def weight(u: int, v: int, _) -> int | None:
     if u == SOURCE:
         return 0
     if v == SINK:
-        return unitig(decode_state(u)[0])[2]
+        return unitig(decode_state(u)[0]).length
     u, v = decode_state(u)[0], decode_state(v)[0]
     if is_right(u):
         return None
-    if not is_right(v) and block in unitig(v)[1]:
+    if not is_right(v) and unitig(v).blocked:
         return None
-    return unitig(u)[2] - k + 1
+    return unitig(u).length - k + 1
 
 
 def tagged(label: str) -> list[int]:

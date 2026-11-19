@@ -411,6 +411,13 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   only distances: networkx's builds the path to every node it relaxes
   (`paths[dir][w] = paths[dir][v] + [w]`). On covid 256/2048 it gives the
   old outputs.
+  Its per-node cache `unitig()` holds (is `:RIGHT`, is blocked, length)
+  since 2026-11-18 (user decision); it held the node's label and type sets,
+  ~1 KB per node, tens of GB on barley's giant component (a likely cause of
+  its `OOM`). An entry still costs ~150–200 B (unbounded cache), on top of
+  the search's own dicts: whether barley now fits is not known. Same outputs
+  on covid 256/2048 (36 instances); covid 2048 `gp11 → gp01` unblocked:
+  peak RSS 62 → 52 MB.
   Exons of different genes are often linked through it by 1.5–9 kb paths.
   Consecutive exons often share a unitig (a trivial path): the params avoid
   such pairs.
