@@ -55,7 +55,10 @@ DuckPGQ's file (`export_dbs/export_duckpgq.sh`, from the `.duckdb`) holds
 `graph_info`, `annotation_names` and `annotations` as above, and the signed
 graph (below) as the property graph `dbg`: `pgq_vertices(id, node, sign,
 length)`, labelled `State`, and `pgq_edges(source, target, weight)`, labelled
-`Step`, with the ids and weights of `States` and `To`. Its time includes
+`Step`, with the ids and weights of `States` and `To`; `pgq_unitigs(node,
+sequence, colours, abundances)`, labelled `Unitig`, and `pgq_colours(id,
+name)`, labelled `Colour`, as `Unitigs` and `Colours`; and `Of`, from each
+`State` to its `Unitig`, on `pgq_vertices` itself. Its time includes
 loading the extension. The memory its graph functions allocate is outside
 DuckDB's `memory_limit`.
 

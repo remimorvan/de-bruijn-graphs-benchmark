@@ -199,7 +199,7 @@ keyed table caps the graph size, whatever the spill space: barley's
 3.75 G `colors` rows failed under the 51 GiB `memory_limit` with keys
 (`PRIMARY KEY` + FKs, and FKs alone), and passed in 13 s without
 (oar 7036339). Without keys, on covid 2048 the `.duckdb` is 48 MB instead
-of 763 MB and the `.duckpgq` 1.8 MB instead of 5.0 MB, and every DuckDB and
+of 763 MB and the `.duckpgq` 1.8 MB instead of 5.0 MB (before its sequences and colours, 2026-11-20), and every DuckDB and
 DuckPGQ query file has the same plan in 1.5 and 2.0 (`EXPLAIN`): DuckDB
 scanned and hash-joined these tables either way. Runs before 2026-11-17
 timed DuckDB on keyed files. Uniqueness is still enforced by SQLite's keys;
@@ -489,12 +489,29 @@ index in `$TMPDIR`.
 DuckPGQ extension, from `dbs/<graph>.duckdb` attached read-only (so after
 `export_all.sh` has moved it into `dbs/`), in a `.<graph>.duckpgq.*`
 directory of `dbs/`, moved into place on success; it refuses an existing
-target. It copies only what the `.duckpgq.sql` queries read: `graph_info`,
+target. It copies what the `.duckpgq.sql` queries read, plus the sequences
+and colours (below): `graph_info`,
 `annotation_names` and `annotations`, without keys like the `.duckdb`, then
 `pgq_vertices` and `pgq_edges` and the property graph `dbg` on them, which
 DuckPGQ stores in its table `__duckpgq_internal`, so that a read-only
 connection can query it; `dbg` needs no key on `pgq_vertices(id)`.
-Covid 256: 1.8 MB, against 3.7 MB for the `.duckdb`. It stops unless
+Since 2026-11-20 it also holds the sequences and colours, which no query
+reads, so that its size compares with the other databases' (user decision):
+`pgq_unitigs` (vertex label `Unitig`; `colours` and `abundances` as
+`INTEGER[]` lists sorted by colour id, built like
+`templates/csv_to_pg_unitigs.sql` but from the `.duckdb`) and `pgq_colours`
+(`Colour`), as LadybugDB's and Neo4j's `Unitigs` and `Colours`. Its `Of`
+edge table is `pgq_vertices` itself (`pgq_vertices AS pgq_of`, source `id`,
+destination `node`), so the state–unitig link is not stored twice; `edges`
+is not copied, `pgq_edges` holding the same edges. The query outputs and
+times were unchanged on covid 256, covid 2048 and human chr21 (laptop, 78
+outputs, one repetition). Sizes, before → after: covid 256 1.8 → 3.4 MB,
+covid 2048 1.8 → 32.8 MB, chr21 18.1 → 59.8 MB (`.duckdb`: 2.9, 48.2 and
+96.2 MB); export 0.7–1.7 s, peak RSS 1.05 GB on covid 2048. The list
+aggregation is untested on Grid'5000: on Neo4j's export it is the likely
+cause of the peak growing from 5.8 to 18.5 GB on covid 8192, and barley has
+3.75 G colourings.
+Before that, covid 256: 1.8 MB, against 3.7 MB for the `.duckdb` of the time. It stops unless
 `graph_info` has one row with k ≥ 1 and every unitig is at least k long,
 which makes every weight positive. `-bail`: the CLI otherwise runs the
 statements after a failed one, exiting 1 only at the end.

@@ -3,7 +3,8 @@ set -euo pipefail
 
 # ---
 # Builds dbs/<db_name>.duckpgq from dbs/<db_name>.duckdb: the tables the
-# DuckPGQ queries read, and the signed graph as the property graph `dbg`.
+# DuckPGQ queries read, the unitigs with their sequences and colours, and the
+# signed graph as the property graph `dbg`.
 # Takes as input the name of the DBG. Needs install/duckpgq.sh to have run.
 # ---
 

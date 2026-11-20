@@ -56,12 +56,41 @@ FROM
 	JOIN src.nodes AS n ON n.node = e.target
 	CROSS JOIN src.graph_info AS g;
 
+-- one row per unitig: its sequence, and its colours and abundances as lists sorted by colour id
+CREATE TABLE pgq_unitigs AS
+SELECT
+	n.node,
+	n.sequence,
+	coalesce(c.colours, []) AS colours,
+	coalesce(c.abundances, []) AS abundances
+FROM
+	src.nodes AS n
+	LEFT JOIN (
+		SELECT
+			node,
+			list(colorid ORDER BY colorid) AS colours,
+			list(abundance ORDER BY colorid) AS abundances
+		FROM src.colors
+		GROUP BY node
+	) AS c USING (node);
+
+CREATE TABLE pgq_colours AS
+SELECT id, name FROM src.color_names;
+
+-- Of: each state to its unitig, read from pgq_vertices itself
 CREATE PROPERTY GRAPH dbg
-VERTEX TABLES (pgq_vertices LABEL State)
+VERTEX TABLES (
+	pgq_vertices LABEL State,
+	pgq_unitigs LABEL Unitig,
+	pgq_colours LABEL Colour
+)
 EDGE TABLES (
 	pgq_edges SOURCE KEY (source) REFERENCES pgq_vertices (id)
 	DESTINATION KEY (target) REFERENCES pgq_vertices (id)
-	LABEL Step
+	LABEL Step,
+	pgq_vertices AS pgq_of SOURCE KEY (id) REFERENCES pgq_vertices (id)
+	DESTINATION KEY (node) REFERENCES pgq_unitigs (node)
+	LABEL Of
 );
 
 DETACH src;
