@@ -1,4 +1,5 @@
 MATCH (ctop:Colours {name: :COLORTOP}), (cdown:Colours {name: :COLORDOWN}), (reg:Annotations {fullname: :REGION})
+// LIMIT keeps the planner from moving the colour tests out of the path search
 WITH ctop, cdown, reg LIMIT 1
 MATCH (src:Unitigs)-[:HasAnnotation]->(reg)
 WHERE ctop.id IN src.colours AND cdown.id IN src.colours
