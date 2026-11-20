@@ -219,6 +219,9 @@ each query class, the engines from fastest to slowest and whether they agree.
 With `--repeat N`, it shows the median time, and Q1 and Q3 from N = 5 on.
 
 `venv/bin/python utils/database_sizes.py {csv,latex} ../results/<run>...`
-prints two tables of the graphs' sizes (counts, and each database's size from
-`export.csv`), covid graphs and chromosomes, one column per graph, each from
-the latest run holding it.
+prints the graphs' sizes (counts, and each database's size from
+`export.csv`), each graph from the last run holding it on the command line:
+in LaTeX, two tables, covid graphs and chromosomes, one column per graph (as
+in the paper); in CSV, one table, one row per graph, with raw values (sizes
+in bytes, or the export's status). `plot_times.sh` writes both into its
+output directory, as `database_sizes.tex` and `database_sizes.csv`.

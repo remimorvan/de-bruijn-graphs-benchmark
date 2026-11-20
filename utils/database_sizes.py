@@ -1,14 +1,16 @@
-"""Prints two tables of the graphs' sizes in benchmark runs, the covid graphs
-and the chromosomes, one column per graph: the counts of databases.csv, then
-the size of each database from export.csv (full mode only; '?' elsewhere).
-A graph in several runs is taken from the latest one; graphs of no cluster
-are left out.
+"""Prints the graphs' sizes in benchmark runs: the counts of databases.csv,
+then the size of each database from export.csv (full mode only; unknown
+elsewhere). In LaTeX, two tables, the covid graphs and the chromosomes, one
+column per graph; in CSV, one table, one row per graph, with raw values.
+A graph in several runs is taken from the last of them on the command line;
+graphs of no cluster are left out.
 
 Usage: python utils/database_sizes.py {csv,latex} RUN_DIR...
 """
 
 import argparse
 import csv
+import io
 import re
 import sys
 from collections.abc import Callable
@@ -44,6 +46,7 @@ DATABASE_STEPS = {
     "LadybugDB": ("lbug",),
     "Neo4j": ("neo4j",),
     "Virtuoso": ("virtuoso",),
+    "QLever": ("qlever",),
 }
 UNKNOWN = "?"
 # width of every graph column in LaTeX, so that tables with as many graphs line up
@@ -78,15 +81,18 @@ def read_run(run: Path) -> dict[str, Graph]:
 
 
 def latest_runs(runs: list[Path]) -> dict[str, Graph]:
-    """Each graph, from the latest run holding it (by directory name)."""
+    """Each graph, from the last run holding it on the command line."""
     found: dict[str, list[Graph]] = {}
-    for run in sorted(runs, key=lambda r: r.resolve().name):
+    for run in runs:
         for name, graph in read_run(run).items():
             found.setdefault(name, []).append(graph)
     for name, holders in found.items():
         if len(holders) > 1:
             older = ", ".join(str(g.run) for g in holders[:-1])
             print(f"database_sizes: {name} from {holders[-1].run} (not {older})", file=sys.stderr)
+    outside = [name for name in found if not any(p.fullmatch(name) for p in (COVID, *CHROMOSOMES.values()))]
+    if outside:
+        print(f"database_sizes: left out, in no cluster: {', '.join(sorted(outside))}", file=sys.stderr)
     return {name: holders[-1] for name, holders in found.items()}
 
 
@@ -117,13 +123,13 @@ def fmt_gb(n: str) -> str:
     return f"{value.quantize(Decimal(1).scaleb(exponent), rounding=ROUND_HALF_UP):f}"
 
 
-def step_size(graph: Graph, steps: tuple[str, ...]) -> str:
+def step_size(graph: Graph, steps: tuple[str, ...], fmt: Callable[[str], str] = fmt_gb) -> str:
     """The size made by the first of `steps` the graph has, or its status if it failed."""
     for step in steps:
         if step in graph.steps:
             status, size = graph.steps[step]
-            return fmt_gb(size) if status == "ok" else status
-    return UNKNOWN
+            return fmt(size) if status == "ok" else status
+    return fmt("")
 
 
 @dataclass
@@ -139,7 +145,7 @@ class Column:
 
 def columns(graphs: dict[str, Graph], escape: Callable[[str], str]) -> tuple[list[Column], list[Column]]:
     """The covid graphs and the chromosomes, each in the plots' order."""
-    covid, chromosomes, outside = [], [], []
+    covid, chromosomes = [], []
     for name, graph in graphs.items():
         if match := COVID.fullmatch(name):
             covid.append(Column((0, int(match["id"]), name), "SARS-CoV-2", None, graph))
@@ -150,10 +156,6 @@ def columns(graphs: dict[str, Graph], escape: Callable[[str], str]) -> tuple[lis
                 chromosome = escape(re.sub(r"^0+(?=\d)", "", match["id"]))
                 chromosomes.append(Column((i, int(nodes) if nodes else sys.maxsize, name), cluster, chromosome, graph))
                 break
-        else:
-            outside.append(name)
-    if outside:
-        print(f"database_sizes: left out, in no cluster: {', '.join(sorted(outside))}", file=sys.stderr)
     return sorted(covid, key=lambda c: c.key), sorted(chromosomes, key=lambda c: c.key)
 
 
@@ -173,14 +175,17 @@ def rows(columns: list[Column], space: str) -> list[list[str]]:
     return [["Counts", *blank], *counts, ["Sizes (in GB)", *blank], *sizes]
 
 
-def print_csv(graphs: dict[str, Graph]) -> None:
-    writer = csv.writer(sys.stdout, lineterminator="\n")
-    for i, cols in enumerate(c for c in columns(graphs, lambda s: s) if c):
-        if i:
-            print()
-        writer.writerow(["", *(f"{c.cluster}{f' chr {c.chromosome}' if c.chromosome else ''}, {genomes(c, ',')} gnm"
-                               for c in cols)])
-        writer.writerows(rows(cols, " "))
+def csv_table(graphs: dict[str, Graph]) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["graph", "genomes", *COUNT_ROWS, "Vizitig (bytes)", "CSV size (bytes)",
+                     *(f"{label} (bytes)" for label in DATABASE_STEPS)])
+    for c in (c for cols in columns(graphs, lambda s: s) for c in cols):
+        g = c.graph
+        writer.writerow([c.key[2], g.counts.get("genomes", ""), *(g.counts.get(col, "") for col in COUNT_ROWS.values()),
+                         step_size(g, VIZITIG_STEPS, str), g.counts.get(CSV_SIZE_COLUMN, ""),
+                         *(step_size(g, steps, str) for steps in DATABASE_STEPS.values())])
+    return out.getvalue()
 
 
 def latex_escape(text: str) -> str:
@@ -206,20 +211,32 @@ def latex_header(cols: list[Column]) -> list[str]:
     return [" & ".join(["", *titles]) + r" \\", " ".join(rules), " & ".join(["", *subtitles]) + r" \\"]
 
 
-def print_latex(graphs: dict[str, Graph]) -> None:
+def latex_tables(graphs: dict[str, Graph]) -> str:
+    lines = []
     for i, cols in enumerate(c for c in columns(graphs, latex_escape) if c):
         if i:
-            print("\n\\bigskip\n")
-        print(r"\begin{tabular}{l" + "r" * len(cols) + "}")
-        print(r"\toprule")
-        print(*latex_header(cols), sep="\n")
-        print(r"\midrule")
+            lines.append("\n\\bigskip\n")
+        lines.append(r"\begin{tabular}{l" + "r" * len(cols) + "}")
+        lines.append(r"\toprule")
+        lines.extend(latex_header(cols))
+        lines.append(r"\midrule")
         for j, row in enumerate(rows(cols, r"\,")):
             if j == len(COUNT_ROWS) + 1:
-                print(r"\midrule")
-            print(" & ".join(latex_escape(cell) for cell in row) + r" \\")
-        print(r"\bottomrule")
-        print(r"\end{tabular}%")
+                lines.append(r"\midrule")
+            lines.append(" & ".join(latex_escape(cell) for cell in row) + r" \\")
+        lines.append(r"\bottomrule")
+        lines.append(r"\end{tabular}%")
+    return "".join(f"{line}\n" for line in lines)
+
+
+def write_tables(runs: list[Path], out_dir: Path) -> None:
+    """Writes database_sizes.csv and database_sizes.tex into out_dir."""
+    graphs = latest_runs(runs)
+    if not graphs:
+        print("database_sizes: no graph in databases.csv or export.csv of the runs, so the tables are empty",
+              file=sys.stderr)
+    (out_dir / "database_sizes.csv").write_text(csv_table(graphs), encoding="utf-8")
+    (out_dir / "database_sizes.tex").write_text(latex_tables(graphs), encoding="utf-8")
 
 
 def main() -> None:
@@ -233,7 +250,7 @@ def main() -> None:
     graphs = latest_runs(args.runs)
     if not graphs:
         sys.exit("database_sizes: no graph in databases.csv or export.csv of the given runs")
-    (print_csv if args.format == "csv" else print_latex)(graphs)
+    print((csv_table if args.format == "csv" else latex_tables)(graphs), end="")
 
 
 if __name__ == "__main__":

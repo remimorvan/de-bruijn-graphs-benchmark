@@ -36,6 +36,8 @@ from matplotlib.lines import Line2D
 from matplotlib.transforms import offset_copy
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from utils import database_sizes
 # the results worktree, as for the benchmark (utils/run_state.py)
 RESULTS_DIR = HERE.parent.parent / "results"
 # set by plot_times.sh: how it was invoked, for plot.log
@@ -1609,7 +1611,8 @@ def main() -> None:
     if plot_dirs:
         note("Plot directories skipped", listing([str(run) for run in plot_dirs]))
     engines = read_engines(args.engines)
-    data = load([run for run in args.runs if run not in plot_dirs], engines)
+    runs = [run for run in args.runs if run not in plot_dirs]
+    data = load(runs, engines)
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     if args.out is not None:
@@ -1662,7 +1665,8 @@ def main() -> None:
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
         plt.close(fig)
-    print(f"\nPlots and plot.log in {out}")
+    database_sizes.write_tables(runs, out)
+    print(f"\nPlots, database sizes and plot.log in {out}")
     if args.open:
         open_dir(out)
 
