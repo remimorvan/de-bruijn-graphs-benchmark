@@ -428,6 +428,21 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   with the node sets and the new backward rule. Not run on Grid'5000 yet;
   the first design on 1.5 was 1.4–3.3× slower than one-sided on chr01's
   slow path-exists instances.
+- First runs of the two-sided `_15`/`_20` on large graphs (commit 5629d23,
+  grvingt, 64 GiB / 32 threads, repeat 1, 30 min, `--no-commit`; oar 7055281
+  3B on grvingt-24, 7055282 chr01 on grvingt-63): no error, no OOM, 1.5 and
+  2.0 agree on every instance. grvingt has rotational disks (grappe: SSD)
+  and an older CPU: every query there pays a floor of ~30 s on 3B and
+  ~7 s on chr01, likely cold reads (not checked), so the times below compare
+  only roughly with grappe's (oar 7044599/7044600/7052663).
+  2.0: chr01 long 23–33 s (grappe, one-sided before node sets: 62–101 s);
+  3B long 108–973 s, peaks 27–51 GiB (grappe, one-sided with node sets:
+  64–652 s); no_path and short at the floor. 1.5: chr01 long 575–1,307 s
+  (grappe, one-sided before node sets: 513–578 s; first two-sided design:
+  917–1,752 s), the short `NM_014458.4` pair 476–1,139 s (one-sided
+  507–551 s), no_path 7–8 s in both orientations (one-sided: 582–588 s in
+  the slow one); 3B long all TIMEOUT (as one-sided and the first design),
+  no_path 33–41 s (one-sided: TIMEOUT in the slow one), short 32–94 s.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
