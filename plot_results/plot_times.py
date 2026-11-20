@@ -51,7 +51,7 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
 # size factor of a marker, in the panels and the legend; 1 if absent
-MARKER_SCALE = {"p": 1.44, "v": 1.2}
+MARKER_SCALE = {"p": 1.44, "v": 1.2, "P": 1.3, "X": 1.3}
 ENGINES_FILE = HERE / "engines.toml"
 # (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
 VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j"}

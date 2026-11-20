@@ -377,6 +377,20 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `environment.log` gives the version, `-j`, the compiler, its flags and the
   preprocessor (`mcpp` if on `PATH`, else `gcc -E`, Soufflé's own order).
 
+- `.dl` also runs on `souffle_interpreted` (user decision, 2026-11-20), its
+  own engine block after `souffle`'s, on the same `dbs/<graph>.souffle/`
+  export (in full mode, made once and deleted after the last of the two
+  blocks). Same `run_souffle()`, scratch directory, substitution and output
+  handling, but each repetition is one timed process,
+  `tools/souffle/bin/souffle -F dbs/<graph>.souffle -D out -j <usable CPUs> -I queries/ q.dl`
+  (parsing, interpretation and output), under the whole timeout. Its
+  `time.csv` compile and execution columns are empty, so the plot draws no
+  compile marker for it. A failure is `ERROR` with Soufflé's stdout and
+  stderr. `-j` works in the interpreter (292 % CPU at `-j 8` on
+  `simple_bubbles`, covid 2048, 2026-11-20). Warm-up interprets the same
+  one-rule program. `environment.log`'s `souffle_interpreted` line gives its `-j`;
+  the `souffle` version line covers both engines (one binary).
+
 ## What a Neo4j time is made of
 
 Measured 2026-10-02 on `cic_k31_f1` and `covid_001000g_k31_f1`, steady state:

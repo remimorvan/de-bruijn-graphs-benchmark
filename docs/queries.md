@@ -51,7 +51,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
-| `<q>.dl` | `souffle` |
+| `<q>.dl` | `souffle` and `souffle_interpreted` |
 
 TigerGraph's `<q>.gsql` files, for its removed engines, are in
 `queries/_archive/<class>/`.

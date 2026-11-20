@@ -21,7 +21,7 @@ from typing import Callable
 from utils.config import FullConfig, Build
 from utils.console import dim, format_bytes, format_ms, green, red, yellow
 from utils.engines import (DUCKDB_CLI, DUCKPGQ_ENGINE, NEO4J_ENGINE, PY_ENGINES, QLEVER_ENGINE, SIGNED_SQLITE_SUFFIX,
-                           SOUFFLE_ENGINE)
+                           SOUFFLE_ENGINES)
 from utils.environment import (append_database_line, append_section, duckdb_settings_lines, duckpgq_settings_lines,
                                file_size, graph_database_lines)
 from utils.execution import ENGINE_FAILURES, SIGKILLED, stop_group
@@ -203,7 +203,8 @@ class Stage:
 
 ENGINE_STAGE = {"sqlite3": "sqlite",  "lbug": "lbug", NEO4J_ENGINE: "neo4j",
                 "virtuoso": "virtuoso", QLEVER_ENGINE: "qlever",
-                **{engine: "duckdb" for engine in DUCKDB_CLI}, DUCKPGQ_ENGINE: "duckpgq", SOUFFLE_ENGINE: "souffle",
+                **{engine: "duckdb" for engine in DUCKDB_CLI}, DUCKPGQ_ENGINE: "duckpgq",
+                **{engine: "souffle" for engine in SOUFFLE_ENGINES},
                 **{engine: "signed graph" for engine in PY_ENGINES}}
 
 # in the order export_all.sh runs them
@@ -221,7 +222,7 @@ STAGES = (
           (".duckdb", "_parquet"), True, unread=("_parquet",), listed=".duckdb"),
     Stage("duckpgq", ("duckdb",), (DUCKPGQ_ENGINE,), lambda g: [str(EXPORT_DIR / "export_duckpgq.sh"), g],
           (".duckpgq",), False, listed=".duckpgq"),
-    Stage("souffle", ("sqlite",), (SOUFFLE_ENGINE,), lambda g: [str(EXPORT_DIR / "export_souffle.sh"), g],
+    Stage("souffle", ("sqlite",), SOUFFLE_ENGINES, lambda g: [str(EXPORT_DIR / "export_souffle.sh"), g],
           (".souffle",), False, listed=".souffle"),
     # Kùzu, disabled
     # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],

@@ -18,6 +18,7 @@ A graph is built once with vizitig, then exported by
 | `virtuoso` | `.virtuoso.sparql` queries, with `isql`, through a server started for each query (untimed) | `dbs/<graph>.virtuoso/`, the graph's RDF export (`export_dbs/export_rdf.py`) loaded into Virtuoso |
 | `qlever` | `.qlever.sparql` queries, with `curl`, through a server started for each query (untimed) | `dbs/<graph>.qlever/`, an index of the same RDF export built by `export_dbs/export_qlever.sh`, read-only |
 | `souffle` (Soufflé 2.5) | `.dl` queries, each compiled to C++ then to a program, which runs on all usable CPUs; its time is compile + execution, both also recorded | `dbs/<graph>.souffle/`, one `<relation>.facts` file per relation of the Datalog schema |
+| `souffle_interpreted` | the same `.dl` queries, run by Soufflé's interpreter on all usable CPUs, without compilation | the same `dbs/<graph>.souffle/` |
 
 The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`) and
 their export, `dbs/<graph>_signed_data.graphdb`, are disabled.

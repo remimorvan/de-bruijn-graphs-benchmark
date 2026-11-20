@@ -33,6 +33,9 @@ DUCKDB20_ENGINE = "duckdb20"
 DUCKPGQ_ENGINE = "duckpgq"
 # Soufflé, compiling then running `<q>.dl` files
 SOUFFLE_ENGINE = "souffle"
+# Soufflé's interpreter, running the same `<q>.dl` files
+SOUFFLE_INTERPRETED_ENGINE = "souffle_interpreted"
+SOUFFLE_ENGINES = (SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE)
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
 ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
@@ -40,7 +43,7 @@ ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
                NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
-               "virtuoso", QLEVER_ENGINE, SOUFFLE_ENGINE)
+               "virtuoso", QLEVER_ENGINE, SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE)
 ENGINE_RANK = {e: i for i, e in enumerate(ALL_ENGINES)}
 SQL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE)
 CYPHER_ENGINES = (
@@ -56,7 +59,7 @@ ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGI
                  DUCKPGQ_ENGINE: ".duckpgq",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso",
-                 QLEVER_ENGINE: ".qlever", SOUFFLE_ENGINE: ".souffle"}
+                 QLEVER_ENGINE: ".qlever", **{engine: ".souffle" for engine in SOUFFLE_ENGINES}}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
@@ -145,7 +148,7 @@ def cap_prefix(engine: str) -> str:
 
 
 def souffle_threads() -> int:
-    """The threads a compiled Soufflé program runs with (`-j`): the usable CPUs,
+    """The threads a compiled Soufflé program and Soufflé's interpreter run with (`-j`): the usable CPUs,
     the resource cap's under the cap."""
     return usable_cpus()
 

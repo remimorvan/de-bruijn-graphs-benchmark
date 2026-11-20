@@ -59,3 +59,10 @@ covid_001000g_k63_f1,souffle,reachability_between_annotations,near,"reachability
 covid_001000g_k63_f1,souffle,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,600000,5026,4163,863
 covid_001000g_k63_f1,souffle,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,6000000,12365,4066,8299
 covid_001000g_k63_f1,souffle,bicoloured_bubbles,,bicoloured_bubbles,,1,600000,28276,4093,24183
+covid_001000g_k63_f1,souffle_interpreted,simple_bubbles,,simple_bubbles,,1,600000,1939,,
+covid_001000g_k63_f1,souffle_interpreted,tips,,tips,,1,600000,22163,,
+covid_001000g_k63_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",,1,600000,3709,,
+covid_001000g_k63_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",,1,600000,3783,,
+covid_001000g_k63_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,600000,3858,,
+covid_001000g_k63_f1,souffle_interpreted,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,6000000,37093,,
+covid_001000g_k63_f1,souffle_interpreted,bicoloured_bubbles,,bicoloured_bubbles,,1,600000,94036,,

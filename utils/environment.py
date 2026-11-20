@@ -27,7 +27,8 @@ from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import (DUCKDB_CLI, DUCKPGQ_CLI, DUCKPGQ_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix,
                            duckpgq_binary, duckpgq_version,
-                           SOUFFLE, SOUFFLE_ENGINE, souffle_compile_config, souffle_threads)
+                           SOUFFLE, SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE, souffle_compile_config,
+                           souffle_threads)
 from utils.resource_cap import (LBUG_BUFFER_ENV, LBUG_EXPORT_BUFFER_ENV, LBUG_EXPORT_THREADS_ENV, LBUG_QUERY_THREADS,
                                  usable_cpus)
 from utils.run_state import SCIPY_PYTHON
@@ -254,7 +255,14 @@ def engine_settings_lines(duckdb_file: Path | None, duckpgq_file: Path | None, n
 
 
 def souffle_settings_lines() -> list[str]:
-    """Soufflé's threads, and the C++ compiler, flags and preprocessor it builds each program with."""
+    """Soufflé's threads, and the C++ compiler, flags and preprocessor it builds each program with;
+    then the interpreter's threads."""
+    return souffle_compiled_lines() + [_kv(SOUFFLE_INTERPRETED_ENGINE,
+                                           f"-j {souffle_threads()}" if SOUFFLE.exists() else UNAVAILABLE)]
+
+
+def souffle_compiled_lines() -> list[str]:
+    """Compiled Soufflé's threads, and the C++ compiler, flags and preprocessor it builds each program with."""
     config = souffle_compile_config()
     if config is None:
         return [_kv(SOUFFLE_ENGINE, UNAVAILABLE)]

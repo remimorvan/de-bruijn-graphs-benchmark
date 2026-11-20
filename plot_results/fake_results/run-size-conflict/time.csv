@@ -59,3 +59,10 @@ human_chr21_k31_f1,souffle,reachability_between_annotations,near,"reachability_b
 human_chr21_k31_f1,souffle,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,600000,15209,3950,11259
 human_chr21_k31_f1,souffle,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,6000000,112486,4225,108261
 human_chr21_k31_f1,souffle,bicoloured_bubbles,,bicoloured_bubbles,,1,600000,16411,4297,12114
+human_chr21_k31_f1,souffle_interpreted,simple_bubbles,,simple_bubbles,,1,600000,11291,,
+human_chr21_k31_f1,souffle_interpreted,tips,,tips,,1,600000,9382,,
+human_chr21_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",,1,600000,35815,,
+human_chr21_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",,1,600000,36531,,
+human_chr21_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,600000,37247,,
+human_chr21_k31_f1,souffle_interpreted,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,6000000,358148,,
+human_chr21_k31_f1,souffle_interpreted,bicoloured_bubbles,,bicoloured_bubbles,,1,600000,47672,,

@@ -61,7 +61,8 @@ starts, and each query (a query file with one parameter row) starts cold:
 the engine's data files are first dropped from the operating system's cache (on macOS with `sudo purge`, which
 asks for your password once per run), and Neo4j's, Virtuoso's and QLever's servers are restarted
 (OS eviction does not clear a server's internal caches). Soufflé compiles
-each query anew on every run, within the query's timeout.
+each query anew on every run, within the query's timeout; `souffle_interpreted`
+does not compile.
 
 ### `benchmark_test.py`
 
@@ -200,7 +201,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), in `swap of` the instance a `<symmetric>` line swapped to make it (blank for a row's own instance), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (a process killed by the kernel's OOM killer)/`MEMLIMIT` (an engine out of the memory it may use)/`DISKFULL`; for Soufflé, the time is the sum of the last two columns, its compile time and its execution time (ms), blank for the other engines |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), in `swap of` the instance a `<symmetric>` line swapped to make it (blank for a row's own instance), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (a process killed by the kernel's OOM killer)/`MEMLIMIT` (an engine out of the memory it may use)/`DISKFULL`; for Soufflé (`souffle`), the time is the sum of the last two columns, its compile time and its execution time (ms), blank for the other engines (`souffle_interpreted` included) |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`MEMLIMIT`/`DISKFULL` |

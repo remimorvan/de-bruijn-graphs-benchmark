@@ -12,7 +12,7 @@ TIMEOUT_MS = 600_000
 # Kùzu and NetworkDisk, disabled: their entries are commented out below.
 ENGINES = ["sqlite3", "duckdb20", "duckpgq", "lbug", "neo4j",
            # "networkdisk_signed", "networkdisk_signed_ram",
-           "nx_sqlite_signed", "nx_sqlite_signed_ram", "souffle"]
+           "nx_sqlite_signed", "nx_sqlite_signed_ram", "souffle", "souffle_interpreted"]
 COST = {
     "sqlite3": (0.004, 2.0e-6, 2.0e-6),
     "duckdb20": (0.04, 4.0e-7, 1.5e-7),
@@ -25,6 +25,7 @@ COST = {
     "nx_sqlite_signed": (0.15, 2.0e-6, 3.0e-6),
     "nx_sqlite_signed_ram": (0.15, 3.0e-6, 4.0e-6),
     "souffle": (0.01, 1.0e-6, 5.0e-7),
+    "souffle_interpreted": (0.01, 4.0e-6, 2.0e-6),
 }
 # engines whose time is a compile time plus an execution time -> their typical compile time, in ms
 COMPILE_MS = {"souffle": 4000}

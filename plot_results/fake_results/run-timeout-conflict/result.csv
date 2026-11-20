@@ -59,3 +59,10 @@ barley_chr1H_k31_f1,souffle,reachability_between_annotations,near,"reachability_
 barley_chr1H_k31_f1,souffle,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1,56c42b46dc63c85cf48e15f1f5e0f976c4ecb5b889cd112c16c5d68b876f87aa
 barley_chr1H_k31_f1,souffle,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,1,79b9fcb9950066d27751464b4d3114c5aece6152ca3abaee6b9f7e829ceb691a
 barley_chr1H_k31_f1,souffle,bicoloured_bubbles,,bicoloured_bubbles,,1,1,52feb2a664282b0d1293515bfc0a4db91014fb928335ee996dd6bc5d6fefc75c
+barley_chr1H_k31_f1,souffle_interpreted,simple_bubbles,,simple_bubbles,,1,1,8de973d604566430358f17443d094d67b543f57f8d765c05360856a36f4f4271
+barley_chr1H_k31_f1,souffle_interpreted,tips,,tips,,1,1,65395f904e3f68af322b30bfc1eb5072f0a0d9710ac93018152017e874435180
+barley_chr1H_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(b)','Exon']",,1,1,b606809497a0806b994d8015695b4f947060602435fefdd98dde1cdc483376d0
+barley_chr1H_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(a)','Exon(c)','Exon']",,1,1,e6e0a0c802b34d9284b23e8409b2a037ac7d80c3c8e965879cb83dbaa83c02ef
+barley_chr1H_k31_f1,souffle_interpreted,reachability_between_annotations,near,"reachability_between_annotations['Exon(b)','Exon(a)','Exon']","reachability_between_annotations['Exon(a)','Exon(b)','Exon']",1,1,56c42b46dc63c85cf48e15f1f5e0f976c4ecb5b889cd112c16c5d68b876f87aa
+barley_chr1H_k31_f1,souffle_interpreted,reachability_between_annotations,far,"reachability_between_annotations['Exon(b)','Exon(c)','Exon']",,1,1,79b9fcb9950066d27751464b4d3114c5aece6152ca3abaee6b9f7e829ceb691a
+barley_chr1H_k31_f1,souffle_interpreted,bicoloured_bubbles,,bicoloured_bubbles,,1,1,52feb2a664282b0d1293515bfc0a4db91014fb928335ee996dd6bc5d6fefc75c
