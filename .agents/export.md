@@ -111,7 +111,11 @@ Stages run in order, each consuming the previous one's output:
    32768's 818.6 M colourings (~40–57 GB) failed under the export's 32 GiB
    pool; the lists need ~3× less (laptop, covid 2048). The stage's time now
    includes the DuckDB step, and its CSV (every colouring as text) sits in
-   `dbs/` until the end of the stage.
+   `dbs/` until the end of the stage. Grvingt, capped (oar 7055709–7055714),
+   old → new: covid 8192 LadybugDB 85 → 58 s, peak 18.0 → 13.9 GB, store
+   1.49 GB → 273 MB; Neo4j 252 → 66 s, store 11.5 GB → 963 MB, but peak
+   5.8 → 18.5 GB (the step that grew is not identified; DuckDB's list
+   aggregation is the likely one); covid 2048 and chr21 within ±0.5 GB.
    The CLI exits 0 on a failed statement, so the script fails, and
    deletes the partial database, when its output has an `Error:` line, or
    when the CLI fails, exiting with its status (137 for a SIGKILL, recorded

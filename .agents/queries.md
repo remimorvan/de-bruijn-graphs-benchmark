@@ -250,7 +250,13 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `_gds` covid 2048 4.2–8.3 s → 2.1–3.8 s, chr21 5.9–7.9 s → 4.6–6.4 s;
   `_all` 10–30 % faster, and one chr21 instance went from `TIMEOUT` (10 min)
   to 47 s. LadybugDB: `MEMLIMIT` on covid 256 with both schemas (its
-  unbounded search, not the colours).
+  unbounded search, not the colours). Grvingt, capped, one run, base 5629d23
+  against the branch (oar 7055709–7055714, `--no-commit`): every output
+  equal; Neo4j `_gds` covid 8192 299–413 s → 19–38 s, covid 2048 44–57 s →
+  8–13 s, chr21 67–73 s → 57–65 s; `_all` covid 8192 20–126 s → 5–17 s,
+  covid 2048 6–21 s → 4–8 s, chr21 about the same except one instance,
+  `TIMEOUT` (180 min) → 138 s; LadybugDB `MEMLIMIT` on all three graphs
+  with both schemas.
 - `simple_bubbles.cypher` (2026-11-19, user decision) reads k first
   (`WITH g.k AS k`), tests the middles' length as `To.weight = k` (weight =
   target length − (k − 1)) and takes the ids from `States.node`. With
