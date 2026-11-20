@@ -226,7 +226,8 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `bicoloured_bubbles_all` searches trails (Neo4j 5.26 has no mode without
   repeated nodes) and drops those repeating a state afterwards: a cycle of
   single-coloured states would make it list exponentially many trails.
-- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision) look up
+- Both Neo4j `bicoloured_bubbles` files (2026-11-18, user decision; on the
+  `HasColour` schema, replaced by the colour lists below) look up
   the two `Colours` nodes and the `:REGION` node first, behind
   `WITH … LIMIT 1`, so that a colour test is a `HasColour` edge to a bound
   node. Written `(u)-[:HasColour]->(:Colours {name: …})`, it walked every
@@ -244,6 +245,26 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   1.4–4.8 s → 0.8–1.2 s; covid 256 `_gds` 2.4–2.8 s → 0.7–0.9 s, `_all`
   about the same (0.9–1.3 s, client start-up). On wheat and barley a colour
   covers most of the graph, so `_gds` should gain less (not measured).
+- Colours as lists (`colour-schema` branch, 2026-11-20, user decision): a
+  colour test is `c.id IN u.colours` (Neo4j) or `list_contains(u.colours,
+  c.id)` (LadybugDB), with `c` the `Colours` node looked up by name. `_gds`
+  now finds "the unitigs of colour c" by scanning every `Unitigs` node: there
+  is no index on list elements. LadybugDB 0.22 still refuses a variable bound
+  outside a recursive node filter (`Variable … is not in scope`), so its
+  filter looks both colours up by name in its `EXISTS` subquery, one
+  subquery for "this colour and not the other" since a state has one
+  unitig. Laptop, one run, covid 256/2048 and human chr21, 6 instances
+  each: every output equal to the old schema's and to DuckDB's; Neo4j
+  `_gds` covid 2048 4.2–8.3 s → 2.1–3.8 s, chr21 5.9–7.9 s → 4.6–6.4 s;
+  `_all` 10–30 % faster, and one chr21 instance went from `TIMEOUT` (10 min)
+  to 47 s. LadybugDB: `MEMLIMIT` on covid 256 with both schemas (its
+  unbounded search, not the colours). Grvingt, capped, one run, base 5629d23
+  against the branch (oar 7055709–7055714, `--no-commit`): every output
+  equal; Neo4j `_gds` covid 8192 299–413 s → 19–38 s, covid 2048 44–57 s →
+  8–13 s, chr21 67–73 s → 57–65 s; `_all` covid 8192 20–126 s → 5–17 s,
+  covid 2048 6–21 s → 4–8 s, chr21 about the same except one instance,
+  `TIMEOUT` (180 min) → 138 s; LadybugDB `MEMLIMIT` on all three graphs
+  with both schemas.
 - `simple_bubbles.cypher` (2026-11-19, user decision) reads k first
   (`WITH g.k AS k`), tests the middles' length as `To.weight = k` (weight =
   target length − (k − 1)) and takes the ids from `States.node`. With
@@ -436,6 +457,31 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   with the node sets and the new backward rule. Not run on Grid'5000 yet;
   the first design on 1.5 was 1.4–3.3× slower than one-sided on chr01's
   slow path-exists instances.
+- First runs of the two-sided `_15`/`_20` on large graphs (commit 5629d23,
+  grvingt, 64 GiB / 32 threads, repeat 1, 30 min, `--no-commit`; oar 7055281
+  3B on grvingt-24, 7055282 chr01 on grvingt-63): no error, no OOM, 1.5 and
+  2.0 agree on every instance. grvingt has rotational disks (grappe: SSD)
+  and an older CPU: every query there pays a floor of ~30 s on 3B and
+  ~7 s on chr01, likely cold reads (not checked), so the times below compare
+  only roughly with grappe's (oar 7044599/7044600/7052663).
+  2.0: chr01 long 23–33 s (grappe, one-sided before node sets: 62–101 s);
+  3B long 108–973 s, peaks 27–51 GiB (grappe, one-sided with node sets:
+  64–652 s); no_path and short at the floor. 1.5: chr01 long 575–1,307 s
+  (grappe, one-sided before node sets: 513–578 s; first two-sided design:
+  917–1,752 s), the short `NM_014458.4` pair 476–1,139 s (one-sided
+  507–551 s), no_path 7–8 s in both orientations (one-sided: 582–588 s in
+  the slow one); 3B long all TIMEOUT (as one-sided and the first design),
+  no_path 33–41 s (one-sided: TIMEOUT in the slow one), short 32–94 s.
+- Since 2026-11-20 (user request), the SQLite query also reads `:RIGHT` and
+  `:BLOCK` unitigs from `AS MATERIALIZED` CTEs (`rightnodes`,
+  `blockednodes`) instead of subqueries on `annotations`. Of the other
+  DuckDB changes, none applies: no meeting test or best-length bound (one
+  reference to the CTE per step, no aggregate on it), no keyed table. Time
+  for the first 3 M rows (`LIMIT` on the outer query, which stops SQLite's
+  recursion), unblocked: covid 256 `gp04 → gp10` 12.5 → 10.4 s, covid 2048
+  `gp01 → gp11` 15.6 → 11.5 s (3.53.4, laptop). Instances still either
+  finish in ~0.02 s or time out, since rows are walks. Same outputs as
+  before and as DuckDB `_20` on the 12 covid 256/2048 `short` instances.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
