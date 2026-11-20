@@ -472,8 +472,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   for the first 3 M rows (`LIMIT` on the outer query, which stops SQLite's
   recursion), unblocked: covid 256 `gp04 → gp10` 12.5 → 10.4 s, covid 2048
   `gp01 → gp11` 15.6 → 11.5 s (3.53.4, laptop). Instances still either
-  finish in ~0.02 s or time out, since rows are walks. Same outputs as
-  before and as DuckDB `_20` on the 12 covid 256/2048 `short` instances.
+  finish in ~0.02 s or time out, since rows are walks. Covid 256/2048,
+  30 s timeout: same outputs as before and as DuckDB `_20` on the 12
+  `short` and 12 `no_path` instances; the 12 `long` ones time out in both.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
