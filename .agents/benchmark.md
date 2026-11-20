@@ -365,7 +365,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `Row.exec_ms` once execution did; the time is their sum (each rounded to
   the ms first), and `time.csv`'s last two columns hold them. Every
   repetition recompiles (user decision, 2026-11-12). `-j` is
-  `resource_cap.usable_cpus()`, the cap's threads under the cap, given to
+  `souffle_threads()`: `resource_cap.usable_cpus()`, the cap's threads under
+  the cap, but 1 in `benchmark_test.py` (`STATE.souffle_threads`, user
+  decision 2026-11-20, for the Apple M crashes below), given to
   both: without `-j` at compile time Soufflé generates sequential code
   (no `pfor`), and the program's own `-j` then does nothing (checked
   2026-11-12 on `tips.dl`). No memory
@@ -390,6 +392,20 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   `simple_bubbles`, covid 2048, 2026-11-20). Warm-up interprets the same
   one-rule program. `environment.log`'s `souffle_interpreted` line gives its `-j`;
   the `souffle` version line covers both engines (one binary).
+
+- Sporadic Soufflé segfaults on the Apple M laptop (2026-11-20), both engines:
+  "Segmentation violation signal in rule: reach(u,s,l1) :- reach(u,s,l1),
+  reach(u,s,l2), l2 < l1", the subsumption rule of
+  `reachability_between_annotations_oneway.dl`, recorded as `ERROR` (4 of
+  192 experiments on covid 256/2048, never twice in a row). Rerunning
+  the covid 2048 instance ['Gene(gene-GU280_gp04)','Gene(gene-GU280_gp10)','None']
+  interpreted: 4 of 40 runs crash at `-j 8`, 0 of 40 at `-j 1`, same output.
+  Matches upstream souffle-lang/souffle#2476 (open): sporadic crashes with
+  multi-threading on Apple M (ARM) only, suspected in Soufflé's lock-free
+  structures or LLVM's libomp, "should never happen" single-threaded or on
+  Intel, per a maintainer. Hence `-j 1` in `benchmark_test.py` (user
+  decision); on the laptop, Soufflé is then single-threaded while the other
+  engines are not. Not yet checked on Grid'5000 (Intel).
 
 ## What a Neo4j time is made of
 

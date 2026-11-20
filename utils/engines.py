@@ -6,6 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
+from utils.run_state import STATE
 from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_QUERY_THREADS, LBUG_THREADS_ENV, usable_cpus
 
 # .py queries, on each graph's signed graph (see graph_backend.py), read
@@ -148,9 +149,9 @@ def cap_prefix(engine: str) -> str:
 
 
 def souffle_threads() -> int:
-    """The threads a compiled Soufflé program and Soufflé's interpreter run with (`-j`): the usable CPUs,
-    the resource cap's under the cap."""
-    return usable_cpus()
+    """The threads a compiled Soufflé program and Soufflé's interpreter run with (`-j`): the run's
+    STATE.souffle_threads if set, else the usable CPUs, the resource cap's under the cap."""
+    return STATE.souffle_threads or usable_cpus()
 
 
 def souffle_compile_config() -> dict[str, str] | None:

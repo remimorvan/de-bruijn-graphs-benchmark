@@ -124,6 +124,8 @@ def main() -> None:
         engines = interactive_select("Select engines to run", list(ALL_ENGINES))
         config_file = None
 
+    # multi-threaded Soufflé crashes now and then on Apple M (.agents/benchmark.md)
+    STATE.souffle_threads = 1
     print(dim("Warming up the engines..."))
     warm_up(engines, docker)
     print()
