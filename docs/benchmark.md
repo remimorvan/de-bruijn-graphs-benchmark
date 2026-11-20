@@ -13,10 +13,10 @@ From the `code` worktree, on a Grid'5000 frontend:
    oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
    ```
 
-   or one job for each graph in `~/.vizitig/data/`:
+   or one job for each graph in `~/.vizitig/data/`, largest first:
 
    ```bash
-   for f in ~/.vizitig/data/*.db.gz; do
+   for f in $(ls -S ~/.vizitig/data/*.db.gz); do
    	oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml $(basename "$f" .db.gz)"
    done
    ```
