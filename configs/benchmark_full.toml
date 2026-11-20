@@ -1,6 +1,6 @@
 # Graphs: on the command line.
 classes = ["simple_bubbles", "bicoloured_bubbles", "reachability_between_annotations"]
-engines = ["sqlite3", "duckdb15", "duckdb20", "duckpgq", "lbug", "neo4j", "nx_sqlite_signed", "virtuoso", "qlever"]
+engines = ["sqlite3", "duckdb15", "duckdb20", "duckpgq", "lbug", "neo4j", "nx_sqlite_signed", "virtuoso", "qlever", "souffle"]
 timeout_min = 15
 repeat = 1
 evict = true

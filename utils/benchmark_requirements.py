@@ -2,7 +2,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from utils.engines import ALL_ENGINES, DUCKDB20_ENGINE, QLEVER_ENGINE
+from utils.engines import ALL_ENGINES, DUCKDB20_ENGINE, QLEVER_ENGINE, SOUFFLE, SOUFFLE_ENGINE
 
 
 def required_paths(engines: list[str], code: Path) -> list[Path]:
@@ -19,6 +19,8 @@ def required_paths(engines: list[str], code: Path) -> list[Path]:
         paths.extend(tools / name for name in ("virtuoso/bin/virtuoso-t", "virtuoso/bin/isql"))
     if QLEVER_ENGINE in engines:
         paths.extend(tools / "bin" / name for name in ("qlever", "qlever-index", "qlever-server"))
+    if SOUFFLE_ENGINE in engines:
+        paths.append(SOUFFLE)
     return paths
 
 
