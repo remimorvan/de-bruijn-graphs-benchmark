@@ -40,13 +40,19 @@ if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
 	exit 1
 fi
+DBDIR="$(cd "$DBDIR" && pwd)"
+
+WORK="$(mktemp -d "$DBDIR/.${DBNAME}.lbug.XXXXXX")"
+trap 'rm -f "${TMP_CYPHER:?}" "${TMP_OUT:?}"; rm -rf "${WORK:?}"' EXIT
+sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/unitigs.csv|g" "$HERE/templates/csv_to_pg_unitigs.sql" > "${WORK:?}/unitigs.sql"
+(cd "$DBDIR" && duckdb-1.5 ${DBG_DUCKDB_SETTINGS:+-cmd "$DBG_DUCKDB_SETTINGS"} < "$WORK/unitigs.sql")
 
 {
 	# the resource cap's threads for exports (utils/resource_cap.py), else the queries' ones
 	THREADS="${DBG_LBUG_EXPORT_THREADS:-${DBG_LBUG_THREADS:-}}"
 	[ -z "$THREADS" ] || echo "CALL threads=$THREADS;"
 	# Replace all occurrences of NAME with the given argument
-	sed "s/:DBNAME/${DBNAME}/g" "$TEMPLATE"
+	sed -e "s/:DBNAME/${DBNAME}/g" -e "s|:UNITIGS|$WORK/unitigs.csv|g" "$TEMPLATE"
 } > "${TMP_CYPHER:?}"
 
 # the resource cap's buffer pool for exports (utils/resource_cap.py), else the queries' one

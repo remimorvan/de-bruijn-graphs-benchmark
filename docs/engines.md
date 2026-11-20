@@ -73,18 +73,19 @@ Shared by LadybugDB and Neo4j, on the signed graph (below):
 
 | table | kind | properties | key |
 |---|---|---|---|
-| `Unitigs` | node | `node`, `sequence` | `node` |
+| `Unitigs` | node | `node`, `sequence`, `colours`, `abundances` | `node` |
 | `States` | node | `id` (2 × `node` + 1 if `sign` is `-1`), `node`, `sign` | `id` |
 | `Of` | `States` → `Unitigs` | | |
 | `To` | `States` → `States` | `weight` (target's sequence length − (k − 1)) | |
 | `Annotations` | node | `id`, `type`, `name`, `fullname` | `id` |
 | `HasAnnotation` | `Unitigs` → `Annotations` | | |
 | `Colours` | node | `id` (from 1), `name` | `id` |
-| `HasColour` | `Unitigs` → `Colours` | `abundance` | |
 | `GraphInfo` | node | `name`, `k` (one row) | `name` |
 
-`Annotations` holds the rows of `annotation_names`, and `HasAnnotation` and
-`HasColour` the rows of `annotations` and `colors`, with the same values.
+`Annotations` holds the rows of `annotation_names`, and `HasAnnotation` the
+rows of `annotations`, with the same values. A unitig's rows of `colors` are
+its two lists `colours` (colour ids) and `abundances`, aligned and sorted by
+colour id.
 `States` and `To` are the signed graph's nodes and edges, with the `.py`
 queries' state ids.
 
