@@ -190,17 +190,23 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   edges and do not feed `MATCH` patterns), and a schema change for it
   (start edges from `Annotations` to states) was declined (user decision,
   2026-11-20).
-- LadybugDB 0.21.0, plain `*1..d` (`variable_length_path.cpp`,
-  `output_writer.cpp`): the traversal ignores the node filter and
-  `TRAIL`/`ACYCLIC`, and records every walk of the whole graph up to d (one
-  parent entry per iteration and edge); both are checked only when paths are
-  read back from each destination, scanning all of a node's entries at each
-  step. On a cyclic graph this runs all d iterations: on `covid_000256g`,
-  from its bicoloured states, the filter `n.id < 0` (only 1-edge paths) took
-  1 s at d = 10, 8 s at d = 40, 102 s at d = 160, as long as the colour
-  filter of `bicoloured_bubbles` (paths ≤ 10 edges), which filled the buffer
-  pool at d = 2 × |nodes| = 10,464 (2026-10-24). Shortest-path modes visit
-  each node once. No `SIMPLE`: `TRAIL`, `ACYCLIC`.
+- LadybugDB 0.22.0, plain `*1..d` with a node filter: the filter is applied
+  during the traversal (`n.id < 0`, d = 160: 133 MB; an always-true filter
+  ran out of a 4 GiB pool at d = 40), but it never ends the iterations
+  early: all d run, at a cost growing like d². On `covid_000256g`, the colour
+  filter of `bicoloured_bubbles` took 2.3 / 4.6 / 13.7 / 65 / 223 s at
+  d = 10 / 20 / 40 / 80 / 160, with the same 11 rows each time (its paths
+  have ≤ 10 edges), and filled the buffer pool at d = 2 × |nodes| = 10,464.
+  A relationship filter alone stops once the frontier is empty
+  (`r.weight > 40`: 0.23 s at both d = 40 and 400), but cannot read the
+  edge's endpoints, and with a node filter added the cost grows with d
+  again (2026-11-19). Shortest-path modes visit each node once. No
+  `SIMPLE`: `TRAIL`, `ACYCLIC`.
+- Ruled out (2026-11-20, user decision): a two-sided LadybugDB
+  `reachability_between_annotations`. Some instances are much harder in one
+  orientation than in the other (a 15-min `TIMEOUT` against 235–309 s), but
+  LadybugDB has no two-sided search, and a backward one would need the
+  export to weight reversed edges, which the user rejected.
 - Neo4j binds a relationship at most once per `MATCH`; LadybugDB (same
   `.cypher`), SQL joins, the `.py` loops and SPARQL patterns may reuse an
   edge. On barley chr 1H, `simple_bubbles` gave Neo4j 565,951 rows against
