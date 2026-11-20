@@ -106,6 +106,11 @@ def virtuoso_line_to_csv_row(line: str, queryclass: str) -> str:
         return ",".join(map(unmake_unitig_node, elts))
     elif queryclass == "reachability_between_annotations":
         return line
+    elif queryclass == "bicoloured_bubbles":
+        elts = line.split()
+        if len(elts) != 3:
+            raise ValueError(f"Something's wrong. Invalid line format for {queryclass} : {line}")
+        return ",".join(map(unmake_unitig_node, elts[:-1])) + "," + elts[-1]
     raise ValueError(f"Unsupported query class {queryclass}")
 
 

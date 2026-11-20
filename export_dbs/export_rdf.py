@@ -142,8 +142,8 @@ def iter_colour_triples (cur: Cursor, nb_digits_for_nodes: int, created_ports=No
     for row in cur.execute("SELECT node, colorid, abundance FROM colors"):
         colour_reif_node = make_colour_reif_blank_node(row[0], row[1])
         yield f'<{make_unitig_node(row[0], nb_digits_for_nodes)}> <{COLOUR_PRED_IRI}> <{colour_reif_node}> .'
-        yield f'{colour_reif_node} <{COLOUR_PRED_IRI}> <{make_colour_node(row[1])}> .'
-        yield f'{colour_reif_node} <{COLOUR_ABUNDANCE_PRED_IRI}> {row[2]} .'
+        yield f'<{colour_reif_node}> <{COLOUR_PRED_IRI}> <{make_colour_node(row[1])}> .'
+        yield f'<{colour_reif_node}> <{COLOUR_ABUNDANCE_PRED_IRI}> {row[2]} .'
 
 
 def iter_annotations (cur: Cursor, nb_digits_for_nodes: int, created_ports=None) -> Iterator[str]:
