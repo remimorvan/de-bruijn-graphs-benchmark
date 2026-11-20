@@ -157,6 +157,14 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   program loads only the input relations it uses (checked on the generated
   C++, 2026-11-12), but loading `nodes` interns every sequence. The output
   is a set: a class whose SQL output can repeat a row would hash differently.
+- `bicoloured_bubbles.dl` keeps a walk's states as text (`,n1+,n2-,…,`) and
+  extends it only if `!contains(",v±,", states)`, as SQLite's `instr`. Ruled
+  out: walks as records with a positive membership test (relations `ask` and
+  `absent` over every suffix), quadratic in the walks' length. On human chr21,
+  `Gene(gene-LOC124905002)` times out (5 min, laptop): 11.6 M walks with states
+  up to 873 characters; Soufflé interns both strings of each walk, 6.4 GB RSS
+  on 16 GB, little CPU used. Kept as Soufflé's result (user decision,
+  2026-11-20); a C++ functor on record walks was not tried.
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);
