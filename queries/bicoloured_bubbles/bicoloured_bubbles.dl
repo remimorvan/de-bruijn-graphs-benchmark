@@ -29,6 +29,7 @@ colored_path(src, ss, i, v, t, n + 1, cat(states, to_string(v), c, ","), cat(nod
 complete(src, ss, v, t, i, n, nodes) :- colored_path(src, ss, i, v, t, n, _, nodes), n > 1, extremities(v), src < v.
 
 .decl result(src: number, tgt: number, colorname: symbol, nodelist: symbol)
-result(src, tgt, name, cat("[", nodes, "]")) :- complete(src, ss, tgt, ts, i, n, nodes),
+result(src, tgt, name, cat("[", nodes, "]")) :-
+	complete(src, ss, tgt, ts, i, n, nodes),
 	complete(src, ss, tgt, ts, j, m, _), i != j, (n > 2 ; m > 2), color_names(i, name).
 .output result
