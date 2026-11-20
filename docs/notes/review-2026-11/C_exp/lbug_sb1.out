@@ -1,0 +1,544 @@
+Opening the database at path: dbs/covid_002048g_k31_f1.lbug in read-only mode.
+Enter ":help" for usage hints.
+[1;32mPipelines Finished: 0/8
+Current Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 1/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1ACurrent Pipeline Progress: 20%
+[0m[1;32m[1ACurrent Pipeline Progress: 25%
+[0m[1;32m[1ACurrent Pipeline Progress: 40%
+[0m[1;32m[1ACurrent Pipeline Progress: 50%
+[0m[1;32m[1ACurrent Pipeline Progress: 55%
+[0m[1;32m[1ACurrent Pipeline Progress: 60%
+[0m[1;32m[1ACurrent Pipeline Progress: 65%
+[0m[1;32m[1ACurrent Pipeline Progress: 70%
+[0m[1;32m[1ACurrent Pipeline Progress: 75%
+[0m[1;32m[1ACurrent Pipeline Progress: 80%
+[0m[1;32m[1ACurrent Pipeline Progress: 85%
+[0m[1;32m[1ACurrent Pipeline Progress: 90%
+[0m[1;32m[1ACurrent Pipeline Progress: 95%
+[0m[1;32m[1ACurrent Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 2/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1ACurrent Pipeline Progress: 5%
+[0m[1;32m[1ACurrent Pipeline Progress: 10%
+[0m[1;32m[1ACurrent Pipeline Progress: 15%
+[0m[1;32m[1ACurrent Pipeline Progress: 20%
+[0m[1;32m[1ACurrent Pipeline Progress: 30%
+[0m[1;32m[1ACurrent Pipeline Progress: 45%
+[0m[1;32m[1ACurrent Pipeline Progress: 50%
+[0m[1;32m[1ACurrent Pipeline Progress: 60%
+[0m[1;32m[1ACurrent Pipeline Progress: 65%
+[0m[1;32m[1ACurrent Pipeline Progress: 70%
+[0m[1;32m[1ACurrent Pipeline Progress: 75%
+[0m[1;32m[1ACurrent Pipeline Progress: 80%
+[0m[1;32m[1ACurrent Pipeline Progress: 85%
+[0m[1;32m[1ACurrent Pipeline Progress: 90%
+[0m[1;32m[1ACurrent Pipeline Progress: 95%
+[0m[1;32m[1ACurrent Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 3/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1ACurrent Pipeline Progress: 10%
+[0m[1;32m[1ACurrent Pipeline Progress: 30%
+[0m[1;32m[1ACurrent Pipeline Progress: 50%
+[0m[1;32m[1ACurrent Pipeline Progress: 60%
+[0m[1;32m[1ACurrent Pipeline Progress: 70%
+[0m[1;32m[1ACurrent Pipeline Progress: 80%
+[0m[1;32m[1ACurrent Pipeline Progress: 90%
+[0m[1;32m[1ACurrent Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 4/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1ACurrent Pipeline Progress: 5%
+[0m[1;32m[1ACurrent Pipeline Progress: 15%
+[0m[1;32m[1ACurrent Pipeline Progress: 20%
+[0m[1;32m[1ACurrent Pipeline Progress: 25%
+[0m[1;32m[1ACurrent Pipeline Progress: 30%
+[0m[1;32m[1ACurrent Pipeline Progress: 40%
+[0m[1;32m[1ACurrent Pipeline Progress: 45%
+[0m[1;32m[1ACurrent Pipeline Progress: 50%
+[0m[1;32m[1ACurrent Pipeline Progress: 55%
+[0m[1;32m[1ACurrent Pipeline Progress: 60%
+[0m[1;32m[1ACurrent Pipeline Progress: 65%
+[0m[1;32m[1ACurrent Pipeline Progress: 70%
+[0m[1;32m[1ACurrent Pipeline Progress: 75%
+[0m[1;32m[1ACurrent Pipeline Progress: 80%
+[0m[1;32m[1ACurrent Pipeline Progress: 85%
+[0m[1;32m[1ACurrent Pipeline Progress: 90%
+[0m[1;32m[1ACurrent Pipeline Progress: 95%
+[0m[1;32m[1ACurrent Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 5/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1ACurrent Pipeline Progress: 10%
+[0m[1;32m[1ACurrent Pipeline Progress: 20%
+[0m[1;32m[1ACurrent Pipeline Progress: 30%
+[0m[1;32m[1ACurrent Pipeline Progress: 60%
+[0m[1;32m[1ACurrent Pipeline Progress: 70%
+[0m[1;32m[1ACurrent Pipeline Progress: 80%
+[0m[1;32m[1ACurrent Pipeline Progress: 90%
+[0m[1;32m[1ACurrent Pipeline Progress: 100%
+[0m[1;32m[1A[2K[1APipelines Finished: 6/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1A[2K[1APipelines Finished: 7/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1A[2K[1APipelines Finished: 8/8
+Current Pipeline Progress: 0%
+[0m[1;32m[1A[2K[1APipelines Finished: 9/8
+Current Pipeline Progress: 0%
+[0m[2A[2K[1B[2K[1A┌───────────────────────────────────┐
+│┌─────────────────────────────────┐│
+││          Physical Plan          ││
+│└─────────────────────────────────┘│
+└───────────────────────────────────┘
+┌───────────────────────────────────┐                                                                                                                                                                                              
+│            PROFILE[50]            │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 0         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.000000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        TotalTime: 0.000000        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     WallClockTime: 295.326000     │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│       RESULT_COLLECTOR[49]        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     Expressions: COUNT_STAR()     │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 1         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.047000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        TotalTime: 0.048000        │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│          PROJECTION[48]           │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     Expressions: COUNT_STAR()     │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 1         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.001000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        TotalTime: 0.001000        │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│        AGGREGATE_SCAN[47]         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      Aggregate: COUNT_STAR()      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 1         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.000000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        TotalTime: 0.000000        │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│      AGGREGATE_FINALIZE[46]       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      Aggregate: COUNT_STAR()      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 0         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.000000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        TotalTime: 0.000000        │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│           AGGREGATE[45]           │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      Aggregate: COUNT_STAR()      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│        NumOutputTuples: 0         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.337000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      TotalTime: 1419.962000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│          PROJECTION[44]           │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│           Expressions:            │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       NumOutputTuples: 548        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.160000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      TotalTime: 1419.625000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[43]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     EQUALS(SIZE(y1u.sequence)     │                                                                                                                                                                                              
+│         -(CAST(*(CAST(2)          │                                                                                                                                                                                              
+│             CAST(g.k)             │                                                                                                                                                                                              
+│               INT64)              │                                                                                                                                                                                              
+│                1))                │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       NumOutputTuples: 548        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 0.701000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      TotalTime: 1419.465000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[42]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     EQUALS(SIZE(y2u.sequence)     │                                                                                                                                                                                              
+│         -(CAST(*(CAST(2)          │                                                                                                                                                                                              
+│             CAST(g.k)             │                                                                                                                                                                                              
+│               INT64)              │                                                                                                                                                                                              
+│                1))                │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       NumOutputTuples: 548        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 1.483000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      TotalTime: 1418.764000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│         CROSS_PRODUCT[41]         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       NumOutputTuples: 550        │                                                                                                                                                                                              
+│   -----------------------------   │                                      ──────────────────────────────────────                                      ─────────────────────────────────────────────────────────┐                  
+│      ExecutionTime: 0.275000      │                                                                                                                                                                           │                  
+│   -----------------------------   │                                                                                                                                                                           │                  
+│      TotalTime: 1417.281000       │                                                                                                                                                                           │                  
+└─────────────────┬─────────────────┘                                                                                                                                                                           │                  
+┌─────────────────┴─────────────────┐                                                                                                                                                         ┌─────────────────┴─────────────────┐
+│            FILTER[40]             │                                                                                                                                                         │        RESULT_COLLECTOR[1]        │
+│   -----------------------------   │                                                                                                                                                         │   -----------------------------   │
+│        LESS_THAN(y1u.node)        │                                                                                                                                                         │        Expressions: g._ID         │
+│   -----------------------------   │                                                                                                                                                         │                g.k                │
+│       NumOutputTuples: 550        │                                                                                                                                                         │   -----------------------------   │
+│   -----------------------------   │                                                                                                                                                         │        NumOutputTuples: 1         │
+│     ExecutionTime: 25.570000      │                                                                                                                                                         │   -----------------------------   │
+│   -----------------------------   │                                                                                                                                                         │      ExecutionTime: 0.062000      │
+│      TotalTime: 1417.006000       │                                                                                                                                                         │   -----------------------------   │
+│                                   │                                                                                                                                                         │        TotalTime: 0.102000        │
+└─────────────────┬─────────────────┘                                                                                                                                                         └─────────────────┬─────────────────┘
+┌─────────────────┴─────────────────┐                                                                                                                                                         ┌─────────────────┴─────────────────┐
+│   QUERY_PRIMARY_KEY_LOOKUP[39]    │                                                                                                                                                         │        SCAN_NODE_TABLE[0]         │
+│   -----------------------------   │                                                                                                                                                         │   -----------------------------   │
+│          Table: Unitigs           │                                                                                                                                                         │         Tables: GraphInfo         │
+│            Key: y2u._ID           │                                                                                                                                                         │             Alias: g              │
+│             Alias: y2u            │                                                                                                                                                         │          Properties: g.k          │
+│      Properties: y2u.sequence     │                                                                                                                                                         │   -----------------------------   │
+│             y2u.node              │                                                                                                                                                         │        NumOutputTuples: 1         │
+│   -----------------------------   │                                                                                                                                                         │   -----------------------------   │
+│      NumOutputTuples: 44205       │                                                                                                                                                         │      ExecutionTime: 0.040000      │
+│   -----------------------------   │                                                                                                                                                         │   -----------------------------   │
+│     ExecutionTime: 422.623000     │                                                                                                                                                         │        TotalTime: 0.040000        │
+│   -----------------------------   │                                                                                                                                                         │                                   │
+│      TotalTime: 1391.436000       │                                                                                                                                                         │                                   │
+└─────────────────┬─────────────────┘                                                                                                                                                         └───────────────────────────────────┘
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│   QUERY_PRIMARY_KEY_LOOKUP[38]    │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│          Table: Unitigs           │                                                                                                                                                                                              
+│            Key: y1u._ID           │                                                                                                                                                                                              
+│             Alias: y1u            │                                                                                                                                                                                              
+│      Properties: y1u.sequence     │                                                                                                                                                                                              
+│             y1u.node              │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44205       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     ExecutionTime: 689.532000     │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 968.813000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FLATTEN[37]            │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44205       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 5.307000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 279.281000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[36]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│         NOT_EQUALS(x._ID)         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44205       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 6.499000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 273.974000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[35]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│         NOT_EQUALS(x._ID)         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44205       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 6.669000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 267.475000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[34]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│         NOT_EQUALS(x._ID)         │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44205       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      ExecutionTime: 6.339000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 260.806000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│            FILTER[33]             │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     LESS_THAN_EQUALS(x.node)      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 44207       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     ExecutionTime: 31.722000      │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 254.467000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│   QUERY_PRIMARY_KEY_LOOKUP[32]    │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│           Table: States           │                                                                                                                                                                                              
+│             Key: x._ID            │                                                                                                                                                                                              
+│              Alias: x             │                                                                                                                                                                                              
+│         Properties: x.node        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 88412       │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│     ExecutionTime: 191.845000     │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│       TotalTime: 222.745000       │                                                                                                                                                                                              
+└─────────────────┬─────────────────┘                                                                                                                                                                                              
+┌─────────────────┴─────────────────┐                                                                                                                                                                                              
+│        HASH_JOIN_PROBE[31]        │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│           Keys: y2._ID            │                                                                                                                                                                                              
+│   -----------------------------   │                                                                                                                                                                                              
+│      NumOutputTuples: 88412       │───────────────────┐                                                                                                                                                                          
+│   -----------------------------   │                   │                                                                                                                                                                          
+│     ExecutionTime: 23.739000      │                   │                                                                                                                                                                          
+│   -----------------------------   │                   │                                                                                                                                                                          
+│       TotalTime: 30.900000        │                   │                                                                                                                                                                          
+└─────────────────┬─────────────────┘                   │                                                                                                                                                                          
+┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                                                        
+│            FLATTEN[4]             │ │        HASH_JOIN_BUILD[30]        │                                                                                                                                                        
+│   -----------------------------   │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │           Keys: y2._ID            │                                                                                                                                                        
+│      NumOutputTuples: 40305       │ │          Payloads: x._ID          │                                                                                                                                                        
+│   -----------------------------   │ │              y1u._ID              │                                                                                                                                                        
+│      ExecutionTime: 0.899000      │ │              y1._ID               │                                                                                                                                                        
+│   -----------------------------   │ │               z._ID               │                                                                                                                                                        
+│        TotalTime: 7.161000        │ │              z.node               │                                                                                                                                                        
+│                                   │ │   -----------------------------   │                                                                                                                                                        
+│                                   │ │      NumOutputTuples: 88412       │                                                                                                                                                        
+│                                   │ │   -----------------------------   │                                                                                                                                                        
+│                                   │ │     ExecutionTime: 85.944000      │                                                                                                                                                        
+│                                   │ │   -----------------------------   │                                                                                                                                                        
+│                                   │ │       TotalTime: 137.469000       │                                                                                                                                                        
+└─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                                                                                                        
+┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                                                        
+│         SCAN_REL_TABLE[3]         │ │          SEMI_MASKER[29]          │                                                                                                                                                        
+│   -----------------------------   │ │   -----------------------------   │                                                                                                                                                        
+│            Tables: Of             │ │   Operators: SCAN_REL_TABLE[3]    │                                                                                                                                                        
+│     Direction: (y2u)<-[]-(y2)     │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │      NumOutputTuples: 88412       │                                                                                                                                                        
+│      NumOutputTuples: 40305       │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │      ExecutionTime: 7.320000      │                                                                                                                                                        
+│      ExecutionTime: 1.225000      │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │       TotalTime: 51.525000        │                                                                                                                                                        
+│        TotalTime: 6.262000        │ │                                   │                                                                                                                                                        
+└─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                                                                                                        
+┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                                                        
+│        SCAN_NODE_TABLE[2]         │ │            FILTER[28]             │                                                                                                                                                        
+│   -----------------------------   │ │   -----------------------------   │                                                                                                                                                        
+│          Tables: Unitigs          │ │         NOT_EQUALS(z._ID)         │                                                                                                                                                        
+│            Alias: y2u             │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │      NumOutputTuples: 88412       │                                                                                                                                                        
+│      NumOutputTuples: 20224       │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │      ExecutionTime: 6.419000      │                                                                                                                                                        
+│      ExecutionTime: 5.037000      │ │   -----------------------------   │                                                                                                                                                        
+│   -----------------------------   │ │       TotalTime: 44.205000        │                                                                                                                                                        
+│        TotalTime: 5.037000        │ │                                   │                                                                                                                                                        
+└───────────────────────────────────┘ └─────────────────┬─────────────────┘                                                                                                                                                        
+                                      ┌─────────────────┴─────────────────┐                                                                                                                                                        
+                                      │        HASH_JOIN_PROBE[27]        │                                                                                                                                                        
+                                      │   -----------------------------   │                                                                                                                                                        
+                                      │            Keys: x._ID            │                                                                                                                                                        
+                                      │              y2._ID               │                                                                                                                                                        
+                                      │   -----------------------------   │                                                                                                                                                        
+                                      │      NumOutputTuples: 88412       │───────────────────┐                                                                                                                                    
+                                      │   -----------------------------   │                   │                                                                                                                                    
+                                      │     ExecutionTime: 27.985000      │                   │                                                                                                                                    
+                                      │   -----------------------------   │                   │                                                                                                                                    
+                                      │       TotalTime: 37.786000        │                   │                                                                                                                                    
+                                      └─────────────────┬─────────────────┘                   │                                                                                                                                    
+                                      ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                  
+                                      │            FLATTEN[7]             │ │        HASH_JOIN_BUILD[26]        │                                                                                                                  
+                                      │   -----------------------------   │ │   -----------------------------   │                                                                                                                  
+                                      │   -----------------------------   │ │            Keys: x._ID            │                                                                                                                  
+                                      │      NumOutputTuples: 58549       │ │              y2._ID               │                                                                                                                  
+                                      │   -----------------------------   │ │         Payloads: y1u._ID         │                                                                                                                  
+                                      │      ExecutionTime: 1.287000      │ │              y1._ID               │                                                                                                                  
+                                      │   -----------------------------   │ │               z._ID               │                                                                                                                  
+                                      │        TotalTime: 9.801000        │ │              z.node               │                                                                                                                  
+                                      │                                   │ │   -----------------------------   │                                                                                                                  
+                                      │                                   │ │      NumOutputTuples: 141895      │                                                                                                                  
+                                      │                                   │ │   -----------------------------   │                                                                                                                  
+                                      │                                   │ │     ExecutionTime: 86.411000      │                                                                                                                  
+                                      │                                   │ │   -----------------------------   │                                                                                                                  
+                                      │                                   │ │       TotalTime: 127.865000       │                                                                                                                  
+                                      └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                                                                  
+                                      ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                  
+                                      │         SCAN_REL_TABLE[6]         │ │            FLATTEN[25]            │                                                                                                                  
+                                      │   -----------------------------   │ │   -----------------------------   │                                                                                                                  
+                                      │            Tables: To             │ │   -----------------------------   │                                                                                                                  
+                                      │      Direction: (x)-[]->(y2)      │ │      NumOutputTuples: 86212       │                                                                                                                  
+                                      │   -----------------------------   │ │   -----------------------------   │                                                                                                                  
+                                      │      NumOutputTuples: 58549       │ │      ExecutionTime: 7.116000      │                                                                                                                  
+                                      │   -----------------------------   │ │   -----------------------------   │                                                                                                                  
+                                      │      ExecutionTime: 6.451000      │ │       TotalTime: 41.454000        │                                                                                                                  
+                                      │   -----------------------------   │ │                                   │                                                                                                                  
+                                      │        TotalTime: 8.514000        │ │                                   │                                                                                                                  
+                                      └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                                                                  
+                                      ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                                                                  
+                                      │        SCAN_NODE_TABLE[5]         │ │          SEMI_MASKER[24]          │                                                                                                                  
+                                      │   -----------------------------   │ │   -----------------------------   │                                                                                                                  
+                                      │          Tables: States           │ │   Operators: SCAN_REL_TABLE[6]    │                                                                                                                  
+                                      │             Alias: x              │ │   -----------------------------   │                                                                                                                  
+                                      │   -----------------------------   │ │      NumOutputTuples: 97924       │                                                                                                                  
+                                      │      NumOutputTuples: 40370       │ │   -----------------------------   │                                                                                                                  
+                                      │   -----------------------------   │ │     ExecutionTime: 15.689000      │                                                                                                                  
+                                      │      ExecutionTime: 2.063000      │ │   -----------------------------   │                                                                                                                  
+                                      │   -----------------------------   │ │       TotalTime: 34.338000        │                                                                                                                  
+                                      │        TotalTime: 2.063000        │ │                                   │                                                                                                                  
+                                      └───────────────────────────────────┘ └─────────────────┬─────────────────┘                                                                                                                  
+                                                                            ┌─────────────────┴─────────────────┐                                                                                                                  
+                                                                            │          SEMI_MASKER[23]          │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │   Operators: SCAN_NODE_TABLE[5]   │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │      NumOutputTuples: 86212       │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │      ExecutionTime: 5.846000      │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │       TotalTime: 18.649000        │                                                                                                                  
+                                                                            └─────────────────┬─────────────────┘                                                                                                                  
+                                                                            ┌─────────────────┴─────────────────┐                                                                                                                  
+                                                                            │        HASH_JOIN_PROBE[22]        │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │           Keys: y1._ID            │                                                                                                                  
+                                                                            │   -----------------------------   │                                                                                                                  
+                                                                            │      NumOutputTuples: 58557       │───────────────────┐                                                                                              
+                                                                            │   -----------------------------   │                   │                                                                                              
+                                                                            │      ExecutionTime: 7.573000      │                   │                                                                                              
+                                                                            │   -----------------------------   │                   │                                                                                              
+                                                                            │       TotalTime: 12.803000        │                   │                                                                                              
+                                                                            └─────────────────┬─────────────────┘                   │                                                                                              
+                                                                            ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                            
+                                                                            │            FLATTEN[10]            │ │        HASH_JOIN_BUILD[21]        │                                                                            
+                                                                            │   -----------------------------   │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │           Keys: y1._ID            │                                                                            
+                                                                            │      NumOutputTuples: 40305       │ │          Payloads: z._ID          │                                                                            
+                                                                            │   -----------------------------   │ │              z.node               │                                                                            
+                                                                            │      ExecutionTime: 0.322000      │ │              y2._ID               │                                                                            
+                                                                            │   -----------------------------   │ │               x._ID               │                                                                            
+                                                                            │        TotalTime: 5.230000        │ │   -----------------------------   │                                                                            
+                                                                            │                                   │ │      NumOutputTuples: 58557       │                                                                            
+                                                                            │                                   │ │   -----------------------------   │                                                                            
+                                                                            │                                   │ │     ExecutionTime: 46.977000      │                                                                            
+                                                                            │                                   │ │   -----------------------------   │                                                                            
+                                                                            │                                   │ │       TotalTime: 166.603000       │                                                                            
+                                                                            └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                            
+                                                                            ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                            
+                                                                            │         SCAN_REL_TABLE[9]         │ │          SEMI_MASKER[20]          │                                                                            
+                                                                            │   -----------------------------   │ │   -----------------------------   │                                                                            
+                                                                            │            Tables: Of             │ │   Operators: SCAN_REL_TABLE[9]    │                                                                            
+                                                                            │     Direction: (y1u)<-[]-(y1)     │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │      NumOutputTuples: 58557       │                                                                            
+                                                                            │      NumOutputTuples: 40305       │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │      ExecutionTime: 4.002000      │                                                                            
+                                                                            │      ExecutionTime: 4.639000      │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │       TotalTime: 119.626000       │                                                                            
+                                                                            │        TotalTime: 4.908000        │ │                                   │                                                                            
+                                                                            └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                                                            
+                                                                            ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                                                            
+                                                                            │        SCAN_NODE_TABLE[8]         │ │            FILTER[19]             │                                                                            
+                                                                            │   -----------------------------   │ │   -----------------------------   │                                                                            
+                                                                            │          Tables: Unitigs          │ │         NOT_EQUALS(z._ID)         │                                                                            
+                                                                            │            Alias: y1u             │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │      NumOutputTuples: 58557       │                                                                            
+                                                                            │      NumOutputTuples: 20224       │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │      ExecutionTime: 2.459000      │                                                                            
+                                                                            │      ExecutionTime: 0.269000      │ │   -----------------------------   │                                                                            
+                                                                            │   -----------------------------   │ │       TotalTime: 115.624000       │                                                                            
+                                                                            │        TotalTime: 0.269000        │ │                                   │                                                                            
+                                                                            └───────────────────────────────────┘ └─────────────────┬─────────────────┘                                                                            
+                                                                                                                  ┌─────────────────┴─────────────────┐                                                                            
+                                                                                                                  │        HASH_JOIN_PROBE[18]        │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │           Keys: y1._ID            │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │      NumOutputTuples: 58558       │───────────────────┐                                                        
+                                                                                                                  │   -----------------------------   │                   │                                                        
+                                                                                                                  │      ExecutionTime: 4.927000      │                   │                                                        
+                                                                                                                  │   -----------------------------   │                   │                                                        
+                                                                                                                  │       TotalTime: 113.165000       │                   │                                                        
+                                                                                                                  └─────────────────┬─────────────────┘                   │                                                        
+                                                                                                                  ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                      
+                                                                                                                  │            FLATTEN[14]            │ │        HASH_JOIN_BUILD[17]        │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │   -----------------------------   │ │           Keys: y1._ID            │                                      
+                                                                                                                  │      NumOutputTuples: 58633       │ │          Payloads: x._ID          │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │      ExecutionTime: 1.927000      │ │      NumOutputTuples: 40382       │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │       TotalTime: 108.238000       │ │     ExecutionTime: 19.076000      │                                      
+                                                                                                                  │                                   │ │   -----------------------------   │                                      
+                                                                                                                  │                                   │ │       TotalTime: 24.652000        │                                      
+                                                                                                                  └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                      
+                                                                                                                  ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                      
+                                                                                                                  │        SCAN_REL_TABLE[13]         │ │        SCAN_REL_TABLE[16]         │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │            Tables: To             │ │            Tables: To             │                                      
+                                                                                                                  │      Direction: (z)<-[]-(y2)      │ │      Direction: (y1)<-[]-(x)      │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │      NumOutputTuples: 58643       │ │      NumOutputTuples: 58633       │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │     ExecutionTime: 104.073000     │ │      ExecutionTime: 4.738000      │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │       TotalTime: 106.311000       │ │        TotalTime: 5.576000        │                                      
+                                                                                                                  └─────────────────┬─────────────────┘ └─────────────────┬─────────────────┘                                      
+                                                                                                                  ┌─────────────────┴─────────────────┐ ┌─────────────────┴─────────────────┐                                      
+                                                                                                                  │        SCAN_REL_TABLE[12]         │ │        SCAN_NODE_TABLE[15]        │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │            Tables: To             │ │          Tables: States           │                                      
+                                                                                                                  │      Direction: (z)<-[]-(y1)      │ │             Alias: y1             │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │      NumOutputTuples: 58633       │ │      NumOutputTuples: 40448       │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │      ExecutionTime: 0.850000      │ │      ExecutionTime: 0.838000      │                                      
+                                                                                                                  │   -----------------------------   │ │   -----------------------------   │                                      
+                                                                                                                  │        TotalTime: 2.238000        │ │        TotalTime: 0.838000        │                                      
+                                                                                                                  └─────────────────┬─────────────────┘ └───────────────────────────────────┘                                      
+                                                                                                                  ┌─────────────────┴─────────────────┐                                                                            
+                                                                                                                  │        SCAN_NODE_TABLE[11]        │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │          Tables: States           │                                                                            
+                                                                                                                  │             Alias: z              │                                                                            
+                                                                                                                  │        Properties: z.node         │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │      NumOutputTuples: 40448       │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │      ExecutionTime: 1.388000      │                                                                            
+                                                                                                                  │   -----------------------------   │                                                                            
+                                                                                                                  │        TotalTime: 1.388000        │                                                                            
+                                                                                                                  └───────────────────────────────────┘                                                                            
+

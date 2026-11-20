@@ -1,0 +1,19 @@
+duckdb20 gp01>gp02 [Gene]: 74 
+duckdb20 gp02>gp01 [Gene]: 74 
+duckdb20 gp04>gp05 [Gene]: 134 
+duckdb20 gp05>gp04 [Gene]: 134 
+duckdb20 gp02>gp03 [Gene]: 76 
+duckdb20 gp03>gp02 [Gene]: 76 
+duckdb20 gp01>gp11 [None]: 7984 
+duckdb20 gp11>gp01 [None]: 7984 
+duckdb20 gp04>gp10 [None]: 1868 
+duckdb20 gp10>gp04 [None]: 1868 
+duckdb20 gp03>gp11 [None]: 3377 
+duckdb20 gp11>gp03 [None]: 3377 
+duckdb20 gp01>gp11 [Gene]: 
+duckdb20 gp11>gp01 [Gene]: 
+duckdb20 gp04>gp10 [Gene]: 
+duckdb20 gp10>gp04 [Gene]: 
+duckdb20 gp03>gp11 [Gene]: 
+duckdb20 gp11>gp03 [Gene]: 
+duckdb20 gp01>gp01 [Gene]: 31 

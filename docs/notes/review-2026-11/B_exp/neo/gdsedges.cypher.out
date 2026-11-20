@@ -1,0 +1,8 @@
++---------------------------------+
+| count(*) | topedges | downedges |
++---------------------------------+
+| 58632    | 20982    | 20666     |
++---------------------------------+
+
+1 row
+ready to start consuming query after 1 ms, results consumed after another 43552 ms

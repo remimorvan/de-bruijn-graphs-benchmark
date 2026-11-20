@@ -1,0 +1,88 @@
+Pipelines Finished: 1/0
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1Aresult
+Table Unitigs has been created.
+Pipelines Finished: 1/0
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1Aresult
+Table Colours has been created.
+Pipelines Finished: 0/1
+Current Pipeline Progress: 3%
+[1ACurrent Pipeline Progress: 8%
+[1ACurrent Pipeline Progress: 10%
+[1ACurrent Pipeline Progress: 13%
+[1ACurrent Pipeline Progress: 16%
+[1ACurrent Pipeline Progress: 18%
+[1ACurrent Pipeline Progress: 23%
+[1ACurrent Pipeline Progress: 24%
+[1ACurrent Pipeline Progress: 26%
+[1ACurrent Pipeline Progress: 28%
+[1ACurrent Pipeline Progress: 29%
+[1ACurrent Pipeline Progress: 32%
+[1ACurrent Pipeline Progress: 33%
+[1ACurrent Pipeline Progress: 35%
+[1ACurrent Pipeline Progress: 37%
+[1ACurrent Pipeline Progress: 40%
+[1ACurrent Pipeline Progress: 41%
+[1ACurrent Pipeline Progress: 42%
+[1ACurrent Pipeline Progress: 44%
+[1ACurrent Pipeline Progress: 47%
+[1ACurrent Pipeline Progress: 48%
+[1ACurrent Pipeline Progress: 51%
+[1ACurrent Pipeline Progress: 54%
+[1ACurrent Pipeline Progress: 56%
+[1ACurrent Pipeline Progress: 57%
+[1ACurrent Pipeline Progress: 59%
+[1ACurrent Pipeline Progress: 61%
+[1ACurrent Pipeline Progress: 63%
+[1ACurrent Pipeline Progress: 64%
+[1ACurrent Pipeline Progress: 65%
+[1ACurrent Pipeline Progress: 66%
+[1ACurrent Pipeline Progress: 70%
+[1ACurrent Pipeline Progress: 72%
+[1ACurrent Pipeline Progress: 73%
+[1ACurrent Pipeline Progress: 75%
+[1ACurrent Pipeline Progress: 76%
+[1ACurrent Pipeline Progress: 78%
+[1ACurrent Pipeline Progress: 79%
+[1ACurrent Pipeline Progress: 81%
+[1ACurrent Pipeline Progress: 83%
+[1ACurrent Pipeline Progress: 84%
+[1ACurrent Pipeline Progress: 85%
+[1ACurrent Pipeline Progress: 87%
+[1ACurrent Pipeline Progress: 89%
+[1ACurrent Pipeline Progress: 91%
+[1ACurrent Pipeline Progress: 93%
+[1ACurrent Pipeline Progress: 94%
+[1ACurrent Pipeline Progress: 100%
+[1A[2K[1APipelines Finished: 1/1
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1APipelines Finished: 0/1
+Current Pipeline Progress: 1%
+[1ACurrent Pipeline Progress: 15%
+[1ACurrent Pipeline Progress: 75%
+[1ACurrent Pipeline Progress: 95%
+[1ACurrent Pipeline Progress: 100%
+[2A[2K[1B[2K[1Aresult,skipped_duplicate_pk_count,skipped_duplicate_pks
+20224 tuples have been copied to the Unitigs table.,0,[]
+Pipelines Finished: 0/1
+Current Pipeline Progress: 100%
+[1A[2K[1APipelines Finished: 1/1
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1APipelines Finished: 0/1
+Current Pipeline Progress: 1%
+[1ACurrent Pipeline Progress: 15%
+[1ACurrent Pipeline Progress: 75%
+[1ACurrent Pipeline Progress: 95%
+[1ACurrent Pipeline Progress: 100%
+[2A[2K[1B[2K[1Aresult,skipped_duplicate_pk_count,skipped_duplicate_pks
+2048 tuples have been copied to the Colours table.,0,[]
+Pipelines Finished: 1/0
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1Aresult
+Table HasColour has been created.
+Error: Binder exception: No file found that matches the pattern: /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/e_scratch/chunk_aa.csv /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/e_scratch/chunk_ab.csv /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/e_scratch/chunk_ac.csv /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/e_scratch/chunk_ad.csv .
+Pipelines Finished: 1/1
+Current Pipeline Progress: 0%
+[2A[2K[1B[2K[1ACOUNT_STAR()
+0

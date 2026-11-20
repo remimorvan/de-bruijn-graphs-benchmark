@@ -1,0 +1,22 @@
+Starting a server on /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_000256g_k31_f1.qlever (-m 4014 MB)...
+Ready: http://127.0.0.1:54727/ (access token c3bae64b675a1b295fc0ff5ff3440a08)
+gp01>gp02 [Gene]: [output 74 ] 0.18 s
+gp02>gp01 [Gene]: [output 74 ] 0.15 s
+gp04>gp05 [Gene]: [output 134 ] 0.13 s
+gp05>gp04 [Gene]: [output 134 ] 0.13 s
+gp02>gp03 [Gene]: [output 76 ] 0.13 s
+gp03>gp02 [Gene]: [output 76 ] 0.15 s
+gp01>gp11 [None]: [{     "exception": "Tried to allocate 42768 B, but only 8712 B were available",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX vi] 1.03 s
+gp11>gp01 [None]: [{     "exception": "Tried to allocate 13440 B, but only 11896 B were available",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX v] 1.0 s
+gp04>gp10 [None]: [{     "exception": "Tried to allocate 72768 B, but only 65496 B were available",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX v] 1.25 s
+gp10>gp04 [None]: [{     "exception": "Operation timed out. Last operation: PathSearch",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX view: <https] 30.04 s
+gp03>gp11 [None]: [{     "exception": "Tried to allocate 73848 B, but only 3416 B were available",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX vi] 1.1 s
+gp11>gp03 [None]: [{     "exception": "Tried to allocate 5832 B, but only 2984 B were available",     "query": "PREFIX : <http://dbgbench/>\nPREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>\nPREFIX vie] 1.28 s
+gp01>gp11 [Gene]: [output  ] 0.14 s
+gp11>gp01 [Gene]: [output  ] 0.15 s
+gp04>gp10 [Gene]: [output  ] 0.13 s
+gp10>gp04 [Gene]: [output  ] 0.12 s
+gp03>gp11 [Gene]: [output  ] 0.12 s
+gp11>gp03 [Gene]: [output  ] 0.13 s
+gp01>gp01 [Gene]: [output  ] 0.16 s
+Stopping the server...

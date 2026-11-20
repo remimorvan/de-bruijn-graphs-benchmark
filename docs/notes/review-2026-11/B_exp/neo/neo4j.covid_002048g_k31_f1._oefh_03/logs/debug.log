@@ -1,0 +1,863 @@
+2026-11-17 20:52:49.900+0000 INFO  [o.n.g.f.m.GlobalModule] Logging config in use: File '/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/conf/server-logs.xml'
+2026-11-17 20:52:50.279+0000 WARN  [o.n.i.p.PageCache] Reflection access to java.nio.DirectByteBuffer is not available, using fallback mode. This could have negative impact on performance and memory usage. Consider adding --add-opens=java.base/java.nio=ALL-UNNAMED to VM options.
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                ********************************************************************************
+                                                                                             [ System diagnostics ]                             
+                                                                ********************************************************************************
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                         [ System memory information ]                          
+                                                                --------------------------------------------------------------------------------
+                                                                Total Physical memory: 16.00GiB
+                                                                Free Physical memory: 5.323GiB
+                                                                Committed virtual memory: 420.9GiB
+                                                                Total swap space: 8.000GiB
+                                                                Free swap space: 1.579GiB
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                           [ JVM memory information ]                           
+                                                                --------------------------------------------------------------------------------
+                                                                Free  memory: 3.967GiB
+                                                                Total memory: 4.000GiB
+                                                                Max   memory: 4.000GiB
+                                                                Garbage Collector: G1 Young Generation: [G1 Eden Space, G1 Survivor Space, G1 Old Gen]
+                                                                Garbage Collector: G1 Concurrent GC: [G1 Old Gen]
+                                                                Garbage Collector: G1 Old Generation: [G1 Eden Space, G1 Survivor Space, G1 Old Gen]
+                                                                Memory Pool: CodeHeap 'non-nmethods' (Non-heap memory): committed=2.438MiB, used=1.405MiB, max=5.578MiB, threshold=0B
+                                                                Memory Pool: Metaspace (Non-heap memory): committed=22.13MiB, used=21.77MiB, max=-1B, threshold=0B
+                                                                Memory Pool: CodeHeap 'profiled nmethods' (Non-heap memory): committed=4.813MiB, used=4.787MiB, max=117.2MiB, threshold=0B
+                                                                Memory Pool: Compressed Class Space (Non-heap memory): committed=2.500MiB, used=2.337MiB, max=1.000GiB, threshold=0B
+                                                                Memory Pool: G1 Eden Space (Heap memory): committed=216.0MiB, used=6.000MiB, max=-1B, threshold=?
+                                                                Memory Pool: G1 Old Gen (Heap memory): committed=3.787GiB, used=24.95MiB, max=4.000GiB, threshold=0B
+                                                                Memory Pool: G1 Survivor Space (Heap memory): committed=2.000MiB, used=2.000MiB, max=-1B, threshold=?
+                                                                Memory Pool: CodeHeap 'non-profiled nmethods' (Non-heap memory): committed=2.438MiB, used=1.122MiB, max=117.2MiB, threshold=0B
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                        [ Operating system information ]                        
+                                                                --------------------------------------------------------------------------------
+                                                                Operating System: Mac OS X; version: 26.6.2; arch: aarch64; cpus: 8
+                                                                Max number of file descriptors: 1048576
+                                                                Number of open file descriptors: 234
+                                                                Process id: 34387
+                                                                Byte order: LITTLE_ENDIAN
+                                                                Local timezone: Europe/Paris
+                                                                Memory page size: 16384
+                                                                Unaligned memory access allowed: true
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                              [ JVM information ]                               
+                                                                --------------------------------------------------------------------------------
+                                                                VM Name: OpenJDK 64-Bit Server VM
+                                                                VM Vendor: Eclipse Adoptium
+                                                                VM Version: 21.0.12.1+1-LTS
+                                                                JIT compiler: HotSpot 64-Bit Tiered Compilers
+                                                                VM Arguments: [-XX:+ExitOnOutOfMemoryError, -Dfile.encoding=UTF-8, -Xms4194304k, -Xmx4194304k]
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+
+                                                                --------------------------------------------------------------------------------
+                                                                                               [ Java classpath ]                               
+                                                                --------------------------------------------------------------------------------
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-schema-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-annotations-2.22.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-ssl-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-common-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-wal-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v25-ast-factory-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-parser-ast-common-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-concurrent-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jline-terminal-3.21.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-ee-webapp-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-module-jaxb-annotations-2.22.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/stax-ex-1.8.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bootcheck-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-client-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-cache-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-resolver-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/log4j-api-2.26.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jctools-core-4.0.5.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-slotted-runtime-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/ipaddress-5.5.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-handler-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-kernel-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-lang3-3.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.inject-2.6.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-event-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-graphdb-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-server-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-container-servlet-core-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-cache-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v5-ast-factory-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-lock-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/picocli-4.7.6.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-common-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-native-epoll-4.1.137.Final-linux-aarch_64.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-io-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-crypto-cipher-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/slf4j-api-2.0.9.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-server-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bolt-connection-routed-12.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-physical-planning-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-dbms-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-jaxrs-json-provider-2.22.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-fulltext-index-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-encoding-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bolt-5.26.31.jar
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-format-structures-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-lang-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-ir-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-diagnostics-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-planner-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-floor-1.62.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-native-kqueue-4.1.137.Final-osx-x86_64.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/reactive-streams-1.0.4.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-consistency-check-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-procedure-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-http2-hpack-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/scala-library-2.13.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-session-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/FastInfoset-1.2.16.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-native-unix-common-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-jackson-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/lucene-analysis-common-9.11.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.activation-api-1.2.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-graph-algo-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-io-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-native-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-layout-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-config-core-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/hk2-api-2.6.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/eclipse-collections-11.1.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-fabric-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-alpn-server-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-hadoop-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds-2.13.13/neo4j-graph-data-science-2.13.13.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-notifications-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/kiama_2.13-2.5.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-capabilities-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-values-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-import-util-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/argparse4j-0.9.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-parser-factory-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-csv-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-push-to-cloud-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-ast-factory-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-text-1.12.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.ws.rs-api-2.1.6.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-config-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/javassist-3.30.2-GA.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-ast-factory-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/reactor-core-3.7.12.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-kernel-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.annotation-api-1.3.5.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-jaxrs-base-2.22.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-ee8-nested-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jline-reader-3.21.0.jar
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-ast-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v5-antlr-parser-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/antlr4-runtime-4.13.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-crypto-core-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/javax.annotation-api-1.3.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-javacc-parser-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-xml-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-native-kqueue-4.1.137.Final-osx-aarch_64.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-native-epoll-4.1.137.Final-linux-x86_64.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-classes-epoll-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-codec-1.17.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/hadoop-common-3.5.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-common-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/snappy-java-1.1.10.8.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/annotations-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/zstd-jni-1.5.6-6.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-interpreted-runtime-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/hk2-locator-2.6.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-macros-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/caffeine-3.1.8.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jPowerShell-3.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-slf4j-provider-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-ee8-security-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-core-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-util-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-front-end-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.xml.bind-api-2.3.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-security-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-databind-2.22.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jProcesses-1.6.5.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v25-antlr-parser-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-index-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jaxb-runtime-2.3.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/log4j-core-2.26.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-java-driver-5.28.15.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jaxb-api-2.2.12.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-collections-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-codec-http-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-servlet-api-4.0.9.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-token-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jline-terminal-jansi-3.21.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/log4j-layout-template-json-2.26.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-resource-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-unsafe-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/istack-commons-runtime-3.0.8.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jna-5.15.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-gql-status-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/server-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/scala-collection-contrib_2.13-0.3.0.jar
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-expression-evaluator-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v5-literal-interpreter-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-ee8-webapp-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-exceptions-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-id-generator-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/zstd-proxy-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/parquet-column-1.18.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/magnolia_2.13-1.1.8.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-storage-engine-util-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-data-collector-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-import-api-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-http2-server-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jts-core-1.20.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-dsl-2024.2.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-tcnative-classes-2.0.81.Final.jar
+                                                                 [classpath] /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/conf/*
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-codec-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bolt-connection-pooled-12.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v25-parser-listener-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cloud-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-v5-parser-listener-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jakarta.validation-api-2.0.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bolt-connection-netty-12.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/lucene-queryparser-9.11.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-planner-spi-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-codegen-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jettison-1.5.4.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jackson-core-2.22.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-udc-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jansi-2.4.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-io-2.17.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-rewriting-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-logical-plans-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-server-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-security-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/scala-reflect-2.13.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-import-tool-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-logging-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-compress-1.27.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-bolt-connection-12.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-configuration2-2.15.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-expressions-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-buffer-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-http-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-shell-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-ee8-servlet-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-rendering-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-http2-common-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/lucene-backward-codecs-9.11.1.jar
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-common-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-container-servlet-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/txw2-2.3.2.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-configuration-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-parser-common-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jersey-hk2-2.46.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/lucene-core-9.11.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/WMI4Java-1.6.3.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-lucene-index-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/hk2-utils-2.6.1.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/commons-logging-1.3.4.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-monitoring-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-util-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/jetty-alpn-java-server-12.1.11.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-cypher-runtime-util-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-query-router-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/eclipse-collections-api-11.1.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/shiro-crypto-hash-3.0.0.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-command-line-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-antlr-common-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/netty-transport-classes-kqueue-4.1.137.Final.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/cypher-antlr-ast-common-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-record-storage-engine-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-procedure-5.26.31.jar
+                                                                 [classpath] /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j-community-5.26.31/lib/neo4j-spatial-index-5.26.31.jar
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                                [ Library path ]                                
+                                                                --------------------------------------------------------------------------------
+                                                                /Users/rmorvan/Library/Java/Extensions
+                                                                /Library/Java/Extensions
+                                                                /Network/Library/Java/Extensions
+                                                                /System/Library/Java/Extensions
+                                                                /usr/lib/java
+                                                                /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                             [ System properties ]                              
+                                                                --------------------------------------------------------------------------------
+                                                                sun.jnu.encoding = UTF-8
+                                                                sun.arch.data.model = 64
+                                                                user.timezone = Europe/Paris
+                                                                sun.java.launcher = SUN_STANDARD
+                                                                user.country = FR
+                                                                sun.boot.library.path = /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/jdk-21.0.12.1+1/Contents/Home/lib
+                                                                sun.java.command = org.neo4j.server.CommunityEntryPoint --home-dir=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j --config-dir=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/conf --console-mode
+                                                                jdk.debug = release
+                                                                sun.cpu.endian = little
+                                                                user.home = /Users/rmorvan
+                                                                user.language = fr
+                                                                file.separator = /
+                                                                apple.awt.application.name = CommunityEntryPoint
+                                                                sun.management.compiler = HotSpot 64-Bit Tiered Compilers
+                                                                user.name = rmorvan
+                                                                stdout.encoding = UTF-8
+                                                                path.separator = :
+                                                                file.encoding = UTF-8
+                                                                jnidispatch.path = /Users/rmorvan/Library/Caches/JNA/temp/jna3776441125103865842.tmp
+                                                                jna.loaded = true
+                                                                user.dir = /Users/rmorvan/research/de-bruijn-graphs-benchmark/code
+                                                                native.encoding = UTF-8
+                                                                stderr.encoding = UTF-8
+                                                                sun.io.unicode.encoding = UnicodeBig
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                      [ (IANA) TimeZone database version ]                      
+                                                                --------------------------------------------------------------------------------
+                                                                  TimeZone version: 2026b (available for 604 zone identifiers)
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                            [ Network information ]                             
+                                                                --------------------------------------------------------------------------------
+                                                                Interface utun5:
+                                                                    address: fe80:0:0:0:eed2:d0b3:6907:accb%utun5
+                                                                Interface utun4:
+                                                                    address: fe80:0:0:0:13ac:88a6:53e5:3830%utun4
+                                                                Interface utun3:
+                                                                    address: fe80:0:0:0:ce81:b1c:bd2c:69e%utun3
+                                                                Interface utun2:
+                                                                    address: fe80:0:0:0:2df9:b2ba:eb09:1cdf%utun2
+                                                                Interface utun1:
+                                                                    address: fe80:0:0:0:2fdd:4026:a3ab:1ae5%utun1
+                                                                Interface utun0:
+                                                                    address: fe80:0:0:0:6312:3e87:abc7:514a%utun0
+                                                                Interface llw0:
+                                                                    address: fe80:0:0:0:c4f6:c3ff:fe9e:8de1%llw0
+                                                                Interface awdl0:
+                                                                    address: fe80:0:0:0:c4f6:c3ff:fe9e:8de1%awdl0
+                                                                Interface en0:
+                                                                    address: 2a01:cb19:742:1800:de5:a3df:597a:7f53%en0
+                                                                    address: 2a01:cb19:742:1800:10c4:1abd:b23e:a6a7%en0
+                                                                    address: fe80:0:0:0:8ff:d90:aaa3:847%en0
+                                                                    address: 192.168.1.14
+                                                                Interface lo0:
+                                                                    address: fe80:0:0:0:0:0:0:1%lo0
+                                                                    address: 0:0:0:0:0:0:0:1%lo0
+                                                                    address: 127.0.0.1
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                         [ Native access information ]                          
+                                                                --------------------------------------------------------------------------------
+                                                                Native access details: Native access is not available for current platform.
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                                [ DBMS config ]                                 
+                                                                --------------------------------------------------------------------------------
+                                                                DBMS provided settings:
+                                                                dbms.security.auth_enabled=false
+                                                                dbms.security.procedures.unrestricted=gds.*
+                                                                server.bolt.listen_address=127.0.0.1:54892
+                                                                server.databases.default_to_read_only=true
+                                                                server.default_listen_address=127.0.0.1
+                                                                server.directories.data=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j
+                                                                server.directories.logs=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/logs
+                                                                server.directories.neo4j_home=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j
+                                                                server.directories.plugins=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds
+                                                                server.directories.run=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/run
+                                                                server.http.enabled=false
+                                                                server.https.enabled=false
+                                                                server.jvm.additional=-XX:+ExitOnOutOfMemoryError
+                                                                server.memory.heap.initial_size=4.00GiB
+                                                                server.memory.heap.max_size=4.00GiB
+                                                                server.memory.pagecache.size=4.00GiB
+                                                                Directories in use:
+                                                                server.directories.dumps.root=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/dumps
+                                                                server.directories.import=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j
+                                                                server.directories.lib=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/lib
+                                                                server.directories.licenses=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/licenses
+                                                                server.directories.logs=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/logs
+                                                                server.directories.neo4j_home=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j
+                                                                server.directories.plugins=/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds
+                                                                server.directories.run=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/run
+                                                                server.directories.script.root=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/scripts
+                                                                server.directories.transaction.logs.root=/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/transactions
+                                                                
+2026-11-17 20:52:50.615+0000 INFO  [o.n.i.d.DiagnosticsManager] 
+                                                                --------------------------------------------------------------------------------
+                                                                                                 [ Packaging ]                                  
+                                                                --------------------------------------------------------------------------------
+                                                                Edition: Community
+                                                                Package Type: tar
+                                                                
+2026-11-17 20:52:50.641+0000 INFO  [o.n.d.i.DefaultIdentityModule] Found ServerId on disk: ServerId{2a258dbc} (2a258dbc-15ae-4ef5-a50e-6b4bd2961d52)
+2026-11-17 20:52:50.641+0000 INFO  [o.n.d.i.DefaultIdentityModule] This instance is ServerId{2a258dbc} (2a258dbc-15ae-4ef5-a50e-6b4bd2961d52)
+2026-11-17 20:52:52.199+0000 INFO  [o.n.d.d.DatabaseLifecycles] Creating 'DatabaseId{00000000[system]}'.
+2026-11-17 20:52:52.543+0000 INFO  [c.n.g.e.GraphDataScienceExtension] GDS license file: null
+2026-11-17 20:52:52.544+0000 INFO  [c.n.g.e.GraphDataScienceExtension] GDS license state: unlicensed
+2026-11-17 20:52:52.545+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Prometheus: disabled
+2026-11-17 20:52:52.545+0000 WARN  [c.n.g.e.GraphDataScienceExtension] GDS metrics disabled
+2026-11-17 20:52:52.548+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Progress tracking: enabled
+2026-11-17 20:52:52.548+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Memory usage guard: minimum estimate
+2026-11-17 20:52:52.552+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register GDS Memory Facade...
+2026-11-17 20:52:52.552+0000 INFO  [c.n.g.e.GraphDataScienceExtension] GDS Memory Facade registered.
+2026-11-17 20:52:52.557+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Building Graph Data Science extension...
+2026-11-17 20:52:52.559+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Graph Data Science...
+2026-11-17 20:52:52.559+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Graph Data Science registered.
+2026-11-17 20:52:52.559+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Metrics...
+2026-11-17 20:52:52.559+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Metrics registered.
+2026-11-17 20:52:52.560+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Model Catalog...
+2026-11-17 20:52:52.560+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Model Catalog registered.
+2026-11-17 20:52:52.560+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Task Registry Factory...
+2026-11-17 20:52:52.560+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Task Registry Factory registered.
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Task Store...
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Task Store registered.
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register User Log Registry Factory...
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] User Log Registry Factory registered.
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Graph Data Science extension built.
+2026-11-17 20:52:52.561+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Building Graph Data Science Extras extension...
+2026-11-17 20:52:52.562+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Register Graph Data Science Extras...
+2026-11-17 20:52:52.563+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Graph Data Science Extras registered.
+2026-11-17 20:52:52.563+0000 INFO  [c.n.g.e.GraphDataScienceExtension] Graph Data Science Extras extension built.
+2026-11-17 20:52:52.801+0000 INFO  [o.n.b.BoltServer] Using connector transport KQueue
+2026-11-17 20:52:52.859+0000 INFO  [o.n.b.BoltServer] Configured external Bolt connector with listener address /127.0.0.1:54892
+2026-11-17 20:52:52.860+0000 INFO  [o.n.b.BoltServer] Bolt server loaded
+2026-11-17 20:52:52.868+0000 INFO  [o.n.d.d.DatabaseLifecycles] Starting 'DatabaseId{00000000[system]}'.
+2026-11-17 20:52:53.873+0000 INFO  [o.n.k.i.t.l.f.c.CheckpointLogFile] [system/00000000] Scanning log file with version 0 for checkpoint entries
+2026-11-17 20:52:53.916+0000 INFO  [o.n.k.i.s.f.RecordFormatSelector] [system/00000000] Selected RecordFormat:PageAlignedV5_0[aligned-1.1] record format from store /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/databases/system
+2026-11-17 20:52:53.916+0000 INFO  [o.n.k.i.s.f.RecordFormatSelector] [system/00000000] Selected format from the store files: RecordFormat:PageAlignedV5_0[aligned-1.1]
+2026-11-17 20:52:54.266+0000 INFO  [o.n.i.d.DiagnosticsManager] [system/00000000] 
+                                                                [system/00000000] ********************************************************************************
+                                                                [system/00000000]                               [ Database: system ]                              
+                                                                [system/00000000] ********************************************************************************
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000]                                   [ Version ]                                   
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000] DBMS: community record-aligned-1.1
+                                                                [system/00000000] Kernel version: 5.26.31
+                                                                [system/00000000] 
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000]                                 [ Store files ]                                 
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000] Disk space on partition (Total / Free / Free %): 494384795648 / 18351591424 / 3
+                                                                [system/00000000] Storage files stored on file store: apfs
+                                                                [system/00000000] Storage files: (filename : modification date - size)
+                                                                [system/00000000]   database_lock: 2026-11-17 20:50:09.413+0000 - 0B
+                                                                [system/00000000]   neostore: 2026-11-17 20:50:09.414+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.counts.db: 2026-11-17 20:52:54.095+0000 - 48.00KiB
+                                                                [system/00000000]   neostore.indexstats.db: 2026-11-17 20:52:54.115+0000 - 48.00KiB
+                                                                [system/00000000]   neostore.labeltokenstore.db: 2026-11-17 20:50:09.428+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.labeltokenstore.db.id: 2026-11-17 20:52:54.061+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.labeltokenstore.db.names: 2026-11-17 20:50:09.417+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.labeltokenstore.db.names.id: 2026-11-17 20:52:54.055+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.nodestore.db: 2026-11-17 20:50:09.429+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.nodestore.db.id: 2026-11-17 20:52:53.978+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.nodestore.db.labels: 2026-11-17 20:50:09.429+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.nodestore.db.labels.id: 2026-11-17 20:52:53.961+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.propertystore.db: 2026-11-17 20:50:09.415+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.propertystore.db.arrays: 2026-11-17 20:50:09.414+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.propertystore.db.arrays.id: 2026-11-17 20:52:54.003+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.propertystore.db.id: 2026-11-17 20:52:54.009+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.propertystore.db.index: 2026-11-17 20:50:09.426+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.propertystore.db.index.id: 2026-11-17 20:52:53.992+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.propertystore.db.index.keys: 2026-11-17 20:50:09.425+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.propertystore.db.index.keys.id: 2026-11-17 20:52:53.985+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.propertystore.db.strings: 2026-11-17 20:50:09.413+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.propertystore.db.strings.id: 2026-11-17 20:52:53.997+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.relationshipgroupstore.db: 2026-11-17 20:50:09.427+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.relationshipgroupstore.db.id: 2026-11-17 20:52:54.073+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.relationshipgroupstore.degrees.db: 2026-11-17 20:52:54.108+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.relationshipstore.db: 2026-11-17 20:50:09.413+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.relationshipstore.db.id: 2026-11-17 20:52:54.016+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.relationshiptypestore.db: 2026-11-17 20:50:09.424+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.relationshiptypestore.db.id: 2026-11-17 20:52:54.050+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.relationshiptypestore.db.names: 2026-11-17 20:50:09.418+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.relationshiptypestore.db.names.id: 2026-11-17 20:52:54.022+0000 - 40.00KiB
+                                                                [system/00000000]   neostore.schemastore.db: 2026-11-17 20:50:09.425+0000 - 8.000KiB
+                                                                [system/00000000]   neostore.schemastore.db.id: 2026-11-17 20:52:54.066+0000 - 40.00KiB
+                                                                [system/00000000]   schema:
+                                                                [system/00000000]     index:
+                                                                [system/00000000]       range-1.0:
+                                                                [system/00000000]         3:
+                                                                [system/00000000]           index-3: 2026-11-17 20:51:34.772+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.424+0000 - 48.00KiB
+                                                                [system/00000000]         4:
+                                                                [system/00000000]           index-4: 2026-11-17 20:51:34.780+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.423+0000 - 48.00KiB
+                                                                [system/00000000]         7:
+                                                                [system/00000000]           index-7: 2026-11-17 20:51:34.789+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.422+0000 - 48.00KiB
+                                                                [system/00000000]         8:
+                                                                [system/00000000]           index-8: 2026-11-17 20:51:34.797+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.423+0000 - 48.00KiB
+                                                                [system/00000000]         9:
+                                                                [system/00000000]           index-9: 2026-11-17 20:51:34.805+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.421+0000 - 48.00KiB
+                                                                [system/00000000]       - Total: 2026-11-17 20:50:09.423+0000 - 240.0KiB
+                                                                [system/00000000]       token-lookup-1.0:
+                                                                [system/00000000]         1:
+                                                                [system/00000000]           index-1: 2026-11-17 20:51:34.756+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.419+0000 - 48.00KiB
+                                                                [system/00000000]         2:
+                                                                [system/00000000]           index-2: 2026-11-17 20:51:34.763+0000 - 48.00KiB
+                                                                [system/00000000]         - Total: 2026-11-17 20:50:09.419+0000 - 48.00KiB
+                                                                [system/00000000]       - Total: 2026-11-17 20:50:09.419+0000 - 96.00KiB
+                                                                [system/00000000]     - Total: 2026-11-17 20:50:09.420+0000 - 336.0KiB
+                                                                [system/00000000]   - Total: 2026-11-17 20:50:09.418+0000 - 336.0KiB
+                                                                [system/00000000] Storage summary: 
+                                                                [system/00000000]   Total size of store: 1.125MiB
+                                                                [system/00000000]   Total size of mapped files: 456.0KiB
+                                                                [system/00000000] 
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000]                               [ Transaction log ]                               
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000] Transaction log files stored on file store: apfs
+                                                                [system/00000000] Transaction log metadata:
+                                                                [system/00000000]  - current kernel version used in transactions: V5_25
+                                                                [system/00000000]  - last committed transaction id: 41
+                                                                [system/00000000] Transaction log files:
+                                                                [system/00000000]  - existing transaction log versions: 0-0
+                                                                [system/00000000]  - oldest append index 2 found in log with version 0
+                                                                [system/00000000]  - files: (filename : creation date - size)
+                                                                [system/00000000]      neostore.transaction.db.0: 2026-11-17 20:50:09.000+0000 - 23.46KiB
+                                                                [system/00000000]  - total size of files: 23.46KiB
+                                                                [system/00000000] Checkpoint log files:
+                                                                [system/00000000]  - existing checkpoint log versions: 0-0
+                                                                [system/00000000]  - last checkpoint: CheckpointInfo[oldestNotVisibleTransactionLogPosition=LogPosition{logVersion=0, byteOffset=24028}, transactionLogPosition=LogPosition{logVersion=0, byteOffset=24028}, storeId=StoreId{creationTime=1794488889473, random=2007396523025173108, storageEngineName='record', formatName='aligned', majorVersion=1, minorVersion=1}, checkpointEntryPosition=LogPosition{logVersion=0, byteOffset=10568}, channelPositionAfterCheckpoint=LogPosition{logVersion=0, byteOffset=10800}, checkpointFilePostReadPosition=LogPosition{logVersion=0, byteOffset=10800}, kernelVersion=KernelVersion{V5_25,version=20}, kernelVersionByte=20, transactionId=TransactionId[id=41, appendIndex=41, kernelVersion=KernelVersion{V5_25,version=20}, checksum=1456687126, commitTimestamp=1794488896912, consensusIndex=-1], appendIndex=41, reason=Checkpoint triggered by "Database shutdown" @ txId: 41, append index: 41, consensusIndexInCheckpoint=true]
+                                                                [system/00000000] 
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000]                                   [ Id usage ]                                  
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000] ArrayPropertyStore[neostore.nodestore.db.labels]: used=1 high=0
+                                                                [system/00000000] NodeStore[neostore.nodestore.db]: used=7 high=6
+                                                                [system/00000000] StringPropertyStore[neostore.propertystore.db.index.keys]: used=47 high=46
+                                                                [system/00000000] PropertyIndexStore[neostore.propertystore.db.index]: used=33 high=32
+                                                                [system/00000000] StringPropertyStore[neostore.propertystore.db.strings]: used=3 high=2
+                                                                [system/00000000] ArrayPropertyStore[neostore.propertystore.db.arrays]: used=1 high=0
+                                                                [system/00000000] PropertyStore[neostore.propertystore.db]: used=73 high=72
+                                                                [system/00000000] RelationshipStore[neostore.relationshipstore.db]: used=3 high=2
+                                                                [system/00000000] StringPropertyStore[neostore.relationshiptypestore.db.names]: used=3 high=2
+                                                                [system/00000000] RelationshipTypeStore[neostore.relationshiptypestore.db]: used=2 high=1
+                                                                [system/00000000] StringPropertyStore[neostore.labeltokenstore.db.names]: used=6 high=5
+                                                                [system/00000000] LabelTokenStore[neostore.labeltokenstore.db]: used=5 high=4
+                                                                [system/00000000] SchemaStore[neostore.schemastore.db]: used=13 high=12
+                                                                [system/00000000] RelationshipGroupStore[neostore.relationshipgroupstore.db]: used=1 high=0
+                                                                [system/00000000] NeoStore[neostore]: used=-1 high=-1
+                                                                [system/00000000] 
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000]                                   [ Metadata ]                                  
+                                                                [system/00000000] --------------------------------------------------------------------------------
+                                                                [system/00000000] EXTERNAL_STORE_UUID (Database identifier exposed as external store identity. Generated on creation and never updated): 98a165fa-285b-47b2-91bd-56c5a68c599b
+                                                                [system/00000000] DATABASE_ID (The last used DatabaseId for this database): null
+                                                                [system/00000000] LEGACY_STORE_VERSION (Legacy store format version. This field is used from 5.0 onwards only to distinguish non-migrated pre 5.0 metadata stores.): -3523014627327384477
+                                                                [system/00000000] STORE_ID (Store ID): StoreId{creationTime=1794488889473, random=2007396523025173108, storageEngineName='record', formatName='aligned', majorVersion=1, minorVersion=1}
+                                                                [system/00000000] 
+2026-11-17 20:52:54.429+0000 INFO  [o.n.k.i.a.i.IndexingService] [system/00000000] IndexingService.init: indexes not specifically mentioned above are ONLINE. Total 7 indexes. Processed in 98ms
+2026-11-17 20:52:54.434+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] Requirement `Database unavailable` makes database system unavailable.
+2026-11-17 20:52:54.435+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] DatabaseId{00000000[system]} is unavailable.
+2026-11-17 20:52:54.444+0000 INFO  [o.n.k.d.Database] [system/00000000] Starting transaction log [/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/transactions/system/neostore.transaction.db.0] at version=0
+2026-11-17 20:52:54.449+0000 INFO  [o.n.k.d.Database] [system/00000000] Starting transaction log [/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/transactions/system/checkpoint.0] at version=0
+2026-11-17 20:52:54.450+0000 INFO  [o.n.k.i.t.l.f.c.CheckpointLogFile] [system/00000000] Scanning log file with version 0 for checkpoint entries
+2026-11-17 20:52:54.455+0000 INFO  [o.n.k.i.a.i.IndexingService] [system/00000000] IndexingService.start: indexes not specifically mentioned above are ONLINE. Total 7 indexes. Processed in 0ms
+2026-11-17 20:52:54.460+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] Fulfilling of requirement 'Database unavailable' makes database system available.
+2026-11-17 20:52:54.461+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] DatabaseId{00000000[system]} is ready.
+2026-11-17 20:52:55.025+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherNodePropertyExporterBuilder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:52:55.209+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.spdy.SpdyHeaderBlockJZlibEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/jcraft/jzlib/Deflater
+2026-11-17 20:52:55.323+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.LzfDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/ning/compress/lzf/ChunkDecoder
+2026-11-17 20:52:55.540+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.DefaultUnmarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Unmarshaller
+2026-11-17 20:52:55.756+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.org.ejml.ops.MatrixIO$MflAccess$IO` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: us/hebi/matlab/mat/types/MatFile
+2026-11-17 20:52:55.798+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.protobuf.ProtobufEncoderNano` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/google/protobuf/nano/MessageNano
+2026-11-17 20:52:55.809+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.net.bytebuddy.dynamic.loading.ClassInjector$UsingJna$Dispatcher$Windows32BitFunctionMapper` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/sun/jna/FunctionMapper
+2026-11-17 20:52:56.112+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.ClusterExporterBuilderCatalog$ExporterBuilderCreator` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:52:56.188+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.JZlibEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/jcraft/jzlib/Deflater
+2026-11-17 20:52:56.355+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.projections.PrometheusMetricsForProjectionsProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Histogram
+2026-11-17 20:52:56.360+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyNpnSslEngine$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/npn/NextProtoNego$ServerProvider
+2026-11-17 20:52:56.360+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyNpnSslEngine$2` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/npn/NextProtoNego$ClientProvider
+2026-11-17 20:52:56.449+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherNodeLabelExporterBuilder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:52:56.744+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.PrometheusExecutionMetricProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Histogram
+2026-11-17 20:52:56.892+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.LzmaFrameEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: lzma/sdk/lzma/Encoder
+2026-11-17 20:52:57.263+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.Hidden$NettyBlockHoundIntegration$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: reactor/blockhound/integration/BlockHoundIntegration
+2026-11-17 20:52:57.306+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.MarshallingEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteOutput
+2026-11-17 20:52:57.320+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.DefaultMarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Marshaller
+2026-11-17 20:52:57.329+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$ServerEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/BufferAllocator
+2026-11-17 20:52:57.516+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.CreatedGraphsMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:52:57.680+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.ShutdownFailureMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:52:57.802+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.extension.MetricsLifecycle` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/metrics/MetricsManager
+2026-11-17 20:52:58.033+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/AllocatedBuffer
+2026-11-17 20:52:58.275+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyAlpnSslEngine$ClientEngine$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/alpn/ALPN$ClientProvider
+2026-11-17 20:52:58.342+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.PrometheusMetricWithTimer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:52:58.368+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.Lz4FrameDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: net/jpountz/lz4/LZ4Exception
+2026-11-17 20:52:58.530+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherRelationshipStreamExporterBuilder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:52:58.539+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.RestoreFailureMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:52:58.565+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$ClientEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/BufferAllocator
+2026-11-17 20:52:58.784+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.org.reflections.vfs.JbossFile` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/vfs/VirtualFile
+2026-11-17 20:52:58.940+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.ClusterExporterBuilderCatalog` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:52:59.233+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.org.reflections.vfs.JbossDir` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/vfs/VirtualFile
+2026-11-17 20:52:59.298+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.BrotliEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/encoder/Encoder$Parameters
+2026-11-17 20:52:59.310+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.AuraBackupTimeMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:52:59.373+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.LimitingByteInput` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteInput
+2026-11-17 20:52:59.398+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.ThreadLocalUnmarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Unmarshaller
+2026-11-17 20:52:59.580+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.Hidden` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: reactor/blockhound/integration/BlockHoundIntegration
+2026-11-17 20:52:59.785+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$ClientEngine$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/HandshakeListener
+2026-11-17 20:52:59.812+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.MarshallingDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteInput
+2026-11-17 20:53:00.118+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.BrotliOptions` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/encoder/Encoder$Parameters
+2026-11-17 20:53:00.175+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.procedures.PrometheusDeprecatedProceduresMetricRegistrar` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:00.229+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.javassist.util.HotSwapper` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/sun/jdi/request/EventRequest
+2026-11-17 20:53:00.729+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.MarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Marshaller
+2026-11-17 20:53:00.751+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.ZstdDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/github/luben/zstd/ZstdInputStreamNoFinalizer
+2026-11-17 20:53:00.757+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.ShutdownTimeMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:01.006+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.com.fasterxml.jackson.databind.ext.DOMDeserializer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/w3c/dom/Document
+2026-11-17 20:53:01.104+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.ContextBoundUnmarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Unmarshaller
+2026-11-17 20:53:01.326+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.JZlibDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/jcraft/jzlib/Inflater
+2026-11-17 20:53:01.625+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.net.bytebuddy.dynamic.loading.ClassInjector$UsingJna$Dispatcher` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/sun/jna/Library
+2026-11-17 20:53:01.802+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.com.fasterxml.jackson.databind.ext.DOMDeserializer$NodeDeserializer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/w3c/dom/Node
+2026-11-17 20:53:01.970+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyAlpnSslEngine$ServerEngine$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/alpn/ALPN$ServerProvider
+2026-11-17 20:53:01.971+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyAlpnSslEngine$ServerEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/alpn/ALPN$Provider
+2026-11-17 20:53:02.194+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.ChannelBufferByteOutput` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteOutput
+2026-11-17 20:53:02.249+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.BrotliMode` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/encoder/Encoder$Mode
+2026-11-17 20:53:02.364+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.GdsMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:02.442+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.AuraBackupFailureMetric$Listener` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:02.584+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.DefaultQueryRunner` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:53:02.734+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.Hidden$NettyBlockHoundIntegration` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: reactor/blockhound/integration/BlockHoundIntegration
+2026-11-17 20:53:02.920+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherRelationshipPropertiesExporterBuilder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:53:02.973+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.StoredModelsMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:03.017+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.GdsMetrics` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/CollectorRegistry
+2026-11-17 20:53:03.020+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$ServerEngine$1` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/HandshakeListener
+2026-11-17 20:53:03.542+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.AuraBackupFailureMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:03.560+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.algorithms.PrometheusMetricsForAlgorithmsProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Histogram
+2026-11-17 20:53:03.819+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.StandardCompressionOptions` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/encoder/Encoder$Parameters
+2026-11-17 20:53:03.896+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.arrow.server.metrics.PrometheusFlightMetrics` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:03.994+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.UnmarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Unmarshaller
+2026-11-17 20:53:04.045+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.Lz4FrameEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: net/jpountz/lz4/LZ4Exception
+2026-11-17 20:53:04.120+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$BufferAdapter` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/AllocatedBuffer
+2026-11-17 20:53:04.193+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.net.bytebuddy.dynamic.loading.ClassInjector$UsingJna$Dispatcher$Jvm` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/sun/jna/Library
+2026-11-17 20:53:04.768+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.LzfEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/ning/compress/lzf/ChunkEncoder
+2026-11-17 20:53:04.775+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.BrotliDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/decoder/DecoderJNI$Wrapper
+2026-11-17 20:53:04.959+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.com.fasterxml.jackson.databind.ext.DOMSerializer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/w3c/dom/Node
+2026-11-17 20:53:05.069+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.BouncyCastlePemReader` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/bouncycastle/openssl/jcajce/JcaPEMKeyConverter
+2026-11-17 20:53:05.099+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.CreatedModelsMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:05.253+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.ThreadLocalMarshallerProvider` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/Marshaller
+2026-11-17 20:53:05.268+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.org.apache.arrow.flight.impl.FlightServiceGrpc$FlightServiceBlockingV2Stub` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/io/grpc/stub/BlockingClientCall
+2026-11-17 20:53:05.343+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.logging.CommonsLogger` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/apache/commons/logging/Log
+2026-11-17 20:53:05.343+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.ConscryptAlpnSslEngine$BufferAllocatorAdapter` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/conscrypt/BufferAllocator
+2026-11-17 20:53:05.359+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.LoadModelsMetric` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Collector
+2026-11-17 20:53:05.540+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyNpnSslEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/npn/NextProtoNego$Provider
+2026-11-17 20:53:05.970+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.ShutdownTimeMetric$Listener` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Histogram
+2026-11-17 20:53:05.970+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.AuraBackupTimeMetric$Listener` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Histogram
+2026-11-17 20:53:05.972+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.PrometheusExecutionMetricRegistrar` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:06.018+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.com.fasterxml.jackson.databind.ext.DOMDeserializer$DocumentDeserializer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/w3c/dom/Document
+2026-11-17 20:53:06.019+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.Lz4XXHash32` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: net/jpountz/xxhash/XXHash32
+2026-11-17 20:53:06.094+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.ZlibUtil` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/jcraft/jzlib/Inflater
+2026-11-17 20:53:06.242+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.CompatibleMarshallingEncoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteOutput
+2026-11-17 20:53:06.244+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.util.BouncyCastleSelfSignedCertGenerator` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/bouncycastle/cert/X509v3CertificateBuilder
+2026-11-17 20:53:06.346+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.ChannelBufferByteInput` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteInput
+2026-11-17 20:53:06.678+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.compression.BrotliEncoder$Writer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/aayushatharva/brotli4j/encoder/BrotliEncoderChannel
+2026-11-17 20:53:06.929+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherRelationshipExporterBuilder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:53:06.975+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.logging.Log4JLogger` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/apache/log4j/Priority
+2026-11-17 20:53:06.986+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.net.bytebuddy.dynamic.loading.ClassInjector$UsingJna$Dispatcher$Enabled` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/com/sun/jna/Library
+2026-11-17 20:53:07.148+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.ssl.JettyAlpnSslEngine$ClientEngine` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/eclipse/jetty/alpn/ALPN$Provider
+2026-11-17 20:53:07.190+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.RestoreFailureMetric$Listener` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:07.345+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.core.write.CypherRelationshipStreamExporter` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/kernel/enterprise/api/security/EnterpriseLoginContext
+2026-11-17 20:53:07.351+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.util.internal.logging.Log4J2Logger` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/apache/logging/log4j/spi/ExtendedLoggerWrapper
+2026-11-17 20:53:07.383+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.org.reflections.serializers.XmlSerializer` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/dom4j/Document
+2026-11-17 20:53:07.416+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.metrics.ShutdownFailureMetric$Listener` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: io/prometheus/client/Counter
+2026-11-17 20:53:07.456+0000 WARN  [o.n.k.a.p.GlobalProcedures] Failed to load `com.neo4j.gds.shaded.io.netty.handler.codec.marshalling.CompatibleMarshallingDecoder` from plugin jar `/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds/neo4j-graph-data-science-2.13.13.jar`: java.lang.NoClassDefFoundError: com/neo4j/gds/shaded/org/jboss/marshalling/ByteInput
+2026-11-17 20:53:09.101+0000 INFO  [o.n.s.s.s.UserSecurityGraphComponent] Performing postInitialization step for component 'security-users' with version 5 and status CURRENT
+2026-11-17 20:53:09.101+0000 INFO  [o.n.s.s.s.UserSecurityGraphComponent] Updating the initial password in component 'security-users'
+2026-11-17 20:53:09.113+0000 INFO  [o.n.d.d.DatabaseLifecycles] Creating 'DatabaseId{e2549014[neo4j]}'.
+2026-11-17 20:53:09.115+0000 INFO  [o.n.d.d.DatabaseLifecycles] Starting 'DatabaseId{e2549014[neo4j]}'.
+2026-11-17 20:53:09.136+0000 INFO  [o.n.k.i.t.l.f.c.CheckpointLogFile] [neo4j/e2549014] Scanning log file with version 0 for checkpoint entries
+2026-11-17 20:53:09.149+0000 INFO  [o.n.k.i.s.f.RecordFormatSelector] [neo4j/e2549014] Selected RecordFormat:PageAlignedV5_0[aligned-1.1] record format from store /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/databases/neo4j
+2026-11-17 20:53:09.149+0000 INFO  [o.n.k.i.s.f.RecordFormatSelector] [neo4j/e2549014] Selected format from the store files: RecordFormat:PageAlignedV5_0[aligned-1.1]
+2026-11-17 20:53:09.277+0000 INFO  [o.n.i.d.DiagnosticsManager] [neo4j/e2549014] 
+                                                                [neo4j/e2549014] ********************************************************************************
+                                                                [neo4j/e2549014]                               [ Database: neo4j ]                               
+                                                                [neo4j/e2549014] ********************************************************************************
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014]                                   [ Version ]                                   
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014] DBMS: community record-aligned-1.1
+                                                                [neo4j/e2549014] Kernel version: 5.26.31
+                                                                [neo4j/e2549014] 
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014]                                 [ Store files ]                                 
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014] Disk space on partition (Total / Free / Free %): 494384795648 / 18287427584 / 3
+                                                                [neo4j/e2549014] Storage files stored on file store: apfs
+                                                                [neo4j/e2549014] Storage files: (filename : modification date - size)
+                                                                [neo4j/e2549014]   database_lock: 2026-11-17 20:50:08.364+0000 - 0B
+                                                                [neo4j/e2549014]   neostore: 2026-11-17 20:50:08.365+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.counts.db: 2026-11-17 20:53:09.250+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.indexstats.db: 2026-11-17 20:53:09.260+0000 - 48.00KiB
+                                                                [neo4j/e2549014]   neostore.labeltokenstore.db: 2026-11-17 20:50:09.409+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.labeltokenstore.db.id: 2026-11-17 20:53:09.231+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.labeltokenstore.db.names: 2026-11-17 20:50:09.380+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.labeltokenstore.db.names.id: 2026-11-17 20:53:09.224+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.nodestore.db: 2026-11-17 20:50:09.410+0000 - 944.0KiB
+                                                                [neo4j/e2549014]   neostore.nodestore.db.id: 2026-11-17 20:53:09.157+0000 - 48.00KiB
+                                                                [neo4j/e2549014]   neostore.nodestore.db.labels: 2026-11-17 20:50:09.410+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.nodestore.db.labels.id: 2026-11-17 20:53:09.151+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db: 2026-11-17 20:50:09.379+0000 - 849.8MiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.arrays: 2026-11-17 20:50:08.365+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.arrays.id: 2026-11-17 20:53:09.193+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.id: 2026-11-17 20:53:09.199+0000 - 48.00KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.index: 2026-11-17 20:50:09.406+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.index.id: 2026-11-17 20:53:09.169+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.index.keys: 2026-11-17 20:50:09.405+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.index.keys.id: 2026-11-17 20:53:09.163+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.strings: 2026-11-17 20:50:07.395+0000 - 960.0KiB
+                                                                [neo4j/e2549014]   neostore.propertystore.db.strings.id: 2026-11-17 20:53:09.187+0000 - 48.00KiB
+                                                                [neo4j/e2549014]   neostore.relationshipgroupstore.db: 2026-11-17 20:50:09.408+0000 - 912.0KiB
+                                                                [neo4j/e2549014]   neostore.relationshipgroupstore.db.id: 2026-11-17 20:53:09.243+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.relationshipgroupstore.degrees.db: 2026-11-17 20:53:09.255+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.relationshipstore.db: 2026-11-17 20:50:08.364+0000 - 704.7MiB
+                                                                [neo4j/e2549014]   neostore.relationshipstore.db.id: 2026-11-17 20:53:09.206+0000 - 48.00KiB
+                                                                [neo4j/e2549014]   neostore.relationshiptypestore.db: 2026-11-17 20:50:09.404+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.relationshiptypestore.db.id: 2026-11-17 20:53:09.218+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.relationshiptypestore.db.names: 2026-11-17 20:50:09.381+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.relationshiptypestore.db.names.id: 2026-11-17 20:53:09.212+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   neostore.schemastore.db: 2026-11-17 20:50:09.405+0000 - 8.000KiB
+                                                                [neo4j/e2549014]   neostore.schemastore.db.id: 2026-11-17 20:53:09.237+0000 - 40.00KiB
+                                                                [neo4j/e2549014]   schema:
+                                                                [neo4j/e2549014]     index:
+                                                                [neo4j/e2549014]       range-1.0:
+                                                                [neo4j/e2549014]         11:
+                                                                [neo4j/e2549014]           index-11: 2026-11-17 20:51:34.150+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.399+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         12:
+                                                                [neo4j/e2549014]           index-12: 2026-11-17 20:51:34.158+0000 - 88.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.401+0000 - 88.00KiB
+                                                                [neo4j/e2549014]         14:
+                                                                [neo4j/e2549014]           index-14: 2026-11-17 20:51:34.168+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.404+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         3:
+                                                                [neo4j/e2549014]           index-3: 2026-11-17 20:51:34.109+0000 - 464.0KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.400+0000 - 464.0KiB
+                                                                [neo4j/e2549014]         5:
+                                                                [neo4j/e2549014]           index-5: 2026-11-17 20:51:34.117+0000 - 880.0KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.402+0000 - 880.0KiB
+                                                                [neo4j/e2549014]         7:
+                                                                [neo4j/e2549014]           index-7: 2026-11-17 20:51:34.125+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.399+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         9:
+                                                                [neo4j/e2549014]           index-9: 2026-11-17 20:51:34.135+0000 - 40.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.398+0000 - 40.00KiB
+                                                                [neo4j/e2549014]       - Total: 2026-11-17 20:50:09.403+0000 - 1.555MiB
+                                                                [neo4j/e2549014]       token-lookup-1.0:
+                                                                [neo4j/e2549014]         1:
+                                                                [neo4j/e2549014]           index-1: 2026-11-17 20:51:34.092+0000 - 72.00KiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.382+0000 - 72.00KiB
+                                                                [neo4j/e2549014]         2:
+                                                                [neo4j/e2549014]           index-2: 2026-11-17 20:51:34.101+0000 - 11.88MiB
+                                                                [neo4j/e2549014]         - Total: 2026-11-17 20:50:09.384+0000 - 11.88MiB
+                                                                [neo4j/e2549014]       - Total: 2026-11-17 20:50:09.383+0000 - 11.95MiB
+                                                                [neo4j/e2549014]     - Total: 2026-11-17 20:50:09.398+0000 - 13.50MiB
+                                                                [neo4j/e2549014]   - Total: 2026-11-17 20:50:09.382+0000 - 13.50MiB
+                                                                [neo4j/e2549014] Storage summary: 
+                                                                [neo4j/e2549014]   Total size of store: 1.535GiB
+                                                                [neo4j/e2549014]   Total size of mapped files: 1.534GiB
+                                                                [neo4j/e2549014] 
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014]                               [ Transaction log ]                               
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014] Transaction log files stored on file store: apfs
+                                                                [neo4j/e2549014] Transaction log metadata:
+                                                                [neo4j/e2549014]  - current kernel version used in transactions: V5_25
+                                                                [neo4j/e2549014]  - last committed transaction id: 17
+                                                                [neo4j/e2549014] Transaction log files:
+                                                                [neo4j/e2549014]  - existing transaction log versions: 0-0
+                                                                [neo4j/e2549014]  - oldest append index 2 found in log with version 0
+                                                                [neo4j/e2549014]  - files: (filename : creation date - size)
+                                                                [neo4j/e2549014]      neostore.transaction.db.0: 2026-11-17 20:50:09.000+0000 - 17.46KiB
+                                                                [neo4j/e2549014]  - total size of files: 17.46KiB
+                                                                [neo4j/e2549014] Checkpoint log files:
+                                                                [neo4j/e2549014]  - existing checkpoint log versions: 0-0
+                                                                [neo4j/e2549014]  - last checkpoint: CheckpointInfo[oldestNotVisibleTransactionLogPosition=LogPosition{logVersion=0, byteOffset=17874}, transactionLogPosition=LogPosition{logVersion=0, byteOffset=17874}, storeId=StoreId{creationTime=1794488866638, random=-1657947251822202456, storageEngineName='record', formatName='aligned', majorVersion=1, minorVersion=1}, checkpointEntryPosition=LogPosition{logVersion=0, byteOffset=10568}, channelPositionAfterCheckpoint=LogPosition{logVersion=0, byteOffset=10800}, checkpointFilePostReadPosition=LogPosition{logVersion=0, byteOffset=10800}, kernelVersion=KernelVersion{V5_25,version=20}, kernelVersionByte=20, transactionId=TransactionId[id=17, appendIndex=17, kernelVersion=KernelVersion{V5_25,version=20}, checksum=-1860683785, commitTimestamp=1794488899711, consensusIndex=-1], appendIndex=17, reason=Checkpoint triggered by "Database shutdown" @ txId: 17, append index: 17, consensusIndexInCheckpoint=true]
+                                                                [neo4j/e2549014] 
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014]                                   [ Id usage ]                                  
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014] ArrayPropertyStore[neostore.nodestore.db.labels]: used=1 high=0
+                                                                [neo4j/e2549014] NodeStore[neostore.nodestore.db]: used=64428 high=64427
+                                                                [neo4j/e2549014] StringPropertyStore[neostore.propertystore.db.index.keys]: used=38 high=37
+                                                                [neo4j/e2549014] PropertyIndexStore[neostore.propertystore.db.index]: used=24 high=23
+                                                                [neo4j/e2549014] StringPropertyStore[neostore.propertystore.db.strings]: used=7681 high=7680
+                                                                [neo4j/e2549014] ArrayPropertyStore[neostore.propertystore.db.arrays]: used=1 high=0
+                                                                [neo4j/e2549014] PropertyStore[neostore.propertystore.db]: used=21646434 high=21646433
+                                                                [neo4j/e2549014] RelationshipStore[neostore.relationshipstore.db]: used=21648240 high=21648239
+                                                                [neo4j/e2549014] StringPropertyStore[neostore.relationshiptypestore.db.names]: used=5 high=4
+                                                                [neo4j/e2549014] RelationshipTypeStore[neostore.relationshiptypestore.db]: used=4 high=3
+                                                                [neo4j/e2549014] StringPropertyStore[neostore.labeltokenstore.db.names]: used=6 high=5
+                                                                [neo4j/e2549014] LabelTokenStore[neostore.labeltokenstore.db]: used=5 high=4
+                                                                [neo4j/e2549014] SchemaStore[neostore.schemastore.db]: used=16 high=15
+                                                                [neo4j/e2549014] RelationshipGroupStore[neostore.relationshipgroupstore.db]: used=36986 high=36985
+                                                                [neo4j/e2549014] NeoStore[neostore]: used=-1 high=-1
+                                                                [neo4j/e2549014] 
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014]                                   [ Metadata ]                                  
+                                                                [neo4j/e2549014] --------------------------------------------------------------------------------
+                                                                [neo4j/e2549014] EXTERNAL_STORE_UUID (Database identifier exposed as external store identity. Generated on creation and never updated): f2c3aab0-15b0-47bf-a24f-1f1e6448ddef
+                                                                [neo4j/e2549014] DATABASE_ID (The last used DatabaseId for this database): null
+                                                                [neo4j/e2549014] LEGACY_STORE_VERSION (Legacy store format version. This field is used from 5.0 onwards only to distinguish non-migrated pre 5.0 metadata stores.): -3523014627327384477
+                                                                [neo4j/e2549014] STORE_ID (Store ID): StoreId{creationTime=1794488866638, random=-1657947251822202456, storageEngineName='record', formatName='aligned', majorVersion=1, minorVersion=1}
+                                                                [neo4j/e2549014] 
+2026-11-17 20:53:09.335+0000 INFO  [o.n.k.i.a.i.IndexingService] [neo4j/e2549014] IndexingService.init: indexes not specifically mentioned above are ONLINE. Total 9 indexes. Processed in 54ms
+2026-11-17 20:53:09.337+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] Requirement `Database unavailable` makes database neo4j unavailable.
+2026-11-17 20:53:09.337+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] DatabaseId{e2549014[neo4j]} is unavailable.
+2026-11-17 20:53:09.338+0000 INFO  [o.n.k.d.Database] [neo4j/e2549014] Starting transaction log [/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/transactions/neo4j/neostore.transaction.db.0] at version=0
+2026-11-17 20:53:09.339+0000 INFO  [o.n.k.d.Database] [neo4j/e2549014] Starting transaction log [/private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j/transactions/neo4j/checkpoint.0] at version=0
+2026-11-17 20:53:09.340+0000 INFO  [o.n.k.i.t.l.f.c.CheckpointLogFile] [neo4j/e2549014] Scanning log file with version 0 for checkpoint entries
+2026-11-17 20:53:09.342+0000 INFO  [o.n.k.i.a.i.IndexingService] [neo4j/e2549014] IndexingService.start: indexes not specifically mentioned above are ONLINE. Total 9 indexes. Processed in 0ms
+2026-11-17 20:53:09.343+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] Fulfilling of requirement 'Database unavailable' makes database neo4j available.
+2026-11-17 20:53:09.344+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] DatabaseId{e2549014[neo4j]} is ready.
+2026-11-17 20:53:09.345+0000 INFO  [o.n.u.UserDataCollector] Anonymous Usage Data is being sent to Neo4j, see https://neo4j.com/docs/usage-data/
+2026-11-17 20:53:09.386+0000 INFO  [o.n.b.p.c.c.n.SocketNettyConnector] Bolt enabled on localhost:54892.
+2026-11-17 20:53:09.388+0000 WARN  [i.n.b.ServerBootstrap] Unknown channel option 'SO_REUSEADDR' for channel '[id: 0x07a76236]' of type 'class io.netty.channel.local.LocalServerChannel'
+2026-11-17 20:53:09.392+0000 INFO  [o.n.b.BoltServer] Bolt server started
+2026-11-17 20:53:09.395+0000 INFO  [o.n.g.f.DatabaseManagementServiceFactory] id: F0FDC336E76C7E660EE3967596C7417EF4C8F0B957351592CE7AF83841BB9EA4
+2026-11-17 20:53:09.396+0000 INFO  [o.n.g.f.DatabaseManagementServiceFactory] name: system
+2026-11-17 20:53:09.396+0000 INFO  [o.n.g.f.DatabaseManagementServiceFactory] creationDate: 2026-11-12T13:08:09.473Z
+2026-11-17 21:03:40.567+0000 INFO  [o.n.g.f.DatabaseManagementServiceFactory] Shutdown started
+2026-11-17 21:03:40.568+0000 INFO  [o.n.b.BoltServer] Requested Bolt server shutdown
+2026-11-17 21:03:40.569+0000 INFO  [o.n.b.p.c.c.ConnectionRegistry] Stopping remaining idle connections for connector bolt-local
+2026-11-17 21:03:40.569+0000 INFO  [o.n.b.p.c.c.ConnectionRegistry] Stopped 0 idling connections for connector bolt-local
+2026-11-17 21:03:40.570+0000 INFO  [o.n.b.p.c.c.ConnectionRegistry] Stopping remaining idle connections for connector bolt
+2026-11-17 21:03:40.570+0000 INFO  [o.n.b.p.c.c.ConnectionRegistry] Stopped 1 idling connections for connector bolt
+2026-11-17 21:03:40.571+0000 INFO  [o.n.d.d.DatabaseLifecycles] Stopping 'DatabaseId{e2549014[neo4j]}'.
+2026-11-17 21:03:40.648+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] Requirement `Database unavailable` makes database neo4j unavailable.
+2026-11-17 21:03:40.648+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [neo4j/e2549014] DatabaseId{e2549014[neo4j]} is unavailable.
+2026-11-17 21:03:40.649+0000 INFO  [o.n.k.d.Database] [neo4j/e2549014] Waiting for closing transactions.
+2026-11-17 21:03:40.650+0000 INFO  [o.n.k.d.Database] [neo4j/e2549014] All transactions are closed.
+2026-11-17 21:03:40.652+0000 INFO  [o.n.k.i.t.l.c.CheckPointerImpl] [neo4j/e2549014] Checkpoint triggered by "Database shutdown" @ txId: 17, append index: 17 checkpoint started...
+2026-11-17 21:03:40.848+0000 INFO  [o.n.k.i.t.l.c.CheckPointerImpl] [neo4j/e2549014] Checkpoint triggered by "Database shutdown" @ txId: 17, append index: 17 checkpoint completed in 196ms. Checkpoint flushed 46 pages (0% of total available pages), in 45 IOs. Checkpoint performed with IO limit: unlimited, paused in total 0 times( 0 millis).
+2026-11-17 21:03:40.851+0000 INFO  [o.n.k.i.t.l.p.LogPruningImpl] [neo4j/e2549014] No log version pruned. The strategy used was '2 days'. 
+2026-11-17 21:03:40.987+0000 INFO  [o.n.d.d.DatabaseLifecycles] Stopped 'DatabaseId{e2549014[neo4j]}' successfully.
+2026-11-17 21:03:40.987+0000 INFO  [o.n.d.d.DatabaseLifecycles] Stopping 'DatabaseId{00000000[system]}'.
+2026-11-17 21:03:40.988+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] Requirement `Database unavailable` makes database system unavailable.
+2026-11-17 21:03:40.988+0000 INFO  [o.n.k.a.DatabaseAvailabilityGuard] [system/00000000] DatabaseId{00000000[system]} is unavailable.
+2026-11-17 21:03:40.988+0000 INFO  [o.n.k.d.Database] [system/00000000] Waiting for closing transactions.
+2026-11-17 21:03:40.988+0000 INFO  [o.n.k.d.Database] [system/00000000] All transactions are closed.
+2026-11-17 21:03:40.988+0000 INFO  [o.n.k.i.t.l.c.CheckPointerImpl] [system/00000000] Checkpoint triggered by "Database shutdown" @ txId: 41, append index: 41 checkpoint started...
+2026-11-17 21:03:41.125+0000 INFO  [o.n.k.i.t.l.c.CheckPointerImpl] [system/00000000] Checkpoint triggered by "Database shutdown" @ txId: 41, append index: 41 checkpoint completed in 137ms. Checkpoint flushed 28 pages (0% of total available pages), in 28 IOs. Checkpoint performed with IO limit: unlimited, paused in total 0 times( 0 millis).
+2026-11-17 21:03:41.125+0000 INFO  [o.n.k.i.t.l.p.LogPruningImpl] [system/00000000] No log version pruned. The strategy used was '2 days'. 
+2026-11-17 21:03:41.257+0000 INFO  [o.n.d.d.DatabaseLifecycles] Stopped 'DatabaseId{00000000[system]}' successfully.
+2026-11-17 21:03:41.261+0000 INFO  [o.n.b.BoltServer] Shutting down Bolt server

@@ -1,0 +1,43 @@
+2026-11-17 22:02:50.508 - INFO: [1mQLever index builder v0.6.0, compiled on Mon Aug 24 22:29:09 CEST 2026 using git hash 6c5861a[22m
+2026-11-17 22:02:50.512 - INFO: Processing triples from single input stream a.nt (parallel = true) ...
+2026-11-17 22:02:50.512 - INFO: Locale was not specified in settings file, default is en_US
+2026-11-17 22:02:50.512 - INFO: You specified "locale = en_US" and "ignore-punctuation = 0"
+2026-11-17 22:02:50.512 - INFO: By default, integers that cannot be represented by QLever will throw an exception
+2026-11-17 22:02:50.513 - INFO: Parsing input triples and creating partial vocabularies, one per batch ...
+2026-11-17 22:02:51.737 - INFO: Triples parsed: 2,344,835 [average speed 3.3 M/s] 
+2026-11-17 22:02:53.207 - INFO: Number of triples created (including QLever-internal ones): 2,344,835 [may contain duplicates]
+2026-11-17 22:02:53.207 - INFO: Number of partial vocabularies created: 1
+2026-11-17 22:02:53.263 - INFO: Merging partial vocabularies ...
+2026-11-17 22:02:53.658 - INFO: Words merged: 780,898 [average speed 2.0 M/s] 
+2026-11-17 22:02:53.760 - INFO: Finished writing compressed internal vocabulary, size = 3.5 MB [uncompressed = 14.7 MB, ratio = 24%]
+2026-11-17 22:02:53.761 - INFO: Number of words in external vocabulary: 780,898
+2026-11-17 22:02:53.763 - INFO: Converting triples from local IDs to global IDs ...
+2026-11-17 22:02:53.955 - INFO: Triples converted: 2,344,835 [average speed 12.5 M/s] 
+2026-11-17 22:02:54.114 - INFO: Creating permutations SPO and SOP ...
+2026-11-17 22:02:54.224 - INFO: Number of inputs to `uniqueView`: 2,344,835
+2026-11-17 22:02:54.224 - INFO: Number of unique elements: 2,344,835
+2026-11-17 22:02:54.224 - INFO: Triples sorted: 2,344,835 [average speed 21.6 M/s] 
+2026-11-17 22:02:54.294 - INFO: Statistics for SPO: #relations = 775,270, #blocks = 51, #triples = 2,344,835
+2026-11-17 22:02:54.294 - INFO: Statistics for SOP: #relations = 775,270, #blocks = 51, #triples = 2,344,835
+2026-11-17 22:02:54.295 - INFO: Number of distinct patterns: 8
+2026-11-17 22:02:54.295 - INFO: Number of subjects with pattern: 775,270 [all]
+2026-11-17 22:02:54.295 - INFO: Total number of distinct subject-predicate pairs: 1,579,742
+2026-11-17 22:02:54.295 - INFO: Average number of predicates per subject: 2.0
+2026-11-17 22:02:54.295 - INFO: Average number of subjects per predicate: 121,519
+2026-11-17 22:02:54.506 - INFO: Creating permutations OSP and OPS ...
+2026-11-17 22:02:54.617 - INFO: Triples sorted: 2,344,835 [average speed 21.2 M/s] 
+2026-11-17 22:02:54.625 - INFO: Statistics for OSP: #relations = 780,863, #blocks = 61, #triples = 2,344,835
+2026-11-17 22:02:54.626 - INFO: Statistics for OPS: #relations = 780,863, #blocks = 61, #triples = 2,344,835
+2026-11-17 22:02:54.627 - INFO: Adding 775,270 triples to the POS and PSO permutation for the internal `ql:has-pattern` ...
+2026-11-17 22:02:54.643 - INFO: Creating permutations PSO and POS ...
+2026-11-17 22:02:54.665 - INFO: Number of inputs to `uniqueView`: 775,270
+2026-11-17 22:02:54.665 - INFO: Number of unique elements: 775,270
+2026-11-17 22:02:54.665 - INFO: Triples sorted: 775,270 [average speed 35.7 M/s] 
+2026-11-17 22:02:54.685 - INFO: Statistics for PSO: #relations = 1, #blocks = 25, #triples = 775,270
+2026-11-17 22:02:54.685 - INFO: Statistics for POS: #relations = 1, #blocks = 25, #triples = 775,270
+2026-11-17 22:02:54.874 - INFO: Creating permutations PSO and POS ...
+2026-11-17 22:02:55.244 - INFO: Triples sorted: 2,344,835 [average speed 6.3 M/s] 
+2026-11-17 22:02:55.255 - INFO: Statistics for PSO: #relations = 13, #blocks = 77, #triples = 2,344,835
+2026-11-17 22:02:55.255 - INFO: Statistics for POS: #relations = 13, #blocks = 77, #triples = 2,344,835
+2026-11-17 22:02:55.256 - INFO: Index build completed
+2026-11-17 22:02:55.256 - INFO: Index at a was unloaded.

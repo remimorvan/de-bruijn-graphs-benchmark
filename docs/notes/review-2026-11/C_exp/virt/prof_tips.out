@@ -1,0 +1,63 @@
+Starting a server on /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/C_exp/virt/covid_000256g_k31_f1.virtuoso (409440 buffers)...
+Ready: /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/isql-vt 127.0.0.1:54672 dba dba
+=== /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/C_exp/virt/prof_tips0.sql
+http://dbgbench/unitig_2396	
+http://dbgbench/unitig_3087	
+http://dbgbench/unitig_0890	
+http://dbgbench/unitig_3440	
+http://dbgbench/unitig_0858	
+http://dbgbench/unitig_3886	
+http://dbgbench/unitig_4186	
+http://dbgbench/unitig_0857	
+http://dbgbench/unitig_0730	
+http://dbgbench/unitig_0894	
+http://dbgbench/unitig_1026	
+http://dbgbench/unitig_4213	
+http://dbgbench/unitig_0043	
+http://dbgbench/unitig_2321	
+http://dbgbench/unitig_1775	
+http://dbgbench/unitig_4167	
+
+
+Warning 01004: [Virtuoso Driver]CL077: Data truncated in column 1 of the result-set (result, type 125)
+in lines 1-11 of Top-Level:
+#line 1 "(console)"
+profile ('SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT  ?unitig
+WHERE {
+    ?port_u :unitig ?unitig .
+    ?port_n :unitig ?neigh .
+    { ?port_u :successor ?port_n } UNION { ?port_n :successor ?port_u }
+}
+GROUP BY (?unitig)
+HAVING (COUNT (DISTINCT ?neigh) = 1)')
+BLOB 3197 chars
+
+ 28 msec 46% cpu,     54698 rnd     28574 seq   90.3819% same seg   9.57787% same pg 
+9 disk reads, 0 read ahead,   3.70765% wait
+Compilation: 30 msec 4 reads  0.661042% read 0 messages         0% clw
+=== /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/C_exp/virt/prof_tips1.sql
+http://dbgbench/unitig_0043	
+http://dbgbench/unitig_0857	
+http://dbgbench/unitig_0730	
+http://dbgbench/unitig_0894	
+http://dbgbench/unitig_1026	
+http://dbgbench/unitig_0858	
+http://dbgbench/unitig_0890	
+http://dbgbench/unitig_4167	
+http://dbgbench/unitig_4213	
+http://dbgbench/unitig_3886	
+http://dbgbench/unitig_3440	
+http://dbgbench/unitig_3087	
+http://dbgbench/unitig_4186	
+http://dbgbench/unitig_1775	
+http://dbgbench/unitig_2396	
+http://dbgbench/unitig_2321	
+
+BLOB 1622 chars
+
+ 12 msec 95% cpu,     10457 rnd     14291 seq   99.8853% same seg 0.0764965% same pg 
+Compilation: 0 msec 0 reads         0% read 0 messages         0% clw
+Stopping the server...
