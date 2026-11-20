@@ -174,7 +174,22 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   path unless only `cost(path)` is read: `reachability_between_annotations`
   on `covid_000250g` from `Gene(gp01)` (3,710 states) to `Gene(gp02)` filled
   the buffer pool through `rels(path)`, and took 74 s with `cost(path)`
-  (SQLite: 39 ms).
+  (SQLite: 39 ms). Read in v0.22.0's source (`wsp_destinations.cpp`,
+  `recursive_extend.cpp`, `gds_utils.cpp`, 2026-11-20): each source state
+  gets its own frontier Bellman–Ford (nodes whose cost dropped relax their
+  out-edges, in parallel, by compare-and-swap; the pattern's node filter is
+  checked on each neighbour), until no cost drops or the iteration count
+  reaches the upper bound, with no early stop at a target (unweighted
+  `SHORTEST` has one). So the work scales with the `:LEFT` states: 14,358
+  for covid 2048 `Gene(gp01)`, whose `→ gp11` `Gene` took 4,353 s (oar
+  7015180). The iteration bound is a `uint16_t` (`continueNextIter`), so
+  `:MAXDEPTH` counts modulo 65,536: 6,590–47,916 on the `.params` graphs,
+  each ≥ 2.6× the graph's estimated diameter, so no output is cut today. A
+  virtual source is not possible read-only (no temporary tables or views;
+  projected graphs, allowed read-only, only select existing nodes and
+  edges and do not feed `MATCH` patterns), and a schema change for it
+  (start edges from `Annotations` to states) was declined (user decision,
+  2026-11-20).
 - LadybugDB 0.21.0, plain `*1..d` (`variable_length_path.cpp`,
   `output_writer.cpp`): the traversal ignores the node filter and
   `TRAIL`/`ACYCLIC`, and records every walk of the whole graph up to d (one
