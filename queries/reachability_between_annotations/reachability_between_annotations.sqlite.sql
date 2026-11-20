@@ -1,5 +1,31 @@
 -- Parameters:	:LEFT, :RIGHT, :BLOCK and :MAXDEPTH
 WITH RECURSIVE
+	-- :RIGHT unitigs
+	rightnodes AS MATERIALIZED (
+		SELECT
+			annotations.node
+		FROM
+			annotations
+		WHERE
+			annotations.annotationid = (
+				SELECT
+					id
+				FROM
+					annotation_names
+				WHERE
+					fullname = :RIGHT
+			)
+	),
+	-- Unitigs with an annotation of type :BLOCK
+	blockednodes AS MATERIALIZED (
+		SELECT
+			annotations.node
+		FROM
+			annotations
+			JOIN annotation_names ON annotation_names.id = annotations.annotationid
+		WHERE
+			annotation_names.type = :BLOCK
+	),
 	reachable (node, sign, length, iter) AS (
 		SELECT
 			annotations.node,
@@ -48,17 +74,9 @@ WITH RECURSIVE
 				SELECT
 					1
 				FROM
-					annotations
+					rightnodes
 				WHERE
-					annotations.node = reachable.node
-					AND annotations.annotationid = (
-						SELECT
-							id
-						FROM
-							annotation_names
-						WHERE
-							fullname = :RIGHT
-					)
+					rightnodes.node = reachable.node
 			)
 			AND (
 				-- Paths that have reached :RIGHT
@@ -66,35 +84,18 @@ WITH RECURSIVE
 					SELECT
 						1
 					FROM
-						annotations
+						rightnodes
 					WHERE
-						annotations.node = edges.target
-						AND annotations.annotationid = (
-							SELECT
-								id
-							FROM
-								annotation_names
-							WHERE
-								fullname = :RIGHT
-						)
+						rightnodes.node = edges.target
 				)
 				-- Paths that have reached a non-blocked unitig
 				OR NOT EXISTS (
 					SELECT
 						1
 					FROM
-						annotations
+						blockednodes
 					WHERE
-						annotations.node = edges.target
-						AND EXISTS (
-							SELECT
-								1
-							FROM
-								annotation_names
-							WHERE
-								annotation_names.id = annotations.annotationid
-								AND annotation_names.type = :BLOCK
-						)
+						blockednodes.node = edges.target
 				)
 			)
 	)
@@ -102,15 +103,6 @@ SELECT
 	MIN(reachable.length)
 FROM
 	reachable
-	JOIN annotations ON annotations.node = reachable.node
-WHERE
-	annotations.annotationid = (
-		SELECT
-			id
-		FROM
-			annotation_names
-		WHERE
-			fullname = :RIGHT
-	)
+	JOIN rightnodes ON rightnodes.node = reachable.node
 HAVING
 	COUNT(*) > 0;

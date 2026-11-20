@@ -464,6 +464,16 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   507–551 s), no_path 7–8 s in both orientations (one-sided: 582–588 s in
   the slow one); 3B long all TIMEOUT (as one-sided and the first design),
   no_path 33–41 s (one-sided: TIMEOUT in the slow one), short 32–94 s.
+- Since 2026-11-20 (user request), the SQLite query also reads `:RIGHT` and
+  `:BLOCK` unitigs from `AS MATERIALIZED` CTEs (`rightnodes`,
+  `blockednodes`) instead of subqueries on `annotations`. Of the other
+  DuckDB changes, none applies: no meeting test or best-length bound (one
+  reference to the CTE per step, no aggregate on it), no keyed table. Time
+  for the first 3 M rows (`LIMIT` on the outer query, which stops SQLite's
+  recursion), unblocked: covid 256 `gp04 → gp10` 12.5 → 10.4 s, covid 2048
+  `gp01 → gp11` 15.6 → 11.5 s (3.53.4, laptop). Instances still either
+  finish in ~0.02 s or time out, since rows are walks. Same outputs as
+  before and as DuckDB `_20` on the 12 covid 256/2048 `short` instances.
 - Archived on 2026-11-09 to `queries/_archive/reachability_between_annotations/`,
   never faster than the plain queries (measurements below):
   `…_dijkstra_15`/`_20.duckdb.sql` are Dijkstra: rows carry `settled`; each
