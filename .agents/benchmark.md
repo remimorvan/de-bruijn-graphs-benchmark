@@ -218,7 +218,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   restart is tried again at the next change of memory, not before (`is_gds_query`,
   `GDS_QUERY_SUFFIX` in `utils/neo4j_server.py`). A stated difference within Neo4j,
   in `environment.log`'s neo4j line (before, barley `_gds` died of a Java heap
-  `OutOfMemoryError` building its projection, on the 24.6g heap);
+  `OutOfMemoryError` building its projection, on the 24.6g heap; on wheat 2D
+  (grvingt, 2026-11-19), where the heap was not exhausted, `_gds` reachability
+  is unchanged: 1.86–2.0 ks against 2.0 ks);
   `-XX:+ExitOnOutOfMemoryError` (a Java OOM ends the server rather than
   leaving it half alive: the client then only sees a dropped connection, so
   a failed run whose server died with `OutOfMemoryError` in its log is
