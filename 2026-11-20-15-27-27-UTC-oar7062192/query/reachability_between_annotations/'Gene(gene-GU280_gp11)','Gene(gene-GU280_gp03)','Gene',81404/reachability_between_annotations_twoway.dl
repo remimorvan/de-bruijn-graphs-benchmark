@@ -1,0 +1,42 @@
+#include "schema.dl"
+
+.decl left(u: number)
+.decl right(u: number)
+.decl block(u: number)
+
+left(u) :- annotations(u, id), annotation_names(id, _, _, "Gene(gene-GU280_gp11)").
+right(u) :- annotations(u, id), annotation_names(id, _, _, "Gene(gene-GU280_gp03)").
+block(u) :- annotations(u, id), annotation_names(id, "Gene", _, _).
+
+.decl unitig_lengths(u: number, len: number)
+unitig_lengths(u, l) :- nodes(u, seq), l = strlen(seq).
+
+// Reachability from the left
+.decl leftreach(unitig: number, sign: number, basepair_length: number)
+// Initialize left reach at "Gene(gene-GU280_gp11)"
+leftreach(u, s, l) :- left(u), unitig_lengths(u, l), (s = 1 ; s = -1).
+// Expand to non-blocked nodes, unless "Gene(gene-GU280_gp03)" is already reached
+leftreach(v, t, m) :- leftreach(u, s, pathlen), edges(u, v, s, t), (!block(v) ; right(v)), !right(u), unitig_lengths(v, unilen), graph_info(_, k), m = pathlen + unilen - (k - 1), upper_bound_length(b), 2 * (m - unilen) <= b.
+// Only keep the shortest path
+leftreach(u, s, l1) <= leftreach(u, s, l2)  :- l2 < l1.
+
+// Reachability from the right
+.decl rightreach(unitig: number, sign: number, basepair_length: number)
+// Initialize right reach at "Gene(gene-GU280_gp03)"
+rightreach(u, s, l) :- right(u), unitig_lengths(u, l), (s = 1 ; s = -1).
+// Expand to non-blocked nodes, unless "Gene(gene-GU280_gp11)" is already reached
+rightreach(v, t, m) :- rightreach(u, s, pathlen), edges(v, u, t, s), (!block(v) ; left(v)), !left(u), unitig_lengths(v, unilen), graph_info(_, k), m = pathlen + unilen - (k - 1), upper_bound_length(b), 2 * (m - unilen) <= b.
+// Only keep the shortest path
+rightreach(u, s, l1) <= rightreach(u, s, l2)  :- l2 < l1.
+
+// Maintain an upper bound to the size of the result.
+.decl upper_bound_length(b: number)
+upper_bound_length((bnot 0) bshru 1). // Init to largest int.
+upper_bound_length(l) :- leftreach(u, _, l), right(u).
+upper_bound_length(l) :- rightreach(u, _, l), left(u).
+upper_bound_length(ll+lr-lm) :- leftreach(u, s, ll), rightreach(u, s, lr), unitig_lengths(u, lm), !block(u).
+upper_bound_length(l1) <= upper_bound_length(l2) :- l2 < l1.
+
+.decl result(b: number)
+result(b) :- upper_bound_length(b), b < (bnot 0) bshru 1.
+.output result

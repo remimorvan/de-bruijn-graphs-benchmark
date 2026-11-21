@@ -1,0 +1,20 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+covid_008192g_k31_f1,copy and decompress vizitig graph,32457,ok,7154466816,8,0
+covid_008192g_k31_f1,sqlite,658331,ok,1833140224,373,0
+covid_008192g_k31_f1,delete vizitig graph,841,ok,,,
+covid_008192g_k31_f1,csv,46277,ok,2038703303,145,0
+covid_008192g_k31_f1,sync,16237,ok,0,8,0
+covid_008192g_k31_f1,delete csv,243,ok,,,
+covid_008192g_k31_f1,duckdb,34301,ok,438934003,768,0
+covid_008192g_k31_f1,delete parquet,48,ok,,,
+covid_008192g_k31_f1,sync,280,ok,0,8,0
+covid_008192g_k31_f1,sync,160,ok,0,8,0
+covid_008192g_k31_f1,duckpgq,918,ok,2371584,293,0
+covid_008192g_k31_f1,sync,189,ok,0,8,0
+covid_008192g_k31_f1,delete duckdb,1,ok,,,
+covid_008192g_k31_f1,delete duckpgq,0,ok,,,
+covid_008192g_k31_f1,souffle,68831,ok,2034802223,7,0
+covid_008192g_k31_f1,sync,15591,ok,0,8,0
+covid_008192g_k31_f1,delete sqlite,135,ok,,,
+covid_008192g_k31_f1,delete souffle,1,ok,,,
+covid_008192g_k31_f1,delete,0,ok,,,
