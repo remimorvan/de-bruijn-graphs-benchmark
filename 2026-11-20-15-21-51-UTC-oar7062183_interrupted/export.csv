@@ -1,0 +1,7 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+human_chr21_k31_f1,copy and decompress vizitig graph,2988,ok,598278144,8,0
+human_chr21_k31_f1,sqlite,21276,ok,166952960,111,0
+human_chr21_k31_f1,delete vizitig graph,85,ok,,,
+human_chr21_k31_f1,csv,3724,ok,216853079,444,0
+human_chr21_k31_f1,sync,3307,ok,0,8,0
+human_chr21_k31_f1,delete,37,ok,,,
