@@ -1,0 +1,18 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+covid_002048g_k31_f1,copy and decompress vizitig graph,4963,ok,1003503616,8,0
+covid_002048g_k31_f1,sqlite,63982,ok,260177920,139,0
+covid_002048g_k31_f1,delete vizitig graph,519,ok,,,
+covid_002048g_k31_f1,csv,6731,ok,275107048,131,0
+covid_002048g_k31_f1,sync,3018,ok,0,8,0
+covid_002048g_k31_f1,duckdb,6083,ok,62545520,424,0
+covid_002048g_k31_f1,delete parquet,3,ok,,,
+covid_002048g_k31_f1,sync,241,ok,0,8,0
+covid_002048g_k31_f1,sync,199,ok,0,8,0
+covid_002048g_k31_f1,duckpgq,917,ok,1847296,269,0
+covid_002048g_k31_f1,sync,259,ok,0,8,0
+covid_002048g_k31_f1,delete duckdb,0,ok,,,
+covid_002048g_k31_f1,delete duckpgq,0,ok,,,
+covid_002048g_k31_f1,lbug,8700,ok,43655168,2615,0
+covid_002048g_k31_f1,sync,248,ok,0,8,0
+covid_002048g_k31_f1,delete lbug,1,ok,,,
+covid_002048g_k31_f1,delete,58,ok,,,
