@@ -1,0 +1,9 @@
+Command:             build_covid_pangenome.sh 512
+Started:             2026-10-23 18:20:49 CEST
+Cores:               80
+Download and checks: 0m 01s
+Build:               0m 03s
+Colouring:           0m 44s (80 shards: colour 0m 07s, register 0m 30s, copy 0m 03s, index 0m 01s)
+Annotation:          0m 02s
+Compaction:          0m 01s
+Finished:            2026-10-23 18:21:41 CEST
