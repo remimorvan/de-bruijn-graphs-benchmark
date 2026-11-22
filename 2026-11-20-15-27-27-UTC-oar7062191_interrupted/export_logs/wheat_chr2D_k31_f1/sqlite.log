@@ -1,0 +1,10 @@
+metadata: 7.3 s
+nodes: 21.1 s
+index nodes_length: 10.3 s
+edges: 79.4 s
+index edges_target: 39.8 s
+colors: 64.3 s
+annotations: 6.0 s
+analyze: 13.8 s
+compact: 280.6 s
+total: 545.1 s

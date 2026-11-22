@@ -1,0 +1,441 @@
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_044477213.1-8)','Exon(exon-XR_006424316.1-5)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XM_044477213.1-8)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424316.1-5)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424316.1-5)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424316.1-5)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_044477465.1-23)','Exon(exon-XM_044478584.1-5)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XM_044477465.1-23)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044478584.1-5)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044478584.1-5)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044478584.1-5)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_044477735.1-3)','Exon(exon-XR_006424447.1-3)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XM_044477735.1-3)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424447.1-3)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424447.1-3)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006424447.1-3)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_044478584.1-5)','Exon(exon-XM_044477465.1-23)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XM_044478584.1-5)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477465.1-23)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477465.1-23)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477465.1-23)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006423917.1-3)','Exon(exon-XR_006423917.1-4)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006423917.1-3)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006423917.1-4)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006423917.1-4)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006423917.1-4)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006424316.1-5)','Exon(exon-XM_044477213.1-8)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006424316.1-5)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477213.1-8)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477213.1-8)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477213.1-8)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006424447.1-3)','Exon(exon-XM_044477735.1-3)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006424447.1-3)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477735.1-3)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477735.1-3)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XM_044477735.1-3)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== MEMLIMIT | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006425511.1-1)','Exon(exon-XR_006425511.1-2)','Exon',41794348] =====
+
+*** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 17171480576 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the pool
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006425511.1-1)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425511.1-2)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425511.1-2)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425511.1-2)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+===== OOM | wheat_chr2D_k31_f1 | virtuoso | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006425655.1-1)','Exon(exon-XR_006425655.1-2)','Exon',41794348] =====
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+in lines 1-38 of Top-Level:
+#line 1 "(console)"
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname 'Exon(exon-XR_006425655.1-1)' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425655.1-2)' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425655.1-2)' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname 'Exon(exon-XR_006425655.1-2)' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType 'Exon' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(41794348),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+}
+
+the Virtuoso server was killed; its log ended with:
+10:25:47 Roll forward started
+10:25:48     3 transactions, 185 bytes replayed (100 %)
+10:25:48 Roll forward complete
+10:25:49 Server online at 127.0.0.1:38171 (pid 425049)
+10:25:57 Server received signal 15
+10:25:57 Initiating quick shutdown
+10:25:57 Server shutdown complete
+
+		Sun Nov 22 2026
+10:25:58 OpenLink Virtuoso Universal Server
+10:25:58 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+10:25:58 uses OpenSSL 1.0.2u  20 Dec 2019
+10:25:58 uses parts of PCRE, Html Tidy
+10:26:11 Database version 3126
+10:26:12 SQL Optimizer enabled (max 1000 layouts)
+10:26:13 Compiler unit is timed at 0.000137 msec
+10:26:33 Roll forward started
+10:26:33     3 transactions, 185 bytes replayed (100 %)
+10:26:33 Roll forward complete
+10:26:35 Server online at 127.0.0.1:46493 (pid 425230)
+
+===== VIRTUOSO SERVER | wheat_chr2D_k31_f1 | died, and was restarted =====
+its log ended with:
+10:25:47 Roll forward started
+10:25:48     3 transactions, 185 bytes replayed (100 %)
+10:25:48 Roll forward complete
+10:25:49 Server online at 127.0.0.1:38171 (pid 425049)
+10:25:57 Server received signal 15
+10:25:57 Initiating quick shutdown
+10:25:57 Server shutdown complete
+
+		Sun Nov 22 2026
+10:25:58 OpenLink Virtuoso Universal Server
+10:25:58 Version 07.20.3243-pthreads for Linux as of May  7 2026 (c4fd28e38e)
+10:25:58 uses OpenSSL 1.0.2u  20 Dec 2019
+10:25:58 uses parts of PCRE, Html Tidy
+10:26:11 Database version 3126
+10:26:12 SQL Optimizer enabled (max 1000 layouts)
+10:26:13 Compiler unit is timed at 0.000137 msec
+10:26:33 Roll forward started
+10:26:33     3 transactions, 185 bytes replayed (100 %)
+10:26:33 Roll forward complete
+10:26:35 Server online at 127.0.0.1:46493 (pid 425230)
+

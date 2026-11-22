@@ -1,0 +1,25 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+wheat_chr2D_k31_f1,copy and decompress vizitig graph,67957,ok,15219834880,8,0
+wheat_chr2D_k31_f1,sqlite,545421,ok,4147396608,235,0
+wheat_chr2D_k31_f1,delete vizitig graph,1816,ok,,,
+wheat_chr2D_k31_f1,csv,99292,ok,6201395676,7502,0
+wheat_chr2D_k31_f1,lbug,136192,ok,5839609856,10087,0
+wheat_chr2D_k31_f1,sync,273,ok,0,8,0
+wheat_chr2D_k31_f1,delete lbug,42,ok,,,
+wheat_chr2D_k31_f1,neo4j,360594,ok,12892112991,21042,0
+wheat_chr2D_k31_f1,sync,307,ok,0,8,0
+wheat_chr2D_k31_f1,delete csv,750,ok,,,
+wheat_chr2D_k31_f1,delete neo4j,882,ok,,,
+wheat_chr2D_k31_f1,signed graph,387841,ok,4012244992,34,0
+wheat_chr2D_k31_f1,sync,344,ok,0,8,0
+wheat_chr2D_k31_f1,delete signed graph,1,ok,,,
+wheat_chr2D_k31_f1,virtuoso,2204446,ok,13623099577,28974,0
+wheat_chr2D_k31_f1,sync,523,ok,0,8,0
+wheat_chr2D_k31_f1,delete virtuoso,9,ok,,,
+wheat_chr2D_k31_f1,rdf,471425,ok,39444304682,3814,0
+wheat_chr2D_k31_f1,qlever,524603,ok,6870884181,26558,0
+wheat_chr2D_k31_f1,sync,23289,ok,0,8,0
+wheat_chr2D_k31_f1,delete sqlite,244,ok,,,
+wheat_chr2D_k31_f1,delete rdf,3791,ok,,,
+wheat_chr2D_k31_f1,delete qlever,142,ok,,,
+wheat_chr2D_k31_f1,delete,0,ok,,,

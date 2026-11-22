@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code-datalog/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code-datalog/queries/reachability_between_annotations/reachability_between_annotations.py wheat_chr2D_k31_f1 ''"'"'Exon(exon-XM_044474464.1-3)'"'"'' ''"'"'Exon(exon-XM_044474464.1-4)'"'"'' ''"'"'Exon'"'"'' 41794348
