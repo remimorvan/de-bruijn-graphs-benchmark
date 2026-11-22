@@ -1,0 +1,3 @@
+===== MEMLIMIT | wheat_chr3B_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-XR_006433045.1-13)','Exon(exon-XR_006431351.1-1)','Exon',79197738] =====
+Error: Neo.TransientError.General.MemoryPoolOutOfMemoryError: The allocation of an extra 2.0 MiB would use more than the limit 16.8 GiB. Currently using 16.8 GiB. dbms.memory.transaction.total.max threshold reached
+
