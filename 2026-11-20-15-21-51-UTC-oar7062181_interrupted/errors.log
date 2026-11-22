@@ -1,0 +1,4 @@
+===== ERROR | human_chr01_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-NM_001385417.1-11)','Exon(exon-NM_001385417.1-12)','Exon',7564054] =====
+[#813E]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 38767)) (ResolvedIPv4Address(('127.0.0.1', 38767))): TimeoutError('timed out')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 38767)) (ResolvedIPv4Address(('127.0.0.1', 38767)))
+

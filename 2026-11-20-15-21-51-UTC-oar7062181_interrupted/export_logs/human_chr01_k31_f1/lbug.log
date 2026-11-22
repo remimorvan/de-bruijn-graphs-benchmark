@@ -1,0 +1,33 @@
+
+result
+Table Unitigs has been created.
+result
+Table States has been created.
+result
+Table Of has been created.
+result
+Table To has been created.
+result
+Table Annotations has been created.
+result
+Table HasAnnotation has been created.
+result
+Table Colours has been created.
+result
+Table GraphInfo has been created.
+result,skipped_duplicate_pk_count,skipped_duplicate_pks
+3782027 tuples have been copied to the Unitigs table.,0,[]
+result,skipped_duplicate_pk_count,skipped_duplicate_pks
+7564054 tuples have been copied to the States table.,0,[]
+result
+7564054 tuples have been copied to the Of table.
+result
+12139279 tuples have been copied to the To table.
+result,skipped_duplicate_pk_count,skipped_duplicate_pks
+210169 tuples have been copied to the Annotations table.,0,[]
+result
+11236452 tuples have been copied to the HasAnnotation table.
+result,skipped_duplicate_pk_count,skipped_duplicate_pks
+3 tuples have been copied to the Colours table.,0,[]
+result,skipped_duplicate_pk_count,skipped_duplicate_pks
+1 tuples have been copied to the GraphInfo table.,0,[]
