@@ -396,7 +396,7 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
 - Sporadic Soufflé segfaults on the Apple M laptop (2026-11-20), both engines:
   "Segmentation violation signal in rule: reach(u,s,l1) :- reach(u,s,l1),
   reach(u,s,l2), l2 < l1", the subsumption rule of
-  `reachability_between_annotations_oneway.dl`, recorded as `ERROR` (4 of
+  `reachability_between_annotations.dl` (then `_oneway.dl`), recorded as `ERROR` (4 of
   192 experiments on covid 256/2048, never twice in a row). Rerunning
   the covid 2048 instance ['Gene(gene-GU280_gp04)','Gene(gene-GU280_gp10)','None']
   interpreted: 4 of 40 runs crash at `-j 8`, 0 of 40 at `-j 1`, same output.
