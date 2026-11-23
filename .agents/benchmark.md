@@ -405,7 +405,9 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   structures or LLVM's libomp, "should never happen" single-threaded or on
   Intel, per a maintainer. Hence `-j 1` in `benchmark_test.py` (user
   decision); on the laptop, Soufflé is then single-threaded while the other
-  engines are not. Not yet checked on Grid'5000 (Intel).
+  engines are not. Not seen on Intel: the same instance on gros-1 (Xeon Gold
+  5220, oar 7062486, 2026-11-20), 100 interpreted and 100 compiled runs at
+  `-j 36`, no crash, every output equal to the laptop's.
 
 ## What a Neo4j time is made of
 
