@@ -1,0 +1,11 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+covid_008192g_k31_f1,copy and decompress vizitig graph,45138,ok,7154466816,8,0
+covid_008192g_k31_f1,sqlite,569474,ok,1833140224,369,0
+covid_008192g_k31_f1,delete vizitig graph,850,ok,,,
+covid_008192g_k31_f1,csv,47230,ok,2038703303,142,0
+covid_008192g_k31_f1,signed graph,189093,ok,1833566208,32,0
+covid_008192g_k31_f1,sync,336,ok,0,8,0
+covid_008192g_k31_f1,delete sqlite,219,ok,,,
+covid_008192g_k31_f1,delete csv,242,ok,,,
+covid_008192g_k31_f1,delete signed graph,1,ok,,,
+covid_008192g_k31_f1,delete,0,ok,,,
