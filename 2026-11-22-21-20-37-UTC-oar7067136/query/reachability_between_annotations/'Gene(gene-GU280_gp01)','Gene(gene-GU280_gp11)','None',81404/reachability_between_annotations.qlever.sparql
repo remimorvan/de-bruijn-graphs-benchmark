@@ -1,0 +1,45 @@
+PREFIX : <http://dbgbench/>
+PREFIX pathSearch: <https://qlever.cs.uni-freiburg.de/pathSearch/>
+PREFIX view: <https://qlever.cs.uni-freiburg.de/materializedView/>
+
+SELECT (MIN(?number_nucl_excluding_start + strlen(?start_seq)) as ?output)
+WHERE {
+   ?start_port :unitig/:sequence ?start_seq .
+{
+SELECT ?start_port #?end_port ?end ?path ?edge
+	   (SUM(?seq_len) - (?k-1) * (MAX(?edge) + 1) AS ?number_nucl_excluding_start)
+WHERE {
+  :GraphInfo :k ?k .
+  'Gene(gene-GU280_gp01)' view:directannot-port ?start_port .
+  'Gene(gene-GU280_gp11)' view:directannot-port ?end_port .
+  SERVICE pathSearch: {
+    _:path pathSearch:algorithm pathSearch:allPaths ;
+          pathSearch:source ?start_port ;
+          pathSearch:target ?end_port ;
+          pathSearch:pathColumn ?path ;
+          pathSearch:edgeColumn ?edge ;
+          pathSearch:start ?start ;
+          pathSearch:end ?end ;
+		  pathSearch:edgeProperty ?seq_len ;
+		  pathSearch:maxDepth 81404;
+    {
+      SELECT * WHERE {
+        ?start :successor ?end .
+		FILTER NOT EXISTS {
+		  ?end :unitig/:annotation [
+		      :annotationType 'None' ;
+			  :annotationFullname ?ne
+		    ]
+			MINUS { ?end :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)' }
+		}
+		FILTER NOT EXISTS {
+		  ?start :unitig/:annotation/:annotationFullname 'Gene(gene-GU280_gp11)'
+		}
+		?end :unitig/:sequence ?seq .
+		BIND (strlen(?seq) as ?seq_len)
+      }
+    }
+  }
+} GROUP BY ?path ?start_port ?k
+}
+}
