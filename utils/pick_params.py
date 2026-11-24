@@ -292,7 +292,8 @@ def pick_chromosome(graph: Graph) -> list[str]:
     taken = {tuple(r[:2]) for r in reach.values()}
     out.append(f"## {REACH}")
     checks = {
-        "short": (consecutive, lambda c: graph.search(c[0], c[1], "Exon")[0]),
+        "short": (consecutive, lambda c: not np.intersect1d(graph.tagged[c[0]], graph.tagged[c[1]]).size
+                  and graph.search(c[0], c[1], "Exon")[0]),
         "long": (distant, lambda c: graph.search(c[0], c[1], "Exon")[0]),
         "no_path": (consecutive, no_path),
     }

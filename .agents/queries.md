@@ -47,7 +47,8 @@ group, among the candidates that pass an exact check:
   no_path = the long pairs with `:BLOCK` Gene and no path; bicoloured = the
   same colour pair, a gene with a non-empty answer.
 - human, wheat, barley (per graph): short = consecutive exons of one
-  transcript (`Exon(exon-<transcript>-<rank>)`), `:BLOCK` Exon, a path; long =
+  transcript (`Exon(exon-<transcript>-<rank>)`) sharing no unitig (user
+  decision, 2026-11-24), `:BLOCK` Exon, a path; long =
   exons of different genes (disjoint `Gene` annotations on their unitigs;
   different transcripts on a graph without `Gene` annotations), a path;
   no_path = consecutive exons, no path, and more than half of the unitigs
