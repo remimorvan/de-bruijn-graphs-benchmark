@@ -294,6 +294,13 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   covid 2048 6–21 s → 4–8 s, chr21 about the same except one instance,
   `TIMEOUT` (180 min) → 138 s; LadybugDB `MEMLIMIT` on all three graphs
   with both schemas.
+- Ruled out (2026-11-24, user decision): binding the `:LEFT` and `:RIGHT`
+  `Annotations` nodes first, behind `WITH … LIMIT 1`, in both Neo4j
+  `reachability_between_annotations` files. Laptop, covid 256 and human
+  chr21, 18 instances each: same outputs and the same failures, times within
+  noise (`_gds` chr21 slightly slower, 9–10 s → 10–13 s). The `fullname`
+  lookups already use the unique index, and a unitig has few annotations,
+  unlike the ~1,500 colours that made the `bicoloured_bubbles` rewrite pay.
 - `simple_bubbles.cypher` (2026-11-19, user decision) reads k first
   (`WITH g.k AS k`), tests the middles' length as `To.weight = k` (weight =
   target length − (k − 1)) and takes the ids from `States.node`. With
