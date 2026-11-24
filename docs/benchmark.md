@@ -21,7 +21,7 @@ From the `code` worktree, on a Grid'5000 frontend:
    done
    ```
 
-Each job reserves one whole grvingt node for at most 16 h (see below for
+Each job reserves one whole granite node for at most 16 h (see below for
 more), runs every query class on every
 engine for that graph, with the settings of `configs/benchmark_full.toml`
 (see [Config file](#config-file)), and commits and pushes the results on the
@@ -33,7 +33,7 @@ For another walltime, submit without `-S`, so that OAR ignores the script's
 walltime):
 
 ```
-oarsub -n dbg-benchmark -p grvingt -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+oarsub -n dbg-benchmark -p granite -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
 ```
 
 Follow the jobs with `oarstat -u`; a job's console output is in
