@@ -21,7 +21,13 @@ Stages run in order, each consuming the previous one's output:
      (capped at 1–2 GiB by SQLite builds) and `edges` sorted before insertion
      gave no gain on chr08 (31–34 s either way); `journal_mode = OFF` is
      ignored by the Mac's defensive SQLite. Untested on a `.db` larger than
-     RAM (barley: 255 GB, its export timed out at 120 min on grvingt's HDD).
+     RAM (barley: 255 GB). Barley's export does not finish on grvingt, whose
+     only local disk is a 1 TB SATA HDD: it timed out at 120 min, and at
+     240 min on 2026-11-20 (oar 7062497/7062498, compact still running),
+     against 55 min on granite's NVMe SSD (oar 7015937, 7067156). Per step,
+     granite → grvingt: nodes 79 → 2,100–2,240 s, edges 217 → 540–550 s,
+     colors 2,362 → 5,340–5,700 s, annotations 115 → 570–950 s, analyze
+     131 → 836 s, compact 245 s → over 70 min; the graph's copy 9 → 33 min.
    - `edges.leftsign`/`rightsign` come from a LEFT JOIN on vizitig's
      `edge_data1`, which JSON-encodes key and value (`"sign"`, `"++"`), hence
      `TRIM(value, '"')`. A graph built without
@@ -523,10 +529,12 @@ is not copied, `pgq_edges` holding the same edges. The query outputs and
 times were unchanged on covid 256, covid 2048 and human chr21 (laptop, 78
 outputs, one repetition). Sizes, before → after: covid 256 1.8 → 3.4 MB,
 covid 2048 1.8 → 32.8 MB, chr21 18.1 → 59.8 MB (`.duckdb`: 2.9, 48.2 and
-96.2 MB); export 0.7–1.7 s, peak RSS 1.05 GB on covid 2048. The list
-aggregation is untested on Grid'5000: on Neo4j's export it is the likely
-cause of the peak growing from 5.8 to 18.5 GB on covid 8192, and barley has
-3.75 G colourings.
+96.2 MB); export 0.7–1.7 s, peak RSS 1.05 GB on covid 2048. Barley
+(3.75 G colourings), granite, capped (oar 7067156): 44.5 s, 7.49 GB
+(`.duckdb` 8.4 GB), peak RSS 47.9 GB, DuckDB's whole `memory_limit`
+(44.7 GiB), no OOM kill. One list of (colour, abundance) structs in one
+ordered aggregate, split with `list_transform` (same tables on covid 2048
+and chr21), was no lighter: 49.7 s, peak 48.0 GB (oar 7067157); not kept.
 Before that, covid 256: 1.8 MB, against 3.7 MB for the `.duckdb` of the time. It stops unless
 `graph_info` has one row with k ≥ 1 and every unitig is at least k long,
 which makes every weight positive. `-bail`: the CLI otherwise runs the
