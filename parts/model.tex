@@ -50,7 +50,7 @@ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($
 To condense the information carried by these paths,
 we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
 from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word
-obtained by \emph{compacting} its "$\k$-mers". This word is called
+obtained by \emph{compacting} its "$\k$-mers"\cite{khan2025cuttlefish,cracco-ggcat-2023,chikhi2016compacting}. This word is called
 a \AP""unitig"", and has size at least $\k$. We provide a formal definition in \mimi{addref apdx}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}; we will explain in a moment what its coloured dots and boxed annotations correspond to.
@@ -65,12 +65,12 @@ to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
 Moreover, the "de Bruijn graph" construction still makes sense for the "genomes" of
-multiple individuals. In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$\k$-mers".
+multiple individuals\cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}.
+In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$\k$-mers".
 Rather than individuals, we talk about \AP""colours"", and graphically represent this information as a set of coloured dots beside each "unitig". The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
 Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated
 by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig shares at least one "$\k$-mer" with a gene or an exon of the "genome". We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
 We depict in \Cref{fig:example-compacted-coloured-dbg} an example of a \AP""compacted coloured de Bruijn graph"".
-\mimi{@Bastien-Camille: please add a few refs saying that coloured DBG are a sensible way of representing pangenomes.}
 
 \subsection{Bidirected Graphs}
 
