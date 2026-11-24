@@ -24,6 +24,10 @@ GROUP_NAME = re.compile(r"[a-z0-9_]+")
 NOT_EXPRESSIBLE_MARKER = "<not_expressible>"
 # the comment line `# <symmetric> :A :B`: each row also runs with the values of :A and :B swapped
 SYMMETRIC_MARKER = "<symmetric>"
+# the comment line `# <qlever_view> NAME FILE`: a materialized view the qlever queries of the
+# class need, named NAME, defined by the SPARQL SELECT in FILE (next to the class's files);
+# the benchmark writes it before each timed query and deletes it after
+QLEVER_VIEW_MARKER = "<qlever_view>"
 
 
 def read_header_tokens(params_path: Path, marker: str) -> list[str] | None:
@@ -172,6 +176,8 @@ class QuerySpec:
     params: Path  # one shared file per class: <queryclass>/<queryclass>.params
     engines: tuple[str, ...]  # <q>.<ENGINE_SUFFIX>.sql / .cypher: those engines only
     specific: bool  # whether the file names its engine, overriding <q>.sql / <q>.cypher there
+    view_name: str | None = None  # the class's <qlever_view> name, for qlever.sparql queries
+    view_file: Path | None = None  # the <qlever_view> file holding the view's defining SELECT
 
 
 def classify(path: Path) -> QuerySpec:
@@ -212,14 +218,28 @@ def classify(path: Path) -> QuerySpec:
         if version is not None:
             base, engines = base.with_name(base.name[: -len(version)]), (DUCKDB_VERSION_SUFFIX[version],)
     queryclass = path.parent.name
+    params = path.parent / f"{queryclass}.params"
+    view_name = view_file = None
+    if qtype == "qlever.sparql":
+        tokens = read_header_tokens(params, QLEVER_VIEW_MARKER)
+        if tokens is not None:
+            if len(tokens) != 2:
+                raise ValueError(f"{params}: '# {QLEVER_VIEW_MARKER} ...' takes the view's name and its "
+                                 f"file, got: {' '.join(tokens)}")
+            view_name, fname = tokens
+            view_file = path.parent / fname
+            if not view_file.is_file():
+                raise ValueError(f"{params}: {QLEVER_VIEW_MARKER} names missing file {view_file}")
     return QuerySpec(
         path=path,
         queryclass=queryclass,
         queryname=base.name,
         qtype=qtype,
-        params=path.parent / f"{queryclass}.params",
+        params=params,
         engines=engines,
         specific=specific,
+        view_name=view_name,
+        view_file=view_file,
     )
 
 

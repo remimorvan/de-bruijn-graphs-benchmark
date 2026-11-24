@@ -579,9 +579,16 @@ def run_virtuoso_docker(dbname: str, engine: str, queryclass: str, queryname: st
 
 
 def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label: str,
-               query_text: str, qfile: str, combo: tuple[str, ...]) -> None:
-    """Runs a .qlever.sparql query with curl on the block's QLever server."""
+               query_text: str, qfile: str, combo: tuple[str, ...],
+               view_name: str | None = None, view_text: str | None = None) -> None:
+    """Runs a .qlever.sparql query with curl on the block's QLever server. With a
+    `view_name`/`view_text` (the class's <qlever_view>), each repetition also writes
+    the materialized view before the query and deletes it after, and the recorded
+    time is the sum of the three steps."""
     record_query(queryclass, combo, qfile, query_text)
+    if view_text is not None:
+        assert view_name is not None
+        record_query(queryclass, combo, f"{qfile}.view.sparql", view_text)
     data_dir = STATE.db_dir / f"{dbname}{ENGINE_SUFFIX[engine]}"
     if not data_dir.is_dir():
         emit(dbname, engine, queryclass, queryname, label, "ERROR")
@@ -598,11 +605,32 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             break
         server = STATE.server
         assert isinstance(server, QLeverServer)
-        kind, ms, err = execute(server.curl_cmd(STATE.timeout_s + QLEVER_TIMEOUT_MARGIN_S), query_text, raw_path)
-        if kind == "error":
-            # curl's own message, then QLever's answer
-            body = raw_path.read_text(errors="replace") if raw_path.exists() else ""
-            err = "\n".join(filter(None, ((err or "").rstrip("\n"), body.rstrip("\n"))))
+        # the steps of one timed run, sharing one time budget: write the view,
+        # run the query, delete the view (the delete always runs, so a failed
+        # query leaves no view behind for the next repetition)
+        budget_s = STATE.timeout_s + QLEVER_TIMEOUT_MARGIN_S
+        steps: list[tuple[str, list[str], str | None, Path]] = []
+        if view_name is not None:
+            steps.append(("create", server.view_write_cmd(view_name, budget_s), view_text,
+                          raw_path.parent / (raw_path.name + ".view-create")))
+        steps.append(("query", server.curl_cmd(budget_s), query_text, raw_path))
+        if view_name is not None:
+            steps.append(("drop", server.view_delete_cmd(view_name), None,
+                          raw_path.parent / (raw_path.name + ".view-drop")))
+        kind, ms, err = "ok", 0.0, None
+        for name, cmd, text, out in steps:
+            if kind != "ok" and name != "drop":
+                continue
+            step_kind, step_ms, step_err = execute(cmd, text, out, timeout_s=max(budget_s, 1))
+            if step_kind == "ok" and step_ms is not None:
+                ms += step_ms
+                budget_s -= step_ms / 1000
+            elif kind == "ok":
+                kind, err = step_kind, step_err
+                if kind == "error":
+                    # curl's own message, then QLever's answer
+                    body = out.read_text(errors="replace") if out.exists() else ""
+                    err = "\n".join(filter(None, ((err or "").rstrip("\n"), body.rstrip("\n"))))
         kind = engine_failure(kind, err)
         # the query outlives its killed client
         if kind == "timeout":
@@ -613,7 +641,7 @@ def run_qlever(dbname: str, engine: str, queryclass: str, queryname: str, label:
             kind = "oom"
             err = f"{err or ''}\nthe QLever server was killed; its log ended with:\n{server.log_tail()}"
         n_rows, sha = save_result(kind, raw_path, qtype="qlever.sparql", queryclass=queryclass)
-        finalize(dbname, engine, queryclass, queryname, label, kind, ms, err, n_rows, sha,
+        finalize(dbname, engine, queryclass, queryname, label, kind, ms if kind == "ok" else None, err, n_rows, sha,
                  repetition)
         advance_progress()
         if kind != "ok":
@@ -736,6 +764,7 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
         #     run_generator(dbname, spec.queryclass, spec.queryname, label, spec.path, vals, combo)
         elif spec.qtype in ("virtuoso.sparql", "qlever.sparql"):
             text = spec.path.read_text()
+            view_text = None
             if vals:
                 for ph, v in zip(STATE.placeholders[spec.queryclass], vals):
                     if spec.qtype == "virtuoso.sparql":
@@ -744,11 +773,18 @@ def run_spec(dbname: str, engine: str, spec: QuerySpec, combo: tuple[str, ...]) 
                         text = text.replace(ph, v1)
                     elif spec.qtype == "qlever.sparql":
                         text = text.replace(ph, v)
+                        if spec.view_file is not None:
+                            if view_text is None:
+                                view_text = spec.view_file.read_text()
+                            view_text = view_text.replace(ph, v)
             if spec.qtype == "qlever.sparql":
-                run = run_qlever
+                if spec.view_file is not None and view_text is None:
+                    view_text = spec.view_file.read_text()
+                run_qlever(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo,
+                           view_name=spec.view_name, view_text=view_text)
             else:
                 run = run_virtuoso_docker if STATE.virtuoso_docker else run_virtuoso
-            run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
+                run(dbname, engine, spec.queryclass, spec.queryname, label, text, spec.path.name, combo)
         elif spec.qtype == "dl":
             text = spec.path.read_text()
             for ph, v in zip(STATE.placeholders[spec.queryclass], vals):

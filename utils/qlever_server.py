@@ -101,6 +101,21 @@ class QLeverServer:
                 "-H", f"Authorization: Bearer {self.token}",
                 "--data-urlencode", "query@-", "--data-urlencode", f"timeout={timeout_s:.0f}s", self.url()]
 
+    def view_write_cmd(self, view_name: str, timeout_s: float) -> list[str]:
+        """The client's command line writing the materialized view `view_name`,
+        its defining SELECT on stdin; QLever stops it after `timeout_s`."""
+        return ["curl", "-sS", "--fail-with-body", "-H", "Accept: application/json",
+                "-H", f"Authorization: Bearer {self.token}",
+                "-H", "Content-type: application/sparql-query",
+                "--data-binary", "@-",
+                self.url(f"cmd=write-materialized-view&view-name={view_name}&timeout={timeout_s:.0f}s")]
+
+    def view_delete_cmd(self, view_name: str) -> list[str]:
+        """The client's command line deleting the materialized view `view_name`."""
+        return ["curl", "-sS", "--fail-with-body", "-H", "Accept: application/json",
+                "-H", f"Authorization: Bearer {self.token}",
+                self.url(f"cmd=delete-materialized-view&view-name={view_name}")]
+
     def answers(self) -> bool:
         try:
             with urllib.request.urlopen(self.url("cmd=stats"), timeout=10) as response:
