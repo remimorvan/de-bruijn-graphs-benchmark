@@ -47,6 +47,7 @@ DATABASE_STEPS = {
     "Neo4j": ("neo4j",),
     "Virtuoso": ("virtuoso",),
     "QLever": ("qlever",),
+    "Soufflé": ("souffle",),
 }
 UNKNOWN = "?"
 # width of every graph column in LaTeX, so that tables with as many graphs line up

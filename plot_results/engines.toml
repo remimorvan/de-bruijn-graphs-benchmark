@@ -107,3 +107,10 @@ colour = "green"
 marker = "P"
 fill = "full"
 legend_row = 2
+
+[souffle_interpreted]
+name = "Soufflé (interpreted)"
+colour = "green"
+marker = "X"
+fill = "full"
+legend_row = 2

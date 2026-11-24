@@ -52,7 +52,16 @@ merging fewer instances than its graph has (an `ERROR`, a `SKIPPED`, or a
 missing row) is listed in one "Partial columns" warning for all figures, before plotting; engines with no
 result on the graph are not.
 
-`--all` gives each parameter instance its own column, with its Q1–Q3 bar.
+An engine whose `time.csv` rows have a `compile time (in ms)` (Soufflé) also
+gets, for each experiment plotted as a time, a hollow marker at the median of
+its compile times (`Timing.compile`, `compile_style()`), in the same column
+as its filled marker (its total), merged by the same rule, drawn before it
+so that a total close to its compile time covers it; the legend gets
+"<engine> (compilation)" after the engine. No compile marker for a failure.
+The time axis starts low enough for the compile markers too.
+
+`--all` gives each parameter instance its own column, with its Q1–Q3 bar
+(none for the compile markers).
 Both modes write to the same output directory.
 
 ## Engines
@@ -62,8 +71,8 @@ to plot as TOML tables `[<engine>]`, each with `name` (legend label),
 `colour` (`blue`, `pink`, `orange`, `green`, `purple` from `PALETTE`, or any
 matplotlib colour; the palette names win over matplotlib's), `marker` (a key of
 `Line2D.markers`; drawn at 3.1 pt in the panels and 3.6 pt in the legend,
-times `MARKER_SCALE` of the marker, 1.44 for the pentagon `p` and 1.2 for
-the down triangle `v`, since the user found them small), `fill` (`FILLS`: `full`, `none` for hollow with a white
+times `MARKER_SCALE` of the marker, 1.44 for the pentagon `p`, 1.2 for
+the down triangle `v` and 1.3 for the plus `P` and the x `X`, since the user found them small), `fill` (`FILLS`: `full`, `none` for hollow with a white
 face, or the filled half, `left`, `right`, `top`, `bottom`, the other half
 white) and `legend_row` (≥ 1). A top-level `offset_step` (required) must
 come before the tables. A `[categories]` table (required) maps each colour, as written in the engines'
@@ -124,7 +133,8 @@ graph, every timeout doubled, `TIMEOUT_FACTOR`) the timeout error with
 experiment (quartile bars under `--all`, with a wide spread,
 `REPETITION_SPREAD`, so the bars show), `run-chromosomes` 3 (medians only), with each failure after two
 successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`); `run-overlap` has no `repetition`, `group` or
-`timeout (in ms)` column. Adding `run-overlap` to those two shows disputes overridden by a later run.
+`timeout (in ms)` column. `souffle` has compile times (`COMPILE_MS`, about 4 s)
+in every run but `run-overlap`. Adding `run-overlap` to those two shows disputes overridden by a later run.
 Group `near` also holds a swapped instance (`SWAPS`, `swap of` set), on which
 lbug gives 2 rows on chr 21 (`ROW_COUNTS`), against 1 on its original: the
 orientation warning. duckdb20's bicoloured bubbles on chr 08 are `MEMLIMIT`
@@ -268,7 +278,9 @@ text is not selectable.
   user decision), plus `mGreen` for Datalog (Soufflé) and `mPurple` for
   DuckPGQ. SQLite is a filled upper triangle, DuckDB 1.5 a hollow circle, DuckDB 2.0
   a filled one, DuckPGQ a circle with its left half filled, Virtuoso a
-  hollow square, QLever a filled one, Soufflé a filled plus (user decision);
+  hollow square, QLever a filled one, Soufflé a filled plus (user decision),
+  Soufflé interpreted a filled x, `X` (user decision: the hollow plus is
+  Soufflé's compile markers, and a half-filled plus read as a filled one);
   the other engines' styles are in `engines.toml`.
 - Libertine is loaded from TeX Live's `LinLibertine_*.otf` (found with
   `kpsewhich`) and embedded directly (`pdf.fonttype` 42, never Type 3).

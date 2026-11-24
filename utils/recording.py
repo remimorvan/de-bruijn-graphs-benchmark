@@ -41,6 +41,8 @@ NOT_TIMED = (*NO_OUTPUT_VALUES, *NOT_RUN_VALUES)
 # or it has no file for the engine).
 # `group` and `timeout_s` are the query's, as it ran; `swap_of` is the label of the
 # instance it swaps (<symmetric>), "" for a row's own instance.
+# `compile_ms` and `exec_ms` are the two parts of a compiled engine's (Soufflé's) time:
+# compile_ms once its compilation succeeded, exec_ms once its execution did.
 class Row(NamedTuple):
     dbname: str
     engine: str
@@ -54,14 +56,16 @@ class Row(NamedTuple):
     group: str
     timeout_s: float
     swap_of: str
+    compile_ms: int | None = None
+    exec_ms: int | None = None
 
 
 def emit(dbname: str, engine: str, queryclass: str, queryname: str, label: str, value: str,
          n_rows: int | None = None, sha: str | None = None,
-         repetition: int | None = 1) -> None:
+         repetition: int | None = 1, compile_ms: int | None = None, exec_ms: int | None = None) -> None:
     swap_of = "" if STATE.swap_of is None else f"{queryname}[{','.join(STATE.swap_of)}]"
     STATE.rows.append(Row(dbname, engine, queryclass, queryname, label, value, n_rows, sha,
-                          repetition, STATE.group, STATE.timeout_s, swap_of))
+                          repetition, STATE.group, STATE.timeout_s, swap_of, compile_ms, exec_ms))
 
 
 def log_error(dbname: str, engine: str, queryclass: str, label: str,
@@ -286,10 +290,11 @@ def write_result_csvs(run_dir: Path) -> None:
     with open(run_dir / "time.csv", "w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["database", "engine", "query class", "group", "query", "swap of", "repetition",
-                         "timeout (in ms)", "time (in ms)"])
+                         "timeout (in ms)", "time (in ms)", "compile time (in ms)", "execution time (in ms)"])
         for r in ordered_rows:
             writer.writerow([r.dbname, r.engine, r.queryclass, r.group, r.label, r.swap_of, r.repetition or "",
-                             f"{r.timeout_s * 1000:.0f}", r.value])
+                             f"{r.timeout_s * 1000:.0f}", r.value,
+                             "" if r.compile_ms is None else r.compile_ms, "" if r.exec_ms is None else r.exec_ms])
 
     # Same rows in the same order as time.csv, so the two join 1:1; rows/sha256
     # are blank for whatever produced no output (TIMEOUT/ERROR/OOM/...).

@@ -51,6 +51,7 @@ the same query, and the benchmark checks that they agree.
 | `<q>.cypher` | `lbug` and `neo4j`, except an engine with its own file below |
 | `<q>.lbug.cypher`, `<q>.neo4j.cypher` | that engine, instead of `<q>.cypher` |
 | `<q>.py` | `nx_sqlite_signed` and `nx_sqlite_signed_ram` |
+| `<q>.dl` | `souffle` and `souffle_interpreted` |
 
 TigerGraph's `<q>.gsql` files, for its removed engines, are in
 `queries/_archive/<class>/`.
@@ -85,8 +86,9 @@ if the class takes parameters, one row per graph and parameter instance:
 cic_k31_f1      0               1:10:1
 ```
 
-`.sql` and `.cypher` files use `:SOURCE`, `:MAXDIST`, … as placeholders. A `.py` file
-gets the graph name followed by the values. A value `start:stop:step`
+`.sql`, `.cypher` and `.dl` files use `:SOURCE`, `:MAXDIST`, … as placeholders. A `.py` file
+gets the graph name followed by the values. In a `.dl` file, a quoted value
+(`'Exon'`) becomes a Datalog string (`"Exon"`). A value `start:stop:step`
 stands for every integer from `start` to `stop`, both inclusive, by increments
 of `step`.
 A line `# <group> NAME` puts the rows below it, up to the next such line,
@@ -107,4 +109,6 @@ number of nodes of the graph. The benchmark warns about any other value, and
 sets LadybugDB's maximum recursion depth to it.
 
 Queries need no `ORDER BY`: outputs are sorted before being compared.
+A `.dl` query starts with `#include "schema.dl"` and has exactly one `.output`,
+its answer; as a relation, it holds no duplicate rows.
 To archive a class, move it to `queries/_archive/`.

@@ -343,6 +343,72 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   (`qlever_server.orphaned_servers()`: a `qlever-server` whose parent is not
   a Python process).
 
+- `.dl` runs on `souffle` (`run_souffle()`), each repetition in a fresh
+  `souffle.*` directory of the run's scratch directory (`mkdtemp`), removed
+  after it. Not named after the parameters, unlike the raw output's
+  directory: `souffle-compile.py` runs the C++ compiler through `/bin/sh`
+  with the paths unquoted, so a `'`, `(` or space in a path breaks the
+  compilation (2026-11-19). The paths of the run directory and of `tools/`
+  must not hold one either. The query, placeholders
+  substituted (`'x'` becomes `"x"`, `souffle_value()`), is compiled by
+  `tools/souffle/bin/souffle -j <usable CPUs> -I queries/ -o program q.dl` (Soufflé, its
+  preprocessor, then `souffle-compile.py` and the C++ compiler at `-O3`: one
+  timed process group), then `program -F dbs/<graph>.souffle -D out -j <usable
+  CPUs>` runs (a second timed process). `souffle` must be started by that path:
+  it looks for `souffle-compile.py` beside the path it was started as, links not
+  followed. The query's timeout covers both: compilation gets it all,
+  execution what compilation left (`execute(timeout_s=…)`), so `time.csv`
+  never exceeds it. `out/result.csv` (tab-separated) is moved to the raw
+  path and re-encoded as CSV for hashing; a missing one is `ERROR`. A
+  compile failure is `ERROR` with Soufflé's stdout and stderr (it prints
+  some errors on stdout). `Row.compile_ms` is set once compilation succeeded,
+  `Row.exec_ms` once execution did; the time is their sum (each rounded to
+  the ms first), and `time.csv`'s last two columns hold them. Every
+  repetition recompiles (user decision, 2026-11-12). `-j` is
+  `souffle_threads()`: `resource_cap.usable_cpus()`, the cap's threads under
+  the cap, but 1 in `benchmark_test.py` (`STATE.souffle_threads`, user
+  decision 2026-11-20, for the Apple M crashes below), given to
+  both: without `-j` at compile time Soufflé generates sequential code
+  (no `pfor`), and the program's own `-j` then does nothing (checked
+  2026-11-12 on `tips.dl`). No memory
+  setting. Soufflé loads only the input relations a program uses (checked
+  2026-11-12: a program reading `edges` reads no other `.facts`). Warm-up
+  compiles and runs a one-rule program in a temporary directory, so the
+  compiler and Soufflé's headers are read before the first timed compile;
+  compiling even that takes ~3.7 s on the laptop (the headers).
+  `environment.log` gives the version, `-j`, the compiler, its flags and the
+  preprocessor (`mcpp` if on `PATH`, else `gcc -E`, Soufflé's own order).
+
+- `.dl` also runs on `souffle_interpreted` (user decision, 2026-11-20), its
+  own engine block after `souffle`'s, on the same `dbs/<graph>.souffle/`
+  export (in full mode, made once and deleted after the last of the two
+  blocks). Same `run_souffle()`, scratch directory, substitution and output
+  handling, but each repetition is one timed process,
+  `tools/souffle/bin/souffle -F dbs/<graph>.souffle -D out -j <usable CPUs> -I queries/ q.dl`
+  (parsing, interpretation and output), under the whole timeout. Its
+  `time.csv` compile and execution columns are empty, so the plot draws no
+  compile marker for it. A failure is `ERROR` with Soufflé's stdout and
+  stderr. `-j` works in the interpreter (292 % CPU at `-j 8` on
+  `simple_bubbles`, covid 2048, 2026-11-20). Warm-up interprets the same
+  one-rule program. `environment.log`'s `souffle_interpreted` line gives its `-j`;
+  the `souffle` version line covers both engines (one binary).
+
+- Sporadic Soufflé segfaults on the Apple M laptop (2026-11-20), both engines:
+  "Segmentation violation signal in rule: reach(u,s,l1) :- reach(u,s,l1),
+  reach(u,s,l2), l2 < l1", the subsumption rule of
+  `reachability_between_annotations.dl` (then `_oneway.dl`), recorded as `ERROR` (4 of
+  192 experiments on covid 256/2048, never twice in a row). Rerunning
+  the covid 2048 instance ['Gene(gene-GU280_gp04)','Gene(gene-GU280_gp10)','None']
+  interpreted: 4 of 40 runs crash at `-j 8`, 0 of 40 at `-j 1`, same output.
+  Matches upstream souffle-lang/souffle#2476 (open): sporadic crashes with
+  multi-threading on Apple M (ARM) only, suspected in Soufflé's lock-free
+  structures or LLVM's libomp, "should never happen" single-threaded or on
+  Intel, per a maintainer. Hence `-j 1` in `benchmark_test.py` (user
+  decision); on the laptop, Soufflé is then single-threaded while the other
+  engines are not. Not seen on Intel: the same instance on gros-1 (Xeon Gold
+  5220, oar 7062486, 2026-11-20), 100 interpreted and 100 compiled runs at
+  `-j 36`, no crash, every output equal to the laptop's.
+
 ## What a Neo4j time is made of
 
 Measured 2026-10-02 on `cic_k31_f1` and `covid_001000g_k31_f1`, steady state:

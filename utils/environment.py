@@ -26,7 +26,9 @@ from pathlib import Path
 from utils.neo4j_server import CLIENT_PYTHON, GDS, JAVA_HOME, NEO4J
 from utils.virtuoso_server import VIRTUOSO_T
 from utils.engines import (DUCKDB_CLI, DUCKPGQ_CLI, DUCKPGQ_ENGINE, SIGNED_SQLITE_SUFFIX, cap_args, cap_prefix,
-                           duckpgq_binary, duckpgq_version)
+                           duckpgq_binary, duckpgq_version,
+                           SOUFFLE, SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE, souffle_compile_config,
+                           souffle_threads)
 from utils.resource_cap import (LBUG_BUFFER_ENV, LBUG_EXPORT_BUFFER_ENV, LBUG_EXPORT_THREADS_ENV, LBUG_QUERY_THREADS,
                                  usable_cpus)
 from utils.run_state import SCIPY_PYTHON
@@ -248,7 +250,39 @@ def engine_settings_lines(duckdb_file: Path | None, duckpgq_file: Path | None, n
     lines.append(_kv("neo4j", neo4j_settings))
     lines.append(_kv("virtuoso", virtuoso_settings))
     lines.append(_kv("qlever", qlever_settings))
+    lines += souffle_settings_lines()
     return lines
+
+
+def souffle_settings_lines() -> list[str]:
+    """Soufflé's threads, and the C++ compiler, flags and preprocessor it builds each program with;
+    then the interpreter's threads."""
+    return souffle_compiled_lines() + [_kv(SOUFFLE_INTERPRETED_ENGINE,
+                                           f"-j {souffle_threads()}" if SOUFFLE.exists() else UNAVAILABLE)]
+
+
+def souffle_compiled_lines() -> list[str]:
+    """Compiled Soufflé's threads, and the C++ compiler, flags and preprocessor it builds each program with."""
+    config = souffle_compile_config()
+    if config is None:
+        return [_kv(SOUFFLE_ENGINE, UNAVAILABLE)]
+    flags = " ".join(" ".join(config.get(key, "").split())
+                     for key in ("std_flag", "cxx_flags", "release_cxx_flags", "definitions"))
+    preprocessor = "mcpp" if shutil.which("mcpp") else "gcc -E" if shutil.which("gcc") else UNAVAILABLE
+    return [_kv(SOUFFLE_ENGINE, f"-j {souffle_threads()}   compiler {config.get('compiler_id', '')} "
+                                f"{config.get('compiler_version', '')} ({config.get('compiler', '')})"),
+            " " * KEY_WIDTH + f"flags {flags}   link {' '.join(config.get('link_options', '').split())}",
+            " " * KEY_WIDTH + f"preprocessor {preprocessor}"]
+
+
+def souffle_line() -> str:
+    """Soufflé's version and word size, as install/souffle.sh puts it in tools/."""
+    out = _cmd(str(SOUFFLE), "--version")
+    fields = {line.split(":", 1)[0]: line.split(":", 1)[1].strip() for line in (out or "").splitlines()
+              if ":" in line}
+    if "Version" not in fields:
+        return _kv(SOUFFLE_ENGINE, f"{UNAVAILABLE}   ({SOUFFLE})")
+    return _kv(SOUFFLE_ENGINE, f"{fields['Version']}, word size {fields.get('Word size', '?')}   ({SOUFFLE.resolve()})")
 
 
 def duckpgq_settings_lines(duckpgq_file: Path | None) -> list[str]:
@@ -314,6 +348,7 @@ def engine_lines(python: Path, probe: dict[str, str | None]) -> list[str]:
         _tool_version("lbug", "--version"),
         *neo4j_lines(),
         virtuoso_line(),
+        souffle_line(),
         scipy_line(),
     ]
     if not python.exists():
@@ -549,7 +584,7 @@ def database_file_line(label: str, path: Path) -> str:
 
 def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]) -> list[str]:
     """Every file the engines read for each graph, and its k-mer size -- the
-    exported .sqlite/.duckdb/.duckpgq/.lbug/.neo4j/.virtuoso and signed data graph, plus the
+    exported .sqlite/.duckdb/.duckpgq/.lbug/.neo4j/.virtuoso/.souffle and signed data graph, plus the
     vizitig graph they are exported from. A timing means little without the
     size of what it ran against."""
     if not graphs:
@@ -564,7 +599,7 @@ def database_lines(db_dir: Path, graphs: list[str], probe: dict[str, str | None]
                 if sqlite_file.exists() else None)
         lines.append(f"{graph}" + (f"   k={info}" if info else ""))
         candidates = [(s, db_dir / f"{graph}{s}")
-                      for s in (".sqlite", ".duckdb", ".duckpgq", ".lbug", ".neo4j", ".virtuoso",
+                      for s in (".sqlite", ".duckdb", ".duckpgq", ".lbug", ".neo4j", ".virtuoso", ".souffle",
                                 SIGNED_SQLITE_SUFFIX)]
         if data_dir is not None:
             candidates += [(".db", data_dir / f"{graph}.db")]

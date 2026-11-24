@@ -74,7 +74,7 @@ venv/bin/mypy .                                 # type check
 ```
 
 `mypy` needs `venv/bin/pip install mypy types-networkx` once. `mypy.ini`
-excludes `venv/` and `_archive/`. vizitig ships no types: each vizitig import
+excludes `venv/`, `tools/` and `_archive/`. vizitig ships no types: each vizitig import
 carries `# type: ignore[import-untyped]`.
 
 There is no build system, linter or test suite.
