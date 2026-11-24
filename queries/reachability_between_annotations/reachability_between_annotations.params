@@ -14,7 +14,7 @@ human_chr01_k31_f1    'Exon(exon-NM_001385417.1-11)'    'Exon(exon-NM_001385417.
 # human_chr13_k31_f1    'Exon(exon-XM_005268303.5-29)'      'Exon(exon-XM_005268303.5-30)'      'Exon'    3426140
 # wheat_chr1A_k31_f1    'Exon(exon-XR_006427151.1-6)'      'Exon(exon-XR_006427151.1-7)'      'Exon'    50072984
 wheat_chr2D_k31_f1    'Exon(exon-XM_044474545.1-11)'      'Exon(exon-XM_044474545.1-12)'      'Exon'    41794348
-wheat_chr2D_k31_f1    'Exon(exon-XM_044474464.1-3)'    'Exon(exon-XM_044474464.1-4)'    'Exon'    41794348
+wheat_chr2D_k31_f1    'Exon(exon-XM_044475128.1-5)'    'Exon(exon-XM_044475128.1-6)'    'Exon'    41794348
 wheat_chr2D_k31_f1    'Exon(exon-XM_044473947.1-5)'    'Exon(exon-XM_044473947.1-6)'    'Exon'    41794348
 wheat_chr3B_k31_f1    'Exon(exon-XM_044493508.1-6)'      'Exon(exon-XM_044493508.1-7)'      'Exon'    79197738
 wheat_chr3B_k31_f1    'Exon(exon-XM_044494706.1-2)'    'Exon(exon-XM_044494706.1-3)'    'Exon'    79197738
