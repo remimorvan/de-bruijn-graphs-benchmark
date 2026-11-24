@@ -14,3 +14,52 @@
 	\includegraphics[width=.8\linewidth]{figs/results/bicoloured_bubbles.pdf}
 	\caption{\color{mPink}TEMPORARY RESULTS.}
 \end{figure*}
+
+\begin{table*}[htbp]
+	\begin{tabular}{@{}l p{4.6cm} p{5cm} p{2cm}@{}}
+	\toprule
+	Engine & Direction & Algorithm's family & Virtual nodes \\
+	\midrule
+	SQLite
+		& one-way, from the left
+		& Enumerate all and filter
+		& no \\
+	DuckDB
+		& two-way 
+		& Bellman--Ford, with early stop
+		& no \\
+	DuckPGQ
+		& one-way, from the left
+		& Bellman--Ford with no early stop
+		& yes \\
+	Virtuoso
+		& one-way, from the left
+		& Enumerate all and filter
+		& no \\
+	QLever
+		& one-way, from the left
+		& Enumerate all and filter
+		& no \\
+	LadybugDB
+		& one-way, from the left
+		& Bellman--Ford with no early stops
+		& no \\
+	Neo4j
+		& one-way,
+		& Enumerate all and filter
+		& no \\
+		& direction chosen by the planner
+		& 
+		& \\
+	GDS/Neo4j
+		& one-way, from the left
+		& Dijkstra
+		& yes \\
+	NetworkX/SQLite
+		& two-way
+		& Dijkstra
+		& yes \\
+	\bottomrule
+	\end{tabular}
+	\caption{How the "reachability between annotations query" is computed by each engine.}
+\end{table*}
