@@ -854,7 +854,10 @@ Each step's command runs in its own session, its output in
 the peak RSS of the largest process among the command and its reaped
 descendants (`os.wait4`; not a sum) and exits as the command did (same code,
 or the same signal re-raised on itself); it ignores SIGTERM/SIGINT/SIGHUP so
-that a stopped step is still reaped. `export.csv` has it as `peak rss (MB)`,
+that a stopped step is still reaped. A process whose parent died first is
+reparented to init and not counted, so a stopped (`TIMEOUT`) step's peak can
+miss its heaviest process when it ran under a wrapper (QLever's covid 32768
+export: 56 MB, its `qlever` wrapper alone). `export.csv` has it as `peak rss (MB)`,
 and `oom kills`: the change, over the step, of the `oom_kill` counter of the
 job's memory cgroup (`oom_kills()`: cgroup v1 `memory.oom_control`, as on
 grappe, where OAR puts each job in `/sys/fs/cgroup/memory/oar/<user>_<job>`
