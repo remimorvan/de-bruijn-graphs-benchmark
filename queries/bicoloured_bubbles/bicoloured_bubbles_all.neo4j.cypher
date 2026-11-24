@@ -1,17 +1,14 @@
 MATCH (ctop:Colours {name: :COLORTOP}), (cdown:Colours {name: :COLORDOWN}), (reg:Annotations {fullname: :REGION})
+// LIMIT keeps the planner from moving the colour tests out of the path search
 WITH ctop, cdown, reg LIMIT 1
 MATCH (src:Unitigs)-[:HasAnnotation]->(reg)
-WHERE EXISTS { (src)-[:HasColour]->(ctop) } AND EXISTS { (src)-[:HasColour]->(cdown) }
+WHERE ctop.id IN src.colours AND cdown.id IN src.colours
 MATCH (src)<-[:Of]-(srcsgn:States)
 MATCH top = (srcsgn) (
 		()-[:To]->(intermsgn:States)
-		WHERE
-			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) } AND
-			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) }
+		WHERE EXISTS { MATCH (intermsgn)-[:Of]->(u:Unitigs) WHERE ctop.id IN u.colours AND NOT cdown.id IN u.colours }
 	)* ()-[:To]->(tgtsgn:States WHERE
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) } AND
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) } AND
-		EXISTS { (tgtsgn)-[:Of]->(:Unitigs)-[:HasAnnotation]->(reg) }
+		EXISTS { MATCH (tgtsgn)-[:Of]->(u:Unitigs)-[:HasAnnotation]->(reg) WHERE ctop.id IN u.colours AND cdown.id IN u.colours }
 	),
 	(tgtsgn)-[:Of]->(tgt:Unitigs)
 WHERE src.node < tgt.node
@@ -19,9 +16,7 @@ WHERE src.node < tgt.node
 WITH ctop, cdown, src, tgt, srcsgn, tgtsgn, collect([x IN nodes(top) | x.node]) AS toplists
 MATCH down = (srcsgn) (
 		()-[:To]->(intermsgn:States)
-		WHERE
-			EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(cdown) } AND
-			NOT EXISTS { (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(ctop) }
+		WHERE EXISTS { MATCH (intermsgn)-[:Of]->(u:Unitigs) WHERE cdown.id IN u.colours AND NOT ctop.id IN u.colours }
 	)* ()-[:To]->(tgtsgn)
 WHERE size(nodes(down)) = COUNT { UNWIND nodes(down) AS x WITH DISTINCT x RETURN x }
 WITH src, tgt, srcsgn, tgtsgn, toplists, collect([x IN nodes(down) | x.node]) AS downlists

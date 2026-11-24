@@ -1,14 +1,14 @@
 # Graphs: on the command line.
 classes = ["simple_bubbles", "bicoloured_bubbles", "reachability_between_annotations"]
-engines = ["sqlite3", "duckdb15", "duckdb20", "duckpgq", "lbug", "neo4j", "nx_sqlite_signed", "virtuoso", "qlever"]
+engines = ["sqlite3", "duckdb15", "duckdb20", "duckpgq", "lbug", "neo4j", "nx_sqlite_signed", "virtuoso", "qlever", "souffle"]
 timeout_min = 15
 repeat = 1
 evict = true
 
 [class_timeout_min]
 simple_bubbles = 60
-bicoloured_bubbles = 180
-reachability_between_annotations = { short = 30, long = 180, no_path = 180 }
+bicoloured_bubbles = 120
+reachability_between_annotations = { short = 30, long = 60, no_path = 60 }
 
 # Only read by benchmark_full.py.
 [full]

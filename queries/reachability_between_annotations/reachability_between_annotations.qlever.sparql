@@ -6,6 +6,10 @@ SELECT (MIN(?number_nucl_excluding_start + strlen(?start_seq)) as ?output)
 WHERE {
    ?start_port :unitig/:sequence ?start_seq .
 {
+  :LEFT view:directannot-port ?start_port .
+  :RIGHT view:directannot-port ?start_port .
+  BIND (0 AS ?number_nucl_excluding_start)
+} UNION {
 SELECT ?start_port #?end_port ?end ?path ?edge
 	   (SUM(?seq_len) - (?k-1) * (MAX(?edge) + 1) AS ?number_nucl_excluding_start)
 WHERE {

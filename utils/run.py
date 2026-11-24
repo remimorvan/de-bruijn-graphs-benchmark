@@ -18,7 +18,8 @@ from typing import NoReturn
 from utils.console import bold, dim, dirty_file_lines, format_dirty, green, red, yellow
 from utils.engines import ALL_ENGINES, NEO4J_ENGINE, NEO4J_TIMEOUT_MARGIN_S, QLEVER_ENGINE, QLEVER_TIMEOUT_MARGIN_S
 from utils.environment import append_completion, append_interrupted, write_environment_log
-from utils.neo4j_server import Neo4jError, memory_recommendation, orphaned_servers
+from utils.neo4j_server import (GDS_HEAP_MAX_MB, GDS_HEAP_SHARE, GDS_QUERY_SUFFIX, GDS_TRANSACTION_SHARE, Neo4jError,
+                                gds_memory, memory_recommendation, orphaned_servers)
 from utils.resource_cap import MemoryProbeError, available_memory_mb
 from utils.qlever_server import memory_for as qlever_memory_for, orphaned_servers as orphaned_qlever_servers
 from utils.virtuoso_docker import DOCKER_IMAGE
@@ -129,7 +130,18 @@ def neo4j_settings() -> str:
             f"(neo4j-admin memory-recommendation for {memory.available_mb} MB available)   "
             f"dbms.memory.transaction.total.max=default (70% of the heap)   -XX:+ExitOnOutOfMemoryError   "
             f"db.transaction.timeout={STATE.timeouts.max_s() + NEO4J_TIMEOUT_MARGIN_S:.0f}s   read-only   "
-            + NEO4J_SETTINGS_NOTE)
+            + NEO4J_SETTINGS_NOTE + gds_settings())
+
+
+def gds_settings() -> str:
+    """The `_gds` queries' memory, as part of neo4j_settings."""
+    memory = STATE.neo4j_gds_memory
+    if memory is None:
+        return ""
+    return (f";   *{GDS_QUERY_SUFFIX} queries instead: heap={memory.heap}   pagecache={memory.pagecache}   "
+            f"dbms.memory.transaction.total.max={memory.transaction_max}   "
+            f"(heap min({GDS_HEAP_MAX_MB}m, {GDS_HEAP_SHARE:.0%}) of the same total, "
+            f"transactions {GDS_TRANSACTION_SHARE:.0%} of it)")
 
 
 def virtuoso_settings() -> str:
@@ -283,7 +295,8 @@ def _run(sel: Selection, hooks: GraphHooks) -> None:
         if NEO4J_ENGINE in STATE.selected_engines:
             try:
                 STATE.neo4j_memory = memory_recommendation(available_mb)
-            except Neo4jError as exc:
+                STATE.neo4j_gds_memory = gds_memory(STATE.neo4j_memory)
+            except (Neo4jError, ValueError) as exc:
                 sys.exit(f"benchmark: cannot size the Neo4j server: {exc}")
         if sized_virtuoso:
             STATE.virtuoso_memory = memory_for(available_mb)

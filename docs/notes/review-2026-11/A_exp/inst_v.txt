@@ -1,0 +1,7 @@
+gp01 gp11 Gene
+gp11 gp01 Gene
+gp04 gp10 Gene
+gp10 gp04 Gene
+gp01 gp02 Gene
+gp04 gp05 Gene
+gp01 gp11 None

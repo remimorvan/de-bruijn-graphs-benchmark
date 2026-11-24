@@ -1,0 +1,10 @@
+Starting a server on /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/dbs/covid_002048g_k31_f1.neo4j (heap 3700m, page cache 2300m)...
+Ready.
+show indexes: 0.11 s -> [{'name': 'annotations_fullname', 'labelsOrTypes': ['Annotations'], 'properties': ['fullname'], 'state': 'ONLINE'}, {'name': 'annotations_id', 'labelsOrTypes': ['Annotations'], 'properties': ['id'], 'state': 'ONLINE'}, {'name': 'annotations_type', 'labelsOrTypes': ['Annotations'], 'properties': ['type'], 'state': 'ONLINE'}, {'name': 'colours_id', 'labelsOrTypes': ['Colours'], 'properties': ['id'],
+blocked count: 0.47 s -> [{'blocked_states': 20508}]
+orig full: 1.84 s -> [{'length': 73}]
+projection only (filtered cypher agg): 0.75 s -> [{'rels': 46813, 'ms': 218}]
+cypher agg, no filter: 0.27 s -> [{'rels': 58633}]
+native projection: 1.98 s -> [{'relationshipCount': 58633, 'projectMillis': 1930}]
+orig full again: 0.26 s -> [{'length': 73}]
+Stopping the server...

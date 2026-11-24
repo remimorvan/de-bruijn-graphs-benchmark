@@ -21,7 +21,13 @@ Stages run in order, each consuming the previous one's output:
      (capped at 1–2 GiB by SQLite builds) and `edges` sorted before insertion
      gave no gain on chr08 (31–34 s either way); `journal_mode = OFF` is
      ignored by the Mac's defensive SQLite. Untested on a `.db` larger than
-     RAM (barley: 255 GB, its export timed out at 120 min on grvingt's HDD).
+     RAM (barley: 255 GB). Barley's export does not finish on grvingt, whose
+     only local disk is a 1 TB SATA HDD: it timed out at 120 min, and at
+     240 min on 2026-11-20 (oar 7062497/7062498, compact still running),
+     against 55 min on granite's NVMe SSD (oar 7015937, 7067156). Per step,
+     granite → grvingt: nodes 79 → 2,100–2,240 s, edges 217 → 540–550 s,
+     colors 2,362 → 5,340–5,700 s, annotations 115 → 570–950 s, analyze
+     131 → 836 s, compact 245 s → over 70 min; the graph's copy 9 → 33 min.
    - `edges.leftsign`/`rightsign` come from a LEFT JOIN on vizitig's
      `edge_data1`, which JSON-encodes key and value (`"sign"`, `"++"`), hence
      `TRIM(value, '"')`. A graph built without
@@ -102,6 +108,20 @@ Stages run in order, each consuming the previous one's output:
 5. **`export_pg.sh`**: builds `<graph>.lbug` in `dbs/` from
    `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher` (Kùzu, disabled,
    built `<graph>.kuzu` the same way, its CLI opening only its own files).
+   DuckDB first writes the unitigs with their colours
+   (`templates/csv_to_pg_unitigs.sql`) into a work directory
+   `dbs/.<graph>.lbug.XXXXXX`, removed on exit: `colours` and `abundances`
+   are lists sorted by colour id, empty for an uncoloured unitig. Colours
+   were a `HasColour` relationship until the `colour-schema` branch: its
+   `COPY` needs ~50–70 B of buffer pool per row and does not spill, so covid
+   32768's 818.6 M colourings (~40–57 GB) failed under the export's 32 GiB
+   pool; the lists need ~3× less (laptop, covid 2048). The stage's time now
+   includes the DuckDB step, and its CSV (every colouring as text) sits in
+   `dbs/` until the end of the stage. Grvingt, capped (oar 7055709–7055714),
+   old → new: covid 8192 LadybugDB 85 → 58 s, peak 18.0 → 13.9 GB, store
+   1.49 GB → 273 MB; Neo4j 252 → 66 s, store 11.5 GB → 963 MB, but peak
+   5.8 → 18.5 GB (the step that grew is not identified; DuckDB's list
+   aggregation is the likely one); covid 2048 and chr21 within ±0.5 GB.
    The CLI exits 0 on a failed statement, so the script fails, and
    deletes the partial database, when its output has an `Error:` line, or
    when the CLI fails, exiting with its status (137 for a SIGKILL, recorded
@@ -117,7 +137,11 @@ Stages run in order, each consuming the previous one's output:
      node per `annotation_names` row. The CSV dialect is given, not sniffed (a
      sample without quotes would break on a later quoted label). Values are
      read as text (`all_varchar`) and typed by the header, so ids, signs,
-     `k`, `weight` and `abundance` are integers, as in LadybugDB. The originals keep their header line, which
+     `k`, `weight` and `abundance` are integers, as in LadybugDB. A unitig's
+     colours and abundances are `colours:int[]` and `abundances:int[]`,
+     `;`-separated (`neo4j-admin`'s default array delimiter), sorted by colour
+     id; for an uncoloured unitig the field is empty, which no graph so far
+     has had (untested). The originals keep their header line, which
      `neo4j-admin` would import as data, hence the rewrite rather than
      separate header files.
    - `neo4j-admin database import full` with `--multiline-fields=true` (the
@@ -181,7 +205,7 @@ keyed table caps the graph size, whatever the spill space: barley's
 3.75 G `colors` rows failed under the 51 GiB `memory_limit` with keys
 (`PRIMARY KEY` + FKs, and FKs alone), and passed in 13 s without
 (oar 7036339). Without keys, on covid 2048 the `.duckdb` is 48 MB instead
-of 763 MB and the `.duckpgq` 1.8 MB instead of 5.0 MB, and every DuckDB and
+of 763 MB and the `.duckpgq` 1.8 MB instead of 5.0 MB (before its sequences and colours, 2026-11-20), and every DuckDB and
 DuckPGQ query file has the same plan in 1.5 and 2.0 (`EXPLAIN`): DuckDB
 scanned and hash-joined these tables either way. Runs before 2026-11-17
 timed DuckDB on keyed files. Uniqueness is still enforced by SQLite's keys;
@@ -465,18 +489,53 @@ and writes. A later run succeeded (`human_chr01_k31_f1`, 4.2 GB); its
 timings were not recorded. An interrupted `annotate` leaves its temporary
 index in `$TMPDIR`.
 
+## Soufflé export
+
+`export_souffle.sh` writes `dbs/<graph>.souffle/`, one `<relation>.facts`
+per relation of `queries/schema.dl`, columns in its order, from
+`dbs/<graph>.sqlite` read with `sqlite3 -readonly` in `.mode list` with a tab
+separator (unquoted, tab-separated, no header: Soufflé's default input
+format, which keeps quotes as part of a symbol). Not `.mode tabs`: the pinned
+sqlite3 3.53.4 quotes text values there that hold a space, a non-ASCII
+character or nothing, which Apple's 3.51 does not (checked 2026-11-12). In a
+`.<graph>.souffle.*` directory of `dbs/` moved into place on success; it
+refuses an existing target. It stops if a text of `color_names`,
+`annotation_names` or `graph_info` holds a tab, a newline or a carriage
+return, which a `.facts` file cannot hold; `nodes.sequence` is not checked
+(nucleotides). Covid 256: under a second, 9 MB (`colors` 8.6 MB).
+In `export_all.sh` it comes after the `.sqlite` is moved into `dbs/`.
+
 ## DuckPGQ export
 
 `export_duckpgq.sh` builds `dbs/<graph>.duckpgq` with `duckdb-2.0` and the
 DuckPGQ extension, from `dbs/<graph>.duckdb` attached read-only (so after
 `export_all.sh` has moved it into `dbs/`), in a `.<graph>.duckpgq.*`
 directory of `dbs/`, moved into place on success; it refuses an existing
-target. It copies only what the `.duckpgq.sql` queries read: `graph_info`,
+target. It copies what the `.duckpgq.sql` queries read, plus the sequences
+and colours (below): `graph_info`,
 `annotation_names` and `annotations`, without keys like the `.duckdb`, then
 `pgq_vertices` and `pgq_edges` and the property graph `dbg` on them, which
 DuckPGQ stores in its table `__duckpgq_internal`, so that a read-only
 connection can query it; `dbg` needs no key on `pgq_vertices(id)`.
-Covid 256: 1.8 MB, against 3.7 MB for the `.duckdb`. It stops unless
+Since 2026-11-20 it also holds the sequences and colours, which no query
+reads, so that its size compares with the other databases' (user decision):
+`pgq_unitigs` (vertex label `Unitig`; `colours` and `abundances` as
+`INTEGER[]` lists sorted by colour id, built like
+`templates/csv_to_pg_unitigs.sql` but from the `.duckdb`) and `pgq_colours`
+(`Colour`), as LadybugDB's and Neo4j's `Unitigs` and `Colours`. Its `Of`
+edge table is `pgq_vertices` itself (`pgq_vertices AS pgq_of`, source `id`,
+destination `node`), so the state–unitig link is not stored twice; `edges`
+is not copied, `pgq_edges` holding the same edges. The query outputs and
+times were unchanged on covid 256, covid 2048 and human chr21 (laptop, 78
+outputs, one repetition). Sizes, before → after: covid 256 1.8 → 3.4 MB,
+covid 2048 1.8 → 32.8 MB, chr21 18.1 → 59.8 MB (`.duckdb`: 2.9, 48.2 and
+96.2 MB); export 0.7–1.7 s, peak RSS 1.05 GB on covid 2048. Barley
+(3.75 G colourings), granite, capped (oar 7067156): 44.5 s, 7.49 GB
+(`.duckdb` 8.4 GB), peak RSS 47.9 GB, DuckDB's whole `memory_limit`
+(44.7 GiB), no OOM kill. One list of (colour, abundance) structs in one
+ordered aggregate, split with `list_transform` (same tables on covid 2048
+and chr21), was no lighter: 49.7 s, peak 48.0 GB (oar 7067157); not kept.
+Before that, covid 256: 1.8 MB, against 3.7 MB for the `.duckdb` of the time. It stops unless
 `graph_info` has one row with k ≥ 1 and every unitig is at least k long,
 which makes every weight positive. `-bail`: the CLI otherwise runs the
 statements after a failed one, exiting 1 only at the end.

@@ -1,18 +1,18 @@
 MATCH (src:Unitigs)<-[:Of]-(srcsgn:States)-[top:To* ACYCLIC 1..:MAXDEPTH (_, intermsgn | WHERE
-		EXISTS { MATCH (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORTOP}) } AND
-		NOT EXISTS { MATCH (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORDOWN}) }
+		EXISTS { MATCH (intermsgn)-[:Of]->(u:Unitigs), (cin:Colours {name: :COLORTOP}), (cout:Colours {name: :COLORDOWN})
+			WHERE list_contains(u.colours, cin.id) AND NOT list_contains(u.colours, cout.id) }
 	)]->(tgtsgn:States)-[:Of]->(tgt:Unitigs),
-	(src)-[:HasColour]->(:Colours {name: :COLORTOP}),
-	(src)-[:HasColour]->(:Colours {name: :COLORDOWN}),
+	(ctop:Colours {name: :COLORTOP}),
+	(cdown:Colours {name: :COLORDOWN}),
 	(src)-[:HasAnnotation]->(:Annotations {fullname: :REGION}),
-	(tgt)-[:HasColour]->(:Colours {name: :COLORTOP}),
-	(tgt)-[:HasColour]->(:Colours {name: :COLORDOWN}),
 	(tgt)-[:HasAnnotation]->(:Annotations {fullname: :REGION})
 WHERE src.node < tgt.node
+	AND list_contains(src.colours, ctop.id) AND list_contains(src.colours, cdown.id)
+	AND list_contains(tgt.colours, ctop.id) AND list_contains(tgt.colours, cdown.id)
 WITH src, tgt, srcsgn, tgtsgn, collect([src.node] + properties(nodes(top), 'node') + [tgt.node]) AS toplists
 MATCH (srcsgn)-[down:To* ACYCLIC 1..:MAXDEPTH (_, intermsgn | WHERE
-		EXISTS { MATCH (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORDOWN}) } AND
-		NOT EXISTS { MATCH (intermsgn)-[:Of]->(:Unitigs)-[:HasColour]->(:Colours {name: :COLORTOP}) }
+		EXISTS { MATCH (intermsgn)-[:Of]->(u:Unitigs), (cin:Colours {name: :COLORDOWN}), (cout:Colours {name: :COLORTOP})
+			WHERE list_contains(u.colours, cin.id) AND NOT list_contains(u.colours, cout.id) }
 	)]->(tgtsgn)
 WITH src, tgt, srcsgn, tgtsgn, toplists, collect([src.node] + properties(nodes(down), 'node') + [tgt.node]) AS downlists
 WITH src, tgt, toplists, downlists,

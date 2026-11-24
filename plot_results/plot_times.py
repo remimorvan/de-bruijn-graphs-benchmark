@@ -17,7 +17,7 @@ import sys
 import tempfile
 import time
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, NoReturn, TextIO, cast
 
@@ -36,6 +36,8 @@ from matplotlib.lines import Line2D
 from matplotlib.transforms import offset_copy
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+from utils import database_sizes
 # the results worktree, as for the benchmark (utils/run_state.py)
 RESULTS_DIR = HERE.parent.parent / "results"
 # set by plot_times.sh: how it was invoked, for plot.log
@@ -51,7 +53,7 @@ PALETTE = {"blue": BLUE, "pink": PINK, "orange": ORANGE, "green": GREEN, "purple
 # a marker's fill: full, none (hollow), or the half that is filled
 FILLS = ("full", "none", "left", "right", "top", "bottom")
 # size factor of a marker, in the panels and the legend; 1 if absent
-MARKER_SCALE = {"p": 1.44, "v": 1.2}
+MARKER_SCALE = {"p": 1.44, "v": 1.2, "P": 1.3, "X": 1.3}
 ENGINES_FILE = HERE / "engines.toml"
 # (engine, suffix) -> the engine its query `<class><suffix>` is plotted as
 VARIANTS = {("neo4j", "_gds"): "neo4j_gds", ("neo4j", "_all"): "neo4j"}
@@ -100,11 +102,13 @@ HALO = [patheffects.withStroke(linewidth=1.8, foreground="white")]
 
 @dataclass(frozen=True)
 class Timing:
-    """The median time of a query's repetitions, and its quartiles from QUARTILES_FROM of them, in seconds."""
+    """The median time of a query's repetitions, and its quartiles from QUARTILES_FROM of them, in seconds;
+    for a compiled engine, also the median of the compile times its time includes."""
 
     median: float
     q1: float | None = None
     q3: float | None = None
+    compile: float | None = None
 
 
 Result = Timing | str
@@ -569,6 +573,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 )
             sizes[name], size_runs[name] = size, run
         repetitions: dict[Key, list[str]] = {}
+        compiles: dict[Key, list[str]] = {}
         settings: dict[Key, tuple[str, float]] = {}
         run_export_timeout = read_export_timeout_s(run)
         with (run / "time.csv").open(newline="") as f:
@@ -600,6 +605,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 elif value == MEMLIMIT:
                     value = "OOM"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
+                compiles.setdefault((db, engine, cls, query), []).append(row.get("compile time (in ms)") or "")
                 settings[(db, engine, cls, query)] = (
                     row.get("group") or "",
                     run_timeout
@@ -633,9 +639,13 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     if len(seconds) >= QUARTILES_FROM
                     else None
                 )
+                compile_ms = compiles[key]
                 results[key] = Timing(
                     statistics.median(seconds),
-                    *((quartiles[0], quartiles[2]) if quartiles else ()),
+                    quartiles[0] if quartiles else None,
+                    quartiles[2] if quartiles else None,
+                    statistics.median(max(int(t), 1) / 1000 for t in compile_ms)
+                    if all(compile_ms) else None,
                 )
         run_disputes = disputes(run, engines)
         found += run_disputes
@@ -865,7 +875,7 @@ def time_scale(
         v.median if v.q1 is None or not quartiles else v.q1
         for v in values
         if isinstance(v, Timing)
-    ]
+    ] + [v.compile for v in values if isinstance(v, Timing) and v.compile is not None]
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
     decades_per_inch = math.log10(hi / lo) / (
@@ -998,13 +1008,14 @@ def right_legend(
     styles: dict[str, Style],
     categories: list[tuple[str, list[str]]],
     first_title: float,
+    compiled: set[str],
 ) -> tuple[float, float, float]:
     """Draws the legend at the figure's right edge, the middle of its first title `first_title`
     below the figure's top, one category under the other; returns its width, and how far below
     the figure's top it starts and ends, in inches."""
     legends = [
         fig.legend(
-            handles=[engine_handle(styles[e]) for e in es],
+            handles=engine_handles(styles, es, compiled),
             loc="upper left",
             title=c,
             title_fontproperties={"family": "Linux Libertine O SC", "size": 7.5},
@@ -1029,6 +1040,20 @@ def right_legend(
         )
         y += b.height / fig.dpi + LEGEND_CATEGORY_GAP
     return width, start, y - LEGEND_CATEGORY_GAP
+
+
+def compile_style(style: Style) -> Style:
+    """How the compile times of a compiled engine are drawn: its marker, hollow."""
+    return replace(style, name=f"{style.name} (compilation)", fill="none")
+
+
+def engine_handles(styles: dict[str, Style], engines: list[str], compiled: set[str]) -> list[Line2D]:
+    """The legend entries of `engines`, each followed by its compile times' if it is in `compiled`."""
+    return [
+        engine_handle(s)
+        for e in engines
+        for s in ([styles[e], compile_style(styles[e])] if e in compiled else [styles[e]])
+    ]
 
 
 def engine_handle(style: Style) -> Line2D:
@@ -1231,6 +1256,42 @@ def merge_overlapping_positions(
     return results
 
 
+def markers(ax: Axes, style: Style, x: float, ys: list[float], scale: TimeScale) -> None:
+    """`style`'s markers at `ys`, those within a marker's size merged with their count, joined by a bar."""
+    merged = merge_overlapping_positions(ys, scale)
+    merged_ys = [y for y, _ in merged]
+    if min(merged_ys) < max(merged_ys):
+        ax.plot(
+            [x, x],
+            [min(merged_ys), max(merged_ys)],
+            color=style.colour,
+            lw=0.8,
+            solid_capstyle="round",
+            zorder=2.0,
+            clip_on=False,
+        )
+    for y, count in merged:
+        dot(ax, style, x, y)
+        if count > 1:
+            ax.annotate(
+                str(count),
+                xy=(x, y),
+                xytext=(1.2, 0.8),
+                textcoords="offset points",
+                color=style.colour,
+                fontfamily=["Linux Biolinum O", "sans-serif"],
+                fontsize=4.8,
+                ha="left",
+                va="bottom",
+                zorder=4,
+                path_effects=[
+                    patheffects.withStroke(
+                        linewidth=0.8, foreground="white"
+                    )
+                ],
+            )
+
+
 def partial_columns(
     cls: str,
     group: str,
@@ -1264,6 +1325,7 @@ def figure(
     scale = time_scale(list(times.values()), timeout_s, all_columns, failures)
     styles = engines.styles
     present = [e for e in styles if e in {k[2] for k in times}]
+    compiled = {k[2] for k, r in times.items() if isinstance(r, Timing) and r.compile is not None}
     offset = {
         e: (i - (len(present) - 1) / 2) * engines.offset_step
         for i, e in enumerate(present)
@@ -1290,7 +1352,7 @@ def figure(
         highest_band = scale.position(list(scale.bands)[-1])
         band_depth = PLOT_HEIGHT * math.log(scale.top / highest_band) / math.log(scale.top / scale.lo)
         legend_w, legend_top, legend_bottom = right_legend(
-            fig, styles, legend_categories(engines, present), top_m + band_depth
+            fig, styles, legend_categories(engines, present), top_m + band_depth, compiled
         )
         right_m += legend_w + LEGEND_GAP
     bot_m = 0.3
@@ -1398,40 +1460,13 @@ def figure(
                         for r in res_list:
                             if isinstance(r, Timing):
                                 quartile_bar(ax, style, ex, r)
-                    merged = merge_overlapping_positions(
-                        [scale.position(r) for r in res_list], scale
-                    )
-                    merged_ys = [y for y, _ in merged]
-                    if min(merged_ys) < max(merged_ys):
-                        ax.plot(
-                            [ex, ex],
-                            [min(merged_ys), max(merged_ys)],
-                            color=style.colour,
-                            lw=0.8,
-                            solid_capstyle="round",
-                            zorder=2.0,
-                            clip_on=False,
-                        )
-                    for y, count in merged:
-                        dot(ax, style, ex, y)
-                        if count > 1:
-                            ax.annotate(
-                                str(count),
-                                xy=(ex, y),
-                                xytext=(1.2, 0.8),
-                                textcoords="offset points",
-                                color=style.colour,
-                                fontfamily=["Linux Biolinum O", "sans-serif"],
-                                fontsize=4.8,
-                                ha="left",
-                                va="bottom",
-                                zorder=4,
-                                path_effects=[
-                                    patheffects.withStroke(
-                                        linewidth=0.8, foreground="white"
-                                    )
-                                ],
-                            )
+                    # first, so that a total close to its compile time is drawn over it
+                    compile_times = [
+                        r.compile for r in res_list if isinstance(r, Timing) and r.compile is not None
+                    ]
+                    if compile_times:
+                        markers(ax, compile_style(style), ex, compile_times, scale)
+                    markers(ax, style, ex, [scale.position(r) for r in res_list], scale)
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)
             for x, d in centres[cluster]:
@@ -1502,9 +1537,9 @@ def figure(
     )
     for i, row in enumerate(legend):
         fig.legend(
-            handles=[engine_handle(styles[e]) for e in row],
+            handles=engine_handles(styles, row, compiled),
             loc="upper left",
-            ncol=len(row),
+            ncol=len(row) + len(compiled & set(row)),
             bbox_to_anchor=(x0, 1.0),
             bbox_transform=offset_copy(
                 fig.transFigure, fig=fig, y=-TITLE_HEIGHT - i * LEGEND_ROW_HEIGHT, units="inches"
@@ -1609,7 +1644,8 @@ def main() -> None:
     if plot_dirs:
         note("Plot directories skipped", listing([str(run) for run in plot_dirs]))
     engines = read_engines(args.engines)
-    data = load([run for run in args.runs if run not in plot_dirs], engines)
+    runs = [run for run in args.runs if run not in plot_dirs]
+    data = load(runs, engines)
     background = plt.imread(DACHSHUND) if args.dachshund else None
     setup_style(halo=args.dachshund)
     if args.out is not None:
@@ -1662,7 +1698,8 @@ def main() -> None:
         fig.savefig(pdf, metadata={"CreationDate": None})
         fig.savefig(png, dpi=300)
         plt.close(fig)
-    print(f"\nPlots and plot.log in {out}")
+    database_sizes.write_tables(runs, out)
+    print(f"\nPlots, database sizes and plot.log in {out}")
     if args.open:
         open_dir(out)
 

@@ -1,0 +1,62 @@
+SPARQL
+PREFIX : <http://dbgbench/>
+
+SELECT ?length
+WHERE {
+  {
+    SELECT (COUNT(*) AS ?reach)
+    WHERE {
+      {
+        SELECT ?gs ?go
+        WHERE {
+          ?guleft :annotation/:annotationFullname ':LEFT' .
+          ?gs :unitig ?guleft .
+          {
+            SELECT ?gs ?go
+            WHERE {
+              ?gs :successor ?go .
+              FILTER NOT EXISTS { ?gs :unitig/:annotation/:annotationFullname ':RIGHT' }
+              FILTER (EXISTS { ?go :unitig/:annotation/:annotationFullname ':RIGHT' }
+                      || NOT EXISTS { ?go :unitig/:annotation/:annotationType ':BLOCK' })
+            }
+          }
+          OPTION(TRANSITIVE, T_MIN(0), T_IN(?gs), T_OUT(?go), T_DISTINCT, T_DIRECTION 1)
+          FILTER EXISTS { ?go :unitig/:annotation/:annotationFullname ':RIGHT' }
+        }
+      }
+    }
+  }
+  FILTER (?reach > 0)
+  {
+  SELECT (MIN(?pathlength) AS ?length)
+  WHERE {
+  {
+    SELECT ?s ?o ?path (SUM(STRLEN(?seq)) - (?k - 1) * MAX(?dist) AS ?pathlength)
+    WHERE {
+      :GraphInfo :k ?k .
+      ?uleft :annotation/:annotationFullname ':LEFT' .
+      ?s :unitig ?uleft .
+      FILTER EXISTS { ?o :unitig/:annotation/:annotationFullname ':RIGHT' }
+      ?node :unitig/:sequence ?seq .
+      {
+        SELECT ?s ?o
+        WHERE {
+          ?s :successor ?o .
+          FILTER NOT EXISTS { ?s :unitig/:annotation/:annotationFullname ':RIGHT' }
+          FILTER (EXISTS { ?o :unitig/:annotation/:annotationFullname ':RIGHT' }
+                  || NOT EXISTS { ?o :unitig/:annotation/:annotationType ':BLOCK' })
+        }
+      }
+      OPTION(TRANSITIVE, T_MIN(0), T_MAX(:MAXDEPTH),
+             T_STEP('step_no') AS ?dist,
+             T_STEP(?s) AS ?node,
+             T_STEP('path_id') AS ?path,
+             T_IN(?s), T_OUT(?o),
+             T_DIRECTION 1, T_NO_CYCLES)
+    }
+    GROUP BY ?s ?o ?path ?k
+  }
+  }
+  }
+  FILTER (BOUND(?length))
+};

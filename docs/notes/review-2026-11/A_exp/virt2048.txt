@@ -1,0 +1,11 @@
+Starting a server on /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/A_exp/v2048.virtuoso (716714 buffers)...
+Ready: /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/isql-vt 127.0.0.1:54948 dba dba
+virt_orig.sparql gp01>gp11 [Gene]: [ *** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 2171600896 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the ] 18.6 s
+virt_guard.sparql gp01>gp11 [Gene]: [] 0.14 s
+virt_orig.sparql gp11>gp01 [Gene]: [] 67.94 s
+virt_guard.sparql gp11>gp01 [Gene]: [] 0.1 s
+virt_orig.sparql gp04>gp10 [Gene]: [] 0.06 s
+virt_guard.sparql gp04>gp10 [Gene]: [] 0.06 s
+virt_orig.sparql gp01>gp02 [Gene]: [ *** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 2171600896 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the ] 17.77 s
+virt_guard.sparql gp01>gp02 [Gene]: [ *** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 2171600896 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the ] 17.09 s
+Stopping the server...

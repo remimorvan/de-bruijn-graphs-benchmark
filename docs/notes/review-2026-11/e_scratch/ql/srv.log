@@ -1,0 +1,45 @@
+2026-11-17 22:03:01.842 - INFO: [1mQLever server v0.6.0, compiled on Mon Aug 24 22:29:09 CEST 2026 using git hash 6c5861a[22m
+2026-11-17 22:03:01.844 - INFO: Cleanup of previous index directories after each rebuild enabled (--rebuild-keep-previous-index-dirs original-and-most-recent)
+2026-11-17 22:03:01.846 - INFO: The git hash used to build this index was "6c5861a"
+2026-11-17 22:03:01.847 - INFO: Reading vocabulary from file a.vocabulary.words ...
+2026-11-17 22:03:01.848 - INFO: Done, number of words: 780,898
+2026-11-17 22:03:01.848 - INFO: Number of words in internal vocabulary (these are also part of the external vocabulary): 785
+2026-11-17 22:03:01.849 - INFO: Registered PSO permutation: #relations = 1, #blocks = 25, #triples = 775,270
+2026-11-17 22:03:01.849 - INFO: Registered PSO permutation: #relations = 13, #blocks = 77, #triples = 2,344,835
+2026-11-17 22:03:01.849 - INFO: Registered POS permutation: #relations = 1, #blocks = 25, #triples = 775,270
+2026-11-17 22:03:01.849 - INFO: Registered POS permutation: #relations = 13, #blocks = 77, #triples = 2,344,835
+2026-11-17 22:03:01.849 - INFO: Registered OPS permutation: #relations = 780,863, #blocks = 61, #triples = 2,344,835
+2026-11-17 22:03:01.850 - INFO: Registered OSP permutation: #relations = 780,863, #blocks = 61, #triples = 2,344,835
+2026-11-17 22:03:01.850 - INFO: Registered SPO permutation: #relations = 775,270, #blocks = 51, #triples = 2,344,835
+2026-11-17 22:03:01.850 - INFO: Registered SOP permutation: #relations = 775,270, #blocks = 51, #triples = 2,344,835
+2026-11-17 22:03:01.850 - INFO: Reading patterns from file a.index.patterns ...
+2026-11-17 22:03:01.850 - INFO: Sorting random result tables to estimate the sorting performance of this machine ...
+2026-11-17 22:03:01.865 - INFO: Initializing server ...
+2026-11-17 22:03:01.865 - INFO: Access token for restricted API calls is "tok"
+2026-11-17 22:03:01.866 - INFO: The server is ready, listening for requests on port 7999 ...
+2026-11-17 22:03:02.816 - INFO: 
+2026-11-17 22:03:02.816 - INFO: Request received via GET, no content type specified
+2026-11-17 22:03:02.825 - INFO: 
+2026-11-17 22:03:02.825 - INFO: Request received via POST, content type "application/x-www-form-urlencoded"
+2026-11-17 22:03:02.829 - INFO: Processing the following SPARQL query:
+SELECT (COUNT(*) AS ?n) WHERE { ?u a <http://dbgbench/Unitig> . ?u <http://dbgbench/colour> ?r . ?r <http://dbgbench/colour> ?c }
+2026-11-17 22:03:02.830 - INFO: Requested media types of the result are: "text/tab-separated-values"
+2026-11-17 22:03:02.832 - INFO: Query planning done in 6 ms
+2026-11-17 22:03:02.889 - INFO: Result has size 1 x 1
+2026-11-17 22:03:02.889 - INFO: Done processing query and sending result, total time was 64 ms
+2026-11-17 22:03:02.897 - INFO: 
+2026-11-17 22:03:02.898 - INFO: Request received via POST, content type "application/x-www-form-urlencoded"
+2026-11-17 22:03:02.898 - INFO: Processing the following SPARQL query:
+SELECT ?r WHERE { <http://dbgbench/unitig_0000> <http://dbgbench/colour> ?r } LIMIT 2
+2026-11-17 22:03:02.898 - INFO: Requested media types of the result are: "text/tab-separated-values"
+2026-11-17 22:03:02.898 - INFO: Query planning done in 0 ms
+2026-11-17 22:03:02.898 - INFO: Result has unknown size (not computed yet)
+2026-11-17 22:03:02.899 - INFO: Done processing query and sending result, total time was 1 ms
+2026-11-17 22:03:02.907 - INFO: 
+2026-11-17 22:03:02.907 - INFO: Request received via POST, content type "application/x-www-form-urlencoded"
+2026-11-17 22:03:02.907 - INFO: Processing the following SPARQL query:
+SELECT ?s WHERE { ?s <http://dbgbench/colour> <http://dbgbench/colour_1> } LIMIT 2
+2026-11-17 22:03:02.907 - INFO: Requested media types of the result are: "text/tab-separated-values"
+2026-11-17 22:03:02.907 - INFO: Query planning done in 0 ms
+2026-11-17 22:03:02.907 - INFO: Result has unknown size (not computed yet)
+2026-11-17 22:03:02.907 - INFO: Done processing query and sending result, total time was 0 ms

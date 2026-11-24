@@ -1,0 +1,17 @@
+Starting a server on /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/A_exp/v256.virtuoso (800540 buffers)...
+Ready: /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/bin/isql-vt 127.0.0.1:54862 dba dba
+virt_orig.sparql gp01>gp11 [Gene]: [] 1.36 s
+virt_guard.sparql gp01>gp11 [Gene]: [] 0.06 s
+virt_orig.sparql gp11>gp01 [Gene]: [] 0.06 s
+virt_guard.sparql gp11>gp01 [Gene]: [] 0.05 s
+virt_orig.sparql gp04>gp10 [Gene]: [] 0.05 s
+virt_guard.sparql gp04>gp10 [Gene]: [] 0.05 s
+virt_orig.sparql gp10>gp04 [Gene]: [] 0.04 s
+virt_guard.sparql gp10>gp04 [Gene]: [] 0.05 s
+virt_orig.sparql gp01>gp02 [Gene]: [74 ] 1.16 s
+virt_guard.sparql gp01>gp02 [Gene]: [74 ] 1.12 s
+virt_orig.sparql gp04>gp05 [Gene]: [134 ] 0.04 s
+virt_guard.sparql gp04>gp05 [Gene]: [134 ] 0.06 s
+virt_orig.sparql gp01>gp11 [None]: [ *** Error 42000: [Virtuoso Driver][Virtuoso Server]TN...: Exceeded 2425356288 bytes in transitive temp memory.  use t_distinct, t_max or more T_MAX_memory options to limit the search or increase the ] 47.51 s
+virt_guard.sparql gp01>gp11 [None]: [] 60.09 s
+Stopping the server...

@@ -111,11 +111,48 @@ no root); the tools still installed with Homebrew (`sqlite3`, `duckdb`,
   `venv.sh` accepts 3.11. `$PYTHON` creates the venv, by default `code/venv`'s
   Python (so `all.sh` runs it after `venv.sh`), which `venv.sh` found or installed.
 
+## `souffle.sh`
+
+- Soufflé 2.5, built from the tag's source tarball (SHA-256 pinned from the
+  2026-11-12 download; GitHub publishes none for it) with CMake into
+  `tools/souffle-2.5/` (`tools/souffle`), with 64-bit `number`s, OpenMP, and
+  no SQLite, zlib, ncurses or libffi (user decision: none is needed by the
+  compiled programs reading `.facts` files). `SOUFFLE_GIT=OFF` and the version
+  passed as `PACKAGE_VERSION`/`GIT_PACKAGE_VERSION`, since a tarball has no git
+  history (`--version` would print `UNKNOWN`).
+- Not the release's `.deb`: only x86_64 Ubuntu/Fedora packages exist, and
+  their `souffle-compile.py` hard-codes `/usr/include` and the dev `.so`
+  files, so it needs root. No macOS binary; Homebrew's is a HEAD build with
+  32-bit numbers.
+- Needs `cmake`, `bison` ≥ 3.0.4, `flex` and a C++17 compiler with OpenMP;
+  on macOS, Homebrew's `bison`, `flex` and `libomp` (Apple clang with
+  `-Xpreprocessor -fopenmp`), put first on `PATH` / passed as
+  `OpenMP_CXX_*`. At query time, the C++ compiler, Python 3 (for
+  `souffle-compile.py`) and `mcpp` or `gcc`.
+- Grid'5000 (2026-11-19, grvingt-4, Debian 13, g++ 14.2, job 7055266): the
+  nodes have every build tool (bison 3.8.2, cmake 3.31) but no `mcpp`, so
+  Soufflé preprocesses with `gcc -E`. Built in 3 min 14 s into the shared
+  `tools/`, all checks passed (`libgomp`). A transitive closure on a
+  2,001-node path compiled in 10.4 s (vs ~3.7 s for the laptop's warm-up
+  program) and ran in 3.1 s on 64 threads, using 3 min 19 s of CPU time
+  (probably OpenMP threads busy-waiting; not checked). No `-march` among the
+  compile flags.
+- `souffle-compile.py`, which builds each program, is not relocatable: its
+  JSON holds the source tree's include directory, and on macOS it leaves
+  out libomp's library (upstream appends OpenMP's flags, not its library).
+  The script patches it after installing (idempotent): the installed
+  `include/`, and `-L<libomp>/lib -lomp` with its rpath. `tools/` is resolved
+  with `pwd -P` first, as it is a link shared by the worktrees.
+- Checks: `--version` reports 2.5 and 64 bits, and a compiled program links
+  OpenMP (`otool -L` libomp, `ldd` libgomp).
+- `tools/bin/souffle` and `tools/bin/souffle-compile.py` are links: `souffle`
+  looks for `souffle-compile.py` beside the path it was started as.
+
 ## `tools/bin`
 
 All standalone executables are symlinked into `tools/bin` (`aria2c`, `sqlite3`,
 `duckdb-1.5`, `duckdb-2.0`, `duckdb`, `kuzu`, `lbug`, `neo4j`, `cypher-shell`, `virtuoso-t`, `isql-vt`,
-`qlever`, `qlever-index`, `qlever-server`). Setting
+`qlever`, `qlever-index`, `qlever-server`, `souffle`, `souffle-compile.py`). Setting
 `export PATH="tools/bin:$PATH"` or activating `venv` puts them on `PATH`.
 
 ## Other scripts

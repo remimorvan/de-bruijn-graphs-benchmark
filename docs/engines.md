@@ -12,11 +12,13 @@ A graph is built once with vizitig, then exported by
 | `duckdb20` | `.sql` queries, on DuckDB 2.0.0 | the same file |
 | `duckpgq` | `.duckpgq.sql` queries only, on DuckDB 2.0.0 with the DuckPGQ extension (SQL/PGQ) | `dbs/<graph>.duckpgq`, read-only |
 | `lbug` (LadybugDB) | `.cypher` queries, on at most 8 threads | `dbs/<graph>.lbug`, read-only |
-| `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin | `dbs/<graph>.neo4j/`, read-only |
+| `neo4j` | `.cypher` queries, through a server started for each query (untimed), with the GDS plugin; `_gds` files on a larger heap, the same total memory | `dbs/<graph>.neo4j/`, read-only |
 | `nx_sqlite_signed` ("networkx on SQLite") | `.py` queries (networkx algorithms), through a plain sqlite3 reader (`utils/vzgraph.py`) | `dbs/<graph>_signed.sqlite`, read-only (16 KiB pages, compacted) |
 | `nx_sqlite_signed_ram` | the same `.py` queries | the same graph, first copied into memory by that reader, without the data the query does not read, with Python's cyclic garbage collector off during the copy and skipping it afterwards |
 | `virtuoso` | `.virtuoso.sparql` queries, with `isql`, through a server started for each query (untimed) | `dbs/<graph>.virtuoso/`, the graph's RDF export (`export_dbs/export_rdf.py`) loaded into Virtuoso |
 | `qlever` | `.qlever.sparql` queries, with `curl`, through a server started for each query (untimed) | `dbs/<graph>.qlever/`, an index of the same RDF export built by `export_dbs/export_qlever.sh`, read-only |
+| `souffle` (Soufflé 2.5) | `.dl` queries, each compiled to C++ then to a program, which runs on all usable CPUs (one in `benchmark_test.py`: multi-threaded Soufflé crashes now and then on Apple M); its time is compile + execution, both also recorded | `dbs/<graph>.souffle/`, one `<relation>.facts` file per relation of the Datalog schema |
+| `souffle_interpreted` | the same `.dl` queries, run by Soufflé's interpreter on as many CPUs, without compilation | the same `dbs/<graph>.souffle/` |
 
 The NetworkDisk engines (`networkdisk_signed`, `networkdisk_signed_ram`) and
 their export, `dbs/<graph>_signed_data.graphdb`, are disabled.
@@ -55,7 +57,10 @@ DuckPGQ's file (`export_dbs/export_duckpgq.sh`, from the `.duckdb`) holds
 `graph_info`, `annotation_names` and `annotations` as above, and the signed
 graph (below) as the property graph `dbg`: `pgq_vertices(id, node, sign,
 length)`, labelled `State`, and `pgq_edges(source, target, weight)`, labelled
-`Step`, with the ids and weights of `States` and `To`. Its time includes
+`Step`, with the ids and weights of `States` and `To`; `pgq_unitigs(node,
+sequence, colours, abundances)`, labelled `Unitig`, and `pgq_colours(id,
+name)`, labelled `Colour`, as `Unitigs` and `Colours`; and `Of`, from each
+`State` to its `Unitig`, on `pgq_vertices` itself. Its time includes
 loading the extension. The memory its graph functions allocate is outside
 DuckDB's `memory_limit`.
 
@@ -67,24 +72,35 @@ TigerGraph (`tigergraph`, `tigergraph_interpreted`) was removed: the licence
 of its Community edition forbids running or publishing benchmarks
 ([notes](notes/tigergraph-integration.md)).
 
+## Datalog schema
+
+Soufflé's relations are the relational schema's tables, with the same
+columns in the same order, declared in `queries/schema.dl`, which each `.dl`
+query includes (`#include "schema.dl"`). `export_dbs/export_souffle.sh`
+writes them from the `.sqlite` as tab-separated files without header. Ids,
+signs, `k` and abundances are `number`s (64-bit), the other columns
+`symbol`s. A program only loads the relations it uses; a query using
+`nodes` loads every sequence.
+
 ## Property-graph schema
 
 Shared by LadybugDB and Neo4j, on the signed graph (below):
 
 | table | kind | properties | key |
 |---|---|---|---|
-| `Unitigs` | node | `node`, `sequence` | `node` |
+| `Unitigs` | node | `node`, `sequence`, `colours`, `abundances` | `node` |
 | `States` | node | `id` (2 × `node` + 1 if `sign` is `-1`), `node`, `sign` | `id` |
 | `Of` | `States` → `Unitigs` | | |
 | `To` | `States` → `States` | `weight` (target's sequence length − (k − 1)) | |
 | `Annotations` | node | `id`, `type`, `name`, `fullname` | `id` |
 | `HasAnnotation` | `Unitigs` → `Annotations` | | |
 | `Colours` | node | `id` (from 1), `name` | `id` |
-| `HasColour` | `Unitigs` → `Colours` | `abundance` | |
 | `GraphInfo` | node | `name`, `k` (one row) | `name` |
 
-`Annotations` holds the rows of `annotation_names`, and `HasAnnotation` and
-`HasColour` the rows of `annotations` and `colors`, with the same values.
+`Annotations` holds the rows of `annotation_names`, and `HasAnnotation` the
+rows of `annotations`, with the same values. A unitig's rows of `colors` are
+its two lists `colours` (colour ids) and `abundances`, aligned and sorted by
+colour id.
 `States` and `To` are the signed graph's nodes and edges, with the `.py`
 queries' state ids.
 

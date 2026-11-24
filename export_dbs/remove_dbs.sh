@@ -26,10 +26,11 @@ DATA="${VIZITIG_DIR:-$HOME/.vizitig}/data"
 # Each export, with the journal or WAL files of the single-file ones.
 shopt -s nullglob
 TARGETS=(
-	"$DBDIR/$DBNAME.sqlite"* "$DBDIR/$DBNAME.duckdb"* "$DBDIR/$DBNAME.kuzu"* "$DBDIR/$DBNAME.lbug"*
+	"$DBDIR/$DBNAME.sqlite"* "$DBDIR/$DBNAME.duckdb"* "$DBDIR/$DBNAME.kuzu"* "$DBDIR/$DBNAME.lbug"* "${DBDIR:?}/.${DBNAME:?}.lbug."*
 	"$DBDIR/$DBNAME.neo4j" "$DBDIR/.$DBNAME.neo4j."*
 	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
+	"${DBDIR:?}/${DBNAME:?}.souffle" "${DBDIR:?}/.${DBNAME:?}.souffle."*
 	"$DBDIR/${DBNAME}_csv" "$DBDIR/${DBNAME}_parquet"
 	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
 	"${DATA:?}/${DBNAME:?}_signed.sqlite"* "$DATA/${DBNAME}_signed.graphdb"* "$DATA/${DBNAME}_signed_data.graphdb"*

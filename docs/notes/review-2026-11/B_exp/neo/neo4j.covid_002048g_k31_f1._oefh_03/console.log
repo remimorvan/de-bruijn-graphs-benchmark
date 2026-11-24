@@ -1,0 +1,48 @@
+Directories in use:
+home:         /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j
+config:       /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/conf
+logs:         /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/logs
+plugins:      /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/gds
+import:       /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j
+data:         /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/covid_002048g_k31_f1.neo4j
+certificates: /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/certificates
+licenses:     /Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/licenses
+run:          /private/tmp/claude-501/-Users-rmorvan-research-de-bruijn-graphs-benchmark-code/992fbf47-82bb-475f-adce-7ef4c9c5931a/scratchpad/review/B_exp/neo/neo4j.covid_002048g_k31_f1._oefh_03/run
+Starting Neo4j.
+2026-11-17 20:52:49.410+0000 INFO  Logging config in use: File '/Users/rmorvan/research/de-bruijn-graphs-benchmark/code/tools/neo4j/conf/user-logs.xml'
+2026-11-17 20:52:49.418+0000 INFO  Starting...
+2026-11-17 20:52:50.641+0000 INFO  This instance is ServerId{2a258dbc} (2a258dbc-15ae-4ef5-a50e-6b4bd2961d52)
+2026-11-17 20:52:52.543+0000 INFO  GDS license file: null
+2026-11-17 20:52:52.544+0000 INFO  GDS license state: unlicensed
+2026-11-17 20:52:52.545+0000 INFO  Prometheus: disabled
+2026-11-17 20:52:52.545+0000 WARN  GDS metrics disabled
+2026-11-17 20:52:52.548+0000 INFO  Progress tracking: enabled
+2026-11-17 20:52:52.548+0000 INFO  Memory usage guard: minimum estimate
+2026-11-17 20:52:52.552+0000 INFO  Register GDS Memory Facade...
+2026-11-17 20:52:52.552+0000 INFO  GDS Memory Facade registered.
+2026-11-17 20:52:52.557+0000 INFO  Building Graph Data Science extension...
+2026-11-17 20:52:52.559+0000 INFO  Register Graph Data Science...
+2026-11-17 20:52:52.559+0000 INFO  Graph Data Science registered.
+2026-11-17 20:52:52.559+0000 INFO  Register Metrics...
+2026-11-17 20:52:52.559+0000 INFO  Metrics registered.
+2026-11-17 20:52:52.560+0000 INFO  Register Model Catalog...
+2026-11-17 20:52:52.560+0000 INFO  Model Catalog registered.
+2026-11-17 20:52:52.560+0000 INFO  Register Task Registry Factory...
+2026-11-17 20:52:52.560+0000 INFO  Task Registry Factory registered.
+2026-11-17 20:52:52.561+0000 INFO  Register Task Store...
+2026-11-17 20:52:52.561+0000 INFO  Task Store registered.
+2026-11-17 20:52:52.561+0000 INFO  Register User Log Registry Factory...
+2026-11-17 20:52:52.561+0000 INFO  User Log Registry Factory registered.
+2026-11-17 20:52:52.561+0000 INFO  Graph Data Science extension built.
+2026-11-17 20:52:52.561+0000 INFO  Building Graph Data Science Extras extension...
+2026-11-17 20:52:52.562+0000 INFO  Register Graph Data Science Extras...
+2026-11-17 20:52:52.562+0000 INFO  Graph Data Science Extras registered.
+2026-11-17 20:52:52.563+0000 INFO  Graph Data Science Extras extension built.
+2026-11-17 20:53:09.344+0000 INFO  Anonymous Usage Data is being sent to Neo4j, see https://neo4j.com/docs/usage-data/
+2026-11-17 20:53:09.385+0000 INFO  Bolt enabled on localhost:54892.
+2026-11-17 20:53:09.395+0000 INFO  id: F0FDC336E76C7E660EE3967596C7417EF4C8F0B957351592CE7AF83841BB9EA4
+2026-11-17 20:53:09.396+0000 INFO  name: system
+2026-11-17 20:53:09.396+0000 INFO  creationDate: 2026-11-12T13:08:09.473Z
+2026-11-17 20:53:09.396+0000 INFO  Started.
+2026-11-17 21:03:40.564+0000 INFO  Neo4j Server shutdown initiated by request
+2026-11-17 21:03:40.567+0000 INFO  Stopping...

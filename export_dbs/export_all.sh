@@ -77,6 +77,7 @@ OLD=(
 	"${DBDIR:?}/${DBNAME:?}.duckpgq"* "${DBDIR:?}/.${DBNAME:?}.duckpgq."*
 	"${DBDIR:?}/${DBNAME:?}.lbug"* "${DBDIR:?}/${DBNAME:?}.neo4j" "${DBDIR:?}/.${DBNAME:?}.neo4j."*
 	"${DBDIR:?}/${DBNAME:?}.virtuoso" "${DBDIR:?}/.${DBNAME:?}.virtuoso."*
+	"${DBDIR:?}/${DBNAME:?}.souffle" "${DBDIR:?}/.${DBNAME:?}.souffle."*
 	"${DBDIR:?}/${DBNAME:?}_csv" "${DBDIR:?}/${DBNAME:?}_parquet"
 	"${DBDIR:?}/${DBNAME:?}_signed.sqlite"* "${DBDIR:?}/${DBNAME:?}_signed_data.graphdb"*
 	"${DBDIR:?}/${DBNAME:?}.nt" "${DBDIR:?}/${DBNAME:?}.qlever" "${DBDIR:?}/.${DBNAME:?}.qlever."*
@@ -94,6 +95,8 @@ SUCCESS=1
 
 "$HERE/export_duckpgq.sh" "$DBNAME"
 created "${DBNAME}.duckpgq"
+"$HERE/export_souffle.sh" "$DBNAME"
+created "${DBNAME}.souffle/"
 
 # Builds the property graphs from the CSVs, in dbs/.
 "$HERE/export_pg.sh" "$DBNAME"

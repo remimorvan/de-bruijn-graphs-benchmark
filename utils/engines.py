@@ -1,10 +1,12 @@
 """The engines a benchmark run can time, and how each one is invoked."""
 
 import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
 
+from utils.run_state import STATE
 from utils.resource_cap import DUCKDB_SETTINGS_ENV, LBUG_BUFFER_ENV, LBUG_QUERY_THREADS, LBUG_THREADS_ENV, usable_cpus
 
 # .py queries, on each graph's signed graph (see graph_backend.py), read
@@ -30,6 +32,11 @@ DUCKDB15_ENGINE = "duckdb15"
 DUCKDB20_ENGINE = "duckdb20"
 # DuckDB 2.0.0 with the DuckPGQ extension; runs `<q>.duckpgq.sql` files only
 DUCKPGQ_ENGINE = "duckpgq"
+# Soufflé, compiling then running `<q>.dl` files
+SOUFFLE_ENGINE = "souffle"
+# Soufflé's interpreter, running the same `<q>.dl` files
+SOUFFLE_INTERPRETED_ENGINE = "souffle_interpreted"
+SOUFFLE_ENGINES = (SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE)
 # Kùzu, disabled: its recursive node filter is ignored under (W)SHORTEST (.agents/queries.md).
 # Its entries are commented out below.
 ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
@@ -37,7 +44,7 @@ ALL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE, DUCKPGQ_ENGINE,
                "lbug", NEO4J_ENGINE,
                # PY_ENGINE, PY_ENGINE_RAM,
                NX_SQLITE_ENGINE, NX_SQLITE_ENGINE_RAM,
-               "virtuoso", QLEVER_ENGINE)
+               "virtuoso", QLEVER_ENGINE, SOUFFLE_ENGINE, SOUFFLE_INTERPRETED_ENGINE)
 ENGINE_RANK = {e: i for i, e in enumerate(ALL_ENGINES)}
 SQL_ENGINES = ("sqlite3", DUCKDB15_ENGINE, DUCKDB20_ENGINE)
 CYPHER_ENGINES = (
@@ -53,7 +60,7 @@ ENGINE_SUFFIX = {"sqlite3": ".sqlite", DUCKDB15_ENGINE: ".duckdb", DUCKDB20_ENGI
                  DUCKPGQ_ENGINE: ".duckpgq",
                  # "kuzu": ".kuzu",
                  "lbug": ".lbug", NEO4J_ENGINE: ".neo4j", "virtuoso": ".virtuoso",
-                 QLEVER_ENGINE: ".qlever"}
+                 QLEVER_ENGINE: ".qlever", **{engine: ".souffle" for engine in SOUFFLE_ENGINES}}
 # NetworkDisk's graph (disabled), built by export_dbs/export_signed_data_graph.py
 SIGNED_DATA_GRAPH_SUFFIX = "_signed_data.graphdb"
 # the .py engines' graph in dbs/, built by export_dbs/export_signed_sqlite.py
@@ -76,6 +83,11 @@ DUCKPGQ_DIR = Path(__file__).resolve().parent.parent / "tools" / f"duckpgq-{DUCK
 DUCKPGQ_LOAD = (f"SET extension_directories=['{DUCKPGQ_DIR}']; LOAD duckpgq;"
                 " SET active_grammar_extensions = ['duckpgq'];")
 DUCKPGQ_CLI = ["duckdb-2.0", "-no-agent", "-cmd", DUCKPGQ_LOAD]
+SOUFFLE_DIR = Path(__file__).resolve().parent.parent / "tools" / "souffle"
+SOUFFLE = SOUFFLE_DIR / "bin" / "souffle"
+# where the `.dl` queries' `#include "schema.dl"` is found
+SOUFFLE_INCLUDE_DIR = Path(__file__).resolve().parent.parent / "queries"
+SOUFFLE_SCHEMA = SOUFFLE_INCLUDE_DIR / "schema.dl"
 ENGINE_CMD = {
     "sqlite3": ["sqlite3", "-readonly"],
     **{engine: [*cli, "-readonly"] for engine, cli in DUCKDB_CLI.items()},
@@ -134,3 +146,22 @@ def cap_prefix(engine: str) -> str:
     option sets: at most LBUG_QUERY_THREADS and the usable CPUs, capped or not."""
     threads = os.environ.get(LBUG_THREADS_ENV) or min(usable_cpus(), LBUG_QUERY_THREADS)
     return f"CALL threads={threads};\n" if engine in KUZU_ENGINES else ""
+
+
+def souffle_threads() -> int:
+    """The threads a compiled Soufflé program and Soufflé's interpreter run with (`-j`): the run's
+    STATE.souffle_threads if set, else the usable CPUs, the resource cap's under the cap."""
+    return STATE.souffle_threads or usable_cpus()
+
+
+def souffle_compile_config() -> dict[str, str] | None:
+    """The C++ compiler and flags Soufflé builds each program with, as written
+    into its souffle-compile.py at install; None if unreadable."""
+    marker = 'JSON_DATA_TEXT = """'
+    try:
+        text = (SOUFFLE_DIR / "bin" / "souffle-compile.py").read_text()
+        start = text.index(marker) + len(marker)
+        config = json.loads(text[start:text.index('"""', start)])
+    except (OSError, ValueError):
+        return None
+    return config if isinstance(config, dict) else None

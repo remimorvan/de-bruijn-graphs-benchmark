@@ -13,15 +13,15 @@ From the `code` worktree, on a Grid'5000 frontend:
    oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
    ```
 
-   or one job for each graph in `~/.vizitig/data/`:
+   or one job for each graph in `~/.vizitig/data/`, largest first:
 
    ```bash
-   for f in ~/.vizitig/data/*.db.gz; do
+   for f in $(ls -S ~/.vizitig/data/*.db.gz); do
    	oarsub -S "./benchmark_g5k.oar configs/benchmark_full.toml $(basename "$f" .db.gz)"
    done
    ```
 
-Each job reserves one whole grvingt node for at most 16 h (see below for
+Each job reserves one whole granite node for at most 16 h (see below for
 more), runs every query class on every
 engine for that graph, with the settings of `configs/benchmark_full.toml`
 (see [Config file](#config-file)), and commits and pushes the results on the
@@ -33,7 +33,7 @@ For another walltime, submit without `-S`, so that OAR ignores the script's
 walltime):
 
 ```
-oarsub -n dbg-benchmark -p grvingt -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
+oarsub -n dbg-benchmark -p granite -l host=1,walltime=24:00:00 --checkpoint 600 -t "monitor=prom_.*default_metrics" "./benchmark_g5k.oar configs/benchmark_full.toml human_chr21_k31_f1"
 ```
 
 Follow the jobs with `oarstat -u`; a job's console output is in
@@ -60,7 +60,9 @@ Graph by graph, each engine runs all its queries before the next engine
 starts, and each query (a query file with one parameter row) starts cold:
 the engine's data files are first dropped from the operating system's cache (on macOS with `sudo purge`, which
 asks for your password once per run), and Neo4j's, Virtuoso's and QLever's servers are restarted
-(OS eviction does not clear a server's internal caches).
+(OS eviction does not clear a server's internal caches). Soufflé compiles
+each query anew on every run, within the query's timeout; `souffle_interpreted`
+does not compile.
 
 ### `benchmark_test.py`
 
@@ -199,7 +201,7 @@ crashed gets a `_interrupted` or `_crash` suffix.
 
 | file | holds |
 |---|---|
-| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), in `swap of` the instance a `<symmetric>` line swapped to make it (blank for a row's own instance), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (a process killed by the kernel's OOM killer)/`MEMLIMIT` (an engine out of the memory it may use)/`DISKFULL` |
+| `time.csv` | per run of a query (`repetition` from 1, blank for a query not run because its database's export failed): its `.params` group (blank for none), in `swap of` the instance a `<symmetric>` line swapped to make it (blank for a row's own instance), its timeout (ms), and its time (ms), or `ERROR`/`TIMEOUT`/`OOM` (a process killed by the kernel's OOM killer)/`MEMLIMIT` (an engine out of the memory it may use)/`DISKFULL`; for Soufflé (`souffle`), the time is the sum of the last two columns, its compile time and its execution time (ms), blank for the other engines (`souffle_interpreted` included) |
 | `result.csv` | per run of a query: row count and a hash of the sorted output (same rows as `time.csv`) |
 | `query/` | every query as it was run, parameters substituted |
 | `errors.log` | the error message of each `ERROR` (a traceback for an error of the benchmark itself), and of each `OOM`/`MEMLIMIT`/`DISKFULL` |
@@ -219,6 +221,9 @@ each query class, the engines from fastest to slowest and whether they agree.
 With `--repeat N`, it shows the median time, and Q1 and Q3 from N = 5 on.
 
 `venv/bin/python utils/database_sizes.py {csv,latex} ../results/<run>...`
-prints two tables of the graphs' sizes (counts, and each database's size from
-`export.csv`), covid graphs and chromosomes, one column per graph, each from
-the latest run holding it.
+prints the graphs' sizes (counts, and each database's size from
+`export.csv`), each graph from the last run holding it on the command line:
+in LaTeX, two tables, covid graphs and chromosomes, one column per graph (as
+in the paper); in CSV, one table, one row per graph, with raw values (sizes
+in bytes, or the export's status). `plot_times.sh` writes both into its
+output directory, as `database_sizes.tex` and `database_sizes.csv`.

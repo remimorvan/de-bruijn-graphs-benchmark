@@ -64,8 +64,7 @@ if ! "$NEO4J/neo4j-admin" database import full neo4j \
 	--nodes=Unitigs="$C/unitigs.csv" --nodes=States="$C/states.csv" --nodes=Annotations="$C/annotations.csv" \
 	--nodes=Colours="$C/colours.csv" --nodes=GraphInfo="$C/graph_info.csv" \
 	--relationships=Of="$C/of.csv" --relationships=To="$C/to.csv" \
-	--relationships=HasAnnotation="$C/has_annotation.csv" \
-	--relationships=HasColour="$C/has_colour.csv" > "${WORK:?}/import.log" 2>&1; then
+	--relationships=HasAnnotation="$C/has_annotation.csv" > "${WORK:?}/import.log" 2>&1; then
 	tail -30 "$WORK/import.log" >&2
 	cat "$WORK/import.report" >&2 2> /dev/null || true
 	echo "$0: neo4j-admin failed to import ${DBNAME}" >&2

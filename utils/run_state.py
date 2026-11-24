@@ -71,6 +71,8 @@ class RunState:
     # The graph's swapped combos per class (combo_swaps), set before its engine blocks.
     swaps: dict[str, dict[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
     repeat: int = 1  # runs of each query
+    # Soufflé's -j if not the usable CPUs: 1 in benchmark_test.py, for multi-threaded Soufflé crashes on Apple M
+    souffle_threads: int | None = None
     errlog: TextIO = sys.stderr  # errors.log, once open
     env_log: Path = Path()
     selected_engines: set[str] = field(default_factory=set)
@@ -102,6 +104,8 @@ class RunState:
     server_stale: bool = False
     # The neo4j blocks' heap and page cache, sized once per run; None without neo4j.
     neo4j_memory: "Neo4jMemory | None" = None
+    # Theirs for `_gds` queries (gds_memory), sized with it.
+    neo4j_gds_memory: "Neo4jMemory | None" = None
     # Whether virtuoso runs in Docker (benchmark_test.py --docker) rather than from tools/.
     virtuoso_docker: bool = False
     # The virtuoso blocks' buffers and query memory, sized once per run; None without virtuoso.

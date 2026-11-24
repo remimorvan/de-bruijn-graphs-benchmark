@@ -52,7 +52,8 @@ Inside `code/`:
   on `dbs/<graph>_signed.sqlite` (the `nx_sqlite_signed*` engines), checked by
   `check_vzgraph.py`; `signed_export.py`, the signed data graph export
   (NetworkDisk, disabled); `compact.py`, SQLite compaction;
-  `database_sizes.py`, tables of the graphs' sizes in runs (CSV or LaTeX);
+  `database_sizes.py`, tables of the graphs' sizes in runs (CSV or LaTeX;
+  also written by `plot_results/plot_times.py`);
   `diameter.py`, the estimated diameter of a graph's signed graph, for
   `databases.csv` (run with `tools/scipy-venv`'s Python).
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.
@@ -73,7 +74,7 @@ venv/bin/mypy .                                 # type check
 ```
 
 `mypy` needs `venv/bin/pip install mypy types-networkx` once. `mypy.ini`
-excludes `venv/` and `_archive/`. vizitig ships no types: each vizitig import
+excludes `venv/`, `tools/` and `_archive/`. vizitig ships no types: each vizitig import
 carries `# type: ignore[import-untyped]`.
 
 There is no build system, linter or test suite.

@@ -1,0 +1,116 @@
+== sb0.sparql ['meta', 'query_execution_tree']
+Filter (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1
+        && STR(?sourc | rows=130
+  Cartesian Product Join | rows=20413
+    Join on ?tgtport | rows=20413
+      MultiColumnJoin on ?tgtport ?fstport  | rows=20413
+        Sort (internal order) on ?tgtport ?fstport | rows=30210
+          Join on ?firstpath | rows=30210
+            Sort (internal order) on ?firstpath | rows=30210
+              Join on ?fstport | rows=30210
+                Sort (internal order) on ?fstport | rows=30210
+                  Join on ?srcport | rows=30210
+                    Join on ?srcport | rows=19889
+                      Sort (internal order) on ?srcport | rows=19889
+                        Join on ?secondpath | rows=19889
+                          Sort (internal order) on ?secondpath | rows=19889
+                            Join on ?secport | rows=19889
+                              Join on ?secport | rows=14273
+                                IndexScan PSO ?secport <http://dbgbench/successor> ?tgtport | rows=14273
+                                IndexScan PSO ?secport <http://dbgbench/unitig> ?secondpath | rows=10464
+                              IndexScan POS ?srcport <http://dbgbench/successor> ?secport | rows=14273
+                          IndexScan PSO ?secondpath <http://dbgbench/sequence> ?secseq | rows=5232
+                      IndexScan PSO ?srcport <http://dbgbench/unitig> ?source | rows=10464
+                    IndexScan PSO ?srcport <http://dbgbench/successor> ?fstport | rows=14273
+                IndexScan PSO ?fstport <http://dbgbench/unitig> ?firstpath | rows=10464
+            IndexScan PSO ?firstpath <http://dbgbench/sequence> ?fstseq | rows=5232
+        IndexScan POS ?fstport <http://dbgbench/successor> ?tgtport | rows=14273
+      IndexScan PSO ?tgtport <http://dbgbench/unitig> ?target | rows=10464
+    IndexScan PSO <http://dbgbench/GraphInfo> <http://dbgbench/k> ?k | rows=1
+== sb1.sparql ['meta', 'query_execution_tree']
+Filter (STRLEN(?secseq) = 2 * ?k - 1) | rows=130
+  Filter (STRLEN(?fstseq) = 2 * ?k - 1) | rows=130
+    Cartesian Product Join | rows=131
+      MultiColumnJoin on ?srcport ?secport  | rows=131
+        Sort (internal order) on ?srcport ?secport | rows=2516
+          Join on ?secondpath | rows=2516
+            Sort (internal order) on ?secondpath | rows=2516
+              Filter (STR(?firstpath) < STR(?secondpath)) | rows=2516
+                Join on ?secport | rows=14682
+                  Sort (internal order) on ?secport | rows=14682
+                    Filter (?srcport != ?tgtport && ?srcport != ?fstport && ?srcport != ?secport && ?tgtport ! | rows=14682
+                      Join on ?tgtport | rows=14685
+                        Sort (internal order) on ?tgtport | rows=9946
+                          Filter (STR(?source) <= STR(?target)) | rows=9946
+                            Join on ?srcport | rows=19889
+                              Sort (internal order) on ?srcport | rows=19889
+                                Join on ?fstport | rows=19889
+                                  Sort (internal order) on ?fstport | rows=14273
+                                    Join on ?firstpath | rows=14273
+                                      Sort (internal order) on ?firstpath | rows=14273
+                                        Join on ?tgtport | rows=14273
+                                          Sort (internal order) on ?tgtport | rows=14273
+                                            Join on ?fstport | rows=14273
+                                              IndexScan PSO ?fstport <http://dbgbench/successor> ?tgtport | rows=14273
+                                              IndexScan PSO ?fstport <http://dbgbench/unitig> ?firstpath | rows=10464
+                                          IndexScan PSO ?tgtport <http://dbgbench/unitig> ?target | rows=10464
+                                      IndexScan PSO ?firstpath <http://dbgbench/sequence> ?fstseq | rows=5232
+                                  IndexScan POS ?srcport <http://dbgbench/successor> ?fstport | rows=14273
+                              IndexScan PSO ?srcport <http://dbgbench/unitig> ?source | rows=10464
+                        IndexScan POS ?secport <http://dbgbench/successor> ?tgtport | rows=14273
+                  IndexScan PSO ?secport <http://dbgbench/unitig> ?secondpath | rows=10464
+            IndexScan PSO ?secondpath <http://dbgbench/sequence> ?secseq | rows=5232
+        IndexScan PSO ?srcport <http://dbgbench/successor> ?secport | rows=14273
+      IndexScan PSO <http://dbgbench/GraphInfo> <http://dbgbench/k> ?k | rows=1
+== sb3.sparql ['meta', 'query_execution_tree']
+MultiColumnJoin on ?secport ?tgtport  | rows=130
+  Sort (internal order) on ?secport ?tgtport | rows=135
+    Filter (STR(?source) <= STR(?target)) | rows=135
+      Join on ?tgtport | rows=269
+        Sort (internal order) on ?tgtport | rows=269
+          Join on ?secondpath | rows=269
+            Filter (STRLEN(?secseq) = 61) | rows=1626
+              IndexScan PSO ?secondpath <http://dbgbench/sequence> ?secseq | rows=5232
+            Sort (internal order) on ?secondpath | rows=947
+              Filter (?srcport != ?tgtport && ?srcport != ?fstport && ?srcport != ?secport && ?tgtport ! | rows=947
+                Join on ?fstport | rows=947
+                  Sort (internal order) on ?fstport | rows=900
+                    Filter (STR(?firstpath) < STR(?secondpath)) | rows=900
+                      Join on ?secport | rows=7080
+                        Sort (internal order) on ?secport | rows=7080
+                          Join on ?srcport | rows=7080
+                            Join on ?srcport | rows=3445
+                              Sort (internal order) on ?srcport | rows=3445
+                                Join on ?fstport | rows=3445
+                                  Sort (internal order) on ?fstport | rows=3252
+                                    Join on ?firstpath | rows=3252
+                                      Filter (STRLEN(?fstseq) = 61) | rows=1626
+                                        IndexScan PSO ?secondpath <http://dbgbench/sequence> ?secseq | rows=5232
+                                      IndexScan POS ?fstport <http://dbgbench/unitig> ?firstpath | rows=10464
+                                  IndexScan POS ?srcport <http://dbgbench/successor> ?fstport | rows=14273
+                              IndexScan PSO ?srcport <http://dbgbench/unitig> ?source | rows=10464
+                            IndexScan PSO ?srcport <http://dbgbench/successor> ?secport | rows=14273
+                        IndexScan PSO ?secport <http://dbgbench/unitig> ?secondpath | rows=10464
+                  IndexScan PSO ?fstport <http://dbgbench/successor> ?tgtport | rows=14273
+        IndexScan PSO ?tgtport <http://dbgbench/unitig> ?target | rows=10464
+  IndexScan PSO ?secport <http://dbgbench/successor> ?tgtport | rows=14273
+== tips0.sparql ['meta', 'query_execution_tree']
+Filter ?_QLever_internal_variable_0 | rows=16
+  GroupBy on ?unitig | rows=5232
+    Sort (internal order) on ?unitig | rows=28546
+      Join on ?port_u | rows=28546
+        Sort (internal order) on ?port_u | rows=28546
+          Join on ?port_n | rows=28546
+            Union | rows=28546
+              Sort (internal order) on ?port_n | rows=14273
+                IndexScan PSO ?port_u <http://dbgbench/successor> ?port_n | rows=14273
+              IndexScan PSO ?port_n <http://dbgbench/successor> ?port_u | rows=14273
+            IndexScan PSO ?port_n <http://dbgbench/unitig> ?neigh | rows=10464
+        IndexScan PSO ?port_u <http://dbgbench/unitig> ?unitig | rows=10464
+== tips1.sparql ['meta', 'query_execution_tree']
+Filter ?_QLever_internal_variable_0 | rows=16
+  GroupBy on ?unitig | rows=5232
+    Sort (internal order) on ?unitig | rows=14273
+      Join on ?port_u | rows=14273
+        IndexScan PSO ?port_u <http://dbgbench/successor> ?port_n | rows=14273
+        IndexScan PSO ?port_u <http://dbgbench/unitig> ?unitig | rows=10464
