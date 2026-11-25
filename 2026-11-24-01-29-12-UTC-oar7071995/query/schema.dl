@@ -1,0 +1,20 @@
+.decl nodes(node:number, sequence:symbol)
+.input nodes
+
+.decl edges(source:number, target:number, leftsign:number, rightsign:number)
+.input edges
+
+.decl color_names(id:number, name:symbol)
+.input color_names
+
+.decl colors(node:number, colorid:number, abundance: number)
+.input colors
+
+.decl annotation_names(id:number, type:symbol, name:symbol, fullname:symbol)
+.input annotation_names
+
+.decl annotations(node:number, annotationid:number)
+.input annotations
+
+.decl graph_info(name:symbol, k:number)
+.input graph_info

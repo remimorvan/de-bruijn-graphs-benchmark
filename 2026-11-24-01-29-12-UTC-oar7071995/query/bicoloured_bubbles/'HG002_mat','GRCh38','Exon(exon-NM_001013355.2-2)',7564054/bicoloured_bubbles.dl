@@ -1,0 +1,35 @@
+#include "schema.dl"
+
+.decl top_color(i: number)
+.decl bottom_color(i: number)
+.decl both_colors(i: number)
+top_color(i), both_colors(i) :- color_names(i, "HG002_mat").
+bottom_color(i), both_colors(i) :- color_names(i, "GRCh38").
+
+.decl bicoloured(u: number)
+bicoloured(u) :- colors(u, i, _), top_color(i), colors(u, j, _), bottom_color(j).
+
+.decl extremities(u: number)
+extremities(u) :- bicoloured(u), annotations(u, a), annotation_names(a, _, _, "Exon(exon-NM_001013355.2-2)").
+
+.decl sign_char(s: number, c: symbol)
+sign_char(1, "+").
+sign_char(-1, "-").
+
+// walks from (src, ss) of colour i, ending at (u, s), with n nodes; states: ",n1+,n2-,…,"; nodes: "n1, n2, …"
+.decl colored_path(src: number, ss: number, i: number, u: number, s: number, n: number, states: symbol, nodes: symbol)
+colored_path(u, s, i, u, s, 1, cat(",", to_string(u), c, ","), to_string(u)) :-
+	extremities(u), sign_char(s, c), both_colors(i).
+colored_path(src, ss, i, v, t, n + 1, cat(states, to_string(v), c, ","), cat(nodes, ", ", to_string(v))) :-
+	colored_path(src, ss, i, u, s, n, states, nodes), (n = 1 ; !bicoloured(u)),
+	edges(u, v, s, t), colors(v, i, _), sign_char(t, c),
+	!contains(cat(",", to_string(v), c, ","), states).
+
+.decl complete(src: number, ss: number, tgt: number, ts: number, i: number, n: number, nodes: symbol)
+complete(src, ss, v, t, i, n, nodes) :- colored_path(src, ss, i, v, t, n, _, nodes), n > 1, extremities(v), src < v.
+
+.decl result(src: number, tgt: number, colorname: symbol, nodelist: symbol)
+result(src, tgt, name, cat("[", nodes, "]")) :-
+	complete(src, ss, tgt, ts, i, n, nodes),
+	complete(src, ss, tgt, ts, j, m, _), i != j, (n > 2 ; m > 2), color_names(i, name).
+.output result
