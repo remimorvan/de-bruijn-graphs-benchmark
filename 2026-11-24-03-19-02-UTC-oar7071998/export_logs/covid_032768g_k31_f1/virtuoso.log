@@ -1,0 +1,6 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py: loading failed:
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+at line 2 of Top-Level:
+rdf_loader_run()
+

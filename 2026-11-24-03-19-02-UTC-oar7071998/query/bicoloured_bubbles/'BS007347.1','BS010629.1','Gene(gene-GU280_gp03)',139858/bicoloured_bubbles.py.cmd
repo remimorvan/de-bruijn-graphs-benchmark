@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/bicoloured_bubbles/bicoloured_bubbles.py covid_032768g_k31_f1 ''"'"'BS007347.1'"'"'' ''"'"'BS010629.1'"'"'' ''"'"'Gene(gene-GU280_gp03)'"'"'' 139858

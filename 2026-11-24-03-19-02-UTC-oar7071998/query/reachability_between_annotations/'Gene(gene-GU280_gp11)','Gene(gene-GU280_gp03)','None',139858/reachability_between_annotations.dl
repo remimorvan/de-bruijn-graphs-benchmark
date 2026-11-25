@@ -1,0 +1,26 @@
+#include "schema.dl"
+
+.decl left(u: number)
+.decl right(u: number)
+.decl block(u: number)
+
+left(u) :- annotations(u, id), annotation_names(id, _, _, "Gene(gene-GU280_gp11)").
+right(u) :- annotations(u, id), annotation_names(id, _, _, "Gene(gene-GU280_gp03)").
+block(u) :- annotations(u, id), annotation_names(id, "None", _, _).
+
+.decl unitig_lengths(u: number, len: number)
+unitig_lengths(u, l) :- nodes(u, seq), l = strlen(seq).
+
+// Reachability from the left
+.decl reach(unitig: number, sign: number, basepair_length: number)
+// Initialize left reach at "Gene(gene-GU280_gp11)"
+reach(u, s, l) :- left(u), unitig_lengths(u, l), (s = 1 ; s = -1).
+// Expand to non-blocked nodes, unless "Gene(gene-GU280_gp03)" is already reached
+reach(v, t, m) :- reach(u, s, pathlen), edges(u, v, s, t), (!block(v) ; right(v)), !right(u), unitig_lengths(v, unilen), graph_info(_, k), m = pathlen + unilen - (k - 1).
+// Only keep the shortest path
+reach(u, s, l1) <= reach(u, s, l2)  :- l2 < l1.
+
+.decl minlength(b: number)
+minlength(l) :- reach(u, _, l), right(u).
+minlength(l1) <= minlength(l2) :- l2 < l1.
+.output minlength
