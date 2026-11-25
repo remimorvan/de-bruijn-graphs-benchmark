@@ -105,16 +105,15 @@ class QLeverServer:
         """The client's command line writing the materialized view `view_name`,
         its defining SELECT on stdin; QLever stops it after `timeout_s`."""
         return ["curl", "-sS", "--fail-with-body", "-H", "Accept: application/json",
-                "-H", f"Authorization: Bearer {self.token}",
                 "-H", "Content-type: application/sparql-query",
                 "--data-binary", "@-",
-                self.url(f"cmd=write-materialized-view&view-name={view_name}&timeout={timeout_s:.0f}s")]
+                self.url(f"cmd=write-materialized-view&view-name={view_name}&timeout={timeout_s:.0f}s"
+                         f"&access-token={self.token}")]
 
     def view_delete_cmd(self, view_name: str) -> list[str]:
         """The client's command line deleting the materialized view `view_name`."""
         return ["curl", "-sS", "--fail-with-body", "-H", "Accept: application/json",
-                "-H", f"Authorization: Bearer {self.token}",
-                self.url(f"cmd=delete-materialized-view&view-name={view_name}")]
+                self.url(f"cmd=delete-materialized-view&view-name={view_name}&access-token={self.token}")]
 
     def answers(self) -> bool:
         try:
