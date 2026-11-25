@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/bicoloured_bubbles/bicoloured_bubbles.py barley_chr1H_k31_f1 ''"'"'MorexV3'"'"'' ''"'"'FT262'"'"'' ''"'"'Exon(exon-XR_006621641.1-1)'"'"'' 211639352

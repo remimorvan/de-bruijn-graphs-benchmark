@@ -1,0 +1,23 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+barley_chr1H_k31_f1,copy and decompress vizitig graph,505235,ok,254864621568,7,0
+barley_chr1H_k31_f1,sqlite,3189633,ok,65567637504,249,0
+barley_chr1H_k31_f1,delete vizitig graph,2369,ok,,,
+barley_chr1H_k31_f1,csv,826834,ok,83674271093,38026,0
+barley_chr1H_k31_f1,lbug,14266,MEMLIMIT,,43125,0
+barley_chr1H_k31_f1,sync,19,ok,0,8,0
+barley_chr1H_k31_f1,delete csv,993,ok,,,
+barley_chr1H_k31_f1,signed graph,1088693,ok,64642957312,131,0
+barley_chr1H_k31_f1,sync,28,ok,0,8,0
+barley_chr1H_k31_f1,delete signed graph,89,ok,,,
+barley_chr1H_k31_f1,virtuoso,12085012,OOM,,63897,1
+barley_chr1H_k31_f1,sync,78,ok,0,7,0
+barley_chr1H_k31_f1,rdf,3837568,ok,963705926853,15178,0
+barley_chr1H_k31_f1,qlever,10827211,ok,163830915217,33164,0
+barley_chr1H_k31_f1,sync,94,ok,0,8,0
+barley_chr1H_k31_f1,delete rdf,730,ok,,,
+barley_chr1H_k31_f1,delete qlever,220,ok,,,
+barley_chr1H_k31_f1,souffle,817106,ok,68349608595,8,0
+barley_chr1H_k31_f1,sync,218,ok,0,8,0
+barley_chr1H_k31_f1,delete sqlite,2,ok,,,
+barley_chr1H_k31_f1,delete souffle,365,ok,,,
+barley_chr1H_k31_f1,delete,0,ok,,,

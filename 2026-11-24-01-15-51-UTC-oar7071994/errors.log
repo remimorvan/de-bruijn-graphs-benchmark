@@ -1,0 +1,974 @@
+===== BUILD MEMLIMIT | barley_chr1H_k31_f1 | lbug =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-24-01-15-51-UTC-oar7071994/export_logs/barley_chr1H_k31_f1/lbug.log)
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+no OOM kill counted during this step
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | (all) | (all) =====
+no database: its lbug export failed (MEMLIMIT); its 25 queries are not run
+
+===== BUILD OOM | barley_chr1H_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-24-01-15-51-UTC-oar7071994/export_logs/barley_chr1H_k31_f1/virtuoso.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py: loading failed:
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+at line 2 of Top-Level:
+rdf_loader_run()
+
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | barley_chr1H_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (OOM); its 19 queries are not run
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | qlever | simple_bubbles | simple_bubbles =====
+curl: (22) The requested URL returned error: 500
+{
+    "exception": "Tried to allocate 8.3 GB, but only 2.8 GB were available",
+    "query": "PREFIX : <http://dbgbench/>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT ?source ?target ?firstpath ?secondpath\nWHERE {\n    ?srcport :unitig ?source .\n    ?tgtport :unitig ?target .\n    ?fstport :unitig ?firstpath .\n    ?secport :unitig ?secondpath .\n\n    ?srcport :successor ?fstport .\n    ?fstport :successor ?tgtport .\n    ?srcport :successor ?secport .\n    ?secport :successor ?tgtport .\n\n    ?firstpath :sequence ?fstseq .\n    ?secondpath :sequence ?secseq .\n\n    :GraphInfo :k ?k .\n\n    FILTER (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1\n        && STR(?source) <= STR(?target) && STR(?firstpath) < STR(?secondpath)\n        && ?srcport != ?tgtport && ?srcport != ?fstport && ?srcport != ?secport && ?tgtport != ?fstport && ?tgtport != ?secport)\n}",
+    "resultsize": 0,
+    "runtimeInformation": {
+        "cache_status": "computed",
+        "children": [
+            {
+                "cache_status": "computed",
+                "children": [
+                    {
+                        "cache_status": "computed",
+                        "children": [],
+                        "column_names": [
+                            "?k"
+                        ],
+                        "description": "IndexScan PSO <http://dbgbench/GraphInfo> <http://dbgbench/k> ?k",
+                        "details": null,
+                        "estimated_column_multiplicities": [
+                            1.0
+                        ],
+                        "estimated_operation_cost": 15,
+                        "estimated_size": 15,
+                        "estimated_total_cost": 15,
+                        "operation_time": 0,
+                        "original_operation_time": 0,
+                        "original_total_time": 0,
+                        "result_cols": 1,
+                        "result_rows": 1,
+                        "status": "fully materialized completed",
+                        "total_time": 0
+                    },
+                    {
+                        "cache_status": "computed",
+                        "children": [
+                            {
+                                "cache_status": "computed",
+                                "children": [
+                                    {
+                                        "cache_status": "computed",
+                                        "children": [
+                                            {
+                                                "cache_status": "computed",
+                                                "children": [
+                                                    {
+                                                        "cache_status": "computed",
+                                                        "children": [
+                                                            {
+                                                                "cache_status": "computed",
+                                                                "children": [
+                                                                    {
+                                                                        "cache_status": "computed",
+                                                                        "children": [
+                                                                            {
+                                                                                "cache_status": "computed",
+                                                                                "children": [
+                                                                                    {
+                                                                                        "cache_status": "computed",
+                                                                                        "children": [
+                                                                                            {
+                                                                                                "cache_status": "computed",
+                                                                                                "children": [
+                                                                                                    {
+                                                                                                        "cache_status": "computed",
+                                                                                                        "children": [
+                                                                                                            {
+                                                                                                                "cache_status": "computed",
+                                                                                                                "children": [
+                                                                                                                    {
+                                                                                                                        "cache_status": "computed",
+                                                                                                                        "children": [
+                                                                                                                            {
+                                                                                                                                "cache_status": "computed",
+                                                                                                                                "children": [
+                                                                                                                                    {
+                                                                                                                                        "cache_status": "computed",
+                                                                                                                                        "children": [
+                                                                                                                                            {
+                                                                                                                                                "cache_status": "computed",
+                                                                                                                                                "children": [],
+                                                                                                                                                "column_names": [
+                                                                                                                                                    "?firstpath",
+                                                                                                                                                    "?fstport"
+                                                                                                                                                ],
+                                                                                                                                                "description": "IndexScan POS ?fstport <http://dbgbench/unitig> ?firstpath",
+                                                                                                                                                "details": {
+                                                                                                                                                    "num-blocks-all": 6773,
+                                                                                                                                                    "num-blocks-read": 6773,
+                                                                                                                                                    "num-elements-read": 211637568
+                                                                                                                                                },
+                                                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                                                    1.9999830722808838,
+                                                                                                                                                    1.0
+                                                                                                                                                ],
+                                                                                                                                                "estimated_operation_cost": 211637568,
+                                                                                                                                                "estimated_size": 211637568,
+                                                                                                                                                "estimated_total_cost": 211637568,
+                                                                                                                                                "operation_time": 710,
+                                                                                                                                                "original_operation_time": 0,
+                                                                                                                                                "original_total_time": 0,
+                                                                                                                                                "result_cols": 2,
+                                                                                                                                                "result_rows": 211637568,
+                                                                                                                                                "status": "lazily materialized completed",
+                                                                                                                                                "total_time": 710
+                                                                                                                                            },
+                                                                                                                                            {
+                                                                                                                                                "cache_status": "computed",
+                                                                                                                                                "children": [],
+                                                                                                                                                "column_names": [
+                                                                                                                                                    "?firstpath",
+                                                                                                                                                    "?fstseq"
+                                                                                                                                                ],
+                                                                                                                                                "description": "IndexScan PSO ?firstpath <http://dbgbench/sequence> ?fstseq",
+                                                                                                                                                "details": {
+                                                                                                                                                    "num-blocks-all": 3387,
+                                                                                                                                                    "num-blocks-read": 3387,
+                                                                                                                                                    "num-elements-read": 105819676
+                                                                                                                                                },
+                                                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                                                    1.0,
+                                                                                                                                                    1.0
+                                                                                                                                                ],
+                                                                                                                                                "estimated_operation_cost": 105819676,
+                                                                                                                                                "estimated_size": 105819676,
+                                                                                                                                                "estimated_total_cost": 105819676,
+                                                                                                                                                "operation_time": 3,
+                                                                                                                                                "original_operation_time": 0,
+                                                                                                                                                "original_total_time": 0,
+                                                                                                                                                "result_cols": 2,
+                                                                                                                                                "result_rows": 105819676,
+                                                                                                                                                "status": "lazily materialized completed",
+                                                                                                                                                "total_time": 3
+                                                                                                                                            }
+                                                                                                                                        ],
+                                                                                                                                        "column_names": [
+                                                                                                                                            "?firstpath",
+                                                                                                                                            "?fstport",
+                                                                                                                                            "?fstseq"
+                                                                                                                                        ],
+                                                                                                                                        "description": "Join on ?firstpath",
+                                                                                                                                        "details": null,
+                                                                                                                                        "estimated_column_multiplicities": [
+                                                                                                                                            1.3999881744384766,
+                                                                                                                                            1.0,
+                                                                                                                                            1.3999881744384766
+                                                                                                                                        ],
+                                                                                                                                        "estimated_operation_cost": 465603542,
+                                                                                                                                        "estimated_size": 148146298,
+                                                                                                                                        "estimated_total_cost": 783060786,
+                                                                                                                                        "operation_time": 3066,
+                                                                                                                                        "original_operation_time": 3066,
+                                                                                                                                        "original_total_time": 3779,
+                                                                                                                                        "result_cols": 3,
+                                                                                                                                        "result_rows": 211637568,
+                                                                                                                                        "status": "lazily materialized completed",
+                                                                                                                                        "total_time": 3779
+                                                                                                                                    }
+                                                                                                                                ],
+                                                                                                                                "column_names": [
+                                                                                                                                    "?firstpath",
+                                                                                                                                    "?fstport",
+                                                                                                                                    "?fstseq"
+                                                                                                                                ],
+                                                                                                                                "description": "Sort (internal order) on ?fstport",
+                                                                                                                                "details": {
+                                                                                                                                    "is-external": "true"
+                                                                                                                                },
+                                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                                    1.3999881744384766,
+                                                                                                                                    1.0,
+                                                                                                                                    1.3999881744384766
+                                                                                                                                ],
+                                                                                                                                "estimated_operation_cost": 3999950046,
+                                                                                                                                "estimated_size": 148146298,
+                                                                                                                                "estimated_total_cost": 4783010832,
+                                                                                                                                "operation_time": 8520,
+                                                                                                                                "original_operation_time": 8520,
+                                                                                                                                "original_total_time": 12300,
+                                                                                                                                "result_cols": 3,
+                                                                                                                                "result_rows": 211637568,
+                                                                                                                                "status": "lazily materialized completed",
+                                                                                                                                "total_time": 12300
+                                                                                                                            },
+                                                                                                                            {
+                                                                                                                                "cache_status": "computed",
+                                                                                                                                "children": [],
+                                                                                                                                "column_names": [
+                                                                                                                                    "?fstport",
+                                                                                                                                    "?srcport"
+                                                                                                                                ],
+                                                                                                                                "description": "IndexScan POS ?srcport <http://dbgbench/successor> ?fstport",
+                                                                                                                                "details": {
+                                                                                                                                    "num-blocks-all": 10592,
+                                                                                                                                    "num-blocks-read": 10592,
+                                                                                                                                    "num-elements-read": 330986816
+                                                                                                                                },
+                                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                                    1.5639568567276,
+                                                                                                                                    1.5639570951461792
+                                                                                                                                ],
+                                                                                                                                "estimated_operation_cost": 330986816,
+                                                                                                                                "estimated_size": 330986816,
+                                                                                                                                "estimated_total_cost": 330986816,
+                                                                                                                                "operation_time": 125,
+                                                                                                                                "original_operation_time": 0,
+                                                                                                                                "original_total_time": 0,
+                                                                                                                                "result_cols": 2,
+                                                                                                                                "result_rows": 330986816,
+                                                                                                                                "status": "lazily materialized completed",
+                                                                                                                                "total_time": 125
+                                                                                                                            }
+                                                                                                                        ],
+                                                                                                                        "column_names": [
+                                                                                                                            "?firstpath",
+                                                                                                                            "?fstport",
+                                                                                                                            "?fstseq",
+                                                                                                                            "?srcport"
+                                                                                                                        ],
+                                                                                                                        "description": "Join on ?fstport",
+                                                                                                                        "details": null,
+                                                                                                                        "estimated_column_multiplicities": [
+                                                                                                                            1.5326647758483887,
+                                                                                                                            1.094769835472107,
+                                                                                                                            1.5326647758483887,
+                                                                                                                            1.0947872400283813
+                                                                                                                        ],
+                                                                                                                        "estimated_operation_cost": 641319213,
+                                                                                                                        "estimated_size": 162186099,
+                                                                                                                        "estimated_total_cost": 5755316861,
+                                                                                                                        "operation_time": 9032,
+                                                                                                                        "original_operation_time": 9032,
+                                                                                                                        "original_total_time": 21457,
+                                                                                                                        "result_cols": 4,
+                                                                                                                        "result_rows": 330986816,
+                                                                                                                        "status": "lazily materialized completed",
+                                                                                                                        "total_time": 21457
+                                                                                                                    }
+                                                                                                                ],
+                                                                                                                "column_names": [
+                                                                                                                    "?firstpath",
+                                                                                                                    "?fstport",
+                                                                                                                    "?fstseq",
+                                                                                                                    "?srcport"
+                                                                                                                ],
+                                                                                                                "description": "Sort (internal order) on ?srcport",
+                                                                                                                "details": {
+                                                                                                                    "is-external": "true"
+                                                                                                                },
+                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                    1.5326647758483887,
+                                                                                                                    1.094769835472107,
+                                                                                                                    1.5326647758483887,
+                                                                                                                    1.0947872400283813
+                                                                                                                ],
+                                                                                                                "estimated_operation_cost": 4379024673,
+                                                                                                                "estimated_size": 162186099,
+                                                                                                                "estimated_total_cost": 10134341534,
+                                                                                                                "operation_time": 15264,
+                                                                                                                "original_operation_time": 15264,
+                                                                                                                "original_total_time": 36722,
+                                                                                                                "result_cols": 4,
+                                                                                                                "result_rows": 330986816,
+                                                                                                                "status": "lazily materialized completed",
+                                                                                                                "total_time": 36722
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "cache_status": "computed",
+                                                                                                                "children": [],
+                                                                                                                "column_names": [
+                                                                                                                    "?srcport",
+                                                                                                                    "?source"
+                                                                                                                ],
+                                                                                                                "description": "IndexScan PSO ?srcport <http://dbgbench/unitig> ?source",
+                                                                                                                "details": {
+                                                                                                                    "num-blocks-all": 6773,
+                                                                                                                    "num-blocks-read": 6773,
+                                                                                                                    "num-elements-read": 211637568
+                                                                                                                },
+                                                                                                                "estimated_column_multiplicities": [
+                                                                                                                    1.0,
+                                                                                                                    1.9999830722808838
+                                                                                                                ],
+                                                                                                                "estimated_operation_cost": 211637568,
+                                                                                                                "estimated_size": 211637568,
+                                                                                                                "estimated_total_cost": 211637568,
+                                                                                                                "operation_time": 122,
+                                                                                                                "original_operation_time": 0,
+                                                                                                                "original_total_time": 0,
+                                                                                                                "result_cols": 2,
+                                                                                                                "result_rows": 211637568,
+                                                                                                                "status": "lazily materialized completed",
+                                                                                                                "total_time": 122
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "column_names": [
+                                                                                                            "?firstpath",
+                                                                                                            "?fstport",
+                                                                                                            "?fstseq",
+                                                                                                            "?srcport",
+                                                                                                            "?source"
+                                                                                                        ],
+                                                                                                        "description": "Join on ?srcport",
+                                                                                                        "details": null,
+                                                                                                        "estimated_column_multiplicities": [
+                                                                                                            1.07286536693573,
+                                                                                                            1.0,
+                                                                                                            1.07286536693573,
+                                                                                                            1.0,
+                                                                                                            1.5326647758483887
+                                                                                                        ],
+                                                                                                        "estimated_operation_cost": 487353930,
+                                                                                                        "estimated_size": 113530263,
+                                                                                                        "estimated_total_cost": 10833333032,
+                                                                                                        "operation_time": 10408,
+                                                                                                        "original_operation_time": 10408,
+                                                                                                        "original_total_time": 47253,
+                                                                                                        "result_cols": 5,
+                                                                                                        "result_rows": 330986816,
+                                                                                                        "status": "lazily materialized completed",
+                                                                                                        "total_time": 47253
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "cache_status": "computed",
+                                                                                                        "children": [],
+                                                                                                        "column_names": [
+                                                                                                            "?srcport",
+                                                                                                            "?secport"
+                                                                                                        ],
+                                                                                                        "description": "IndexScan PSO ?srcport <http://dbgbench/successor> ?secport",
+                                                                                                        "details": {
+                                                                                                            "num-blocks-all": 10592,
+                                                                                                            "num-blocks-read": 10592,
+                                                                                                            "num-elements-read": 330986816
+                                                                                                        },
+                                                                                                        "estimated_column_multiplicities": [
+                                                                                                            1.5639570951461792,
+                                                                                                            1.5639568567276
+                                                                                                        ],
+                                                                                                        "estimated_operation_cost": 330986816,
+                                                                                                        "estimated_size": 330986816,
+                                                                                                        "estimated_total_cost": 330986816,
+                                                                                                        "operation_time": 318,
+                                                                                                        "original_operation_time": 0,
+                                                                                                        "original_total_time": 0,
+                                                                                                        "result_cols": 2,
+                                                                                                        "result_rows": 330986816,
+                                                                                                        "status": "lazily materialized completed",
+                                                                                                        "total_time": 318
+                                                                                                    }
+                                                                                                ],
+                                                                                                "column_names": [
+                                                                                                    "?firstpath",
+                                                                                                    "?fstport",
+                                                                                                    "?fstseq",
+                                                                                                    "?srcport",
+                                                                                                    "?source",
+                                                                                                    "?secport"
+                                                                                                ],
+                                                                                                "description": "Join on ?srcport",
+                                                                                                "details": null,
+                                                                                                "estimated_column_multiplicities": [
+                                                                                                    1.1745407581329346,
+                                                                                                    1.0947699546813965,
+                                                                                                    1.1745407581329346,
+                                                                                                    1.0947699546813965,
+                                                                                                    1.677915334701538,
+                                                                                                    1.0
+                                                                                                ],
+                                                                                                "estimated_operation_cost": 568806602,
+                                                                                                "estimated_size": 124289523,
+                                                                                                "estimated_total_cost": 11733126450,
+                                                                                                "operation_time": 19128,
+                                                                                                "original_operation_time": 19128,
+                                                                                                "original_total_time": 66699,
+                                                                                                "result_cols": 6,
+                                                                                                "result_rows": 626015034,
+                                                                                                "status": "lazily materialized completed",
+                                                                                                "total_time": 66699
+                                                                                            }
+                                                                                        ],
+                                                                                        "column_names": [
+                                                                                            "?firstpath",
+                                                                                            "?fstport",
+                                                                                            "?fstseq",
+                                                                                            "?srcport",
+                                                                                            "?source",
+                                                                                            "?secport"
+                                                                                        ],
+                                                                                        "description": "Sort (internal order) on ?secport",
+                                                                                        "details": {
+                                                                                            "is-external": "true"
+                                                                                        },
+                                                                                        "estimated_column_multiplicities": [
+                                                                                            1.1745407581329346,
+                                                                                            1.0947699546813965,
+                                                                                            1.1745407581329346,
+                                                                                            1.0947699546813965,
+                                                                                            1.677915334701538,
+                                                                                            1.0
+                                                                                        ],
+                                                                                        "estimated_operation_cost": 3231527598,
+                                                                                        "estimated_size": 124289523,
+                                                                                        "estimated_total_cost": 14964654048,
+                                                                                        "operation_time": 13443,
+                                                                                        "original_operation_time": 13443,
+                                                                                        "original_total_time": 80143,
+                                                                                        "result_cols": 6,
+                                                                                        "result_rows": 626015034,
+                                                                                        "status": "lazily materialized completed",
+                                                                                        "total_time": 80143
+                                                                                    },
+                                                                                    {
+                                                                                        "cache_status": "computed",
+                                                                                        "children": [],
+                                                                                        "column_names": [
+                                                                                            "?secport",
+                                                                                            "?secondpath"
+                                                                                        ],
+                                                                                        "description": "IndexScan PSO ?secport <http://dbgbench/unitig> ?secondpath",
+                                                                                        "details": {
+                                                                                            "num-blocks-all": 6773,
+                                                                                            "num-blocks-read": 6773,
+                                                                                            "num-elements-read": 211637568
+                                                                                        },
+                                                                                        "estimated_column_multiplicities": [
+                                                                                            1.0,
+                                                                                            1.9999830722808838
+                                                                                        ],
+                                                                                        "estimated_operation_cost": 211637568,
+                                                                                        "estimated_size": 211637568,
+                                                                                        "estimated_total_cost": 211637568,
+                                                                                        "operation_time": 41,
+                                                                                        "original_operation_time": 0,
+                                                                                        "original_total_time": 0,
+                                                                                        "result_cols": 2,
+                                                                                        "result_rows": 211637568,
+                                                                                        "status": "lazily materialized completed",
+                                                                                        "total_time": 41
+                                                                                    }
+                                                                                ],
+                                                                                "column_names": [
+                                                                                    "?firstpath",
+                                                                                    "?fstport",
+                                                                                    "?fstseq",
+                                                                                    "?srcport",
+                                                                                    "?source",
+                                                                                    "?secport",
+                                                                                    "?secondpath"
+                                                                                ],
+                                                                                "description": "Join on ?secport",
+                                                                                "details": null,
+                                                                                "estimated_column_multiplicities": [
+                                                                                    1.0,
+                                                                                    1.0,
+                                                                                    1.0,
+                                                                                    1.0,
+                                                                                    1.1745407581329346,
+                                                                                    1.0,
+                                                                                    1.174540638923645
+                                                                                ],
+                                                                                "estimated_operation_cost": 422929755,
+                                                                                "estimated_size": 87002664,
+                                                                                "estimated_total_cost": 15599221371,
+                                                                                "operation_time": 17162,
+                                                                                "original_operation_time": 17162,
+                                                                                "original_total_time": 97347,
+                                                                                "result_cols": 7,
+                                                                                "result_rows": 626015034,
+                                                                                "status": "lazily materialized completed",
+                                                                                "total_time": 97347
+                                                                            },
+                                                                            {
+                                                                                "cache_status": "computed",
+                                                                                "children": [],
+                                                                                "column_names": [
+                                                                                    "?secport",
+                                                                                    "?tgtport"
+                                                                                ],
+                                                                                "description": "IndexScan PSO ?secport <http://dbgbench/successor> ?tgtport",
+                                                                                "details": {
+                                                                                    "num-blocks-all": 10592,
+                                                                                    "num-blocks-read": 10592,
+                                                                                    "num-elements-read": 330986816
+                                                                                },
+                                                                                "estimated_column_multiplicities": [
+                                                                                    1.5639570951461792,
+                                                                                    1.5639568567276
+                                                                                ],
+                                                                                "estimated_operation_cost": 330986816,
+                                                                                "estimated_size": 330986816,
+                                                                                "estimated_total_cost": 330986816,
+                                                                                "operation_time": 42,
+                                                                                "original_operation_time": 0,
+                                                                                "original_total_time": 0,
+                                                                                "result_cols": 2,
+                                                                                "result_rows": 330986816,
+                                                                                "status": "lazily materialized completed",
+                                                                                "total_time": 42
+                                                                            }
+                                                                        ],
+                                                                        "column_names": [
+                                                                            "?firstpath",
+                                                                            "?fstport",
+                                                                            "?fstseq",
+                                                                            "?srcport",
+                                                                            "?source",
+                                                                            "?secport",
+                                                                            "?secondpath",
+                                                                            "?tgtport"
+                                                                        ],
+                                                                        "description": "Join on ?secport",
+                                                                        "details": null,
+                                                                        "estimated_column_multiplicities": [
+                                                                            1.0947699546813965,
+                                                                            1.0947699546813965,
+                                                                            1.0947699546813965,
+                                                                            1.0947699546813965,
+                                                                            1.2858519554138184,
+                                                                            1.0947699546813965,
+                                                                            1.2858518362045288,
+                                                                            1.0
+                                                                        ],
+                                                                        "estimated_operation_cost": 513237383,
+                                                                        "estimated_size": 95247903,
+                                                                        "estimated_total_cost": 16443445570,
+                                                                        "operation_time": 30146,
+                                                                        "original_operation_time": 30146,
+                                                                        "original_total_time": 127535,
+                                                                        "result_cols": 8,
+                                                                        "result_rows": 1043585543,
+                                                                        "status": "lazily materialized completed",
+                                                                        "total_time": 127535
+                                                                    }
+                                                                ],
+                                                                "column_names": [
+                                                                    "?firstpath",
+                                                                    "?fstport",
+                                                                    "?fstseq",
+                                                                    "?srcport",
+                                                                    "?source",
+                                                                    "?secport",
+                                                                    "?secondpath",
+                                                                    "?tgtport"
+                                                                ],
+                                                                "description": "Sort (internal order) on ?secondpath",
+                                                                "details": {
+                                                                    "is-external": "true"
+                                                                },
+                                                                "estimated_column_multiplicities": [
+                                                                    1.0947699546813965,
+                                                                    1.0947699546813965,
+                                                                    1.0947699546813965,
+                                                                    1.0947699546813965,
+                                                                    1.2858519554138184,
+                                                                    1.0947699546813965,
+                                                                    1.2858518362045288,
+                                                                    1.0
+                                                                ],
+                                                                "estimated_operation_cost": 2476445478,
+                                                                "estimated_size": 95247903,
+                                                                "estimated_total_cost": 18919891048,
+                                                                "operation_time": 51603,
+                                                                "original_operation_time": 51603,
+                                                                "original_total_time": 179139,
+                                                                "result_cols": 8,
+                                                                "result_rows": 1043585543,
+                                                                "status": "lazily materialized completed",
+                                                                "total_time": 179139
+                                                            },
+                                                            {
+                                                                "cache_status": "computed",
+                                                                "children": [],
+                                                                "column_names": [
+                                                                    "?secondpath",
+                                                                    "?secseq"
+                                                                ],
+                                                                "description": "IndexScan PSO ?secondpath <http://dbgbench/sequence> ?secseq",
+                                                                "details": {
+                                                                    "num-blocks-all": 3387,
+                                                                    "num-blocks-read": 3387,
+                                                                    "num-elements-read": 105819676
+                                                                },
+                                                                "estimated_column_multiplicities": [
+                                                                    1.0,
+                                                                    1.0
+                                                                ],
+                                                                "estimated_operation_cost": 105819676,
+                                                                "estimated_size": 105819676,
+                                                                "estimated_total_cost": 105819676,
+                                                                "operation_time": 54,
+                                                                "original_operation_time": 0,
+                                                                "original_total_time": 0,
+                                                                "result_cols": 2,
+                                                                "result_rows": 105819676,
+                                                                "status": "lazily materialized completed",
+                                                                "total_time": 54
+                                                            }
+                                                        ],
+                                                        "column_names": [
+                                                            "?firstpath",
+                                                            "?fstport",
+                                                            "?fstseq",
+                                                            "?srcport",
+                                                            "?source",
+                                                            "?secport",
+                                                            "?secondpath",
+                                                            "?tgtport",
+                                                            "?secseq"
+                                                        ],
+                                                        "description": "Join on ?secondpath",
+                                                        "details": null,
+                                                        "estimated_column_multiplicities": [
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.0,
+                                                            1.2858518362045288
+                                                        ],
+                                                        "estimated_operation_cost": 267741109,
+                                                        "estimated_size": 66673530,
+                                                        "estimated_total_cost": 19293451833,
+                                                        "operation_time": 30780,
+                                                        "original_operation_time": 30780,
+                                                        "original_total_time": 209973,
+                                                        "result_cols": 9,
+                                                        "result_rows": 1043585543,
+                                                        "status": "lazily materialized completed",
+                                                        "total_time": 209973
+                                                    }
+                                                ],
+                                                "column_names": [
+                                                    "?firstpath",
+                                                    "?fstport",
+                                                    "?fstseq",
+                                                    "?srcport",
+                                                    "?source",
+                                                    "?secport",
+                                                    "?secondpath",
+                                                    "?tgtport",
+                                                    "?secseq"
+                                                ],
+                                                "description": "Sort (internal order) on ?tgtport",
+                                                "details": {
+                                                    "is-external": "true"
+                                                },
+                                                "estimated_column_multiplicities": [
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.0,
+                                                    1.2858518362045288
+                                                ],
+                                                "estimated_operation_cost": 1666838250,
+                                                "estimated_size": 66673530,
+                                                "estimated_total_cost": 20960290083,
+                                                "operation_time": 76531,
+                                                "original_operation_time": 76531,
+                                                "original_total_time": 286505,
+                                                "result_cols": 9,
+                                                "result_rows": 1043585543,
+                                                "status": "lazily materialized completed",
+                                                "total_time": 286505
+                                            },
+                                            {
+                                                "cache_status": "computed",
+                                                "children": [],
+                                                "column_names": [
+                                                    "?tgtport",
+                                                    "?target"
+                                                ],
+                                                "description": "IndexScan PSO ?tgtport <http://dbgbench/unitig> ?target",
+                                                "details": {
+                                                    "num-blocks-all": 6773,
+                                                    "num-blocks-read": 6773,
+                                                    "num-elements-read": 211637568
+                                                },
+                                                "estimated_column_multiplicities": [
+                                                    1.0,
+                                                    1.9999830722808838
+                                                ],
+                                                "estimated_operation_cost": 211637568,
+                                                "estimated_size": 211637568,
+                                                "estimated_total_cost": 211637568,
+                                                "operation_time": 160,
+                                                "original_operation_time": 0,
+                                                "original_total_time": 0,
+                                                "result_cols": 2,
+                                                "result_rows": 211637568,
+                                                "status": "lazily materialized completed",
+                                                "total_time": 160
+                                            }
+                                        ],
+                                        "column_names": [
+                                            "?firstpath",
+                                            "?fstport",
+                                            "?fstseq",
+                                            "?srcport",
+                                            "?source",
+                                            "?secport",
+                                            "?secondpath",
+                                            "?tgtport",
+                                            "?secseq",
+                                            "?target"
+                                        ],
+                                        "description": "Join on ?tgtport",
+                                        "details": null,
+                                        "estimated_column_multiplicities": [
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0,
+                                            1.0
+                                        ],
+                                        "estimated_operation_cost": 324982567,
+                                        "estimated_size": 46671469,
+                                        "estimated_total_cost": 21496910218,
+                                        "operation_time": 37238,
+                                        "original_operation_time": 37238,
+                                        "original_total_time": 323903,
+                                        "result_cols": 10,
+                                        "result_rows": 1043585543,
+                                        "status": "lazily materialized completed",
+                                        "total_time": 323903
+                                    }
+                                ],
+                                "column_names": [
+                                    "?firstpath",
+                                    "?fstport",
+                                    "?fstseq",
+                                    "?srcport",
+                                    "?source",
+                                    "?secport",
+                                    "?secondpath",
+                                    "?tgtport",
+                                    "?secseq",
+                                    "?target"
+                                ],
+                                "description": "Sort (internal order) on ?fstport ?tgtport",
+                                "details": {
+                                    "is-external": "true"
+                                },
+                                "estimated_column_multiplicities": [
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0,
+                                    1.0
+                                ],
+                                "estimated_operation_cost": 1166786725,
+                                "estimated_size": 46671469,
+                                "estimated_total_cost": 22663696943,
+                                "operation_time": 22155,
+                                "original_operation_time": 0,
+                                "original_total_time": 0,
+                                "result_cols": 10,
+                                "result_rows": 0,
+                                "status": "failed",
+                                "total_time": 346059
+                            },
+                            {
+                                "cache_status": "computed",
+                                "children": [],
+                                "column_names": [
+                                    "?fstport",
+                                    "?tgtport"
+                                ],
+                                "description": "IndexScan PSO ?fstport <http://dbgbench/successor> ?tgtport",
+                                "details": null,
+                                "estimated_column_multiplicities": [
+                                    1.5639570951461792,
+                                    1.5639568567276
+                                ],
+                                "estimated_operation_cost": 330986816,
+                                "estimated_size": 330986816,
+                                "estimated_total_cost": 330986816,
+                                "operation_time": 0,
+                                "original_operation_time": 0,
+                                "original_total_time": 0,
+                                "result_cols": 2,
+                                "result_rows": 0,
+                                "status": "not started",
+                                "total_time": 0
+                            }
+                        ],
+                        "column_names": [
+                            "?firstpath",
+                            "?fstport",
+                            "?fstseq",
+                            "?srcport",
+                            "?source",
+                            "?secport",
+                            "?secondpath",
+                            "?tgtport",
+                            "?secseq",
+                            "?target"
+                        ],
+                        "description": "MultiColumnJoin on ?fstport ?tgtport ",
+                        "details": null,
+                        "estimated_column_multiplicities": [
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276,
+                            1.5639568567276
+                        ],
+                        "estimated_operation_cost": 964391954,
+                        "estimated_size": 72992161,
+                        "estimated_total_cost": 23959075713,
+                        "operation_time": 1,
+                        "original_operation_time": 0,
+                        "original_total_time": 0,
+                        "result_cols": 10,
+                        "result_rows": 0,
+                        "status": "failed because child failed",
+                        "total_time": 346060
+                    }
+                ],
+                "column_names": [
+                    "?k",
+                    "?firstpath",
+                    "?fstport",
+                    "?fstseq",
+                    "?srcport",
+                    "?source",
+                    "?secport",
+                    "?secondpath",
+                    "?tgtport",
+                    "?secseq",
+                    "?target"
+                ],
+                "description": "Cartesian Product Join",
+                "details": null,
+                "estimated_column_multiplicities": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "estimated_operation_cost": 1094882415,
+                "estimated_size": 1094882415,
+                "estimated_total_cost": 25053958143,
+                "operation_time": 36,
+                "original_operation_time": 0,
+                "original_total_time": 0,
+                "result_cols": 11,
+                "result_rows": 0,
+                "status": "failed because child failed",
+                "total_time": 346096
+            }
+        ],
+        "column_names": [
+            "?k",
+            "?firstpath",
+            "?fstport",
+            "?fstseq",
+            "?srcport",
+            "?source",
+            "?secport",
+            "?secondpath",
+            "?tgtport",
+            "?secseq",
+            "?target"
+        ],
+        "description": "Filter (STRLEN(?fstseq) = 2 * ?k - 1 && STRLEN(?secseq) = 2 * ?k - 1\n        && STR(?source) <= STR(?target) && STR(?firstpath) < STR(?secondpath)\n        && ?srcport != ?tgtport && ?srcport != ?fstport && ?srcport != ?secport && ?tgtport != ?fstport && ?tgtport != ?secport)",
+        "details": null,
+        "estimated_column_multiplicities": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "estimated_operation_cost": 1094882415,
+        "estimated_size": 1094882415,
+        "estimated_total_cost": 26148840558,
+        "operation_time": 0,
+        "original_operation_time": 0,
+        "original_total_time": 0,
+        "result_cols": 11,
+        "result_rows": 0,
+        "status": "failed because child failed",
+        "total_time": 346096
+    },
+    "status": "ERROR",
+    "time": {
+        "computeResult": 346174,
+        "total": 346174
+    }
+}
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XM_045106810.1-7)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006621641.1-1)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006631023.1-4)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XM_045106810.1-7)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006621641.1-1)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006631023.1-4)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+

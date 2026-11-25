@@ -1,0 +1,26 @@
+#include "schema.dl"
+
+.decl left(u: number)
+.decl right(u: number)
+.decl block(u: number)
+
+left(u) :- annotations(u, id), annotation_names(id, _, _, "Exon(exon-XM_045115424.1-13)").
+right(u) :- annotations(u, id), annotation_names(id, _, _, "Exon(exon-XM_045115424.1-12)").
+block(u) :- annotations(u, id), annotation_names(id, "Exon", _, _).
+
+.decl unitig_lengths(u: number, len: number)
+unitig_lengths(u, l) :- nodes(u, seq), l = strlen(seq).
+
+// Reachability from the left
+.decl reach(unitig: number, sign: number, basepair_length: number)
+// Initialize left reach at "Exon(exon-XM_045115424.1-13)"
+reach(u, s, l) :- left(u), unitig_lengths(u, l), (s = 1 ; s = -1).
+// Expand to non-blocked nodes, unless "Exon(exon-XM_045115424.1-12)" is already reached
+reach(v, t, m) :- reach(u, s, pathlen), edges(u, v, s, t), (!block(v) ; right(v)), !right(u), unitig_lengths(v, unilen), graph_info(_, k), m = pathlen + unilen - (k - 1).
+// Only keep the shortest path
+reach(u, s, l1) <= reach(u, s, l2)  :- l2 < l1.
+
+.decl minlength(b: number)
+minlength(l) :- reach(u, _, l), right(u).
+minlength(l1) <= minlength(l2) :- l2 < l1.
+.output minlength
