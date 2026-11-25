@@ -1,0 +1,180 @@
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045102993.1-6)','Exon(exon-XM_045113547.1-1)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045110123.1-1)','Exon(exon-XM_045110123.1-2)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045110123.1-2)','Exon(exon-XM_045110123.1-1)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045113547.1-1)','Exon(exon-XM_045102993.1-6)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045115424.1-12)','Exon(exon-XM_045115424.1-13)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045115424.1-13)','Exon(exon-XM_045115424.1-12)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045115554.1-1)','Exon(exon-XM_045115554.1-2)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045115554.1-2)','Exon(exon-XM_045115554.1-1)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045115616.1-14)','Exon(exon-XM_045124797.1-9)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045116503.1-4)','Exon(exon-XR_006623008.1-2)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045117242.1-8)','Exon(exon-XM_045117242.1-9)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045117242.1-9)','Exon(exon-XM_045117242.1-8)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045124797.1-9)','Exon(exon-XM_045115616.1-14)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128486.1-10)','Exon(exon-XM_045128486.1-9)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128486.1-9)','Exon(exon-XM_045128486.1-10)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128704.1-1)','Exon(exon-XM_045128704.1-2)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XM_045128704.1-2)','Exon(exon-XM_045128704.1-1)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | duckdb20 | reachability_between_annotations | reachability_between_annotations['Exon(exon-XR_006623008.1-2)','Exon(exon-XM_045116503.1-4)','Exon',211639352] =====
+Out of Memory Error: failed to pin block of size 256.0 KiB (44.7 GiB/44.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+

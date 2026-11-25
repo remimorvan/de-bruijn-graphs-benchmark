@@ -1,0 +1,147 @@
+-- Parameters: 'MorexV3', 'FT262', 'Exon(exon-XR_006631023.1-4)'
+WITH RECURSIVE
+	-- Subtable of colors table, filtered to only keep 'MorexV3' and 'FT262'
+	filtered_colors (node, colorid) AS (
+		SELECT
+			colors.node,
+			colors.colorid
+		FROM
+			colors
+			JOIN color_names ON colors.colorid = color_names.id
+		WHERE
+			(
+				color_names.name = 'MorexV3'
+				OR color_names.name = 'FT262'
+			)
+	),
+	-- Nodes having both colours 'MorexV3' and 'FT262'
+	bicoloured_nodes (node) AS (
+		SELECT
+			node
+		FROM
+			filtered_colors
+		GROUP BY
+			node
+		HAVING
+			COUNT(filtered_colors.colorid) = 2
+	),
+	-- Nodes having both colours 'MorexV3' and 'FT262' and tagged with 'Exon(exon-XR_006631023.1-4)'
+	endpoints (node) AS (
+		SELECT
+			bicoloured_nodes.node
+		FROM
+			bicoloured_nodes
+			JOIN annotations ON annotations.node = bicoloured_nodes.node
+		WHERE
+			annotations.annotationid = (
+				SELECT
+					id
+				FROM
+					annotation_names
+				WHERE
+					fullname = 'Exon(exon-XR_006631023.1-4)'
+			)
+	),
+	allsigns (sign) AS (
+		SELECT
+			1
+		UNION
+		SELECT
+			-1
+	),
+	alltwocolors (id) AS (
+		SELECT
+			color_names.id
+		FROM
+			(
+				SELECT
+					'MorexV3' AS colorname
+				UNION
+				SELECT
+					'FT262'
+			)
+			JOIN color_names ON color_names.name = colorname
+	),
+	-- Bidirected paths (sourcenode, sourcesign) ->* (node, sign) without a repeated state,
+	-- whose nodes after the source have colour `colorid` but not the other colour.
+	-- statelist: its states 2 * node + (sign = -1)
+	search (sourcenode, sourcesign, colorid, node, sign, statelist) AS (
+		SELECT
+			endpoints.node,
+			allsigns.sign,
+			alltwocolors.id,
+			endpoints.node,
+			allsigns.sign,
+			[2 * CAST(endpoints.node AS BIGINT) + CAST(allsigns.sign = -1 AS INTEGER)]
+		FROM
+			endpoints
+			CROSS JOIN allsigns
+			CROSS JOIN alltwocolors
+		UNION ALL
+		SELECT
+			search.sourcenode,
+			search.sourcesign,
+			search.colorid,
+			edges.target,
+			edges.rightsign,
+			list_append (search.statelist, 2 * CAST(edges.target AS BIGINT) + CAST(edges.rightsign = -1 AS INTEGER))
+		FROM
+			search
+			JOIN edges ON edges.source = search.node
+			AND edges.leftsign = search.sign
+			JOIN filtered_colors ON filtered_colors.node = edges.target
+			AND filtered_colors.colorid = search.colorid
+		WHERE
+			edges.target NOT IN (
+				SELECT
+					node
+				FROM
+					bicoloured_nodes
+			)
+			AND NOT list_contains (search.statelist, 2 * CAST(edges.target AS BIGINT) + CAST(edges.rightsign = -1 AS INTEGER))
+	),
+	-- Paths from an endpoint to a larger endpoint, of either colour if they are an edge
+	paths AS (
+		SELECT
+			search.sourcenode,
+			search.sourcesign,
+			edges.target AS targetnode,
+			edges.rightsign AS targetsign,
+			search.colorid,
+			list_append (list_transform (search.statelist, lambda x: x // 2), edges.target) AS nodelist
+		FROM
+			search
+			JOIN edges ON edges.source = search.node
+			AND edges.leftsign = search.sign
+			JOIN endpoints ON endpoints.node = edges.target
+		WHERE
+			search.sourcenode < edges.target
+	)
+	-- Output
+SELECT
+	paths.sourcenode,
+	paths.targetnode,
+	color_names.name AS colorname,
+	paths.nodelist
+FROM
+	paths
+	JOIN color_names ON color_names.id = paths.colorid
+WHERE
+	EXISTS (
+		SELECT
+			1
+		FROM
+			paths AS otherpaths
+		WHERE
+			otherpaths.sourcenode = paths.sourcenode
+			AND otherpaths.sourcesign = paths.sourcesign
+			AND otherpaths.targetnode = paths.targetnode
+			AND otherpaths.targetsign = paths.targetsign
+			AND otherpaths.colorid <> paths.colorid
+			AND (
+				LENGTH(paths.nodelist) > 2
+				OR LENGTH(otherpaths.nodelist) > 2
+			)
+	)
+ORDER BY
+	(sourcenode, targetnode);
