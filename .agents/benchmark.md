@@ -555,7 +555,10 @@ queries, export scripts and `environment.log`'s probes alike:
 
 - DuckDB: `-cmd "SET memory_limit='<70%>MiB'; SET threads=<threads>;"`
   (`utils/engines.py`'s `cap_args`, and the `duckdb-1.5` calls of
-  `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). Its default
+  `export_csv.sh`, `export_parquet.sh`, `export_neo4j.sh`). The colour lists of
+  `export_pg.sh` and `export_neo4j.sh` are written by SQLite since 2026-11-24
+  (`.agents/export.md`), on one thread and with no limit but the cgroup's
+  (~6 MB), so those exports' times are not comparable with earlier runs'. Its default
   `threads` counts every CPU of the node, not the cpuset; `-cmd` prints nothing.
   80% (its default) until 2026-11-19, then 70% (user decision): its queries
   spill to its temporary directory, unlike LadybugDB's, but its limit does not

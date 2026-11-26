@@ -89,7 +89,8 @@ Stages run in order, each consuming the previous one's output:
    2026-10-26, after barley's export ran out of memory at 74.3 GiB): DuckDB's
    tables need not keep SQLite's row order, which may shift DuckDB's query
    times against earlier runs.
-   Every export calls DuckDB 1.5.5 (`duckdb-1.5`, `export_neo4j.sh` too):
+   Every export that calls DuckDB calls 1.5.5 (`duckdb-1.5`, `export_neo4j.sh` too;
+   `export_pg.sh` no longer calls DuckDB):
    1.5.5 cannot open a file written by 2.0 ("version number 999"), whereas
    2.0 reads 1.5.5's, and writing into it keeps its format (2026-10-25).
    On covid 256, 2.0 ran `reachability_between_annotations_20` as fast on
@@ -108,15 +109,16 @@ Stages run in order, each consuming the previous one's output:
 5. **`export_pg.sh`**: builds `<graph>.lbug` in `dbs/` from
    `dbs/<graph>_csv/` with `templates/csv_to_pg.cypher` (Kùzu, disabled,
    built `<graph>.kuzu` the same way, its CLI opening only its own files).
-   DuckDB first writes the unitigs with their colours
-   (`templates/csv_to_pg_unitigs.sql`) into a work directory
+   SQLite (`tools/bin/sqlite3`) first writes the unitigs with their colours
+   (`templates/sqlite_to_pg_unitigs.sql`, from `dbs/<graph>.sqlite`) into a work directory
    `dbs/.<graph>.lbug.XXXXXX`, removed on exit: `colours` and `abundances`
-   are lists sorted by colour id, empty for an uncoloured unitig. Colours
+   are lists sorted by colour id, empty for an uncoloured unitig (see
+   [Colour lists](#colour-lists-built-by-sqlite) below). Colours
    were a `HasColour` relationship until the `colour-schema` branch: its
    `COPY` needs ~50–70 B of buffer pool per row and does not spill, so covid
    32768's 818.6 M colourings (~40–57 GB) failed under the export's 32 GiB
    pool; the lists need ~3× less (laptop, covid 2048). The stage's time now
-   includes the DuckDB step, and its CSV (every colouring as text) sits in
+   includes the SQLite step, and its CSV (every colouring as text) sits in
    `dbs/` until the end of the stage. Grvingt, capped (oar 7055709–7055714),
    old → new: covid 8192 LadybugDB 85 → 58 s, peak 18.0 → 13.9 GB, store
    1.49 GB → 273 MB; Neo4j 252 → 66 s, store 11.5 GB → 963 MB, but peak
@@ -131,7 +133,10 @@ Stages run in order, each consuming the previous one's output:
    `dbs/` from `dbs/<graph>_csv/`, with the tools of `install/neo4j.sh`.
    In a work directory `dbs/.<graph>.neo4j.XXXXXX`
    (removed on exit, failure included; `remove_dbs.sh` removes leftovers):
-   - DuckDB rewrites the CSVs into `neo4j-admin`'s format
+   - SQLite writes `unitigs.csv` from `dbs/<graph>.sqlite`
+     (`templates/sqlite_to_neo4j_unitigs.sql`, see
+     [Colour lists](#colour-lists-built-by-sqlite) below), and DuckDB rewrites
+     the other CSVs into `neo4j-admin`'s format
      (`templates/csv_to_neo4j.sql`): headers like `node:ID(Unitigs){id-type:long}`
      or `:START_ID(Unitigs)`, one `Annotations`
      node per `annotation_names` row. The CSV dialect is given, not sniffed (a
@@ -141,7 +146,8 @@ Stages run in order, each consuming the previous one's output:
      colours and abundances are `colours:int[]` and `abundances:int[]`,
      `;`-separated (`neo4j-admin`'s default array delimiter), sorted by colour
      id; for an uncoloured unitig the field is empty, which no graph so far
-     has had (untested). The originals keep their header line, which
+     has had (untested; unquoted since SQLite writes it, where DuckDB wrote
+     `""`, so `neo4j-admin` may now leave the property out). The originals keep their header line, which
      `neo4j-admin` would import as data, hence the rewrite rather than
      separate header files.
    - `neo4j-admin database import full` with `--multiline-fields=true` (the
@@ -217,6 +223,29 @@ nothing checks the FKs any more.
 into a temp file. Keep their placeholders: `:NAME` (`:DBNAME`), in
 SQL and Cypher alike, as in query files. `<...>` in a
 script's usage line is a CLI metavariable, not a placeholder.
+
+### Colour lists built by SQLite
+
+LadybugDB's and Neo4j's `Unitigs` (`colours` and `abundances`, aligned and
+sorted by colour id) are written by SQLite from `dbs/<graph>.sqlite`
+(`sqlite_to_pg_unitigs.sql`, `sqlite_to_neo4j_unitigs.sql`), so both stages
+read the `sqlite` stage too (`utils/full_pipeline.py`). From 2026-11-20 to
+2026-11-24, DuckDB built them from `colors.csv` with
+`list(… ORDER BY colorid) … GROUP BY node`, which holds every group's list
+in memory: on barley chr1H (106 M unitigs, 3.75 G colourings), both exports
+stopped at DuckDB's 44.7 GiB limit within 15 s (granite, oar 7071992 and
+7071994), where the Neo4j export had taken 24 min before the lists (oar
+7015937). SQLite instead scans `nodes` and looks each unitig's colours up
+in `colors`' `(node, colorid)` key (`EXPLAIN QUERY PLAN`: no temp B-tree for
+the `GROUP BY`, only one per `group_concat(… ORDER BY)`, for one unitig), in
+~6 MB whatever the graph. The `ORDER BY` inside `group_concat` (SQLite ≥
+3.44, hence `tools/bin/sqlite3`, not macOS's) is the only guarantee of the
+order; the key's order gives the same lists ~3× faster (covid 2048: 7.3
+against 2.5 s), but SQL does not promise it (user decision: keep it). The
+files are those DuckDB wrote, rows and header alike, in node order instead
+of DuckDB's arbitrary one (covid 256 and 2048, human chr21); `.mode csv`
+ends rows with `\r\n` unless `.separator` says otherwise. Laptop times:
+covid 2048 (21.5 M colourings) 7.9 s, chr21 1.7 s.
 
 ## RDF and Virtuoso (`export_rdf.py`, `export_virtuoso.py`)
 
@@ -520,8 +549,10 @@ connection can query it; `dbg` needs no key on `pgq_vertices(id)`.
 Since 2026-11-20 it also holds the sequences and colours, which no query
 reads, so that its size compares with the other databases' (user decision):
 `pgq_unitigs` (vertex label `Unitig`; `colours` and `abundances` as
-`INTEGER[]` lists sorted by colour id, built like
-`templates/csv_to_pg_unitigs.sql` but from the `.duckdb`) and `pgq_colours`
+`INTEGER[]` lists sorted by colour id, built by DuckDB from the `.duckdb`
+with `list(… ORDER BY colorid) … GROUP BY node`, the aggregation that
+LadybugDB's and Neo4j's exports no longer use, see
+[Colour lists](#colour-lists-built-by-sqlite)) and `pgq_colours`
 (`Colour`), as LadybugDB's and Neo4j's `Unitigs` and `Colours`. Its `Of`
 edge table is `pgq_vertices` itself (`pgq_vertices AS pgq_of`, source `id`,
 destination `node`), so the state–unitig link is not stored twice; `edges`

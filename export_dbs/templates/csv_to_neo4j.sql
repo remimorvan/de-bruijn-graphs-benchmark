@@ -1,24 +1,5 @@
 COPY (
 	SELECT
-		n.node AS "node:ID(Unitigs){id-type:long}",
-		n.sequence,
-		coalesce(c.colours, '') AS "colours:int[]",
-		coalesce(c.abundances, '') AS "abundances:int[]"
-	FROM
-		read_csv(':DBNAME_csv/nodes.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true) n
-		LEFT JOIN (
-			SELECT
-				node,
-				array_to_string(list(colorid ORDER BY colorid::INTEGER), ';') AS colours,
-				array_to_string(list(abundance ORDER BY colorid::INTEGER), ';') AS abundances
-			FROM
-				read_csv(':DBNAME_csv/colors.csv', header = true, delim = ',', quote = '"', escape = '"', all_varchar = true)
-			GROUP BY node
-		) c USING (node)
-) TO ':OUT/unitigs.csv' (HEADER);
-
-COPY (
-	SELECT
 		id AS "id:ID(States){id-type:long}",
 		node AS "node:long",
 		sign AS "sign:int"

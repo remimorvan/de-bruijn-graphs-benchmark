@@ -227,9 +227,9 @@ STAGES = (
     # Kùzu, disabled
     # Stage("kuzu", ("csv",), ("kuzu",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "kuzu"],
     #       (".kuzu", ".kuzu.wal"), False, listed=".kuzu"),
-    Stage("lbug", ("csv",), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
+    Stage("lbug", ("csv", "sqlite"), ("lbug",), lambda g: [str(EXPORT_DIR / "export_pg.sh"), g, "lbug"],
           (".lbug", ".lbug.wal"), False, listed=".lbug"),
-    Stage("neo4j", ("csv",), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
+    Stage("neo4j", ("csv", "sqlite"), (NEO4J_ENGINE,), lambda g: [str(EXPORT_DIR / "export_neo4j.sh"), g],
           (".neo4j",), False, listed=".neo4j"),
     Stage("virtuoso", ("sqlite",), ("virtuoso",),
           lambda g: [str(PYTHON), str(EXPORT_DIR / "export_virtuoso.py"), g], (".virtuoso",), False,

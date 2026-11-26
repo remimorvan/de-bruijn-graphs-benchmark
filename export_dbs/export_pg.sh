@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # ---
-# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the property graph
+# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) and in SQLite
+# (dbs/<db_name>.sqlite) into the property graph
 # dbs/<db_name>.lbug (Kùzu, disabled: also dbs/<db_name>.kuzu).
 # Takes as input the name of the DBG, then optionally the one engine to build for (lbug).
 # ---
@@ -31,21 +32,31 @@ case "$DBNAME" in
 esac
 
 DBDIR="${DBG_DBS_DIR:-$HERE/../dbs}"
+TOOLS="$(cd "$HERE/.." && pwd)/tools"
+SQLITE="$TOOLS/bin/sqlite3"
 TEMPLATE="$HERE/templates/csv_to_pg.cypher"
 TMP_CYPHER=`mktemp`
 TMP_OUT=`mktemp`
 trap 'rm -f "${TMP_CYPHER:?}" "${TMP_OUT:?}"' EXIT
 
+if [ ! -x "$SQLITE" ]; then
+	echo "$0: SQLite is not installed in $TOOLS; run install/sqlite.sh" >&2
+	exit 1
+fi
 if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
+	exit 1
+fi
+if [ ! -f "$DBDIR/${DBNAME}.sqlite" ]; then
+	echo "$0: missing $DBDIR/${DBNAME}.sqlite" >&2
 	exit 1
 fi
 DBDIR="$(cd "$DBDIR" && pwd)"
 
 WORK="$(mktemp -d "$DBDIR/.${DBNAME}.lbug.XXXXXX")"
 trap 'rm -f "${TMP_CYPHER:?}" "${TMP_OUT:?}"; rm -rf "${WORK:?}"' EXIT
-sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/unitigs.csv|g" "$HERE/templates/csv_to_pg_unitigs.sql" > "${WORK:?}/unitigs.sql"
-(cd "$DBDIR" && duckdb-1.5 ${DBG_DUCKDB_SETTINGS:+-cmd "$DBG_DUCKDB_SETTINGS"} < "$WORK/unitigs.sql")
+sed -e "s|:OUT|$WORK/unitigs.csv|g" "$HERE/templates/sqlite_to_pg_unitigs.sql" \
+	| "$SQLITE" -readonly -bail "$DBDIR/${DBNAME}.sqlite"
 
 {
 	# the resource cap's threads for exports (utils/resource_cap.py), else the queries' ones

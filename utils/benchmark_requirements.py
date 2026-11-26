@@ -7,7 +7,7 @@ from utils.engines import ALL_ENGINES, DUCKDB20_ENGINE, QLEVER_ENGINE, SOUFFLE, 
 
 def required_paths(engines: list[str], code: Path) -> list[Path]:
     tools = code / "tools"
-    # duckdb-1.5: also the csv, lbug and neo4j exports'
+    # duckdb-1.5: also the csv and neo4j exports'; sqlite3: also the lbug and neo4j exports'
     paths = [code / "venv/bin/python", tools / "bin/sqlite3", tools / "bin/duckdb-1.5", tools / "scipy-venv/bin/python"]
     if DUCKDB20_ENGINE in engines:
         paths.append(tools / "bin/duckdb-2.0")

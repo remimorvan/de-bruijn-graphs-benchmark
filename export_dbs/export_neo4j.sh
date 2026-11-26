@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # ---
-# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) into the Neo4j data
+# Converts a DBG stored as CSVs (dbs/<db_name>_csv/) and in SQLite
+# (dbs/<db_name>.sqlite) into the Neo4j data
 # directory dbs/<db_name>.neo4j/, with a uniqueness constraint on each key of
 # the property-graph schema.
 # Takes as input the name of the DBG. Needs install/neo4j.sh to have run.
@@ -30,6 +31,8 @@ esac
 DBDIR="${DBG_DBS_DIR:-$(cd "$HERE/.." && pwd)/dbs}"
 TOOLS="$(cd "$HERE/.." && pwd)/tools"
 TEMPLATE="$HERE/templates/csv_to_neo4j.sql"
+UNITIGS_TEMPLATE="$HERE/templates/sqlite_to_neo4j_unitigs.sql"
+SQLITE="$TOOLS/bin/sqlite3"
 export JAVA_HOME="$TOOLS/java"
 NEO4J="$TOOLS/neo4j/bin"
 PYTHON="$TOOLS/neo4j-venv/bin/python"
@@ -38,8 +41,16 @@ if [ ! -x "$NEO4J/neo4j-admin" ] || [ ! -x "$JAVA_HOME/bin/java" ] || [ ! -x "$P
 	echo "$0: Neo4j is not installed in $TOOLS; run install/neo4j.sh" >&2
 	exit 1
 fi
+if [ ! -x "$SQLITE" ]; then
+	echo "$0: SQLite is not installed in $TOOLS; run install/sqlite.sh" >&2
+	exit 1
+fi
 if [ ! -d "$DBDIR/${DBNAME}_csv" ]; then
 	echo "$0: missing $DBDIR/${DBNAME}_csv" >&2
+	exit 1
+fi
+if [ ! -f "$DBDIR/${DBNAME}.sqlite" ]; then
+	echo "$0: missing $DBDIR/${DBNAME}.sqlite" >&2
 	exit 1
 fi
 
@@ -48,6 +59,8 @@ WORK="$(mktemp -d "$DBDIR/.${DBNAME}.neo4j.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 
 mkdir "$WORK/csv" "$WORK/conf"
+sed -e "s|:OUT|$WORK/csv/unitigs.csv|g" "$UNITIGS_TEMPLATE" \
+	| "$SQLITE" -readonly -bail "$DBDIR/${DBNAME}.sqlite"
 sed -e "s|:DBNAME|${DBNAME}|g" -e "s|:OUT|$WORK/csv|g" "$TEMPLATE" > "${WORK:?}/csv_to_neo4j.sql"
 (cd "$DBDIR" && duckdb-1.5 ${DBG_DUCKDB_SETTINGS:+-cmd "$DBG_DUCKDB_SETTINGS"} < "$WORK/csv_to_neo4j.sql")
 
