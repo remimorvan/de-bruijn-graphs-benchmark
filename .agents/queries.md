@@ -166,6 +166,12 @@ TigerGraph was removed on 2026-11-10: its licence forbids benchmarks
   up to 873 characters; Soufflé interns both strings of each walk, 6.4 GB RSS
   on 16 GB, little CPU used. Kept as Soufflé's result (user decision,
   2026-11-20); a C++ functor on record walks was not tried.
+- `bicoloured_bubbles.dl` is the only Soufflé query reading `colors`, loaded
+  whole into RAM at 24 bytes a tuple (64-bit domain). On barley chr1H (3.75 G
+  colourings, about 90 GB raw) all 6 runs are `OOM` under the 64 GiB cap (oar
+  7071994); covid 32768 (0.82 G, about 20 GB) passes. Kept as Soufflé's result
+  (user decision, 2026-11-26). Not done: a 32-bit domain, `colors` without
+  `abundance`, or filtering `colors` at export (untimed query work).
 - `.cypher` query files take `:NAME` placeholders like `.sql`. A label or
   relationship type starting
   with a placeholder's name is substituted too (`:S` mangles `:Sequence`);
