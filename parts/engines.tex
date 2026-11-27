@@ -86,29 +86,31 @@ The RDF graph of a pangenome contains four types of nodes.
 \emph{Colour nodes} and \emph{annotation nodes} represents colours and annotations, respectively.
 \emph{Unitig nodes} have the nucleotide sequence as a property, and may have any number of coulours and annotations.
 \emph{Unitig port nodes} capture the bi-directional graph structure.
-They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for a unitig node $u$, and are related to each-other by a successor relation.
+They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are related to each-other by a successor relation.
 More precisely, the "biderected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
-We benchmark the Virtuoso\cite{VirtuosoRDF2009} and QLever\cite{QLeverCIKM17} SPARQL-based engines.
-Our primary criterion of choice was the ability of the engine to compute complex paths.
-SPARQL natively supports property paths, "ie" paths defined by a regular expression to be matched by the edge labels along the path.
-However, the "reachability between annotations" and "bicoloured bubbles" queries both compute paths that cannot be defined using edge labels alone.
-To our knowledge, Virtuoso and QLever are the sole engines that provide the appropriate path extension, namely Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
-Note that MilleniumDB has a prototype implementation of graph algorithms, but we chose not to test prototypes.\ioio{Citation needed}
+We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May  7 2026 (c4fd28e38e) Compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{VirtuosoRDF2009} and "QLever"\footnote{version 0.6.0} \cite{QLeverCIKM17} .
+While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
+Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubbles", as both queries need to check conditions on the intermediate nodes of a path, which is 
+beyond the expressivity of property paths.
+Furthermore, "bicoloured bubbles" must output the path itself, which is also impossible with standard SPARQL.\footnote{It would be possible to express reachability between annotations by first materializing the relevant sub-graph with INSERT statements, then query it with property paths. This still wouldn't allow to output the path for bicoloured bubbles.}  
+To the best of our knowledge, Virtuoso and QLever are the sole RDF engines that provide the afore-mentioned features, through extensions, namely, Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
 
 \paragraph*{Query implementation.}
-The implementation of the conjunctive queries with aggregation "tips" and "simple bubbles" poses no challenge.
-We spent a fair amount of effort attempting to implement "reachability between annotations" using Virtuoso's transitive queries, without success.
-The difficulty is related to considering \emph{sets} of candidates for both the source and the target nodes of the paths.
-The engine's documentation presents only examples in which the source, or the target, or both, are explicitly given by a constant.
-While we succeeded in writing a query that enumerates paths between sets of source and target nodes, we were unable to correctly aggregate along them.
-As of today we do not know whether Virtuoso transitive queries' expressiveness covers our use cases.
+The conjunctive queries with aggregation "tips" and "simple bubbles" are very similar to their SQL versions.
+Implementing the path queries, however, posed a significant challenge.
+Regarding QLever, our work allowed identifying a bug that we reported to the developers.
+Regarding Virtuoso, we observed that the transitive queries behave unexpectedly when their result is joined with other sub-queries, or when combined with filters.
+% such as mixing paths, duplicated results, or syntactic errors depending on the options used in the query.
+A recent news  post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some of the observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
+We postpone filing a bug report until we test this hypothesis.
 
+For both tools, we managed to formulate working implementations of "reachability between annotations".
+In QLever, we had to use a materialized view, another non-standard SPARQL extension specific to the tool.
+In Virtuoso, we explored different equivalent formulations of the query until we found one giving the expected result.
 
-
-
-
+The take away from this experience is that standard SPARQL's expressiveness does not cover our complex path queries, and that available extensions are not mature enough for the kind of queries we considered. 
 
 \subsection{Property Graphs}
 
