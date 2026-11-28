@@ -73,7 +73,11 @@ change, none undecided, so the choice is the same.
 The script reads `dbs/<graph>_signed.sqlite` and `dbs/<graph>.duckdb`. In
 the `.params` files, a graph's first row in a group is the hand-picked one,
 the drawn ones follow it: the script reads only the first, so it draws the
-same rows again. `pick_params_g5k.oar` runs it on a Grid'5000 node (one job per
+same rows again. In `reachability_between_annotations.params`, each graph's
+third row in a group (its second drawn one) is commented out since 2026-11-28
+(user decision): two pairs instead of three cut about a third of the class's
+time, nearly all of a job's query time (covid 32768, human chr01 and barley
+chr1H, 11-24 to 11-27). Those runs still hold the third pair's times. `pick_params_g5k.oar` runs it on a Grid'5000 node (one job per
 graph, the covid graphs in one, since they share their pairs). The rows of graphs
 outside the benchmark (human chr08, covid 1024, 4096 and 16384), which had
 only their hand-picked instance, are commented out (user decision,
