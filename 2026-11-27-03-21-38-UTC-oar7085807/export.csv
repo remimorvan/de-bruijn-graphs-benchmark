@@ -1,0 +1,11 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+barley_chr1H_k31_f1,copy and decompress vizitig graph,510926,ok,254864621568,8,0
+barley_chr1H_k31_f1,sqlite,3257812,ok,65567637504,250,0
+barley_chr1H_k31_f1,delete vizitig graph,2343,ok,,,
+barley_chr1H_k31_f1,csv,835038,ok,83674271093,38009,0
+barley_chr1H_k31_f1,neo4j,1393309,ok,92744181855,42634,0
+barley_chr1H_k31_f1,sync,39,ok,0,8,0
+barley_chr1H_k31_f1,delete sqlite,548,ok,,,
+barley_chr1H_k31_f1,delete csv,653,ok,,,
+barley_chr1H_k31_f1,delete neo4j,1059,ok,,,
+barley_chr1H_k31_f1,delete,0,ok,,,

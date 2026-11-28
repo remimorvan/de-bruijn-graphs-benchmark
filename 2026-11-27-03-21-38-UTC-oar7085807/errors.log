@@ -1,0 +1,862 @@
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045102993.1-6)','Exon(exon-XM_045113547.1-1)','Exon',211639352] =====
+[#9FFC]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 35303)) (ResolvedIPv4Address(('127.0.0.1', 35303))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 35303)) (ResolvedIPv4Address(('127.0.0.1', 35303)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 13:19:27.526+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 6%
+2026-11-27 13:20:23.847+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 7%
+2026-11-27 13:21:42.188+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 8%
+2026-11-27 13:24:33.082+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 9%
+2026-11-27 13:26:24.540+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 10%
+2026-11-27 13:29:03.365+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 11%
+2026-11-27 13:30:39.598+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 12%
+2026-11-27 13:32:48.509+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 13%
+2026-11-27 13:34:08.793+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 14%
+2026-11-27 13:35:59.882+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 15%
+2026-11-27 13:36:09.290+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 100%
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Start
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 13:19:27.526+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 6%
+2026-11-27 13:20:23.847+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 7%
+2026-11-27 13:21:42.188+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 8%
+2026-11-27 13:24:33.082+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 9%
+2026-11-27 13:26:24.540+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 10%
+2026-11-27 13:29:03.365+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 11%
+2026-11-27 13:30:39.598+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 12%
+2026-11-27 13:32:48.509+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 13%
+2026-11-27 13:34:08.793+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 14%
+2026-11-27 13:35:59.882+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 15%
+2026-11-27 13:36:09.290+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation 100%
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Start
+2026-11-27 13:36:09.291+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 13:36:14.254+0000 INFO  [c92173fd-0a01-4cf0-b566-f6e1c7a2696c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40956]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045110123.1-1)','Exon(exon-XM_045110123.1-2)','Exon',211639352] =====
+[#EAEE]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 58079)) (ResolvedIPv4Address(('127.0.0.1', 58079))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 58079)) (ResolvedIPv4Address(('127.0.0.1', 58079)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 13:45:05.040+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 6%
+2026-11-27 13:46:02.548+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 7%
+2026-11-27 13:47:22.168+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 8%
+2026-11-27 13:50:15.541+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 9%
+2026-11-27 13:52:08.607+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 10%
+2026-11-27 13:54:49.944+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 11%
+2026-11-27 13:56:27.720+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 12%
+2026-11-27 13:58:40.149+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 13%
+2026-11-27 14:00:02.042+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 14%
+2026-11-27 14:01:56.030+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 15%
+2026-11-27 14:02:05.640+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 100%
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Start
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 14:02:10.886+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 14:02:10.886+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 14:02:10.887+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 13:45:05.040+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 6%
+2026-11-27 13:46:02.548+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 7%
+2026-11-27 13:47:22.168+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 8%
+2026-11-27 13:50:15.541+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 9%
+2026-11-27 13:52:08.607+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 10%
+2026-11-27 13:54:49.944+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 11%
+2026-11-27 13:56:27.720+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 12%
+2026-11-27 13:58:40.149+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 13%
+2026-11-27 14:00:02.042+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 14%
+2026-11-27 14:01:56.030+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 15%
+2026-11-27 14:02:05.640+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation 100%
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Start
+2026-11-27 14:02:05.641+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 14:02:10.886+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 14:02:10.886+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 14:02:10.887+0000 INFO  [5ead2d6a-dc17-4f43-be61-df7656e64621] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:60142]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045110123.1-2)','Exon(exon-XM_045110123.1-1)','Exon',211639352] =====
+[#B030]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 52259)) (ResolvedIPv4Address(('127.0.0.1', 52259))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 52259)) (ResolvedIPv4Address(('127.0.0.1', 52259)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 15:10:52.853+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 6%
+2026-11-27 15:11:49.270+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 7%
+2026-11-27 15:13:07.830+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 8%
+2026-11-27 15:15:59.157+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 9%
+2026-11-27 15:17:49.825+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 10%
+2026-11-27 15:20:29.598+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 11%
+2026-11-27 15:22:06.673+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 12%
+2026-11-27 15:24:16.510+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 13%
+2026-11-27 15:25:37.274+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 14%
+2026-11-27 15:27:30.050+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 15%
+2026-11-27 15:27:39.586+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 100%
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Start
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 15:10:52.853+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 6%
+2026-11-27 15:11:49.270+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 7%
+2026-11-27 15:13:07.830+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 8%
+2026-11-27 15:15:59.157+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 9%
+2026-11-27 15:17:49.825+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 10%
+2026-11-27 15:20:29.598+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 11%
+2026-11-27 15:22:06.673+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 12%
+2026-11-27 15:24:16.510+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 13%
+2026-11-27 15:25:37.274+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 14%
+2026-11-27 15:27:30.050+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 15%
+2026-11-27 15:27:39.586+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation 100%
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Start
+2026-11-27 15:27:39.587+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 15:27:44.717+0000 INFO  [57a8840e-e609-4609-9f32-8fa516754286] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:45104]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045113547.1-1)','Exon(exon-XM_045102993.1-6)','Exon',211639352] =====
+[#9520]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37171)) (ResolvedIPv4Address(('127.0.0.1', 37171))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37171)) (ResolvedIPv4Address(('127.0.0.1', 37171)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 16:36:43.037+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 6%
+2026-11-27 16:37:39.916+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 7%
+2026-11-27 16:38:59.323+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 8%
+2026-11-27 16:41:50.240+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 9%
+2026-11-27 16:43:42.451+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 10%
+2026-11-27 16:46:22.377+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 11%
+2026-11-27 16:48:00.046+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 12%
+2026-11-27 16:50:10.341+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 13%
+2026-11-27 16:51:31.991+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 14%
+2026-11-27 16:53:24.801+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 15%
+2026-11-27 16:53:34.140+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 100%
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Start
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 16:36:43.037+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 6%
+2026-11-27 16:37:39.916+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 7%
+2026-11-27 16:38:59.323+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 8%
+2026-11-27 16:41:50.240+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 9%
+2026-11-27 16:43:42.451+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 10%
+2026-11-27 16:46:22.377+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 11%
+2026-11-27 16:48:00.046+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 12%
+2026-11-27 16:50:10.341+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 13%
+2026-11-27 16:51:31.991+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 14%
+2026-11-27 16:53:24.801+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 15%
+2026-11-27 16:53:34.140+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation 100%
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Start
+2026-11-27 16:53:34.141+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 16:53:39.584+0000 INFO  [a02b8be9-13e2-4601-9cf1-be32d233b925] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:38176]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045115424.1-12)','Exon(exon-XM_045115424.1-13)','Exon',211639352] =====
+[#990A]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37443)) (ResolvedIPv4Address(('127.0.0.1', 37443))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37443)) (ResolvedIPv4Address(('127.0.0.1', 37443)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 17:02:28.911+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:03:25.252+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:04:42.529+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:07:33.523+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 9%
+2026-11-27 17:09:24.697+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 10%
+2026-11-27 17:12:03.361+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 11%
+2026-11-27 17:13:39.911+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 12%
+2026-11-27 17:15:48.856+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 13%
+2026-11-27 17:17:09.545+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 14%
+2026-11-27 17:19:02.258+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 15%
+2026-11-27 17:19:11.722+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 100%
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Start
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 17:19:16.344+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 17:19:16.345+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 17:19:16.345+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 17:02:28.911+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:03:25.252+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:04:42.529+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:07:33.523+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 9%
+2026-11-27 17:09:24.697+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 10%
+2026-11-27 17:12:03.361+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 11%
+2026-11-27 17:13:39.911+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 12%
+2026-11-27 17:15:48.856+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 13%
+2026-11-27 17:17:09.545+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 14%
+2026-11-27 17:19:02.258+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 15%
+2026-11-27 17:19:11.722+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation 100%
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Start
+2026-11-27 17:19:11.723+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 17:19:16.344+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 17:19:16.345+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 17:19:16.345+0000 INFO  [5bb8e30a-215e-41bb-8ea4-69cea335e049] [neo4j.BoltWorker-4 [bolt-4 - /127.0.0.1:39178]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045115424.1-13)','Exon(exon-XM_045115424.1-12)','Exon',211639352] =====
+[#8A2A]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 42775)) (ResolvedIPv4Address(('127.0.0.1', 42775))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 42775)) (ResolvedIPv4Address(('127.0.0.1', 42775)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 17:28:08.206+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:29:05.835+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:30:25.445+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:33:18.125+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 9%
+2026-11-27 17:35:10.711+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 10%
+2026-11-27 17:37:51.998+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 11%
+2026-11-27 17:39:30.627+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 12%
+2026-11-27 17:41:42.099+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 13%
+2026-11-27 17:43:03.979+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 14%
+2026-11-27 17:44:57.528+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 15%
+2026-11-27 17:45:06.921+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 100%
+2026-11-27 17:45:06.922+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 17:45:06.923+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Start
+2026-11-27 17:45:06.923+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 17:28:08.206+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:29:05.835+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:30:25.445+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:33:18.125+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 9%
+2026-11-27 17:35:10.711+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 10%
+2026-11-27 17:37:51.998+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 11%
+2026-11-27 17:39:30.627+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 12%
+2026-11-27 17:41:42.099+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 13%
+2026-11-27 17:43:03.979+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 14%
+2026-11-27 17:44:57.528+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 15%
+2026-11-27 17:45:06.921+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation 100%
+2026-11-27 17:45:06.922+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 17:45:06.923+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Start
+2026-11-27 17:45:06.923+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 17:45:11.813+0000 INFO  [ded030ac-f70e-4b68-b4ab-ca8d54c98eb7] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35370]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045115554.1-1)','Exon(exon-XM_045115554.1-2)','Exon',211639352] =====
+[#8B7A]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 48193)) (ResolvedIPv4Address(('127.0.0.1', 48193))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 48193)) (ResolvedIPv4Address(('127.0.0.1', 48193)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 17:53:48.760+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:54:46.233+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:56:05.309+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:58:57.092+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 9%
+2026-11-27 18:00:48.045+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 10%
+2026-11-27 18:03:26.884+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 11%
+2026-11-27 18:05:03.966+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 12%
+2026-11-27 18:07:14.324+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 13%
+2026-11-27 18:08:34.313+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 14%
+2026-11-27 18:10:30.150+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 15%
+2026-11-27 18:10:39.225+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 100%
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Start
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 18:10:44.072+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 18:10:44.072+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 18:10:44.073+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 17:53:48.760+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 6%
+2026-11-27 17:54:46.233+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 7%
+2026-11-27 17:56:05.309+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 8%
+2026-11-27 17:58:57.092+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 9%
+2026-11-27 18:00:48.045+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 10%
+2026-11-27 18:03:26.884+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 11%
+2026-11-27 18:05:03.966+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 12%
+2026-11-27 18:07:14.324+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 13%
+2026-11-27 18:08:34.313+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 14%
+2026-11-27 18:10:30.150+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 15%
+2026-11-27 18:10:39.225+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation 100%
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Start
+2026-11-27 18:10:39.226+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 18:10:44.072+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 18:10:44.072+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 18:10:44.073+0000 INFO  [fb5f519c-42b9-412f-98c5-fa3e036abb9e] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:35706]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_all['Exon(exon-XM_045115554.1-2)','Exon(exon-XM_045115554.1-1)','Exon',211639352] =====
+Error: Neo.TransientError.General.MemoryPoolOutOfMemoryError: The allocation of an extra 2.0 MiB would use more than the limit 16.8 GiB. Currently using 16.8 GiB. dbms.memory.transaction.total.max threshold reached
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045115554.1-2)','Exon(exon-XM_045115554.1-1)','Exon',211639352] =====
+[#E3EE]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 36131)) (ResolvedIPv4Address(('127.0.0.1', 36131))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 36131)) (ResolvedIPv4Address(('127.0.0.1', 36131)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 18:19:59.723+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 6%
+2026-11-27 18:20:57.713+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 7%
+2026-11-27 18:22:18.731+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 8%
+2026-11-27 18:25:11.883+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 9%
+2026-11-27 18:27:04.616+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 10%
+2026-11-27 18:29:46.478+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 11%
+2026-11-27 18:31:24.874+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 12%
+2026-11-27 18:33:36.628+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 13%
+2026-11-27 18:34:58.562+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 14%
+2026-11-27 18:36:53.441+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 15%
+2026-11-27 18:37:02.988+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 100%
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Start
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 18:37:07.869+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 18:37:07.869+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 18:37:07.870+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 18:19:59.723+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 6%
+2026-11-27 18:20:57.713+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 7%
+2026-11-27 18:22:18.731+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 8%
+2026-11-27 18:25:11.883+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 9%
+2026-11-27 18:27:04.616+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 10%
+2026-11-27 18:29:46.478+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 11%
+2026-11-27 18:31:24.874+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 12%
+2026-11-27 18:33:36.628+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 13%
+2026-11-27 18:34:58.562+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 14%
+2026-11-27 18:36:53.441+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 15%
+2026-11-27 18:37:02.988+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation 100%
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Start
+2026-11-27 18:37:02.989+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 18:37:07.869+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 18:37:07.869+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 18:37:07.870+0000 INFO  [5bf51800-682e-4a61-8384-a6f15cb60b8b] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:58350]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045115616.1-14)','Exon(exon-XM_045124797.1-9)','Exon',211639352] =====
+[#8D80]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 42357)) (ResolvedIPv4Address(('127.0.0.1', 42357))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 42357)) (ResolvedIPv4Address(('127.0.0.1', 42357)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 19:45:58.010+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 6%
+2026-11-27 19:46:54.904+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 7%
+2026-11-27 19:48:15.099+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 8%
+2026-11-27 19:51:08.427+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 9%
+2026-11-27 19:53:01.478+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 10%
+2026-11-27 19:55:42.906+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 11%
+2026-11-27 19:57:20.652+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 12%
+2026-11-27 19:59:32.212+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 13%
+2026-11-27 20:00:54.036+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 14%
+2026-11-27 20:02:47.926+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 15%
+2026-11-27 20:02:57.509+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 100%
+2026-11-27 20:02:57.509+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 20:02:57.510+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Start
+2026-11-27 20:02:57.510+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 19:45:58.010+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 6%
+2026-11-27 19:46:54.904+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 7%
+2026-11-27 19:48:15.099+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 8%
+2026-11-27 19:51:08.427+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 9%
+2026-11-27 19:53:01.478+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 10%
+2026-11-27 19:55:42.906+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 11%
+2026-11-27 19:57:20.652+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 12%
+2026-11-27 19:59:32.212+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 13%
+2026-11-27 20:00:54.036+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 14%
+2026-11-27 20:02:47.926+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 15%
+2026-11-27 20:02:57.509+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation 100%
+2026-11-27 20:02:57.509+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 20:02:57.510+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Start
+2026-11-27 20:02:57.510+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 20:03:02.572+0000 INFO  [8f9237de-9e6a-4ee8-8395-de5f410ea194] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36224]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045116503.1-4)','Exon(exon-XR_006623008.1-2)','Exon',211639352] =====
+[#9DB8]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 59577)) (ResolvedIPv4Address(('127.0.0.1', 59577))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 59577)) (ResolvedIPv4Address(('127.0.0.1', 59577)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 21:11:54.185+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 6%
+2026-11-27 21:12:52.314+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 7%
+2026-11-27 21:14:12.635+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 8%
+2026-11-27 21:17:05.258+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 9%
+2026-11-27 21:18:58.697+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 10%
+2026-11-27 21:21:41.049+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 11%
+2026-11-27 21:23:19.022+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 12%
+2026-11-27 21:25:30.498+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 13%
+2026-11-27 21:26:52.795+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 14%
+2026-11-27 21:28:48.231+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 15%
+2026-11-27 21:28:58.186+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 100%
+2026-11-27 21:28:58.186+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 21:28:58.187+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Start
+2026-11-27 21:28:58.187+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 21:29:01.305+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 21:29:01.305+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 21:29:01.306+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 21:11:54.185+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 6%
+2026-11-27 21:12:52.314+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 7%
+2026-11-27 21:14:12.635+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 8%
+2026-11-27 21:17:05.258+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 9%
+2026-11-27 21:18:58.697+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 10%
+2026-11-27 21:21:41.049+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 11%
+2026-11-27 21:23:19.022+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 12%
+2026-11-27 21:25:30.498+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 13%
+2026-11-27 21:26:52.795+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 14%
+2026-11-27 21:28:48.231+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 15%
+2026-11-27 21:28:58.186+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation 100%
+2026-11-27 21:28:58.186+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 21:28:58.187+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Start
+2026-11-27 21:28:58.187+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 21:29:01.305+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 21:29:01.305+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 21:29:01.306+0000 INFO  [225f4810-cb0b-497a-8b75-47dcf317c39f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40376]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045117242.1-8)','Exon(exon-XM_045117242.1-9)','Exon',211639352] =====
+[#B9BC]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 53739)) (ResolvedIPv4Address(('127.0.0.1', 53739))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 53739)) (ResolvedIPv4Address(('127.0.0.1', 53739)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 21:37:41.977+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 6%
+2026-11-27 21:38:38.376+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 7%
+2026-11-27 21:39:55.141+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 8%
+2026-11-27 21:42:44.712+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 9%
+2026-11-27 21:44:35.383+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 10%
+2026-11-27 21:47:14.005+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 11%
+2026-11-27 21:48:50.147+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 12%
+2026-11-27 21:50:58.970+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 13%
+2026-11-27 21:52:19.210+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 14%
+2026-11-27 21:54:10.581+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 15%
+2026-11-27 21:54:20.047+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 100%
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Start
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 21:54:25.626+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 21:54:25.627+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 21:54:25.627+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 21:37:41.977+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 6%
+2026-11-27 21:38:38.376+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 7%
+2026-11-27 21:39:55.141+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 8%
+2026-11-27 21:42:44.712+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 9%
+2026-11-27 21:44:35.383+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 10%
+2026-11-27 21:47:14.005+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 11%
+2026-11-27 21:48:50.147+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 12%
+2026-11-27 21:50:58.970+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 13%
+2026-11-27 21:52:19.210+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 14%
+2026-11-27 21:54:10.581+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 15%
+2026-11-27 21:54:20.047+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation 100%
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Start
+2026-11-27 21:54:20.048+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 21:54:25.626+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 21:54:25.627+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 21:54:25.627+0000 INFO  [8a127e17-a554-4c9e-a7a2-ea00d453e577] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:47548]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045117242.1-9)','Exon(exon-XM_045117242.1-8)','Exon',211639352] =====
+[#A026]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 51953)) (ResolvedIPv4Address(('127.0.0.1', 51953))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 51953)) (ResolvedIPv4Address(('127.0.0.1', 51953)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 22:03:18.302+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 6%
+2026-11-27 22:04:16.283+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 7%
+2026-11-27 22:05:35.430+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 8%
+2026-11-27 22:08:28.716+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 9%
+2026-11-27 22:10:21.189+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 10%
+2026-11-27 22:13:02.403+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 11%
+2026-11-27 22:14:39.638+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 12%
+2026-11-27 22:16:50.807+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 13%
+2026-11-27 22:18:12.808+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 14%
+2026-11-27 22:20:08.996+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 15%
+2026-11-27 22:20:18.540+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 100%
+2026-11-27 22:20:18.540+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 22:20:18.541+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Start
+2026-11-27 22:20:18.541+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 22:03:18.302+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 6%
+2026-11-27 22:04:16.283+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 7%
+2026-11-27 22:05:35.430+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 8%
+2026-11-27 22:08:28.716+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 9%
+2026-11-27 22:10:21.189+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 10%
+2026-11-27 22:13:02.403+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 11%
+2026-11-27 22:14:39.638+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 12%
+2026-11-27 22:16:50.807+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 13%
+2026-11-27 22:18:12.808+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 14%
+2026-11-27 22:20:08.996+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 15%
+2026-11-27 22:20:18.540+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation 100%
+2026-11-27 22:20:18.540+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 22:20:18.541+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Start
+2026-11-27 22:20:18.541+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 22:20:21.680+0000 INFO  [a9136c41-1602-4ad2-b709-bfd2a20ce1ee] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:40998]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045124797.1-9)','Exon(exon-XM_045115616.1-14)','Exon',211639352] =====
+[#8FE4]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37107)) (ResolvedIPv4Address(('127.0.0.1', 37107))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 37107)) (ResolvedIPv4Address(('127.0.0.1', 37107)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 23:29:15.597+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 6%
+2026-11-27 23:30:14.208+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 7%
+2026-11-27 23:31:33.933+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 8%
+2026-11-27 23:34:25.885+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 9%
+2026-11-27 23:36:18.282+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 10%
+2026-11-27 23:38:58.878+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 11%
+2026-11-27 23:40:37.478+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 12%
+2026-11-27 23:42:47.730+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 13%
+2026-11-27 23:44:10.156+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 14%
+2026-11-27 23:46:04.247+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 15%
+2026-11-27 23:46:13.431+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 100%
+2026-11-27 23:46:13.431+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 23:46:13.432+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Start
+2026-11-27 23:46:13.432+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 23:29:15.597+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 6%
+2026-11-27 23:30:14.208+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 7%
+2026-11-27 23:31:33.933+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 8%
+2026-11-27 23:34:25.885+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 9%
+2026-11-27 23:36:18.282+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 10%
+2026-11-27 23:38:58.878+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 11%
+2026-11-27 23:40:37.478+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 12%
+2026-11-27 23:42:47.730+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 13%
+2026-11-27 23:44:10.156+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 14%
+2026-11-27 23:46:04.247+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 15%
+2026-11-27 23:46:13.431+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation 100%
+2026-11-27 23:46:13.431+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Update aggregation :: Finished
+2026-11-27 23:46:13.432+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Start
+2026-11-27 23:46:13.432+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-27 23:46:18.687+0000 INFO  [07459b2a-b7da-439d-9bae-a06886e17b6c] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:36836]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045128486.1-10)','Exon(exon-XM_045128486.1-9)','Exon',211639352] =====
+[#CAC2]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 55865)) (ResolvedIPv4Address(('127.0.0.1', 55865))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 55865)) (ResolvedIPv4Address(('127.0.0.1', 55865)))
+
+the Neo4j server died; its log ended with:
+2026-11-27 23:55:10.898+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 6%
+2026-11-27 23:56:09.693+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 7%
+2026-11-27 23:57:31.168+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 8%
+2026-11-28 00:00:25.280+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 9%
+2026-11-28 00:02:18.116+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 10%
+2026-11-28 00:05:00.048+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 11%
+2026-11-28 00:06:39.119+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 12%
+2026-11-28 00:08:53.407+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 13%
+2026-11-28 00:10:16.216+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 14%
+2026-11-28 00:12:11.271+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 15%
+2026-11-28 00:12:20.873+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 100%
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Start
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 00:12:25.918+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 00:12:25.919+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 00:12:25.919+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-27 23:55:10.898+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 6%
+2026-11-27 23:56:09.693+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 7%
+2026-11-27 23:57:31.168+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 8%
+2026-11-28 00:00:25.280+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 9%
+2026-11-28 00:02:18.116+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 10%
+2026-11-28 00:05:00.048+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 11%
+2026-11-28 00:06:39.119+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 12%
+2026-11-28 00:08:53.407+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 13%
+2026-11-28 00:10:16.216+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 14%
+2026-11-28 00:12:11.271+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 15%
+2026-11-28 00:12:20.873+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation 100%
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Start
+2026-11-28 00:12:20.874+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 00:12:25.918+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 00:12:25.919+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 00:12:25.919+0000 INFO  [a55bbff5-04fc-458e-a701-82855fafa05a] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:51906]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045128486.1-9)','Exon(exon-XM_045128486.1-10)','Exon',211639352] =====
+[#C36A]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 40405)) (ResolvedIPv4Address(('127.0.0.1', 40405))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 40405)) (ResolvedIPv4Address(('127.0.0.1', 40405)))
+
+the Neo4j server died; its log ended with:
+2026-11-28 00:21:12.668+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 6%
+2026-11-28 00:22:09.503+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 7%
+2026-11-28 00:23:28.782+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 8%
+2026-11-28 00:26:21.457+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 9%
+2026-11-28 00:28:13.783+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 10%
+2026-11-28 00:30:54.419+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 11%
+2026-11-28 00:32:31.926+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 12%
+2026-11-28 00:34:42.751+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 13%
+2026-11-28 00:36:04.185+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 14%
+2026-11-28 00:37:56.821+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 15%
+2026-11-28 00:38:06.228+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 100%
+2026-11-28 00:38:06.229+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 00:38:06.229+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Start
+2026-11-28 00:38:06.230+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-28 00:21:12.668+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 6%
+2026-11-28 00:22:09.503+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 7%
+2026-11-28 00:23:28.782+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 8%
+2026-11-28 00:26:21.457+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 9%
+2026-11-28 00:28:13.783+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 10%
+2026-11-28 00:30:54.419+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 11%
+2026-11-28 00:32:31.926+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 12%
+2026-11-28 00:34:42.751+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 13%
+2026-11-28 00:36:04.185+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 14%
+2026-11-28 00:37:56.821+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 15%
+2026-11-28 00:38:06.228+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation 100%
+2026-11-28 00:38:06.229+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 00:38:06.229+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Start
+2026-11-28 00:38:06.230+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 00:38:11.352+0000 INFO  [ef06789e-8613-4649-affc-10eacc29016f] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:50026]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045128704.1-1)','Exon(exon-XM_045128704.1-2)','Exon',211639352] =====
+[#A532]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 52177)) (ResolvedIPv4Address(('127.0.0.1', 52177))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 52177)) (ResolvedIPv4Address(('127.0.0.1', 52177)))
+
+the Neo4j server died; its log ended with:
+2026-11-28 01:47:10.568+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 6%
+2026-11-28 01:48:10.747+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 7%
+2026-11-28 01:49:33.081+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 8%
+2026-11-28 01:52:27.418+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 9%
+2026-11-28 01:54:21.297+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 10%
+2026-11-28 01:57:04.169+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 11%
+2026-11-28 01:58:43.422+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 12%
+2026-11-28 02:00:57.138+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 13%
+2026-11-28 02:02:20.305+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 14%
+2026-11-28 02:04:16.873+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 15%
+2026-11-28 02:04:26.572+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 100%
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Start
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 02:04:31.966+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 02:04:31.966+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 02:04:31.967+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-28 01:47:10.568+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 6%
+2026-11-28 01:48:10.747+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 7%
+2026-11-28 01:49:33.081+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 8%
+2026-11-28 01:52:27.418+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 9%
+2026-11-28 01:54:21.297+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 10%
+2026-11-28 01:57:04.169+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 11%
+2026-11-28 01:58:43.422+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 12%
+2026-11-28 02:00:57.138+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 13%
+2026-11-28 02:02:20.305+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 14%
+2026-11-28 02:04:16.873+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 15%
+2026-11-28 02:04:26.572+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation 100%
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Start
+2026-11-28 02:04:26.573+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 02:04:31.966+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 02:04:31.966+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 02:04:31.967+0000 INFO  [0a71c2e4-a475-44b7-be8f-c4066308fb15] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:42290]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XM_045128704.1-2)','Exon(exon-XM_045128704.1-1)','Exon',211639352] =====
+[#DA0E]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 48989)) (ResolvedIPv4Address(('127.0.0.1', 48989))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 48989)) (ResolvedIPv4Address(('127.0.0.1', 48989)))
+
+the Neo4j server died; its log ended with:
+2026-11-28 03:13:15.455+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 6%
+2026-11-28 03:14:11.876+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 7%
+2026-11-28 03:15:30.785+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 8%
+2026-11-28 03:18:23.403+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 9%
+2026-11-28 03:20:15.555+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 10%
+2026-11-28 03:22:55.207+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 11%
+2026-11-28 03:24:32.464+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 12%
+2026-11-28 03:26:42.826+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 13%
+2026-11-28 03:28:03.722+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 14%
+2026-11-28 03:29:56.286+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 15%
+2026-11-28 03:30:05.683+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 100%
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Start
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== NEO4J SERVER | barley_chr1H_k31_f1 | died, and was restarted =====
+its log ended with:
+2026-11-28 03:13:15.455+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 6%
+2026-11-28 03:14:11.876+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 7%
+2026-11-28 03:15:30.785+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 8%
+2026-11-28 03:18:23.403+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 9%
+2026-11-28 03:20:15.555+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 10%
+2026-11-28 03:22:55.207+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 11%
+2026-11-28 03:24:32.464+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 12%
+2026-11-28 03:26:42.826+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 13%
+2026-11-28 03:28:03.722+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 14%
+2026-11-28 03:29:56.286+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 15%
+2026-11-28 03:30:05.683+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation 100%
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Start
+2026-11-28 03:30:05.684+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 03:30:10.666+0000 INFO  [1bdb5344-ddf6-4729-bbdf-d2d75df65226] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:55822]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | neo4j | reachability_between_annotations | reachability_between_annotations_gds['Exon(exon-XR_006623008.1-2)','Exon(exon-XM_045116503.1-4)','Exon',211639352] =====
+[#9130]  _: <CONNECTION> error: Failed to read from defunct connection IPv4Address(('127.0.0.1', 34487)) (ResolvedIPv4Address(('127.0.0.1', 34487))): OSError('No data')
+Error: ServiceUnavailable: Failed to read from defunct connection IPv4Address(('127.0.0.1', 34487)) (ResolvedIPv4Address(('127.0.0.1', 34487)))
+
+the Neo4j server died; its log ended with:
+2026-11-28 04:38:52.096+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 6%
+2026-11-28 04:39:48.391+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 7%
+2026-11-28 04:41:06.666+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 8%
+2026-11-28 04:43:56.770+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 9%
+2026-11-28 04:45:48.794+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 10%
+2026-11-28 04:48:28.331+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 11%
+2026-11-28 04:50:04.185+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 12%
+2026-11-28 04:52:13.557+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 13%
+2026-11-28 04:53:33.334+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 14%
+2026-11-28 04:55:24.949+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 15%
+2026-11-28 04:55:34.281+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation 100%
+2026-11-28 04:55:34.282+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Update aggregation :: Finished
+2026-11-28 04:55:34.282+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Build graph store :: Start
+2026-11-28 04:55:34.282+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Build graph store :: Nodes :: Start
+2026-11-28 04:55:39.057+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Build graph store :: Nodes 100%
+2026-11-28 04:55:39.057+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Build graph store :: Nodes :: Finished
+2026-11-28 04:55:39.057+0000 INFO  [c66667d7-766b-418f-b1af-71e37aca1787] [neo4j.BoltWorker-5 [bolt-4 - /127.0.0.1:37168]] Graph aggregation :: Build graph store :: Relationships :: Start
+Terminating due to java.lang.OutOfMemoryError: Java heap space
+Configuration is invalid. See log for more info.
+Run with '--verbose' for a more detailed error message.
+
