@@ -61,7 +61,7 @@ obtained by \emph{compacting} its "$\k$-mers"\cite{KhanDhulipalaPandeyEtAl2025Cu
 %\mimi{
 %We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
 %To condense the information carried by these paths, we define the \AP""compacted de Bruijn graph"" as the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word obtained by \emph{compacting} its "$\k$-mers" \cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called}
-a \AP""unitig"", and has size at least $\k$. \mimi{Add external ref to unitig construction}.
+a \AP""unitig"", and has size at least $\k$ \cite{ChikhiLimassetMedvedev2016Compacting}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}. %; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 A "compacted@@DBG" graph still has the property that there is an edge from the $u$-"unitig" to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
