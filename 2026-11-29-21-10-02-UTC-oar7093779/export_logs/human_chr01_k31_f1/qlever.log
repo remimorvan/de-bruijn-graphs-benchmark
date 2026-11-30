@@ -1,0 +1,60 @@
+
+[33mTo enable autocompletion, run the following command, and consider adding it to your `.bashrc` or `.zshrc`:
+
+eval "$(register-python-argcomplete qlever)" && export QLEVER_ARGCOMPLETE_ENABLED=1[0m
+
+
+[1mCommand: index[0m
+
+[34mecho '{ "num-triples-per-batch": 1000000 }' > human_chr01_k31_f1.settings.json
+cat human_chr01_k31_f1.nt | qlever-index -i human_chr01_k31_f1 -s human_chr01_k31_f1.settings.json --vocabulary-type on-disk-compressed -F nt -f - --stxxl-memory 31G 2>&1 | tee human_chr01_k31_f1.index-log.txt[0m
+
+2026-11-30 03:34:57.277 - INFO: [1mQLever index builder v0.6.0, compiled on Thu Aug 13 15:01:59 UTC 2026 using git hash 6c5861a[22m
+2026-11-30 03:34:57.278 - WARN: Implicitly using the parallel parser for a single input file for reasons of backward compatibility; this is deprecated, please use the command-line option --parallel-parsing or -p
+2026-11-30 03:34:57.278 - INFO: Processing triples from single input stream /dev/stdin (parallel = true) ...
+2026-11-30 03:34:57.278 - INFO: Locale was not specified in settings file, default is en_US
+2026-11-30 03:34:57.278 - INFO: You specified "locale = en_US" and "ignore-punctuation = 0"
+2026-11-30 03:34:57.278 - INFO: You specified "num-triples-per-batch = 1,000,000", choose a lower value if the index builder runs out of memory
+2026-11-30 03:34:57.278 - INFO: By default, integers that cannot be represented by QLever will throw an exception
+2026-11-30 03:34:57.278 - INFO: Parsing input triples and creating partial vocabularies, one per batch ...
+2026-11-30 03:34:59.395 - INFO: Triples parsed: 10,000,000 [average speed 5.2 M/s, last batch 5.2 M/s, fastest 5.2 M/s, slowest 5.2 M/s] 2026-11-30 03:35:01.479 - INFO: Triples parsed: 20,000,000 [average speed 5.0 M/s, last batch 4.8 M/s, fastest 5.2 M/s, slowest 4.8 M/s] 2026-11-30 03:35:03.588 - INFO: Triples parsed: 30,000,000 [average speed 4.9 M/s, last batch 4.7 M/s, fastest 5.2 M/s, slowest 4.7 M/s] 2026-11-30 03:35:05.696 - INFO: Triples parsed: 40,000,000 [average speed 4.9 M/s, last batch 4.7 M/s, fastest 5.2 M/s, slowest 4.7 M/s] 2026-11-30 03:35:07.580 - INFO: Triples parsed: 50,000,000 [average speed 4.9 M/s, last batch 5.3 M/s, fastest 5.3 M/s, slowest 4.7 M/s] 2026-11-30 03:35:09.326 - INFO: Triples parsed: 60,000,000 [average speed 5.1 M/s, last batch 5.7 M/s, fastest 5.7 M/s, slowest 4.7 M/s] 2026-11-30 03:35:11.036 - INFO: Triples parsed: 70,000,000 [average speed 5.2 M/s, last batch 5.8 M/s, fastest 5.8 M/s, slowest 4.7 M/s] 2026-11-30 03:35:12.831 - INFO: Triples parsed: 80,000,000 [average speed 5.2 M/s, last batch 5.6 M/s, fastest 5.8 M/s, slowest 4.7 M/s] 2026-11-30 03:35:13.553 - INFO: Triples parsed: 84,209,060 [average speed 5.2 M/s, last batch 5.6 M/s, fastest 5.8 M/s, slowest 4.7 M/s] 
+2026-11-30 03:35:13.640 - INFO: Number of triples created (including QLever-internal ones): 84,209,060 [may contain duplicates]
+2026-11-30 03:35:13.640 - INFO: Number of partial vocabularies created: 80
+2026-11-30 03:35:13.644 - INFO: Merging partial vocabularies ...
+2026-11-30 03:35:16.473 - INFO: Words merged: 10,000,000 [average speed 3.5 M/s, last batch 3.5 M/s, fastest 3.5 M/s, slowest 3.5 M/s] 2026-11-30 03:35:22.266 - INFO: Words merged: 20,000,000 [average speed 2.3 M/s, last batch 1.7 M/s, fastest 3.5 M/s, slowest 1.7 M/s] 2026-11-30 03:35:25.259 - INFO: Words merged: 25,670,790 [average speed 2.2 M/s, last batch 1.7 M/s, fastest 3.5 M/s, slowest 1.7 M/s] 
+2026-11-30 03:35:25.313 - INFO: Finished writing compressed internal vocabulary, size = 199.3 MB [uncompressed = 981 MB, ratio = 20%]
+2026-11-30 03:35:25.313 - INFO: Number of words in external vocabulary: 25,670,790
+2026-11-30 03:35:25.485 - INFO: Converting triples from local IDs to global IDs ...
+2026-11-30 03:35:25.734 - INFO: Triples converted: 10,000,000 [average speed 40.8 M/s, last batch 40.8 M/s, fastest 40.8 M/s, slowest 40.8 M/s] 2026-11-30 03:35:25.971 - INFO: Triples converted: 20,000,000 [average speed 41.5 M/s, last batch 42.2 M/s, fastest 42.2 M/s, slowest 40.8 M/s] 2026-11-30 03:35:26.196 - INFO: Triples converted: 30,000,000 [average speed 42.4 M/s, last batch 44.4 M/s, fastest 44.4 M/s, slowest 40.8 M/s] 2026-11-30 03:35:26.409 - INFO: Triples converted: 40,000,000 [average speed 43.5 M/s, last batch 46.9 M/s, fastest 46.9 M/s, slowest 40.8 M/s] 2026-11-30 03:35:26.673 - INFO: Triples converted: 50,000,000 [average speed 42.2 M/s, last batch 38.0 M/s, fastest 46.9 M/s, slowest 38.0 M/s] 2026-11-30 03:35:26.980 - INFO: Triples converted: 60,000,000 [average speed 40.2 M/s, last batch 32.5 M/s, fastest 46.9 M/s, slowest 32.5 M/s] 2026-11-30 03:35:27.260 - INFO: Triples converted: 70,000,000 [average speed 39.5 M/s, last batch 35.7 M/s, fastest 46.9 M/s, slowest 32.5 M/s] 2026-11-30 03:35:27.489 - INFO: Triples converted: 80,000,000 [average speed 40.0 M/s, last batch 43.7 M/s, fastest 46.9 M/s, slowest 32.5 M/s] 2026-11-30 03:35:27.571 - INFO: Triples converted: 84,209,060 [average speed 40.4 M/s, last batch 43.7 M/s, fastest 46.9 M/s, slowest 32.5 M/s] 
+2026-11-30 03:35:27.834 - INFO: Creating permutations SPO and SOP ...
+2026-11-30 03:35:28.427 - INFO: Triples sorted: 10,000,000 [average speed 16.9 M/s, last batch 16.9 M/s, fastest 16.9 M/s, slowest 16.9 M/s] 2026-11-30 03:35:28.679 - INFO: Triples sorted: 20,000,000 [average speed 23.7 M/s, last batch 39.6 M/s, fastest 39.6 M/s, slowest 16.9 M/s] 2026-11-30 03:35:28.868 - INFO: Triples sorted: 30,000,000 [average speed 29.0 M/s, last batch 52.8 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.067 - INFO: Triples sorted: 40,000,000 [average speed 32.5 M/s, last batch 50.4 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.268 - INFO: Triples sorted: 50,000,000 [average speed 34.9 M/s, last batch 49.6 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.478 - INFO: Triples sorted: 60,000,000 [average speed 36.5 M/s, last batch 47.6 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.691 - INFO: Triples sorted: 70,000,000 [average speed 37.7 M/s, last batch 47.1 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.902 - INFO: Triples sorted: 80,000,000 [average speed 38.7 M/s, last batch 47.3 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 2026-11-30 03:35:29.991 - INFO: Number of inputs to `uniqueView`: 84,209,060
+2026-11-30 03:35:29.991 - INFO: Number of unique elements: 84,209,060
+2026-11-30 03:35:29.991 - INFO: Triples sorted: 84,209,060 [average speed 39.1 M/s, last batch 47.3 M/s, fastest 52.8 M/s, slowest 16.9 M/s] 
+2026-11-30 03:35:31.450 - INFO: Statistics for SPO: #relations = 21,468,397, #blocks = 1,797, #triples = 84,209,060
+2026-11-30 03:35:31.450 - INFO: Statistics for SOP: #relations = 21,468,397, #blocks = 1,797, #triples = 84,209,060
+2026-11-30 03:35:31.452 - INFO: Number of distinct patterns: 8
+2026-11-30 03:35:31.452 - INFO: Number of subjects with pattern: 21,468,397 [all]
+2026-11-30 03:35:31.452 - INFO: Total number of distinct subject-predicate pairs: 64,543,280
+2026-11-30 03:35:31.452 - INFO: Average number of predicates per subject: 3.0
+2026-11-30 03:35:31.452 - INFO: Average number of subjects per predicate: 4,610,234
+2026-11-30 03:35:31.831 - INFO: Creating permutations OSP and OPS ...
+2026-11-30 03:35:32.254 - INFO: Triples sorted: 10,000,000 [average speed 23.7 M/s, last batch 23.7 M/s, fastest 23.7 M/s, slowest 23.7 M/s] 2026-11-30 03:35:32.878 - INFO: Triples sorted: 20,000,000 [average speed 19.1 M/s, last batch 16.0 M/s, fastest 23.7 M/s, slowest 16.0 M/s] 2026-11-30 03:35:33.285 - INFO: Triples sorted: 30,000,000 [average speed 20.6 M/s, last batch 24.6 M/s, fastest 24.6 M/s, slowest 16.0 M/s] 2026-11-30 03:35:34.206 - INFO: Triples sorted: 40,000,000 [average speed 16.8 M/s, last batch 10.9 M/s, fastest 24.6 M/s, slowest 10.9 M/s] 2026-11-30 03:35:34.771 - INFO: Triples sorted: 50,000,000 [average speed 17.0 M/s, last batch 17.7 M/s, fastest 24.6 M/s, slowest 10.9 M/s] 2026-11-30 03:35:35.130 - INFO: Triples sorted: 60,000,000 [average speed 18.2 M/s, last batch 27.8 M/s, fastest 27.8 M/s, slowest 10.9 M/s] 2026-11-30 03:35:35.529 - INFO: Triples sorted: 70,000,000 [average speed 18.9 M/s, last batch 25.1 M/s, fastest 27.8 M/s, slowest 10.9 M/s] 2026-11-30 03:35:35.932 - INFO: Triples sorted: 80,000,000 [average speed 19.5 M/s, last batch 24.8 M/s, fastest 27.8 M/s, slowest 10.9 M/s] 2026-11-30 03:35:36.058 - INFO: Triples sorted: 84,209,060 [average speed 19.9 M/s, last batch 24.8 M/s, fastest 27.8 M/s, slowest 10.9 M/s] 
+2026-11-30 03:35:36.169 - INFO: Statistics for OSP: #relations = 25,671,724, #blocks = 2,283, #triples = 84,209,060
+2026-11-30 03:35:36.169 - INFO: Statistics for OPS: #relations = 25,671,724, #blocks = 2,283, #triples = 84,209,060
+2026-11-30 03:35:36.171 - INFO: Adding 21,468,397 triples to the POS and PSO permutation for the internal `ql:has-pattern` ...
+2026-11-30 03:35:36.381 - INFO: Creating permutations PSO and POS ...
+2026-11-30 03:35:36.528 - INFO: Triples sorted: 10,000,000 [average speed 68.4 M/s, last batch 68.4 M/s, fastest 68.4 M/s, slowest 68.4 M/s] 2026-11-30 03:35:36.641 - INFO: Triples sorted: 20,000,000 [average speed 77.2 M/s, last batch 88.6 M/s, fastest 88.6 M/s, slowest 68.4 M/s] 2026-11-30 03:35:36.657 - INFO: Number of inputs to `uniqueView`: 21,468,397
+2026-11-30 03:35:36.657 - INFO: Number of unique elements: 21,468,397
+2026-11-30 03:35:36.657 - INFO: Triples sorted: 21,468,397 [average speed 77.9 M/s, last batch 88.6 M/s, fastest 88.6 M/s, slowest 68.4 M/s] 
+2026-11-30 03:35:37.029 - INFO: Statistics for PSO: #relations = 1, #blocks = 687, #triples = 21,468,397
+2026-11-30 03:35:37.029 - INFO: Statistics for POS: #relations = 1, #blocks = 687, #triples = 21,468,397
+2026-11-30 03:35:37.489 - INFO: Creating permutations PSO and POS ...
+2026-11-30 03:35:37.657 - INFO: Triples sorted: 10,000,000 [average speed 59.7 M/s, last batch 59.7 M/s, fastest 59.7 M/s, slowest 59.7 M/s] 2026-11-30 03:35:38.192 - INFO: Triples sorted: 20,000,000 [average speed 28.5 M/s, last batch 18.7 M/s, fastest 59.7 M/s, slowest 18.7 M/s] 2026-11-30 03:35:38.345 - INFO: Triples sorted: 30,000,000 [average speed 35.1 M/s, last batch 65.4 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:38.810 - INFO: Triples sorted: 40,000,000 [average speed 30.3 M/s, last batch 21.5 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:39.267 - INFO: Triples sorted: 50,000,000 [average speed 28.1 M/s, last batch 21.9 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:39.583 - INFO: Triples sorted: 60,000,000 [average speed 28.7 M/s, last batch 31.7 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:40.095 - INFO: Triples sorted: 70,000,000 [average speed 26.9 M/s, last batch 19.5 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:40.345 - INFO: Triples sorted: 80,000,000 [average speed 28.0 M/s, last batch 40.0 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 2026-11-30 03:35:40.398 - INFO: Triples sorted: 84,209,060 [average speed 29.0 M/s, last batch 40.0 M/s, fastest 65.4 M/s, slowest 18.7 M/s] 
+2026-11-30 03:35:40.580 - INFO: Statistics for PSO: #relations = 14, #blocks = 2,702, #triples = 84,209,060
+2026-11-30 03:35:40.580 - INFO: Statistics for POS: #relations = 14, #blocks = 2,702, #triples = 84,209,060
+2026-11-30 03:35:40.582 - INFO: Index build completed
+2026-11-30 03:35:40.582 - INFO: Index at human_chr01_k31_f1 was unloaded.
+
+To plot the resource-usage log, install matplotlib and numpy (`pip install qlever[plot]`), then run `qlever index --resource-usage-plot-only`.
+
+QLever database created: /tmp/dbg-bench-7093779/dbs/human_chr01_k31_f1.qlever
