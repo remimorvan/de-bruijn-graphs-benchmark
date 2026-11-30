@@ -10,7 +10,7 @@ which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet.
 They represent contiguous subwords of the "genome" that has been sequenced and assembled; they can however contain errors.
 The number of "contigs" is much larger than the number of chromosomes,
 and they usually don't span the whole genome.%
-\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{schneider-grch38-2017} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
 A sensible way of representing this genomic information is "via" the "de Bruijn graph", which is built as follows.
@@ -50,7 +50,7 @@ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($
 To condense the information carried by these paths,
 we define the \AP""compacted de Bruijn graph"" as the directed graph obtained
 from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word
-obtained by \emph{compacting} its "$\k$-mers" \cite{khan2025cuttlefish,cracco-ggcat-2023,chikhi2016compacting}. This word is called
+obtained by \emph{compacting} its "$\k$-mers" \cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called
 a \AP""unitig"", and has size at least $\k$. \mimi{Add external ref to unitig construction}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}; we will explain in a moment what its coloured dots and boxed annotations correspond to.
@@ -65,7 +65,7 @@ to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
 Moreover, the "de Bruijn graph" construction still makes sense for the "genomes" of
-multiple individuals\cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}.
+multiple individuals\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}.
 In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$\k$-mers".
 Rather than individuals, we talk about \AP""colours"", and graphically represent this information as a set of coloured dots beside each "unitig". The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
 Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated

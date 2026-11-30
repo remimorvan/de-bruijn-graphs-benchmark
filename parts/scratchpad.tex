@@ -18,9 +18,9 @@
 \subsection*{Papers we should mention}
 
 \begin{itemize}
-	\item Linear-time algos for identifying bubbles \cite{SenaPolitov2026Bubbles},
-		look also at all the algorithms mentioned in \cite[\S~1.2]{SenaPolitov2026Bubbles}.
-	\item Benchmark for graphs of pangenome metadata \cite{ArnouxBonifatiCalteauDumbravaGautreau2024Pangenome}
+	\item Linear-time algos for identifying bubbles \cite{SenaPolitovMoumardEtAl2026Bubbles},
+		look also at all the algorithms mentioned in \cite[\S~1.2]{SenaPolitovMoumardEtAl2026Bubbles}.
+	\item Benchmark for graphs of pangenome metadata \cite{ArnouxBonifatiCalteauEtAl2024Pangenome}
 	\item Charles: look at \url{https://www.vldb.org/pvldb/vol19/p4546-graaf.pdf} \& the papers it mentions 
 	\item Charles: look at \url{https://talks.db.in.tum.de/uploads/6f/bc633d358b47d6a4a63608f5b36470/slides.pdf} \& the papers it mentions
 	\item Rémi: \url{https://arxiv.org/abs/2610.32015}
@@ -38,7 +38,7 @@
 % 		a path that enters through a side
 % 		must exit by the opposite one.
 % 		This is the model used in
-% 		\cite{SenaPolitov2026Bubbles,PatenEizengaRosenNovakGarrisonHickey2018Bubbles}.
+% 		\cite{SenaPolitovMoumardEtAl2026Bubbles,PatenEizengaRosenEtAl2018Bubbles}.
 % 	\itemAP the directed and symmetric one:
 % 		edges are annotated by a pair
 % 		of $\set{+,-}$-signs denoted by
@@ -155,10 +155,10 @@ Note however that Neo4j 5 is able to compare consecutive node values with
 \verb|((a)-[r]->(b) WHERE a.x = b.x)+| \mimi{addref} but this is no such syntax in Kùzu/LBug.
 Anyway, all engines cannot compare edge annotations.
 
-Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{Gheerbrantlibkinpeterfreundrogova2025GQL}, they cannot express constraints over consecutive
-\textbf{edges} \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}, proving that GQL is shit (but less shitty than Cypher).
+Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{GheerbrantLibkinPeterfreundEtAl2025GQL}, they cannot express constraints over consecutive
+\textbf{edges} \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}, proving that GQL is shit (but less shitty than Cypher).
 
-GQL \cite{Gheerbrantlibkinpeterfreundrogova2025GQL}, to be checked:
+GQL \cite{GheerbrantLibkinPeterfreundEtAl2025GQL}, to be checked:
 \begin{itemize}
 	\item It can express bidirected paths: matching signs on consecutive edges
 		is a regular language over the four sign pairs, using union and nested
@@ -167,7 +167,7 @@ GQL \cite{Gheerbrantlibkinpeterfreundrogova2025GQL}, to be checked:
 		$(A_{++} \mid A_{+-} A_{--}^* A_{-+})^* (\varepsilon \mid A_{+-} A_{--}^*)$.
 		The engine then evaluates it on the signed digraph, built on the fly.
 	\item It cannot express paths that are monotonic with respect to an edge
-		property \cite[Thm.~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}:
+		property \cite[Thm.~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}:
 		this concerns order comparisons, not our finite-domain sign equality.
 	\item Still missing for our reachability query:
 		\texttt{ANY SHORTEST} minimises the number of edges, not of nucleotides
