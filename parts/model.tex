@@ -84,7 +84,7 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
+A "de Bruijn graph" can be constructed from set of contigs of a single individual \caca{(in this case, it represents the genome of the individual)}, or from the union of contigs of several individuals \caca{(hence called a pangenome)}\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
 Bioinformaticians might want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came, etc.)
 This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
 Furthermore, unitigs can carry biological information such as the gene or exon to which it belongs.
