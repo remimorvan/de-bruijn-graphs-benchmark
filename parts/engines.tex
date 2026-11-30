@@ -30,7 +30,7 @@ Notably, while we did not add any index in
 in "SQLite" on the nodes table, on ids and the \emph{length} of their sequences, to help with the "reachability between annotations query",
 and (2) an index on edge targets, to help with the two-sided breadth-first search done
 for the "bicoloured bubble query".
-We removed key constraints for DuckDB because it prevents it from spilling ``"ART indexes must currently be able to fit in memory during index creation."'' \cite{DuckDB2026Indexes}.
+We removed key constraints for DuckDB because it prevents it from spilling ``ART indexes must currently be able to fit in memory during index creation.'' \cite{DuckDB2026Indexes}.
 
 \paragraph*{Query implementation.}
 The main subtlety for implementing our queries is to express the notion
@@ -76,7 +76,7 @@ We use the total number of nodes---or rather twice this number since we have "bi
 but this bound actually cannot be improved. For our queries to be correct,
 since we add restrictions on the paths we consider (on annotations, colours, etc.), this bound must be greater than the diameter of \emph{all} subgraphs,
 and not just the diameter of the whole graph.
-Unfortunately, on our datasets, this value\ioio{which value?} turned out to be within a few percent of the
+Unfortunately, on our datasets, this value\ioio{which value?} \remi{the bound} turned out to be within a few percent of the
 total number of nodes.
 
 \subsection{RDF Triple Store}
