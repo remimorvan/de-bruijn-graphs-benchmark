@@ -77,176 +77,176 @@
 % 		$v \edge{t \hat{s}} u$ at the same time.
 % \end{itemize}
 
-\section*{Scratchpad: Engines}
+% \section*{Scratchpad: Engines}
 
-\subsection*{Design choice}
+% \subsection*{Design choice}
 
-We've decided not to benchmark the naive uses of the engines, but rather
-to try pushing each engine to the best of its abilities, withing the limit of our competence.
-For instance, some the topological queries we are interested in
-talk about \emph{unbounded reachability}, that Kùzu and LadybugDB are not able to 
-express---despite being graph engines..!
-We made it expressible by precomputing the diameter (or rather an upper bound of the diameter) of the graph, and using it to express the query "via" bounded recursion.
-Similarly, encoding the bidirected graphs as they come in graph engines imply
-that our bidirected reachability queries can only be expressed in Cypher
-by queries that can be in ExpTime in the worst case \mimi{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
+% We've decided not to benchmark the naive uses of the engines, but rather
+% to try pushing each engine to the best of its abilities, withing the limit of our competence.
+% For instance, some the topological queries we are interested in
+% talk about \emph{unbounded reachability}, that Kùzu and LadybugDB are not able to 
+% express---despite being graph engines..!
+% We made it expressible by precomputing the diameter (or rather an upper bound of the diameter) of the graph, and using it to express the query "via" bounded recursion.
+% Similarly, encoding the bidirected graphs as they come in graph engines imply
+% that our bidirected reachability queries can only be expressed in Cypher
+% by queries that can be in ExpTime in the worst case \mimi{check the exact complexity of this ; actually I think it might only be quadratic because of the trail semantics}
 
-% \subsection*{Schemas for SQL}
+% % \subsection*{Schemas for SQL}
 
-% Nodes table has two columns: node and sequence.
-% We added a covering index on this table on node and on length(sequence).
-% Otherwise, queries that only need nodes (e.g. get total number of nodes)
-% or length of sequence (e.g. get unitigs of size $2\k-1$) would be unecessarily
-% has to lookup at the sequences, why are quite big.
-% There is no such index in DuckDB because it wouldn't use it, and so
-% it would only make the queries slower due to load time.
+% % Nodes table has two columns: node and sequence.
+% % We added a covering index on this table on node and on length(sequence).
+% % Otherwise, queries that only need nodes (e.g. get total number of nodes)
+% % or length of sequence (e.g. get unitigs of size $2\k-1$) would be unecessarily
+% % has to lookup at the sequences, why are quite big.
+% % There is no such index in DuckDB because it wouldn't use it, and so
+% % it would only make the queries slower due to load time.
 
-\section*{Scratchpad: Graph Schemas \& Engines}
+% \section*{Scratchpad: Graph Schemas \& Engines}
 
-% \subsection*{Recursion Semantics in SQL}
+% % \subsection*{Recursion Semantics in SQL}
 
-% For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
-% access $f^n(x_0)$ at step $n+1$ and not $\bigcup_{k=0}^n f^k(x_0)$. This is \textbf{bad}.
+% % For fixpoint computation $\bigcup_{k=0}^n f^k(x_0)$, the basic recursive CTE syntax only allows to 
+% % access $f^n(x_0)$ at step $n+1$ and not $\bigcup_{k=0}^n f^k(x_0)$. This is \textbf{bad}.
 
-% Example: you want to query ``all nodes reachable from node $x$, together with their (minimal) 
-% distance from $x$''. Because of the recursion semantics, it requires computing a fixpoint/recursive 
-% CTE computing pairs $\tup{\text{nodes}, \text{distance}}$ for all $\text{distance} \leq \text{total nb. of nodes}$. This last requirement is directly caused by the recursion semantics, and is necessary to ensure termination.
-% Hence, the query $\tup{\text{nodes}, \text{distance}}$ 
-% runs in \textbf{quadratic} time (\mimi{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
+% % Example: you want to query ``all nodes reachable from node $x$, together with their (minimal) 
+% % distance from $x$''. Because of the recursion semantics, it requires computing a fixpoint/recursive 
+% % CTE computing pairs $\tup{\text{nodes}, \text{distance}}$ for all $\text{distance} \leq \text{total nb. of nodes}$. This last requirement is directly caused by the recursion semantics, and is necessary to ensure termination.
+% % Hence, the query $\tup{\text{nodes}, \text{distance}}$ 
+% % runs in \textbf{quadratic} time (\mimi{actually check this in detail: what is quadratic? the nb of iterations? the result? the total time? maybe some of them are bigger than quadratic, idk}).
 
-% Without a better semantics allowing to access to whole union,, we could simply check if the node already occur in the result and not add it.
-% This is not doable with most engines, but there is an important exception. In \textbf{duckdb}, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#accessing-the-union-table-with-recurring}{{\texttt{recurring.<ctename>} [doc]}}, you can access this union.
-% You can then essentially do an efficient depth-first-search, and not add a node if it already occurs in the result, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#recursive-ctes-with-using-key}{{\texttt{USING KEY} keyword [doc]}}. This should run in linear time.
+% % Without a better semantics allowing to access to whole union,, we could simply check if the node already occur in the result and not add it.
+% % This is not doable with most engines, but there is an important exception. In \textbf{duckdb}, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#accessing-the-union-table-with-recurring}{{\texttt{recurring.<ctename>} [doc]}}, you can access this union.
+% % You can then essentially do an efficient depth-first-search, and not add a node if it already occurs in the result, using the \href{https://duckdb.org/docs/current/sql/query_syntax/with#recursive-ctes-with-using-key}{{\texttt{USING KEY} keyword [doc]}}. This should run in linear time.
 
-% Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
+% % Charles: Look at \url{https://www.cidrdb.org/cidr2023/papers/p14-hirn.pdf}
 
-% \subsection*{Bounding Recursion}
+% % \subsection*{Bounding Recursion}
 
-% The recursion semantics of SQLite requires knowing
-% an upper bound on the number of iterations we'll need, at least 
-% for the queries we are interested in. (Not the 
-% case for ``all accessible nodes'' but it is for 
-% ``all accessible nodes with their distance'').
-% This is also the case for Kùzu/LBug that only 
-% supports bounded recursion (!!!!!).
+% % The recursion semantics of SQLite requires knowing
+% % an upper bound on the number of iterations we'll need, at least 
+% % for the queries we are interested in. (Not the 
+% % case for ``all accessible nodes'' but it is for 
+% % ``all accessible nodes with their distance'').
+% % This is also the case for Kùzu/LBug that only 
+% % supports bounded recursion (!!!!!).
 
-% Right now, we're using the total number of nodes
-% as this upper bound. We considered using a finer
-% precomputed bound, given by the greatest size of a non-node-reapating path inside the graph, but
-% on all our datasets, this showed to be equal to the total number
-% of nodes up to a few percents.
+% % Right now, we're using the total number of nodes
+% % as this upper bound. We considered using a finer
+% % precomputed bound, given by the greatest size of a non-node-reapating path inside the graph, but
+% % on all our datasets, this showed to be equal to the total number
+% % of nodes up to a few percents.
 
-\subsection*{Schema for Property Graphs}
+% \subsection*{Schema for Property Graphs}
 
-In Cypher, the only way we can express a query like
-\[
-	x_0 \edge{s_1t_1} x_1 \edge{s_2t_2} x_2
-	\cdots \edge{s_nt_n} x_n,
-\]
-is by first computing all ``paths''
-\[
-	x_0 \edge{} x_1 \edge{} x_2
-	\cdots \edge{} x_n,
-\]
-and then filter-out the paths that do not satisfy the desired condition.
-This is because Cypher limits the nesting of property-testing
-inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of distinct edges, even if they are consecutive.
-Note however that Neo4j 5 is able to compare consecutive node values with
-\verb|((a)-[r]->(b) WHERE a.x = b.x)+| \mimi{addref} but this is no such syntax in Kùzu/LBug.
-Anyway, all engines cannot compare edge annotations.
+% In Cypher, the only way we can express a query like
+% \[
+% 	x_0 \edge{s_1t_1} x_1 \edge{s_2t_2} x_2
+% 	\cdots \edge{s_nt_n} x_n,
+% \]
+% is by first computing all ``paths''
+% \[
+% 	x_0 \edge{} x_1 \edge{} x_2
+% 	\cdots \edge{} x_n,
+% \]
+% and then filter-out the paths that do not satisfy the desired condition.
+% This is because Cypher limits the nesting of property-testing
+% inside recursive atoms to ``all nodes/edges must have some property'', but is inherently unable to compare the properties of distinct edges, even if they are consecutive.
+% Note however that Neo4j 5 is able to compare consecutive node values with
+% \verb|((a)-[r]->(b) WHERE a.x = b.x)+| \mimi{addref} but this is no such syntax in Kùzu/LBug.
+% Anyway, all engines cannot compare edge annotations.
 
-Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{GheerbrantLibkinPeterfreundEtAl2025GQL}, they cannot express constraints over consecutive
-\textbf{edges} \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}, proving that GQL is shit (but less shitty than Cypher).
+% Btw: this is also true in GQL. While the so called fragment `coreGQL` can express constraints over consecutive \textbf{nodes} \cite[\S~6.1]{GheerbrantLibkinPeterfreundEtAl2025GQL}, they cannot express constraints over consecutive
+% \textbf{edges} \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}, proving that GQL is shit (but less shitty than Cypher).
 
-GQL \cite{GheerbrantLibkinPeterfreundEtAl2025GQL}, to be checked:
-\begin{itemize}
-	\item It can express bidirected paths: matching signs on consecutive edges
-		is a regular language over the four sign pairs, using union and nested
-		repetition of edge patterns. Writing $A_{st}$ for an edge with signs $s,t$,
-		the bidirected paths read from sign $+$ are
-		$(A_{++} \mid A_{+-} A_{--}^* A_{-+})^* (\varepsilon \mid A_{+-} A_{--}^*)$.
-		The engine then evaluates it on the signed digraph, built on the fly.
-	\item It cannot express paths that are monotonic with respect to an edge
-		property \cite[Thm.~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}:
-		this concerns order comparisons, not our finite-domain sign equality.
-	\item Still missing for our reachability query:
-		\texttt{ANY SHORTEST} minimises the number of edges, not of nucleotides
-		(no weighted shortest path), and ``no inner node has a \texttt{Gene}/\texttt{Exon}
-		annotation'' needs the annotation to be a property of the unitig node.
-\end{itemize}
+% GQL \cite{GheerbrantLibkinPeterfreundEtAl2025GQL}, to be checked:
+% \begin{itemize}
+% 	\item It can express bidirected paths: matching signs on consecutive edges
+% 		is a regular language over the four sign pairs, using union and nested
+% 		repetition of edge patterns. Writing $A_{st}$ for an edge with signs $s,t$,
+% 		the bidirected paths read from sign $+$ are
+% 		$(A_{++} \mid A_{+-} A_{--}^* A_{-+})^* (\varepsilon \mid A_{+-} A_{--}^*)$.
+% 		The engine then evaluates it on the signed digraph, built on the fly.
+% 	\item It cannot express paths that are monotonic with respect to an edge
+% 		property \cite[Thm.~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}:
+% 		this concerns order comparisons, not our finite-domain sign equality.
+% 	\item Still missing for our reachability query:
+% 		\texttt{ANY SHORTEST} minimises the number of edges, not of nucleotides
+% 		(no weighted shortest path), and ``no inner node has a \texttt{Gene}/\texttt{Exon}
+% 		annotation'' needs the annotation to be a property of the unitig node.
+% \end{itemize}
 
-In practice, this leads to an exponential explosion, and
-so the graph engines are inherently inefficient to handle
-such queries.
-\mimi{check the exponential claim: I think it might only be quadratic because of the trail semantics}
-Out of the goodness of our heart, we'll help these shitty engines, by changing the schema: we'll work on the
-signed digraph, whose vertices are pairs of
-unitig plus a sign in $\set{+,-}$, representing what was the last
-sign read while reaching this unitig.
-The graph then loses its edge-annotations, and becomes directed.
-This is the same schema that we're using for the
-Python benchmark.
+% In practice, this leads to an exponential explosion, and
+% so the graph engines are inherently inefficient to handle
+% such queries.
+% \mimi{check the exponential claim: I think it might only be quadratic because of the trail semantics}
+% Out of the goodness of our heart, we'll help these shitty engines, by changing the schema: we'll work on the
+% signed digraph, whose vertices are pairs of
+% unitig plus a sign in $\set{+,-}$, representing what was the last
+% sign read while reaching this unitig.
+% The graph then loses its edge-annotations, and becomes directed.
+% This is the same schema that we're using for the
+% Python benchmark.
 
-BUT an issue remains. The inner nodes of our path must not have any
-`Gene' or `Exon' annotation. This info is not stored in the \texttt{Unitigs} nodes:
-annotations live in an \texttt{Annotations} node table, linked
-to the unitigs by an \texttt{HasAnnotation} relation table from \texttt{Unitigs} to \texttt{Annotations}. Again, there is no way to express reachability via nodes not having (or having, for that matter…) some annotation, but by computing all paths and then filtering out: while
-it is easy to compute the set of all nodes that no do have (or have) a specific annotation,
-we cannot use it inside a recursive operator. This witnesses the lack of compositionality of Cypher.
+% BUT an issue remains. The inner nodes of our path must not have any
+% `Gene' or `Exon' annotation. This info is not stored in the \texttt{Unitigs} nodes:
+% annotations live in an \texttt{Annotations} node table, linked
+% to the unitigs by an \texttt{HasAnnotation} relation table from \texttt{Unitigs} to \texttt{Annotations}. Again, there is no way to express reachability via nodes not having (or having, for that matter…) some annotation, but by computing all paths and then filtering out: while
+% it is easy to compute the set of all nodes that no do have (or have) a specific annotation,
+% we cannot use it inside a recursive operator. This witnesses the lack of compositionality of Cypher.
 
-The solution is to add annotations inside the Unitig node.
+% The solution is to add annotations inside the Unitig node.
 
-\mimi{Update previous paragraph, I don't think it's 100\% true.}
+% \mimi{Update previous paragraph, I don't think it's 100\% true.}
 
-\subsection*{Reachability between annotations}
+% \subsection*{Reachability between annotations}
 
-This query is interesting for multiple reasons:
-(1) we want a shortest weighted path, (``smallest nb. of basepairs'')
-(2) this path filters some nodes (``no exons in intermediate nodes'').
+% This query is interesting for multiple reasons:
+% (1) we want a shortest weighted path, (``smallest nb. of basepairs'')
+% (2) this path filters some nodes (``no exons in intermediate nodes'').
 
-\paragraph*{Neo4j.}
-For the first point (weighted shortest path), core Neo4j has no built-in way to
-handle that, but Neo4j's plugin APOC does (\texttt{apoc.algo.dijkstra}),
-see \url{https://neo4j.com/docs/cypher-manual/5/patterns/shortest-paths/}.
-For the second one (node filters), Neo4j allows the use of subqueries inside
-recursion:
-\begin{center}
-	(s) ((a)-[:To]->(b)
-		WHERE NOT EXISTS { (b)-[:Of]->(:Unitigs)-[:HasAnnotation]->(:Annotations {type: 'Gene'}) }
-		)* (x)-[:To]->(t)
-\end{center}
-There is however no way of nesting that with the
-computation of a weighted shortest path, and \texttt{apoc.algo.dijkstra} 
-doesn't support node filters.
-However, the GDS plugin can handle both constraints at the same time.
-This plugin is however no longer a proper graph database query language
-but rather a graph algorithm library built on top of a graph database engine.
+% \paragraph*{Neo4j.}
+% For the first point (weighted shortest path), core Neo4j has no built-in way to
+% handle that, but Neo4j's plugin APOC does (\texttt{apoc.algo.dijkstra}),
+% see \url{https://neo4j.com/docs/cypher-manual/5/patterns/shortest-paths/}.
+% For the second one (node filters), Neo4j allows the use of subqueries inside
+% recursion:
+% \begin{center}
+% 	(s) ((a)-[:To]->(b)
+% 		WHERE NOT EXISTS { (b)-[:Of]->(:Unitigs)-[:HasAnnotation]->(:Annotations {type: 'Gene'}) }
+% 		)* (x)-[:To]->(t)
+% \end{center}
+% There is however no way of nesting that with the
+% computation of a weighted shortest path, and \texttt{apoc.algo.dijkstra} 
+% doesn't support node filters.
+% However, the GDS plugin can handle both constraints at the same time.
+% This plugin is however no longer a proper graph database query language
+% but rather a graph algorithm library built on top of a graph database engine.
 
-\paragraph*{Kùzu/LBug.}
-In Kùzu/LBug, \verb|WSHORTEST| computes shortest weighted paths,
-and moreover, subqueries can be used as filters inside recursion:
-\begin{center}
-	\verb|(s:States)-[path:To* WSHORTEST(weight) 1..:MAXDEPTH (r, n | WHERE <CONDITION>)]->(t:States)|
-\end{center}
-The semantics of Kùzu is however broken when nesting filters and
-\verb|SHORTEST| paths. This was only fixed in a recent version
-of LBug, \url{https://github.com/LadybugDB/ladybug/issues/680}.
-This is why \textbf{we'll only benchmark LBug and not Kùzu.}
+% \paragraph*{Kùzu/LBug.}
+% In Kùzu/LBug, \verb|WSHORTEST| computes shortest weighted paths,
+% and moreover, subqueries can be used as filters inside recursion:
+% \begin{center}
+% 	\verb|(s:States)-[path:To* WSHORTEST(weight) 1..:MAXDEPTH (r, n | WHERE <CONDITION>)]->(t:States)|
+% \end{center}
+% The semantics of Kùzu is however broken when nesting filters and
+% \verb|SHORTEST| paths. This was only fixed in a recent version
+% of LBug, \url{https://github.com/LadybugDB/ladybug/issues/680}.
+% This is why \textbf{we'll only benchmark LBug and not Kùzu.}
 
-\paragraph*{Conclusion.}
-We are left with two options:
-(1) use Neo4j's GDS (Graph Data Science) library,
-or (2) filter the graph, then compute all paths,
-and then only keep the weighted-shortest one.
-GDS works in memory, and the compute-and-filters manipulates
-a huge intermediate result, so we expect both not to scale.
+% \paragraph*{Conclusion.}
+% We are left with two options:
+% (1) use Neo4j's GDS (Graph Data Science) library,
+% or (2) filter the graph, then compute all paths,
+% and then only keep the weighted-shortest one.
+% GDS works in memory, and the compute-and-filters manipulates
+% a huge intermediate result, so we expect both not to scale.
 
-\paragraph*{Neo4j memory.}
-We size Neo4j's memory with \texttt{neo4j-admin server memory-recommendation}, as advised by the Neo4j operations manual \url{https://neo4j.com/docs/operations-manual/5/performance/memory-configuration/}, applied to the RAM available when a run starts. On our nodes (96 GB, about 93 GB usable), this gives a heap of about 27 GB (initial and maximum sizes equal) and a page cache of about 50 GB, and leaves about 14 GB to the operating system and Neo4j's native memory. In addition, all running transactions together may use at most 70\% of the heap, following Neo4j's default.
+% \paragraph*{Neo4j memory.}
+% We size Neo4j's memory with \texttt{neo4j-admin server memory-recommendation}, as advised by the Neo4j operations manual \url{https://neo4j.com/docs/operations-manual/5/performance/memory-configuration/}, applied to the RAM available when a run starts. On our nodes (96 GB, about 93 GB usable), this gives a heap of about 27 GB (initial and maximum sizes equal) and a page cache of about 50 GB, and leaves about 14 GB to the operating system and Neo4j's native memory. In addition, all running transactions together may use at most 70\% of the heap, following Neo4j's default.
 
-\paragraph*{GDS.}
-``We recommend allocating as much heap as possible
-while still providing sufficient page cache to load your data and support
-Cypher queries. In situations where you are memory constrained,
-allocating memory to heap is more important than page cache.'' from \url{https://go.neo4j.com/rs/710-RRC-335/images/Neo4j-Graph-Data-Science-Configuration-Guide-EN-US.pdf}
-Same source says ``GDS is memory-intensive''.
+% \paragraph*{GDS.}
+% ``We recommend allocating as much heap as possible
+% while still providing sufficient page cache to load your data and support
+% Cypher queries. In situations where you are memory constrained,
+% allocating memory to heap is more important than page cache.'' from \url{https://go.neo4j.com/rs/710-RRC-335/images/Neo4j-Graph-Data-Science-Configuration-Guide-EN-US.pdf}
+% Same source says ``GDS is memory-intensive''.
