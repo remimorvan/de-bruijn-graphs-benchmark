@@ -3,17 +3,10 @@
 	Their nodes represent nucleotide (A, C, G, T) sequences originating from the genomes. 
 	Biological variations (e.g. substitutions, insertions, or deletions of nucleotides) manifest in these graphs as topological patterns, many of which involve paths with unbounded length.
 	The large size of pangenome graphs calls for the use of database technology to process them, while the nature of the patterns requires expressive query languages.
-	
+
 	This work studies how database engines can be used to query these graphs. We identify biologically relevant patterns and express them in the most common query languages of relational and graph database engines (recursive SQL, SQL/PGQ, SPARQL, Cypher and Datalog). Additionally, we consider hybrid approaches that run graph algorithms on data stored in a database. For each technology, we discuss the schema choices that make the best use of it. Finally, we benchmark the performance of selected engines on real pangenomes of up to 40 million nodes and 2 billion nucleotides.
 
-	% Our results show that none of the tested technologies makes it easy to handle pangenome graphs and the associated queries.
-	% Relational engines generally show good performance, but require the use of recursive queries that can be tedious to write and debug.
-	% Even though they propose native ways of defining arbitrary paths, graph query languages do not seem to be well-fitted for expressing the particular queries we consider. 
-	% The performance of graph database engines can vary significantly depending on the particular graph or query.
-
 	While this work pinpoints the limitations of some query languages and engines we tested, our primary goal is to give the database community insight into the specific expressiveness and performance needed by the bioinformatics community.
-	% Hopefully, this would allow database researchers and vendors to propose improvements that could be [ welcomed ] by [ biology researchers ].
-	% J'ai commenté la dernière phrase, je trouvais ça un peu too much. J'ai reformulé le paragraphe pour essayer de passer le même message.
 \end{abstract}
 
 

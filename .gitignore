@@ -341,4 +341,4 @@ TSWLatexianTemp*
 
 # compiled figures (Makefile) are committed
 !figs/*.pdf
-!figs/results/*.pdf
+!figs/results*/*.pdf
