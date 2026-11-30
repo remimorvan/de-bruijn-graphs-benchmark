@@ -2,45 +2,53 @@
 \label{sec:discussion}
 
 \begin{table*}[ht]
-\begin{tabular}{@{}llcccc@{}}
+\begin{tabular}{@{}llccccc@{}}
 	\toprule
-	Language &
-		Engine &
-		Declarative &
-		Compositional &
-		Slowness &
-		Scalable \\
+	\multirow{2}{*}{Language} &
+		\multirow{2}{*}{Engine} &
+		\multirow{2}{*}{Declarative} &
+		\multirow{2}{*}{Compositional} &
+		Native arrays &
+		\multirow{2}{*}{"Slowness"} &
+		\multirow{2}{*}{"Scalable"} \\
+	& & & &
+		or path type & & \\
 	\midrule
 	\multirow{2}{*}{SQL} &
 		SQLite &
 		\bad{in theory, but} &
-		\multirow{2}{*}{\good{yes}} &
+		\multirow{2}{*}{\yes} &
+		\no &
 		&
 		\\
 	&
 		DuckDB &
 		\bad{not in practice} &
 		&
+		\yes &
 		&
 		\\
 	Datalog &
 		Soufflé &
-		\good{yes} &
-		\good{yes} &
+		\yes &
+		\yes &
+		\no &
 		&
 		\\
 	\midrule
 	SQL/PGQ &
 		DuckPGQ &
-		\good{yes} &
-		\bad{no} &
+		\yes &
+		\no &
+		\yes &
 		&
 		\\
 	\midrule
 	\multirow{2}{*}{SPARQL} &
 		Virtuoso &
-		\multirow{2}{*}{\good{yes}} &
-		\multirow{2}{*}{\bad{no}} &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\no} &
+		\multirow{2}{*}{\no} &
 		&
 		\\
 	&
@@ -48,11 +56,13 @@
 		&
 		&
 		&
+		&
 		\\
 	\multirow{2}{*}{Cypher} &
 		LadybugDB &
-		\multirow{2}{*}{\good{yes}} &
-		\multirow{2}{*}{\bad{no}} &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\no} &
+		\multirow{2}{*}{\yes} &
 		&
 		\\
 	&
@@ -60,18 +70,21 @@
 		&
 		&
 		&
+		&
 		\\
 	\midrule
 	GDS/Cypher &
 		GDS/Neo4j &
-		\bad{no} &
-		\bad{no} &
+		\no &
+		\no &
+		\yes &
 		&
 		\\
 	Python/SQL &
 		Python/SQLite &
-		\bad{no} &
-		\good{yes} &
+		\no &
+		\yes &
+		\yes &
 		&
 		\\
 	\bottomrule
