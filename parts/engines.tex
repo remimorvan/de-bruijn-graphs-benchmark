@@ -1,13 +1,18 @@
 \section{Engines}
 \label{sec:engines}
 
-In this section, we briefly present the engines we have benchmarked,
-and, more importantly, the high-level decisions we have made
-for schemas and query implementations.
+\paragraph*{Scope \& Organization.}
+We investigate a few families of query languages: relational languages (SQL and Datalog),
+graphs (SPARQL and Cypher) and relational-graph hybrid (SQL/PGQ). To have a reference point for
+query times, we also consider a non-declarative language, namely a Python graph algorithm running
+that executes simple SQL queries to fetch nodes and edges as needed. As we will see, the library recommended by Neo4j to express some of our queries also falls in the category of imperative programs (graph algorithms) running on top of a database.
+We start by briefly presenting the engines we have benchmarked in each category,
+as well as the high-level decisions we have made for schemas and query implementations. 
+For all engines and query, we tried multiple engine configurations and query implementation to obtain the best possible result; we discuss this in more details for "reachability between annotations" in the next section.
 
 % \mimi{TODO: DuckPGQ not able to express "all walks/trails/whatever between u and v" \url{https://duckpgq.org/documentation/sql_pgq/#quantifiers} It always returns at most one path.}
 
-\subsection{Relational Model}
+\subsection{Relational Model: SQL}
 
 \paragraph*{Schema.} 
 We store the pangenome graphs in the most natural way,
