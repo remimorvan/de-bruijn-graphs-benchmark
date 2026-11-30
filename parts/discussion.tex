@@ -1,2 +1,77 @@
 \section{Discussion}
 \label{sec:discussion}
+
+\begin{tabular}{@{}llcccc@{}}
+	\toprule
+	Language &
+		Engine &
+		Declarative &
+		Compositional &
+		Slowness &
+		Scalable \\
+	\midrule
+	\multirow{2}{*}{SQL} &
+		SQLite &
+		\bad{in theory, but} &
+		\multirow{2}{*}{\good{yes}} &
+		&
+		\\
+	&
+		DuckDB &
+		\bad{not in practice} &
+		&
+		&
+		\\
+	Datalog &
+		Soufflé &
+		\good{yes} &
+		\good{yes} &
+		&
+		\\
+	\midrule
+	SQL/PGQ &
+		DuckPGQ &
+		\good{yes} &
+		\bad{no} &
+		&
+		\\
+	\midrule
+	\multirow{2}{*}{SPARQL} &
+		Virtuoso &
+		\multirow{2}{*}{\good{yes}} &
+		\multirow{2}{*}{\bad{no}} &
+		&
+		\\
+	&
+		QLever &
+		&
+		&
+		&
+		\\
+	\multirow{2}{*}{Cypher} &
+		LadybugDB &
+		\multirow{2}{*}{\good{yes}} &
+		\multirow{2}{*}{\bad{no}} &
+		&
+		\\
+	&
+		Neo4j &
+		&
+		&
+		&
+		\\
+	\midrule
+	GDS/Cypher &
+		GDS/Neo4j &
+		\bad{no} &
+		\bad{no} &
+		&
+		\\
+	Python/SQL &
+		Python/SQLite &
+		\good{yes} &
+		\good{yes} &
+		&
+		\\
+	\bottomrule
+\end{tabular}
