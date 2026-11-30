@@ -95,7 +95,7 @@ They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are re
 More precisely, the "biderected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
-We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May  7 2026 (c4fd28e38e) Compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{VirtuosoRDF2009} and "QLever"\footnote{version 0.6.0} \cite{QLeverCIKM17} .
+We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{VirtuosoRDF2009} and "QLever"\footnote{version 0.6.0} \cite{QLeverCIKM17} .
 While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubbles", as both queries need to check conditions on the intermediate nodes of a path, which is 
 beyond the expressivity of property paths.
