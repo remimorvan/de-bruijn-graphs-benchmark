@@ -10,7 +10,7 @@ which are variable-length non-empty words $u \in \alphabet^+$ over the alphabet.
 They represent contiguous subwords of the "genome" that has been sequenced and assembled; they can however contain errors.
 The number of "contigs" is much larger than the number of chromosomes,
 and they usually don't span the whole genome.%
-\footnote{For instance, the first chromosome of the human reference genome (GRCh38 \mimi{addref to this dataset}) has 76 contigs, which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{schneider-grch38-2017} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
 A sensible way of representing this genomic information is "via" the "de Bruijn graph", which is built as follows.
