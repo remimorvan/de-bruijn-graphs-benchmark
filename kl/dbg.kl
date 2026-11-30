@@ -39,8 +39,8 @@
  | annotated
 
 \knowledge{notion}
- | non-branching path
- | non-branching paths
+ | maximal non-branching path
+ | maximal non-branching paths
 
 \knowledge{notion}
  | bidirected graphs
