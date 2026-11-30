@@ -11,7 +11,7 @@ In this section we define the bioinformatics background required in order to int
 The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides.
 We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
 The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and / or repeated pieces of it, possibly containing sequencing errors.
-Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{schneider-grch38-2017} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
+Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
 Another sensible\ioiofn{Sinsible is not enough; it should also be used by bioinformaticians} way of representing genomic information is "via" the "de Bruijn graph", defined as follows.
@@ -61,7 +61,6 @@ obtained by \emph{compacting} its "$\k$-mers"\cite{khan2025cuttlefish,cracco-ggc
 %\mimi{
 %We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
 %To condense the information carried by these paths, we define the \AP""compacted de Bruijn graph"" as the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word obtained by \emph{compacting} its "$\k$-mers" \cite{khan2025cuttlefish,cracco-ggcat-2023,chikhi2016compacting}. This word is called}
-%
 a \AP""unitig"", and has size at least $\k$. \mimi{Add external ref to unitig construction}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}. %; we will explain in a moment what its coloured dots and boxed annotations correspond to.
@@ -85,8 +84,7 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-
-A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}, representing a \emph{pangenome} in the latter case.
+A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
 Bioinformaticians might want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came, etc.)
 This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
 Furthermore, unitigs can carry biological information such as the gene or exon to which it belongs.
@@ -95,13 +93,6 @@ More formally, we assume a finite set of colours and a finite set of annotations
 A \AP""compacted coloured de Bruijn graph"" is a DBG in which every "unitig" has an associated \emph{non-empty} set of "colours", and an associated possibly empty set of "annotations".
 Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
-
-
-% Moreover, the "de Bruijn graph" construction still makes sense for the "genomes" of multiple individuals\cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}.
-% In this case, every "unitig" is associated with a non-empty subset of the "genomes", corresponding to the set of individuals whose "contigs" contain at least one of its "$\k$-mers".
-% Rather than individuals, we talk about \AP""colours"", and graphically represent this information as a set of coloured dots beside each "unitig". The collection of multiple individuals' "genomes" is called a \AP""pangenome"".
-%Lastly, some genomes have been annotated by bioinformaticians: each "unitig" can be annotated by information like \texttt{Gene(gene-APP)} or \texttt{Exon(exon-NM\_000484.4-1)}, saying that the unitig shares at least one "$\k$-mer" with a gene or an exon of the "genome". We call this information \AP""annotations"". While each "unitig" has a \emph{non-empty} set of "colours", it can have an \emph{empty} set of "annotations".
-%We depict in \Cref{fig:example-compacted-coloured-dbg} an example of a \AP""compacted coloured de Bruijn graph"".
 
 \subsection{Bidirected Graphs}
 

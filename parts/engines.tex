@@ -7,11 +7,11 @@ graphs (SPARQL and Cypher) and relational-graph hybrid (SQL/PGQ). To have a refe
 query times, we also consider a non-declarative language, namely a Python graph algorithm running
 that executes simple SQL queries to fetch nodes and edges as needed. As we will see, the library recommended by Neo4j to express some of our queries also falls in the category of imperative programs (graph algorithms) running on top of a database.
 We start by briefly presenting the engines we have benchmarked in each category,
-as well as the high-level decisions we have made for schemas and query implementations. 
-We conclude this section by justifying our choice of engines.
-For all engines and query, multiple engine configurations and query implementation were tried in order to obtain the best possible result; we discuss this in more details in the next section, by taking the example of the "reachability between annotations query".
+as well as the high-level decisions we have made for schemas and query 
+implementations. Since no benchmark can cover every engine, we also briefly justify our choice of representative engines and explain why we excluded others.
 
-% \mimi{TODO: DuckPGQ not able to express "all walks/trails/whatever between u and v" \url{https://duckpgq.org/documentation/sql_pgq/#quantifiers} It always returns at most one path.}
+Since our work is aimed at bioinformatics research, where tools are expected to be freely available and results reproducible, we restrict ourselves to free and open-source engines.
+For all engines and query, multiple engine configurations and query implementation were tried in order to obtain the best possible result; we discuss this in more details in the next section, by taking the example of the "reachability between annotations query".
 
 \subsection{Relational Model: SQL}
 
@@ -57,13 +57,14 @@ Expressing our queries in recusrive SQL highlighted the peculiar semantics of re
 seen as an initial table, together with a monotonic function, transforming tables into tables.
 In "SQLite", an iterative step only has access to the \emph{delta} computed at the last
 step, one row at a time \cite{SQLite2025RecursiveCTEs}.%
-\footnote{This does not follow the SQL:1999 standard \cite{ISO1999SQLFoundation}, which asks that iterative steps have access to the whole \emph{delta} at once, and not one row after the other. This
-standard is implemented "eg" in PostgreSQL \cite{PostgreSQL2025RecursiveQueries}, but it actually raises the exact same limitation than SQLite's implementation.}
+\footnote{This does not follow the SQL:1999 standard \cite{ISO1999SQLFoundation}, which asks that iterative steps have access to the whole \emph{delta} at once, and not one row after the other.}
 % The issue it raises is not one of expressiveness, but rather of complexity.
 Suppose we want to compute all nodes $v$ reachable from a node $u$,
 together with their minimal distance $d(u,v)$ from $u$.%
 \footnote{Either in a directed or "bidirected graph".}
 Because recursive CTE in "SQLite" do not have access to the whole table computed so far, the only way to compute this is recursively computing all pairs $(v,d)$ where $v$ is reachable from $v$ by a path of length $d$, add the constraint that $d$ must be smaller than the number of nodes to ensure termination, and then aggregate to only keep the minimal distances. The size of the intermediate table---all pairs $(v,d)$---is hence quadratic, while it could have been linear if we had access to the whole table computed so far.
+PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation},which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
+in our benchmark.
 
 \paragraph*{DuckDB's solution.} DuckDB fixes this issue in the SQL
 semantics by adding the \texttt{recurring} prefix for recursive queries \cite{DuckDB2026Recurring}: the table \texttt{recurring.<table>} contains not only the newly added 
@@ -89,7 +90,7 @@ total number of nodes.
 
 \paragraph*{Schema \& Engine.}
 We use the same schema for Datalog as we did for SQL engines. We use Soufflé
-\cite{jordan-souffle-2016,scholz-souffle-2016} as the 
+\cite{JordanScholzSubotic2016Souffle,ScholzJordanSuboticEtAl2016ProgramAnalysis} as the 
 sole Datalog engine in this benchmark, which exists in two modes: interpreted, or 
 compiled. Only the compiled version is benchmarked here, where query are compiled to
 parallelized C++ programs that store working tables in memory. When presenting results, compilation time will be included in the total query execution time.
@@ -140,7 +141,7 @@ They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are re
 More precisely, the "bidirected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
-We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{VirtuosoRDF2009} and "QLever"\footnote{version 0.6.0} \cite{QLeverCIKM17} .
+We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and "QLever"\footnote{version 0.6.0} \cite{BastBuchhold2017QLever} .
 While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubble", as both queries need to check conditions on the intermediate nodes of a path, which is 
 beyond the expressivity of property paths.
@@ -153,25 +154,25 @@ Implementing the path queries, however, posed a significant challenge.
 Regarding QLever, our work allowed identifying a bug that we reported to the developers.
 Regarding Virtuoso, we observed that transitive queries behave unexpectedly when their result is joined with other sub-queries, or when combined with filters.
 % such as mixing paths, duplicated results, or syntactic errors depending on the options used in the query.
-A recent news  post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some of the observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
+A recent news  post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
 We postpone filing a bug report until we test this hypothesis.
 
 For both tools, we managed to formulate working implementations of "reachability between annotations".
 In QLever, we had to use a materialized view, another non-standard SPARQL extension specific to the tool.
 In Virtuoso, we explored different equivalent formulations of the query until we found one giving the expected result.
 
-The take away from this experience is that standard SPARQL's expressiveness does not cover our complex path queries, and that available extensions are not mature enough for the kind of queries we considered. 
+The takeaway from this experience is that standard SPARQL's expressiveness does not cover our complex path queries, and that available extensions are not mature enough for the kind of queries we considered. 
 
 \subsection{Property Graphs}
 
-
 \paragraph*{Engines.}
-\mimi{todo}
+We benchmark Neo4j (Community Edition), the most popular property graph 
+engine, that actually introduced Cypher language \cite{FrancisGreenGuagliardoEtAl2018Cypher}. Since Neo4j is transactional, we
+included an analytical engine, LadybugDB \cite{LadybugDB2026GraphDatabase}, which is the successor of the unmaintained engine Kùzu \cite{FengJinChenEtAl2023Kuzu}.
 
 \paragraph*{Cypher \& Compositionality.}
-
-We will illustrate the constraint imposed by graph query languages on the schema choice on the "reachability between 
-annotations query".
+Cypher, as many graph languages, lacks compositionality.
+We illustrate the constraint imposed by graph query languages on the schema choice on the "reachability between annotations query".
 Recall that this query asks for the weight of a weighted shortest path in the "bidirected graph", where the weights are
 given by a function of the sequence length, and that the path holds constraints both at its extremities and on intermediate nodes. 
 
@@ -179,7 +180,7 @@ given by a function of the sequence length, and that the path holds constraints 
 node- and edge- annotated directed graphs---, and in this model, the notion 
 "bidirected path" corresponds to the transitive closure of the "bidirected 
 edge" relation, where the "right sign" of any edge must equal the "left 
-sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in neither LBug not Neo4j's versions of Cypher, nor in the recently standardized GQL \cite[\S~6.2]{Gheerbrantlibkinpeterfreundrogova2025GQL}.
+sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in neither LBug not Neo4j's versions of Cypher, nor in the recently standardized GQL \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}.
 Actually, since these edge annotations can only take finitely many values, 
 the "bidirected path" condition could be expressed, both in GQL and in
 Neo4j's Cypher by means of a regular expression.\footnote{For instance, writing $E_{st}$ for a "bidirected edge" with signs $s,t$,
@@ -206,10 +207,17 @@ Note however that \texttt{WSHORTEST} only supports edge-labels, and so while seq
 
 Still, even with this permissive schema, "Neo4j" cannot handle natively weighted shortest paths.
 We hence have to collect all trails, and keep the lightest among them.
-\mimi{à finir: pointeur vers GDS de la prochaine ss-section}
-
+Neo4j's documentation \mimi{addref} actually recommends to use, for weighted shortest paths, the Graph Data Science (GDS) library \mimi{addref}, that we present in the next subsection.
 
 \subsection{Hybrid Models}
+
+\subsection{GDS/Neo4j.}
+
+\subsection{NetworkX/SQLite.}
+
+\subsection{SQL/PGQ.}
+\mimi{TODO: DuckPGQ not able to express "all walks/trails/whatever between u and v" \url{https://duckpgq.org/documentation/sql\_pgq/\#quantifiers} It always returns at most one path.}
+
 
 \mimi{Mention that GDS uses Yen's algorithm for
 bicoloured bubbles. With default parameters (concurrency = 4),
@@ -221,4 +229,4 @@ the query refuses to launch (not enough memory), so we use concurrency = 1. Wait
 \subsection{On the Engine Choice}
 
 \mimi{ (1) The bench is necessarily partial; (2) PostgreSQL: implement the SQL:1999 standard for recursion, so it's garbage; (3) No largely-used Datalog engine can both spill to disk and
-have a subsumption-like mechanism: for instance CozoDB \cite{CozoDB2023} can aggregate along semi-lattices to ensure finiteness, but intermediate results must be held in memory ; Logica \cite{skvortsov-logica-2024} transpiles Datalog to SQL, and so can spill on disk if the SQL engine can---such as SQLite or PostgreSQL---, but has no clean way of handling infinite results---it forces finiteness by bounding the number of steps allowed in recursion.}
+have a subsumption-like mechanism: for instance CozoDB \cite{Hu2023CozoDB} can aggregate along semi-lattices to ensure finiteness, but intermediate results must be held in memory ; Logica \cite{SkvortsovXiaLudascher2024Logica} transpiles Datalog to SQL, and so can spill on disk if the SQL engine can---such as SQLite or PostgreSQL---, but has no clean way of handling infinite results---it forces finiteness by bounding the number of steps allowed in recursion.}
