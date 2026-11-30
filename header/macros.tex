@@ -2,7 +2,8 @@
 % Dependencies
 % ---
 \usepackage{mathtools} % cases*
-\usepackage{dutchcal} % Supports lowercase calligraphic glyphs 
+\usepackage{dutchcal} % Supports lowercase calligraphic glyphs
+\usepackage{multirow} % table cells spanning several rows
 
 % % Algorithms
 % \usepackage[noend]{algorithm2e}
@@ -132,3 +133,13 @@
   \section*{AI Disclosure Statement}
 }{
 }
+
+% ---
+% Colours in discussion table
+% ---
+
+\newrobustcmd\good[1]{\textcolor{mGreen}{#1}}
+\newrobustcmd\bof[1]{\textcolor{mOrange}{#1}}
+\newrobustcmd\bad[1]{\textcolor{mPink}{#1}}
+\newrobustcmd\yes{\good{yes}}
+\newrobustcmd\no{\bad{no}}

@@ -1,2 +1,93 @@
 \section{Discussion}
 \label{sec:discussion}
+
+\begin{table*}[ht]
+\begin{tabular}{@{}llccccc@{}}
+	\toprule
+	\multirow{2}{*}{Language} &
+		\multirow{2}{*}{Engine} &
+		\multirow{2}{*}{Declarative} &
+		\multirow{2}{*}{Compositional} &
+		Native arrays &
+		\multirow{2}{*}{"Slowness"} &
+		\multirow{2}{*}{"Scalable"} \\
+	& & & &
+		or path type & & \\
+	\midrule
+	\multirow{2}{*}{SQL} &
+		SQLite &
+		\bad{in theory, but} &
+		\multirow{2}{*}{\yes} &
+		\no &
+		&
+		\\
+	&
+		DuckDB &
+		\bad{not in practice} &
+		&
+		\yes &
+		&
+		\\
+	Datalog &
+		Soufflé &
+		\yes &
+		\yes &
+		\no &
+		&
+		\\
+	\midrule
+	SQL/PGQ &
+		DuckPGQ &
+		\yes &
+		\no &
+		\yes &
+		&
+		\\
+	\midrule
+	\multirow{2}{*}{SPARQL} &
+		Virtuoso &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\no} &
+		\multirow{2}{*}{\no} &
+		&
+		\\
+	&
+		QLever &
+		&
+		&
+		&
+		&
+		\\
+	\multirow{2}{*}{Cypher} &
+		LadybugDB &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\no} &
+		\multirow{2}{*}{\yes} &
+		&
+		\\
+	&
+		Neo4j &
+		&
+		&
+		&
+		&
+		\\
+	\midrule
+	GDS/Cypher &
+		GDS/Neo4j &
+		\no &
+		\no &
+		\yes &
+		&
+		\\
+	Python/SQL &
+		Python/SQLite &
+		\no &
+		\yes &
+		\yes &
+		&
+		\\
+	\bottomrule
+\end{tabular}
+\caption{foobar}
+\end{table*}

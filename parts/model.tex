@@ -51,13 +51,17 @@ The \AP""de Bruijn graph""---or \reintro{DBG} for short---of $\contigs$, of para
 Note that, by definition, the "de Bruijn graph" of a single "contig" $u$ is a directed path if no $(\k-1)$-mer is repeated inside $u$, and contains cycles otherwise.
 %Branching inside the "DBG" hence corresponds to diverging information\ioiofn{'diverging information' suggests that there is a some 'correct' information and 'diverging' is an error } among the "contigs", or sequence repetitions inside them.
 Branching inside the "DBG" hence occurs when two "contigs" share $(\k-1)$-mers, as in Figure~\ref{fig:example-dbg}, or when a $(\k-1)$-mer is repeated into the same contig.
-Therefore, a "DBG" is a compressed over-approximation a set of contigs: compressed because $\k$-mers are shared between contigs; over-approximation in the sense that different sets of contigs can yield the same DBG.\ioio{This needed for the biological explanations later on?}
-
-The DBG can be further compacted by collapsing maximal non-branching paths.
+Therefore, a "DBG" is a compressed over-approximation a set of contigs: compressed because $\k$-mers are shared between contigs; over-approximation in the sense that different sets of contigs can yield the same DBG.\ioiofn{This needed for the biological explanations later on?}
+The DBG can be further compacted by collapsing \AP""maximal non-branching paths"".
 These are paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$
 and "st": for all $1 < i \le n$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$; for all $1 \le i < n$, $u_i$ has no other outgoing edge than $u_{i+1}$; $u_1$ has more than two or zero predecessors; and $u_n$ has more than two or zero successors.
-The \AP""compacted de Bruijn graph"" is the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, identified by the word
+The \AP""compacted de Bruijn graph"" is the directed graph obtained from the "de Bruijn graph" by replacing each "maximal non-branching path" by a single node, identified\ioiofn{replaced 'labelled' by identified, so that we do not implicitly introduce node-labelled graphs. Also, is coherent with DBG where the nodes are words} by the word
 obtained by \emph{compacting} its "$\k$-mers"\cite{khan2025cuttlefish,cracco-ggcat-2023,chikhi2016compacting}. This word is called
+%
+%\mimi{
+%We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
+%To condense the information carried by these paths, we define the \AP""compacted de Bruijn graph"" as the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word obtained by \emph{compacting} its "$\k$-mers" \cite{khan2025cuttlefish,cracco-ggcat-2023,chikhi2016compacting}. This word is called}
+%
 a \AP""unitig"", and has size at least $\k$. \mimi{Add external ref to unitig construction}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}. %; we will explain in a moment what its coloured dots and boxed annotations correspond to.
@@ -78,17 +82,17 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\centering
 	\includegraphics{figs/example-compacted-coloured-dbg}
 	\caption{A "compacted coloured de Bruijn graph" of the set of two "contigs"
-	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next, next to the nodes.}
+	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
 
-A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}, representing a pangenome in the latter case.
+A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{andreace-pangenome-comparison-2023,karasikov2025efficient,chikhi2024constructing,degardins2026vizitig}, representing a \emph{pangenome} in the latter case.
 Bioinformaticians might want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came, etc.)
 This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
 Furthermore, unitigs can carry biological information such as the gene or exon to which it belongs.
 This is achieved using \AP""annotations"". 
 More formally, we assume a finite set of colours and a finite set of annotations.
-A \AP""compacted coloured de Bruijn graph"" is a DBG in which every "unitig" has an associated \emph{non-empty} set of "colours", and a possibly empty set of "annotations".
+A \AP""compacted coloured de Bruijn graph"" is a DBG in which every "unitig" has an associated \emph{non-empty} set of "colours", and an associated possibly empty set of "annotations".
 Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
 
