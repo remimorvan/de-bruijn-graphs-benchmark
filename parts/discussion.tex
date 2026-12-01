@@ -107,7 +107,7 @@ Failures in the slowness columns are timeout (T), out of memory (M), out of memo
 \end{tabular}
 \end{table*}
 
-Our work on running topological queries over "pangenome graphs" thought us that some features of the query languages and the engines can make the task easier and / or feasible. We discuss these here and, with the help of of Table~\Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
+Our work on running topological queries over "pangenome graphs" taught us that some features of the query languages and the engines can make the task easier and / or feasible. We discuss these here and, with the help of \Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
 
 Three criteria are related to the syntax and semantics of the query languages.
 
@@ -124,25 +124,30 @@ Three criteria are related to the syntax and semantics of the query languages.
 
 The last two columns of Table~\ref{table:overview-criteria} characterise the engines themselves.
 
-\AP""Slowness"": We aim at characterising how slower an engine is compared to the fastest one, by aggregating all relevant execution times.
-More precisely, a \emph{job} $j$ is defined by a graph, a query, and an instantiation of the query parameters. 
-    Each job belongs to one of the families \emph{bubbles} (including "simple bubble" and all variants of the "bicoloured bubble" query obtained from a graph and a parameters' instantiation), and \emph{reachability} (including all graph and parameters' instantanciation of "reachability between annotations").
-    \ioio{TODO: change the notations below to something more readable.}
-	With every engine $e$, and its relevant jobs $j$ with family $f$, we consider the list $T_{e,f}$ of quotients $t_{e,f,j} / t^{\text{best}}_{f,j}$, where $t_{e,f,j}$ be the corresponding registered execution time\footnote{Which, as explained earlier, is a mean value among several executions} or failure, and  $t^{\text{best}}_{f,j}$ is the best execution time among all engines running that job.
-	This list is considered in increasing order, where failures are greater than all finite execution times. 
-	The Slowness columns of Table~\ref{table:overview-criteria} present the Q1, median and Q3 quartile values of $T_{\text{bubble},e}$ and $T_{\text{reachability},e}$ for each engine $e$.
-	Furthermore, when the failed for some jobs, all failure types are specified. 
-	Colour codes are green for values $v$ with $v \le 10$, orange for values $v$ with $10 < v \le 100$, and red for values $v$ with $100 < v$. 
+\AP""Slowness"" aims at characterizing how slower an engine is compared to the fastest one, by aggregating all relevant execution times.
+Fix a query type---either ``bubble'' for "simple bubbles@@query" and "bicoloured bubbles@@query", or ``reachability'' for "reachability between annotations". Given a graph and a parameter, we consider for an engine the ratio
+of the query time taken by this engine, divided by the query time
+taken by the fastest engine, called \emph{optimal} (for this parameter).
+A value of $1$ means that the engine is optimal, while a value of $10$ means
+it is 10 times slower. For a given engine, we consider the list of all these ratios, and sort it. Failures are ordered above all query times.
+We then consider the first quartile (Q1), median and third quartile (Q3) of this list. One query type (``bubbles'' or ``reachability'') and one engine
+define such a list. The value of the list hence range over queries in the query type, over graphs, and over parameters. 
 
+    % Each job belongs to one of the families \emph{bubbles} (including "simple bubble" and all variants of the "bicoloured bubble" query obtained from a graph and a parameters' instantiation), and \emph{reachability} (including all graph and parameters' instantanciation of "reachability between annotations").
+    % \ioio{TODO: change the notations below to something more readable.}
+	% With every engine $e$, and its relevant jobs $j$ with family $f$, we consider the list $T_{e,f}$ of quotients $t_{e,f,j} / t^{\text{best}}_{f,j}$, where $t_{e,f,j}$ be the corresponding registered execution time\footnote{Which, as explained earlier, is a mean value among several executions} or failure, and  $t^{\text{best}}_{f,j}$ is the best execution time among all engines running that job.
+	% This list is considered in increasing order, where failures are greater than all finite execution times. 
+	% The Slowness columns of Table~\ref{table:overview-criteria} present the Q1, median and Q3 quartile values of $T_{\text{bubble},e}$ and $T_{\text{reachability},e}$ for each engine $e$.
+	% Furthermore, when the failed for some jobs, all failure types are specified. 
+	In \Cref{table:overview-criteria}, we colour values in green for values $v$ with $v \le 10$, orange for values $v$ with $10 < v \le 100$, and red for values $v$ with $100 < v$. 
 	For instance, the purely green line for DuckDB 2.0 indicates that for all jobs, the engine has been at worse 10 times slower than the best engine for that job. 
 	The green Q1 value and very high median and Q3 values for SQLite with reachability indicate that SQLite shows very good performance for some queries, and very bad performance for other.
 	
 	Note finally that not expressible (NE) is used either when the query is not expressible in the corresponding language at all, or, as for Virtuoso and QLever, we were not able get a reasonable formulation due to possible bugs.
 	
-	\AP""Scalability"" indicates whether the engine spills on disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices~\cite{DuckDB2025Issue16229}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
+	\AP Finally, ""scalability"" indicates whether the engine spills on disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices~\cite{DuckDB2025Issue16229}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
 
-
-Our work on this benchmark thought us that none of tested the engines is perfectly fitted for topological queries on pangenome graphs. 
+Our work on this benchmark taught us that none of the tested engines is perfectly fitted for topological queries on pangenome graphs. 
 However, DuckDB performs very well even on huge datasets, and seems to be a viable solution. 
 Noteworthy, it is a relational (not a graph-based) engine. 
 Consequently, it does not include graph primitives, which required writing standard graph algorithms using (not entirely declarative) recursive SQL queries, which can be an obstacle.
