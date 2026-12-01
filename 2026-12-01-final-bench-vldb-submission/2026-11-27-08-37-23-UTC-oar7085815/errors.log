@@ -1,0 +1,34 @@
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | simple_bubbles | simple_bubbles =====
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XM_045106810.1-7)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006621641.1-1)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006631023.1-4)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XM_045106810.1-7)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006621641.1-1)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | barley_chr1H_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006631023.1-4)',211639352] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+

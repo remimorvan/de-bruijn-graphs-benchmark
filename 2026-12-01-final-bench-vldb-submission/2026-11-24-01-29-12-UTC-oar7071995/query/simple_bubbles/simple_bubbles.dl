@@ -1,0 +1,15 @@
+#include "schema.dl"
+
+.decl unitig_lengths(u: number, len: number)
+unitig_lengths(u, l) :- nodes(u, seq), l = strlen(seq).
+
+.decl bubbles(leftnode: number, rightnode: number, topnode: number, bottomnode: number)
+bubbles(u, w, v1, v2) :-
+	edges(u, v1, r, s1), edges(v1, w, s1, t),
+	edges(u, v2, r, s2), edges(v2, w, s2, t),
+	unitig_lengths(v1, l1), unitig_lengths(v2, l2), graph_info(_, k), l1 = 2*k-1, l2 = 2*k-1,
+	u <= w, v1 < v2,
+	[u, r] != [v1, s1], [u, r] != [v2, s2], [u, r] != [w, t],
+	[v1, s1] != [w, t], [v2, s2] != [w, t].
+
+.output bubbles

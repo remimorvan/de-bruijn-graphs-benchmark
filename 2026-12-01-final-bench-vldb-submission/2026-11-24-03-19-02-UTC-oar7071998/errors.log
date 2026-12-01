@@ -1,0 +1,43 @@
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp02)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp03)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS007347.1','BS010629.1','Gene(gene-GU280_gp07)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS010629.1','BS007347.1','Gene(gene-GU280_gp02)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS010629.1','BS007347.1','Gene(gene-GU280_gp03)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== MEMLIMIT | covid_032768g_k31_f1 | lbug | bicoloured_bubbles | bicoloured_bubbles['BS010629.1','BS007347.1','Gene(gene-GU280_gp07)',139858] =====
+
+
+Error: Buffer manager exception: Unable to allocate memory! The buffer pool is full and no memory could be freed!
+
+===== BUILD OOM | covid_032768g_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-24-03-19-02-UTC-oar7071998/export_logs/covid_032768g_k31_f1/virtuoso.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py: loading failed:
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+at line 2 of Top-Level:
+rdf_loader_run()
+
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | covid_032768g_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (OOM); its 19 queries are not run
+

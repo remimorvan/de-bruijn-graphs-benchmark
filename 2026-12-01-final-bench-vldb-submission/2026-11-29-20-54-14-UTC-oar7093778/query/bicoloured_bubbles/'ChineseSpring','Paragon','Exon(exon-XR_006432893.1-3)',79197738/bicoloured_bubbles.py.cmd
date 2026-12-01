@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/bicoloured_bubbles/bicoloured_bubbles.py wheat_chr3B_k31_f1 ''"'"'ChineseSpring'"'"'' ''"'"'Paragon'"'"'' ''"'"'Exon(exon-XR_006432893.1-3)'"'"'' 79197738

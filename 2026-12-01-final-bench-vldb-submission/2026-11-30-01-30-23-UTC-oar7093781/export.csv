@@ -1,0 +1,17 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+wheat_chr3B_k31_f1,copy and decompress vizitig graph,71785,ok,28157018112,8,0
+wheat_chr3B_k31_f1,sqlite,245272,ok,7696678912,259,0
+wheat_chr3B_k31_f1,delete vizitig graph,1728,ok,,,
+wheat_chr3B_k31_f1,csv,93203,ok,11630216845,13944,0
+wheat_chr3B_k31_f1,sync,18,ok,0,8,0
+wheat_chr3B_k31_f1,delete csv,782,ok,,,
+wheat_chr3B_k31_f1,duckdb,34232,ok,4349320219,3898,0
+wheat_chr3B_k31_f1,delete parquet,149,ok,,,
+wheat_chr3B_k31_f1,sync,17,ok,0,8,0
+wheat_chr3B_k31_f1,sync,18,ok,0,8,0
+wheat_chr3B_k31_f1,duckpgq,7114,ok,1759260672,10915,0
+wheat_chr3B_k31_f1,sync,18,ok,0,8,0
+wheat_chr3B_k31_f1,delete sqlite,155,ok,,,
+wheat_chr3B_k31_f1,delete duckdb,84,ok,,,
+wheat_chr3B_k31_f1,delete duckpgq,34,ok,,,
+wheat_chr3B_k31_f1,delete,0,ok,,,

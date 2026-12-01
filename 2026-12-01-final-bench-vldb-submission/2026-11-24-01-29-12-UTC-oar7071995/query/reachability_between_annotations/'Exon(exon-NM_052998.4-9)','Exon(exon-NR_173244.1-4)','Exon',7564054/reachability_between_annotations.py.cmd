@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/reachability_between_annotations/reachability_between_annotations.py human_chr01_k31_f1 ''"'"'Exon(exon-NM_052998.4-9)'"'"'' ''"'"'Exon(exon-NR_173244.1-4)'"'"'' ''"'"'Exon'"'"'' 7564054

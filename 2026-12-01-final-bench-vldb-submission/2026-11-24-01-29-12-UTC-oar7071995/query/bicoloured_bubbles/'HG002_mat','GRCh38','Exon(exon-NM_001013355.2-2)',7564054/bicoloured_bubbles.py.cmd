@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/bicoloured_bubbles/bicoloured_bubbles.py human_chr01_k31_f1 ''"'"'HG002_mat'"'"'' ''"'"'GRCh38'"'"'' ''"'"'Exon(exon-NM_001013355.2-2)'"'"'' 7564054

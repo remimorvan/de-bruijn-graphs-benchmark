@@ -1,0 +1,1 @@
+/home/remorvan/de-bruijn-graphs-benchmark/code/venv/bin/python /home/remorvan/de-bruijn-graphs-benchmark/code/queries/reachability_between_annotations/reachability_between_annotations.py barley_chr1H_k31_f1 ''"'"'Exon(exon-XM_045115616.1-14)'"'"'' ''"'"'Exon(exon-XM_045124797.1-9)'"'"'' ''"'"'Exon'"'"'' 211639352

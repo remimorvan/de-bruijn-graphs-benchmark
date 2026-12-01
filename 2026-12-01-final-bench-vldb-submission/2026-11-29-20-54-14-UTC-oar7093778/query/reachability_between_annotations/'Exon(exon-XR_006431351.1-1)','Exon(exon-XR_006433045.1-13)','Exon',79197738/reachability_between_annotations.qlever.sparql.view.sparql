@@ -1,0 +1,13 @@
+PREFIX : <http://dbgbench/>
+
+# The materialized view the qlever query reads as `?annotfullname view:directannot-port ?port`
+# (predicate form: the subject is the view's first column, the predicate names the "port"
+# column). The two annotation placeholders are substituted with the parameter row's values
+# before the view is written.
+SELECT ?annotfullname ?port
+WHERE {
+  ?port :unitig ?x .
+  ?x :annotation ?y .
+  ?y :annotationFullname ?annotfullname .
+  FILTER (?annotfullname = 'Exon(exon-XR_006431351.1-1)' || ?annotfullname = 'Exon(exon-XR_006433045.1-13)')
+}

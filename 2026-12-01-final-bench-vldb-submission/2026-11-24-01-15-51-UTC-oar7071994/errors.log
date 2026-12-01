@@ -1,0 +1,31 @@
+===== BUILD OOM | barley_chr1H_k31_f1 | virtuoso =====
+(last lines of /home/remorvan/de-bruijn-graphs-benchmark/results/2026-11-24-01-15-51-UTC-oar7071994/export_logs/barley_chr1H_k31_f1/virtuoso.log)
+/home/remorvan/de-bruijn-graphs-benchmark/code/export_dbs/export_virtuoso.py: loading failed:
+
+*** Error 08S01: [Virtuoso Driver]CL065: Lost connection to server
+at line 2 of Top-Level:
+rdf_loader_run()
+
+the kernel's OOM killer killed 1 process(es) of the job during this step
+
+===== OOM | barley_chr1H_k31_f1 | virtuoso | (all) | (all) =====
+no database: its virtuoso export failed (OOM); its 19 queries are not run
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XM_045106810.1-7)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006621641.1-1)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['FT262','MorexV3','Exon(exon-XR_006631023.1-4)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XM_045106810.1-7)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006621641.1-1)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+
+===== OOM | barley_chr1H_k31_f1 | souffle | bicoloured_bubbles | bicoloured_bubbles['MorexV3','FT262','Exon(exon-XR_006631023.1-4)',211639352] =====
+killed by SIGKILL: likely the OOM killer
+

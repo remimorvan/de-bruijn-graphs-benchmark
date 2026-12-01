@@ -1,0 +1,25 @@
+database,step,time (in ms),status,size (bytes),peak rss (MB),oom kills
+barley_chr1H_k31_f1,copy and decompress vizitig graph,596647,ok,254864621568,8,0
+barley_chr1H_k31_f1,sqlite,3250498,ok,65567637504,248,0
+barley_chr1H_k31_f1,delete vizitig graph,2290,ok,,,
+barley_chr1H_k31_f1,csv,856251,ok,83674271093,38032,0
+barley_chr1H_k31_f1,rdf,3924708,ok,978709716765,15181,0
+barley_chr1H_k31_f1,qlever,8620631,ok,163826992086,32864,0
+barley_chr1H_k31_f1,sync,4363,ok,0,8,0
+barley_chr1H_k31_f1,delete sqlite,4,ok,,,
+barley_chr1H_k31_f1,delete csv,2,ok,,,
+barley_chr1H_k31_f1,delete rdf,2741,ok,,,
+barley_chr1H_k31_f1,delete qlever,115,ok,,,
+barley_chr1H_k31_f1,delete,0,ok,,,
+human_chr01_k31_f1,copy and decompress vizitig graph,9676,ok,3943366656,8,0
+human_chr01_k31_f1,sqlite,44326,ok,1021624320,552,0
+human_chr01_k31_f1,delete vizitig graph,326,ok,,,
+human_chr01_k31_f1,csv,10529,ok,1374762462,1664,0
+human_chr01_k31_f1,rdf,34556,ok,8331134588,497,0
+human_chr01_k31_f1,qlever,45181,ok,1417575839,8983,0
+human_chr01_k31_f1,sync,1479,ok,0,8,0
+human_chr01_k31_f1,delete sqlite,67,ok,,,
+human_chr01_k31_f1,delete csv,125,ok,,,
+human_chr01_k31_f1,delete rdf,554,ok,,,
+human_chr01_k31_f1,delete qlever,19,ok,,,
+human_chr01_k31_f1,delete,0,ok,,,
