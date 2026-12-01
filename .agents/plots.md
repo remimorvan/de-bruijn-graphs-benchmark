@@ -37,7 +37,7 @@ listed, only their directory (last line). The directory also gets
 `database_sizes.csv` and `database_sizes.tex`, written by
 `utils/database_sizes.py`'s `write_tables()` on the same runs (imported:
 standard library only, so it runs in this venv), in both modes; its messages
-(a graph in several runs, graphs in no cluster) go into `plot.log`. With `--open`, the directory is then opened (`open` on macOS, `xdg-open` on Linux with
+(a graph merged from several runs, graphs in no cluster) go into `plot.log`. With `--open`, the directory is then opened (`open` on macOS, `xdg-open` on Linux with
 a display, else nothing); by default it is not. A one-row-per-database layout at `\columnwidth` was tried and
 dropped by the user.
 
@@ -101,9 +101,10 @@ its `nodes`, `genomes` or `csv size (bytes)` column, is refused, there is no fal
 `environment.log`; and the `export timeout` line of `environment.log`
 (`<n> min`, or `none`; a run without it has none). Runs older than `databases.csv` are not meant to be plotted.
 `export.csv` is read for the size tables only (none: sizes unknown, `?` in
-the `.tex`, blank in the `.csv`). There, a graph in several runs takes all
-its values from the last of them on the command line, with a message and no
-prompt (re-exports differ slightly); its cluster names are
+the `.tex`, blank in the `.csv`). There, a graph in several runs takes each
+value (a count, or one export step's size or status) from the last of them on
+the command line holding it, with a message and no prompt, since the final
+bench splits a graph's engines across runs; its cluster names are
 `database_sizes.py`'s own (`Bread Wheat`, as in the paper), not
 `CLUSTER_NAMES`.
 
