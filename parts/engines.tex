@@ -53,7 +53,7 @@ table can contain extra information (size of the path, total number of nucleotid
 make a two-sided breadth-first search, see \Cref{sec:plan-reachability}.
 
 \paragraph*{SQL's recursion.}
-Expressing our queries in recusrive SQL highlighted the peculiar semantics of recursive queries in SQL. In short, the recursive queries can be
+Expressing our queries in recursive SQL highlighted the peculiar semantics of recursive queries in SQL. In short, the recursive queries can be
 seen as an initial table, together with a monotonic function, transforming tables into tables.
 In "SQLite", an iterative step only has access to the \emph{delta} computed at the last
 step, one row at a time \cite{SQLite2025RecursiveCTEs}.%
@@ -63,7 +63,7 @@ Suppose we want to compute all nodes $v$ reachable from a node $u$,
 together with their minimal distance $d(u,v)$ from $u$.%
 \footnote{Either in a directed or "bidirected graph".}
 Because recursive CTE in "SQLite" do not have access to the whole table computed so far, the only way to compute this is recursively computing all pairs $(v,d)$ where $v$ is reachable from $v$ by a path of length $d$, add the constraint that $d$ must be smaller than the number of nodes to ensure termination, and then aggregate to only keep the minimal distances. The size of the intermediate table---all pairs $(v,d)$---is hence quadratic, while it could have been linear if we had access to the whole table computed so far.
-PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation},which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
+\chacha{delete the remainder as it was already stated above} PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation},which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
 in our benchmark.
 
 \paragraph*{DuckDB's solution.} DuckDB fixes this issue in the SQL
@@ -223,7 +223,7 @@ Neo4j's GDS library extends Neo4j with procedural graph algorithms: we hence
 consider it to be a hybrid solution between graph databases and procedural algorithms. For instance, we implement the "reachability between annotations query" by defining, in Cypher, a subgraph (that depends on the "blocked annotations") and a weight function over edges (depending on the sequence length of an incident "unitig"), and then calling Dijkstra's algorithm on this weighted graph. Similarly, the "bicoloured bubbles query" eventually calls Yen's algorithm to obtain all paths of interest.
 
 \paragraph*{NetworkX/SQLite}
-In light of Neo4j's GDS library, we decided to include a home-made hybrid solution that mixes database technology and graph algorithm, for the sake of comparison. Like GDS/Neo4j, the graph is stored in a database (SQLite in out case), and we run procedural graph algorithm on top of it. In our case, we use
+In light of Neo4j's GDS library, we decided to include a home-made hybrid solution that mixes database technology and graph algorithm, for the sake of comparison. Like GDS/Neo4j, the graph is stored in a database (SQLite in our case), and we run procedural graph algorithm on top of it. In our case, we use
 Python, and its NetworkX's library \cite{HagbergSchultSwart2008NetworkX}. We call this solution
 \AP""NetworkX/SQLite"": in practice, it consists of a Python class representing
 graphs, that reads from a SQLite database, and implements a few methods
