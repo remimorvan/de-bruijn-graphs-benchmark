@@ -1,10 +1,10 @@
 """Prints each engine's slowness in benchmark runs: Q1, median and Q3 of its
 time / the optimal time, over all graphs, queries and parameter instances. The
-optimal time of an instance is the least time an engine finished it in, a
-compiled engine's execution time alone left out; instances no engine finished
-are left out. Failures rank above every ratio; a quartile on a failure is all
-the engine's failure kinds. A compiled engine (Soufflé) also gets a row for its
-execution times alone. An instance in several runs is taken from the last of
+optimal time of an instance is the least time an engine finished it in, the
+NetworkX engines and a compiled engine's execution time alone left out;
+instances none of the others finished are left out. Failures rank above every
+ratio; a quartile on a failure is all the engine's failure kinds. A compiled
+engine (Soufflé) also gets a row for its execution times alone. An instance in several runs is taken from the last of
 them on the command line. In LaTeX, one line per engine (2 significant digits);
 in CSV, raw ratios and each failure kind's count.
 
@@ -35,6 +35,8 @@ EXPORT_FAILURES = {"TIMEOUT": "EXPORT_TIMEOUT", "OOM": "EXPORT_OOM", "MEMLIMIT":
 NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 IGNORED = ("SKIPPED",)
 QUARTILES = (0.25, 0.5, 0.75)
+# engines whose times are not candidates for the optimal time
+NOT_OPTIMAL = ("nx_sqlite_signed", "nx_sqlite_signed_ram")
 # the row of a compiled engine's execution times alone
 EXECUTION = "{} (execution)"
 
@@ -111,10 +113,11 @@ def read_runs(runs: list[Path]) -> dict[str, dict[Instance, Value]]:
 
 
 def optimal(values: dict[str, dict[Instance, Value]]) -> dict[Instance, float]:
-    """Each instance some engine finished -> the least time it was finished in, execution rows left out."""
+    """Each instance an engine finished -> the least time it was finished in, NOT_OPTIMAL engines and
+    execution rows left out (so an instance only they finished has none)."""
     best: dict[Instance, float] = {}
     for engine, by_instance in values.items():
-        if engine.endswith(EXECUTION.format("")):
+        if engine in NOT_OPTIMAL or engine.endswith(EXECUTION.format("")):
             continue
         for instance, v in by_instance.items():
             if not isinstance(v, str):
@@ -123,7 +126,7 @@ def optimal(values: dict[str, dict[Instance, Value]]) -> dict[Instance, float]:
 
 
 def ratios(by_instance: dict[Instance, Value], best: dict[Instance, float]) -> list[Value]:
-    """time / optimal time of each instance some engine finished, failures as they are."""
+    """time / optimal time of each instance with an optimal time, failures as they are."""
     return [v if isinstance(v, str) else max(v, 1.0) / best[i] for i, v in by_instance.items() if i in best]
 
 
@@ -181,6 +184,9 @@ def table(runs: list[Path]) -> list[tuple[str, int, list[Value], dict[str, int]]
     values = read_runs(runs)
     names = engine_names(set(values))
     best = optimal({key: values[key] for key, _ in names})
+    if not best:
+        print("slowness: no instance finished by an engine that may be optimal, so the table is empty",
+              file=sys.stderr)
     rows = []
     for key, name in names:
         rs = ratios(values[key], best)

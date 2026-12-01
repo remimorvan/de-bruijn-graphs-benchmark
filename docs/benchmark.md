@@ -230,10 +230,11 @@ output directory, as `database_sizes.tex` and `database_sizes.csv`.
 
 `venv/bin/python utils/slowness.py {csv,latex} ../results/<run>...` prints
 each engine's slowness: Q1, median and Q3 of its time divided by the optimal
-time (the least time any engine finished the instance in, Soufflé's execution
-time alone left out), over all graphs, queries and parameter instances that
-some engine finished. A failure (timeout, out of memory, not implemented, not
-expressible, …) ranks above every ratio; a quartile falling on one shows all
-the engine's failure kinds. Soufflé gets two rows: its total time and its
+time (the least time any engine finished the instance in, both NetworkX/SQLite
+engines and Soufflé's execution time alone left out), over all graphs, queries
+and parameter instances that one of those engines finished; NetworkX/SQLite's
+ratios can thus be below 1. A failure (timeout, out of memory, not implemented,
+not expressible, …) ranks above every ratio; a quartile falling on one shows
+all the engine's failure kinds. Soufflé gets two rows: its total time and its
 execution time alone. In LaTeX, one line per engine, 2 significant digits; in
 CSV, raw ratios and each failure kind's count.
