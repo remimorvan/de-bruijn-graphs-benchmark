@@ -1,8 +1,58 @@
 \section{Datasets}
 \label{sec:data}
 
-\begin{table*}[htbp]
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\columnwidth}{@{}
+    >{\raggedright\arraybackslash}p{.40\columnwidth}
+    >{\raggedright\arraybackslash}X@{}}
+    \hline
+    \textbf{Collection / reference} & \textbf{Other genomes and studies} \\
+    \hline
+    \textbf{SARS-CoV-2}\newline
+    Wuhan-Hu-1~\cite{WuZhaoYuEtAl2020Coronavirus}\newline
+    \href{https://www.ncbi.nlm.nih.gov/nuccore/NC_045512.2}{\texttt{NC\_045512.2}}
+    & GenBank accessions in \texttt{genomes.tsv.gz}, via
+      \href{https://www.ncbi.nlm.nih.gov/datasets/docs/v2/api/rest-api/}{NCBI Datasets}~\cite{Nawrocki2023GenBank}. \\[.4ex]
 
+    \textbf{Human}\newline
+    GRCh38 (no ALT)~\cite{SchneiderGravesLindsayHoweEtAl2017GRCh38}\newline
+    \href{https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz}{\texttt{GCA\_000001405.15}}
+    & HPRC HG002 Q100 v1.1 assemblies
+      (\href{https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.mat_MT.PanSN.fa.gz}{maternal}
+      and \href{https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.pat.PanSN.fa.gz}{paternal})~\cite{HansenDwarshuisJiEtAl2026HG002}. \\[.4ex]
+
+    \textbf{Bread wheat}\newline
+    Chinese Spring v2.1~\cite{ZhuWangRimbertEtAl2021ChineseSpring}\newline
+    \href{https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_018294505.1/}{\texttt{GCF\_018294505.1}}
+    & Other cultivar accessions are listed in \texttt{ASSEMBLIES} in
+      \texttt{build\_wheat\_chr.sh}~\cite{WalkowiakGaoMonatEtAl2020Wheat}. \\[.4ex]
+
+    \textbf{Barley}\newline
+    Morex V3\newline
+    \href{https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_904849725.1/}{\texttt{GCF\_904849725.1}}
+    & 75 lines in BioProjects
+      \href{https://www.ncbi.nlm.nih.gov/bioproject/PRJEB57567}{\texttt{PRJEB57567}} and
+      \href{https://www.ncbi.nlm.nih.gov/bioproject/PRJEB58554}{\texttt{PRJEB58554}}~\cite{JayakodiLuPidonEtAl2024Barley}. \\
+    \hline
+  \end{tabularx}
+  \caption{Reference genomes and data sources for the four collections.}
+  \label{tab:genome-access}
+\end{table}
+
+We use four "pangenomes", each with an annotated reference genome for locating genes and additional genomes for studying within-species variation (Table~\ref{tab:genome-access}).
+The SARS-CoV-2 reference spans about 30,000 bases. We selected up to 32 768 complete viral genomes shared by laboratories worldwide during the pandemic.
+The human (\textit{Homo sapiens}) collection comprises the 3.1-billion-base GRCh38 reference, assembled from several donors, and the maternal and paternal assemblies of one individual, HG002.
+Barley (\textit{Hordeum vulgare}) combines a 4.2-billion-base reference with broad sampling across 76 wild and domesticated lines. Bread wheat (\textit{Triticum aestivum}) has the largest reference at 14.6 billion bases and includes three cultivars, one of which is the reference, Chinese Spring.
+Crop pangenomes support studies of traits such as pest resistance and nutritional value.
+
+We use the Vizitig software~\cite{DegardinsPapermanMarchet2026Vizitig} to build bidirected "compacted coloured de Bruijn graphs" from the genomes, and represent in \Cref{table:db-sizes} structural information on these graphs.
+
+\begin{table*}[htbp]
+\centering
+\small
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
  & \multicolumn{3}{c}{SARS-CoV-2, number of genomes} & \multicolumn{1}{c}{Human, 3 gnm} & \multicolumn{1}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 76 gnm} \\
@@ -20,65 +70,18 @@ sequences {\footnotesize (total bp)} & 164\,k & 863\,k & 3.04\,M & 329\,M & 1.75
 Sizes {\footnotesize (in GB)} &  &  &  &  &  &  \\
 Original graph {\footnotesize (built with Vizitig \cite{DegardinsPapermanMarchet2026Vizitig})} & 0.012 & 1.00 & 39.3 & 3.94 & 28.2 & 255 \\
 CSV size & 0.003 & 0.275 & 11.8 & 1.37 & 11.6 & 83.7 \\
-SQLite, bidirected {\footnotesize (used by SQLite)} & 0.003 & 0.260 & 9.93 & 1.02 & 7.70 & 65.6 \\
-SQLite, signed {\footnotesize (used by NetworkX/SQLite)} & 0.003 & 0.260 & 9.93 & 1.12 & 7.39 & 64.6 \\
-DuckDB & 0.003 & 0.063 & 3.61 & 0.834 & 4.35 & 16.1 \\
-DuckPGQ & 0.003 & 0.033 & 0.294 & 0.278 & 1.76 & 7.52 \\
-LadybugDB & 0.006 & 0.044 & 1.58 & 1.39 & 10.9 & 33.0 \\
-Neo4j & 0.007 & 0.145 & 5.29 & 2.98 & 24.2 & 92.7 \\
-Virtuoso & 0.067 & 1.21 & OOM & 3.24 & 24.1 & OOM \\
-QLever & 0.010 & 0.805 & 32.2 & 1.42 & 12.7 & 164 \\
-Soufflé & 0.003 & 0.273 & 11.8 & 0.900 & 6.19 & 68.3 \\
+% SQLite, bidirected {\footnotesize (used by SQLite)} & 0.003 & 0.260 & 9.93 & 1.02 & 7.70 & 65.6 \\
+% SQLite, signed {\footnotesize (used by NetworkX/SQLite)} & 0.003 & 0.260 & 9.93 & 1.12 & 7.39 & 64.6 \\
+% DuckDB & 0.003 & 0.063 & 3.61 & 0.834 & 4.35 & 16.1 \\
+% DuckPGQ & 0.003 & 0.033 & 0.294 & 0.278 & 1.76 & 7.52 \\
+% LadybugDB & 0.006 & 0.044 & 1.58 & 1.39 & 10.9 & 33.0 \\
+% Neo4j & 0.007 & 0.145 & 5.29 & 2.98 & 24.2 & 92.7 \\
+% Virtuoso & 0.067 & 1.21 & OOM & 3.24 & 24.1 & OOM \\
+% QLever & 0.010 & 0.805 & 32.2 & 1.42 & 12.7 & 164 \\
+% Soufflé & 0.003 & 0.273 & 11.8 & 0.900 & 6.19 & 68.3 \\
 \bottomrule
 \end{tabular}%
 \vspace{1em}
-\caption{Structural parameters of the graphs (above) and database sizes (below, in GB) of the six graphs of the benchmark.}
+\caption{Structural parameters of the graphs (above) and some database sizes (below, in GB) of the six graphs of the benchmark.}
 \label{table:db-sizes}
 \end{table*}
-
-\caca{We use four pangenomes, each with an annotated reference genome for locating genes and additional genomes for studying within-species variation (Table~\ref{tab:genome-access}).
-The SARS-CoV-2 reference spans about 30,000 bases. We selected up to 999,999 complete viral genomes shared by laboratories worldwide during the pandemic.
-The human (\textit{Homo sapiens}) collection comprises the 3.1-billion-base GRCh38 reference, assembled from several donors, and the maternal and paternal assemblies of one individual, HG002.
-Barley (\textit{Hordeum vulgare}) combines a 4.2-billion-base reference with broad sampling across 76 wild and domesticated lines. Bread wheat (\textit{Triticum aestivum}) has the largest reference at 14.6 billion bases and includes three cultivars, one of which is the reference, Chinese Spring.
-Crop pangenomes support studies of traits such as pest resistance and nutritional value.}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Reference genomes and data sources for the four collections.}
-  \label{tab:genome-access}
-  \small
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabularx}{\columnwidth}{@{}
-    >{\raggedright\arraybackslash}p{.40\columnwidth}
-    >{\raggedright\arraybackslash}X@{}}
-    \hline
-    \textbf{Collection / reference} & \textbf{Other genomes and studies} \\
-    \hline
-    \textbf{SARS-CoV-2}\newline
-    Wuhan-Hu-1~\cite{WuZhaoYuEtAl2020Coronavirus}\newline
-    \href{https://www.ncbi.nlm.nih.gov/nuccore/NC_045512.2}{\texttt{NC\_045512.2}}
-    & GenBank accessions in \texttt{genomes.tsv.gz}, via
-      \href{https://www.ncbi.nlm.nih.gov/datasets/docs/v2/api/rest-api/}{NCBI Datasets}~\cite{Nawrocki2023GenBank}. \\[.4ex]
-
-    \textbf{Human}\newline
-    GRCh38~\cite{SchneiderGravesLindsayHoweEtAl2017GRCh38}\newline
-    \href{https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz}{\texttt{GCA\_000001405.15}}
-    & HPRC HG002 Q100 v1.1 assemblies
-      (\href{https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.mat_MT.PanSN.fa.gz}{maternal}
-      and \href{https://human-pangenomics.s3.amazonaws.com/working/HPRC_PLUS/HG002/assemblies/Q100/pansn/hg002v1.1.pat.PanSN.fa.gz}{paternal})~\cite{HansenDwarshuisJiEtAl2026HG002}. \\[.4ex]
-
-    \textbf{Barley}\newline
-    Morex V3\newline
-    \href{https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_904849725.1/}{\texttt{GCF\_904849725.1}}
-    & 75 lines in BioProjects
-      \href{https://www.ncbi.nlm.nih.gov/bioproject/PRJEB57567}{\texttt{PRJEB57567}} and
-      \href{https://www.ncbi.nlm.nih.gov/bioproject/PRJEB58554}{\texttt{PRJEB58554}}~\cite{JayakodiLuPidonEtAl2024Barley}. \\[.4ex]
-
-    \textbf{Bread wheat}\newline
-    Chinese Spring v2.1~\cite{ZhuWangRimbertEtAl2021ChineseSpring}\newline
-    \href{https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_018294505.1/}{\texttt{GCF\_018294505.1}}
-    & Other cultivar accessions are listed in \texttt{ASSEMBLIES} in
-      \texttt{build\_wheat\_chr.sh}~\cite{WalkowiakGaoMonatEtAl2020Wheat}. \\
-    \hline
-  \end{tabularx}
-\end{table}
