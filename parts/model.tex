@@ -16,7 +16,7 @@ This is however the best representation we have of genomes.
 
 Another sensible\ioiofn{Sinsible is not enough; it should also be used by bioinformaticians} way of representing genomic information is "via" the "de Bruijn graph", defined as follows.
 Fix \AP$\intro*\k \in \Npp$, and a set $\contigs \subseteq \alphabet^{\geq \k}$ of "contigs" of length at least $\k$.
-A $\k$-mer from $\contigs$ is a word $w \in \alphabet^{k}$ of length $k$ that appears as a (contiguous) subword of some contig in $\contigs$. 
+A \AP""$\k$-mer"" from $\contigs$ is a word $w \in \alphabet^{k}$ of length $k$ that appears as a (contiguous) subword of some contig in $\contigs$. 
 %
 %We associate to each "contig" $u \in \contigs$ a set of \AP""$\k$-mers"", consisting of all contiguous subwords of $u$ of length $\k$.
 % The set of \reintro{$\k$-mers} of a set of "contigs" is then the union of all the "$\k$-mers" of the individual "contigs".
@@ -100,7 +100,7 @@ Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
 We saw that paths in directed de Bruijn graphs represent genetic (sub-)sequences. 
 However, DNA sequences are double-stranded: each nucleotid is chemically bound to its complementary one.
-In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of "$\alphabet^{+}$", where $\rc{u}$ is the reverse complement of $u$. 
+In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of $\alphabet^{+}$, where $\rc{u}$ is the reverse complement of $u$. 
 More formally, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
 \[
 \begin{cases*}
@@ -145,7 +145,7 @@ In what follows we define general bidirected graphs, which can be easily extende
 %
 %-------
 
-A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of "bidirected edges" \AP$\intro*\edges{\+G}$ of the from $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
+A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of ""bidirected edges"" \AP$\intro*\edges{\+G}$ of the from $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
 (resp. ""right sign"") of the edge. We denote by \AP $u \intro*\edge{st} v$ such a quadruple.
 We moreover require that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ is the non-trivial permutation over $\set{+,-}$. 
 A \AP""bidirected path"" is a sequence

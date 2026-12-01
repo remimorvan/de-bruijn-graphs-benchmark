@@ -1,0 +1,43 @@
+% ---
+% Engines
+% ---
+
+\knowledge{notion}
+ | SQLite
+
+\knowledge{notion}
+ | DuckDB
+
+\knowledge{notion}
+ | PostgreSQL
+
+\knowledge{notion}
+ | Virtuoso
+
+\knowledge{notion}
+ | QLever
+
+\knowledge{notion}
+ | Neo4j
+
+\knowledge{notion}
+ | LadybugDB
+ | LBug
+
+\knowledge{notion}
+ | NetworkX/SQLite
+
+\knowledge{notion}
+ | subsumption
+
+% ---
+% Comparison criteria
+% ---
+
+\knowledge{notion}
+ | Slowness
+
+\knowledge{notion}
+ | Scalability
+ | Scalable
+ | scale

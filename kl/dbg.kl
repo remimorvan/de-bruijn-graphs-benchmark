@@ -36,6 +36,7 @@
 
 \knowledge{notion}
  | annotations
+ | annotation
  | annotated
 
 \knowledge{notion}
@@ -48,6 +49,8 @@
 
 \knowledge{notion}
  | coloured bidirected graph
+ | Coloured bidirected graphs
+ | pangenome graphs
 
 \knowledge{notion}
  | signs
@@ -68,6 +71,10 @@
  | Bidirected paths
 
 \knowledge{notion}
+ | signed bigraph
+ | signed graph
+
+\knowledge{notion}
  | $(d,d')$-coloured path
 
 \knowledge{notion}
@@ -83,6 +90,7 @@
  | DBG
  | DBGs
  | Directed de Bruijn graphs
+ | de Bruijn graphs
 
 \knowledge{notion}
  | Compacted de Bruijn graph

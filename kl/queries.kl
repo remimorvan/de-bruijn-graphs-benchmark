@@ -6,6 +6,7 @@
 \knowledge{notion}
  | blocking annotations
  | blocking annotation
+ | blocked annotations
 
 \knowledge{notion}
  | simple bubble query
@@ -13,6 +14,9 @@
 
 \knowledge{notion}
  | bicoloured bubble
+ | bicoloured bubbles
 
 \knowledge{notion}
  | bicoloured bubble query
+ | bicoloured bubbles query
+ | bicoloured bubbles@query

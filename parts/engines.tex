@@ -26,9 +26,9 @@ with the following tables:
 	\item a two-column table to assign annotation ids to nodes.
 \end{itemize}
 
-\paragraph*{Engines.} We benchmark "SQLite"---a transactional, light and embedded SQL-based engine---
-as well as "DuckDB", which is also embedded but analytical.
-While an obvious choice, "PostgreSQL" was not included, mostly because (1) it is transactional,
+\paragraph*{Engines.} We benchmark \AP""SQLite""---a transactional, light and embedded SQL-based engine---
+as well as \AP""DuckDB"", which is also embedded but analytical.
+While an obvious choice, \AP""PostgreSQL"" was not included, mostly because (1) it is transactional,
 and so we do not expect it to be as efficient as an analytical engine, and (2) it shares the same issue that "SQLite" has regarding recursion, which we 
 discuss in the next paragraph.
 Notably, while we did not add any index in
@@ -40,7 +40,7 @@ We removed key constraints for DuckDB because it prevents it from spilling ``ART
 
 \paragraph*{Query implementation.}
 The main subtlety for implementing our queries is to express the notion
-of "bidirected paths" in "SQL". This can only be done via recursive queries.
+of "bidirected paths" in SQL. This can only be done via recursive queries.
 To compute the bidirected paths from a node $u$,
 we recursively compute a set of pairs of nodes and "signs". The
 table/set is initialised as $\set{\tup{u,+}, \tup{u,-}}$, and iteratively, we
@@ -131,7 +131,7 @@ It makes this type hardly usable, and so we use the same trick as in SQLite to r
 and use string functions to mimic list concatenation and membership.
 
 \paragraph*{Other Engines?}
-As we will see in \Cref{sec:results}, Soufflé Unfortunately does not "scale":
+As we will see in \Cref{sec:results}, Soufflé unfortunately does not "scale":
 its working table must fit in memory. Unfortunately,
 no largely-used Datalog engine can both (1) spill to disk and
 (2) have a subsumption-like mechanism. For instance CozoDB \cite{Hu2023CozoDB} can aggregate along semi-lattices to ensure finiteness, but intermediate results must be held in memory ; Logica \cite{SkvortsovXiaLudascher2024Logica} transpiles Datalog to SQL, and so can spill on disk if the SQL engine can---such as SQLite or PostgreSQL---, but has no clean way of handling infinite results---it forces finiteness by bounding the number of steps allowed in recursion. We hence decided to restrict the benchmark to a single
@@ -148,7 +148,7 @@ They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are re
 More precisely, the "bidirected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
-We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and "QLever"\footnote{version 0.6.0} \cite{BastBuchhold2017QLever} .
+We benchmark the SPARQL-based engines \AP""Virtuoso""\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and ""QLever""\footnote{version 0.6.0} \cite{BastBuchhold2017QLever} .
 While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubble", as both queries need to check conditions on the intermediate nodes of a path, which is 
 beyond the expressivity of property paths.
@@ -174,9 +174,9 @@ In Virtuoso, we explored different equivalent formulations of the query until we
 \subsection{Property Graphs}
 
 \paragraph*{Engines.}
-We benchmark Neo4j (Community Edition), the most popular property graph
+We benchmark \AP""Neo4j"" (Community Edition), the most popular property graph
 engine, which introduced the Cypher language \cite{FrancisGreenGuagliardoEtAl2018Cypher}. Since Neo4j is transactional, we
-also include an analytical engine, LadybugDB \cite{LadybugDB2026GraphDatabase}, which is derived from the unmaintained engine Kùzu \cite{FengJinChenEtAl2023Kuzu}.
+also include an analytical engine, \AP""LadybugDB"" \cite{LadybugDB2026GraphDatabase}, which is derived from the unmaintained engine Kùzu \cite{FengJinChenEtAl2023Kuzu}.
 
 \paragraph*{Cypher \& Compositionality.}
 Cypher, as many graph languages, lacks compositionality.
@@ -201,12 +201,12 @@ every node $u$ is duplicated into two nodes $\tup{u,+}$ and $\tup{u,-}$,
 and "bidirected edges" $u \edge{st} v$ become directed edges
 $\tup{u, s} \to \tup{t,v}$. This way, there is a "bidirected path"
 from $u$ to $v$ "iff" there exists signs $s, t \in \set{+,-}$
-"st" there is a "directed path" from $\tup{u,s}$ to $\tup{v,t}$
+"st" there is a directed path from $\tup{u,s}$ to $\tup{v,t}$
 in the "signed graph". Paths can hence be expressed as projections
 of a single Kleene star. We mimic this Kleene star in LBug
 using the same trick as for SQLite: we use a graph-depending upper bound to mimic unbounded recursion.
 
-From there, the "reachability between annotation query" becomes expressible
+From there, the "reachability between annotations query" becomes expressible
 in "LBug": we consider paths in the "signed graph", filter-out on the fly
 the paths that do not respect the constraint, and ask for
 \texttt{WSHORTEST} path satisfying these conditions.%
