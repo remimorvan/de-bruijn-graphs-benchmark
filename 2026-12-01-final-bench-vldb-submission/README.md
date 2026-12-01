@@ -10,6 +10,9 @@ rows removed (from `time.csv`, `result.csv`, `errors.log`, `export.csv`, `export
   7093779 (barley, chr01) and 7093784 (covid 32768), which time the per-query materialized view;
 - LadybugDB in 7071994 (barley: failed export), replaced by 7085815.
 
+In `time.csv`, `NOT_IMPLEMENTED` was renamed `NOT_EXPRESSIBLE` (user decision): bicoloured_bubbles on Virtuoso and
+QLever, 72 rows.
+
 | graph | runs |
 |---|---|
 | covid 128 | 7093783 (all engines) |
