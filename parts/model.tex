@@ -8,13 +8,9 @@ This section introduces the data structure we want to query, namely pangenome gr
 
 \subsection{de Bruijn Graphs}
 
-The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides, whose set we denote by $\intro*\alphabet \defeq \{A,T,G,C\}$.
-The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and/or repeated pieces of it, possibly containing sequencing errors.
-Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
-This is however the best representation we have of genomes.
+An individual's \AP""genome"" comprises one or more nucleotide sequences over the alphabet $\intro*\alphabet \defeq \{A,T,G,C\}$. Sequencing produces fragments of the original sequences that can overlap or contain errors. Assembly algorithms combine these fragments into a set $\intro*\contigs$ of ""contigs""---non-empty words $u \in \alphabet^+$ that together may cover only part of the genome but remain the best representation we have.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 
-A sensible way of representing genomic information used in bioinformatics is "via" the "de Bruijn graph",
-defined as follows.
+We use the "de Bruijn graph", a standard representation of genomic sequences in bioinformatics, defined as follows.
 Fix \AP$\intro*\k \in \Npp$, and a set $\contigs \subseteq \alphabet^{\geq \k}$ of "contigs" of length at least $\k$.
 A \AP""$\k$-mer"" from $\contigs$ is a word $w \in \alphabet^{\k}$ of length $\k$ that appears as a (contiguous) subword of some contig in $\contigs$. 
 %
