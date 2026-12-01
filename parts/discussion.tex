@@ -127,5 +127,6 @@ First, we consider three criteria on the syntax and semantics of the query langu
 	(2) for every engine, compute the list of <query time / optimal query time>, ranging over queries, graph and parameters. If x is an error or timeout, then x/y = x
 	(3) order this list by time, with failures above all
 	(4) return the median value, Q1 and Q3. If one of these values mixes failures, print all failures types.
+	NetworkX is not considered to be a contender for the optimal query time, neither is the execution-only version of Soufflé (only the compilation + execution).
 	\itemAP ""Scalability"": can the engine spill on disk if the working table does not fit in memory. Same for DB export. For DuckDB: everything can spill but indexes, see \url{https://github.com/duckdb/duckdb/issues/16229}: we had to remove indexes for the export not to OOM on Barley.
 \end{itemize}
