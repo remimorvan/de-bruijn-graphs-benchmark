@@ -4,46 +4,48 @@
 \chacha{TODO (version journal ou maintenant): faire des cgroup avec mémoire décroissante. Executer barley sur chaque moteur. Noter à partir de quelle quantité de mémoire le moteur OOM. C'est une mesure quantitative de "scalable".}
 
 \begin{table*}[ht]
-\begin{tabular}{@{}llccccc@{}}
+\begin{tabular}{@{}llccccccc@{}}
 	\toprule
 	\multirow{2}{*}{Language} &
 		\multirow{2}{*}{Engine} &
 		\multirow{2}{*}{Declarative} &
 		Homogeneous &
 		Native arrays &
-		\multirow{2}{*}{"Slowness"} &
+		\multicolumn{3}{c}{"Slowness"} &
 		\multirow{2}{*}{"Scalable"} \\
+	\cmidrule(lr){6-8}
 	& & &
 		input and output &
-		or path type & & \\
+		or path type &
+		Q1 & median & Q3 & \\
 	\midrule
 	\multirow{2}{*}{SQL} &
 		SQLite &
 		\bad{in theory, but} &
 		\multirow{2}{*}{\yes} &
 		\no &
-		&
+		1.3 & 25 & T &
 		\\
 	&
-		DuckDB &
+		DuckDB 2.0 &
 		\bad{not in practice} &
 		&
 		\yes &
-		&
+		1.0 & 1.2 & 4.1 &
 		\\
 	\multirow{2}{*}{Datalog} &
 		Soufflé &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
-		&
+		65 & 120 & 640 &
 		\\
 	&
 		Soufflé (execution only) &
 		&
 		&
 		&
-		&
+		1.6 & 22 & 120 &
 		\\
 	\midrule
 	SQL/PGQ &
@@ -51,7 +53,7 @@
 		\yes &
 		? &
 		\yes &
-		&
+		3.2 & 49 & T/NE &
 		\\
 	\midrule
 	\multirow{2}{*}{SPARQL} &
@@ -59,28 +61,28 @@
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
 		\multirow{2}{*}{\no} &
-		&
+		\multicolumn{3}{c}{M/EM/NE} &
 		\\
 	&
 		QLever &
 		&
 		&
 		&
-		&
+		\multicolumn{3}{c}{T/M/NE} &
 		\\
 	\multirow{2}{*}{Cypher} &
 		LadybugDB &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
 		\multirow{2}{*}{\yes} &
-		&
+		16 & 2\,500 & T/M &
 		\\
 	&
 		Neo4j &
 		&
 		&
 		&
-		&
+		8.5 & 350 & T/M &
 		\\
 	\midrule
 	GDS/Cypher &
@@ -88,16 +90,16 @@
 		\no &
 		\no &
 		\yes &
-		&
+		18 & 120 & 290 &
 		\\
 	NetworkX/SQL &
 		Python/SQLite &
 		\no &
 		\no &
 		\yes &
-		&
+		0.20 & 1.0 & 5.0 &
 		\\
 	\bottomrule
 \end{tabular}
-\caption{foobar}
+\caption{foobar. Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE). Failures are ordered above all query times when computing the statistics.}
 \end{table*}
