@@ -3,63 +3,32 @@
 
 \begin{table*}[htbp]
 
-\begin{tabular}{lrrr}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
- & \multicolumn{3}{c}{SARS-CoV-2, number of genomes} \\
-\cmidrule(lr){2-4}
- & \makebox[6.5em][r]{128} & \makebox[6.5em][r]{2\,048} & \makebox[6.5em][r]{32\,768} \\
+ & \multicolumn{3}{c}{SARS-CoV-2, number of genomes} & \multicolumn{1}{c}{Human, 3 gnm} & \multicolumn{1}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 76 gnm} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-5} \cmidrule(lr){6-6} \cmidrule(lr){7-7}
+ & 128 & 2\,048 & 32\,768 & chr 1 & chr 3B & chr 1H \\
 \midrule
-Counts &  &  &  \\
-nodes & 3.30\,k & 20.2\,k & 69.9\,k \\
-edges & 8.91\,k & 58.6\,k & 251\,k \\
-diameter (lower bound) & 2.44\,k & 3.91\,k & 2.31\,k \\
-colourings & 241\,k & 21.5\,M & 819\,M \\
-annotations & 6.35\,k & 37.3\,k & 89.5\,k \\
-sequences (total bp) & 164\,k & 863\,k & 3.04\,M \\
+Counts &  &  &  &  &  &  \\
+nodes & 3.30\,k & 20.2\,k & 69.9\,k & 3.78\,M & 39.6\,M & 106\,M \\
+edges & 8.91\,k & 58.6\,k & 251\,k & 12.1\,M & 123\,M & 331\,M \\
+diameter {\footnotesize (lower bound)} & 2.44\,k & 3.91\,k & 2.31\,k & 711 & 695 & 1.41\,k \\
+colourings & 241\,k & 21.5\,M & 819\,M & 9.91\,M & 100\,M & 3.75\,G \\
+annotations & 6.35\,k & 37.3\,k & 89.5\,k & 11.2\,M & 500\,k & 961\,k \\
+sequences {\footnotesize (total bp)} & 164\,k & 863\,k & 3.04\,M & 329\,M & 1.75\,G & 4.25\,G \\
 \midrule
-Sizes (in GB) &  &  &  \\
-Original graph \caca{(built with Vizitig \cite{DegardinsPapermanMarchet2026Vizitig})}& 0.012 & 1.00 & 39.3 \\
-CSV size & 0.003 & 0.275 & 11.8 \\
-SQLite, bidirected & 0.003 & 0.260 & 9.93 \\
-SQLite, signed & 0.003 & ? & ? \\
-DuckDB & 0.003 & ? & ? \\
-DuckPGQ & 0.003 & ? & ? \\
-LadybugDB & 0.006 & ? & ? \\
-Neo4j & 0.007 & 0.145 & ? \\
-Virtuoso & 0.067 & ? & ? \\
-QLever & 0.010 & ? & 32.2 \\
-Soufflé & 0.003 & ? & ? \\
-\bottomrule
-\end{tabular}%
-
-\bigskip
-
-\begin{tabular}{lrrr}
-\toprule
- & \multicolumn{1}{c}{Human, 3 gnm} & \multicolumn{1}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 76 gnm} \\
-\cmidrule(lr){2-2} \cmidrule(lr){3-3} \cmidrule(lr){4-4}
- & \makebox[6.5em][r]{chr 1} & \makebox[6.5em][r]{chr 3B} & \makebox[6.5em][r]{chr 1H} \\
-\midrule
-Counts &  &  &  \\
-nodes & 3.78\,M & 39.6\,M & 106\,M \\
-edges & 12.1\,M & 123\,M & 331\,M \\
-diameter (lower bound) & 711 & 695 & 1.41\,k \\
-colourings & 9.91\,M & 100\,M & 3.75\,G \\
-annotations & 11.2\,M & 500\,k & 961\,k \\
-sequences (total bp) & 329\,M & 1.75\,G & 4.25\,G \\
-\midrule
-Sizes (in GB) &  &  &  \\
-Vizitig & 3.94 & 28.2 & 255 \\
-CSV size & 1.37 & 11.6 & 83.7 \\
-SQLite, bidirected & 1.02 & 7.70 & 65.6 \\
-SQLite, signed & ? & ? & ? \\
-DuckDB & ? & ? & ? \\
-DuckPGQ & ? & ? & ? \\
-LadybugDB & ? & ? & ? \\
-Neo4j & ? & 24.2 & ? \\
-Virtuoso & ? & ? & ? \\
-QLever & 1.42 & ? & 164 \\
-Soufflé & ? & ? & ? \\
+Sizes {\footnotesize (in GB)} &  &  &  &  &  &  \\
+Original graph {\footnotesize (built with Vizitig \cite{DegardinsPapermanMarchet2026Vizitig})} & 0.012 & 1.00 & 39.3 & 3.94 & 28.2 & 255 \\
+CSV size & 0.003 & 0.275 & 11.8 & 1.37 & 11.6 & 83.7 \\
+SQLite, bidirected {\footnotesize (used by SQLite)} & 0.003 & 0.260 & 9.93 & 1.02 & 7.70 & 65.6 \\
+SQLite, signed {\footnotesize (used by NetworkX/SQLite)} & 0.003 & 0.260 & 9.93 & 1.12 & 7.39 & 64.6 \\
+DuckDB & 0.003 & 0.063 & 3.61 & 0.834 & 4.35 & 16.1 \\
+DuckPGQ & 0.003 & 0.033 & 0.294 & 0.278 & 1.76 & 7.52 \\
+LadybugDB & 0.006 & 0.044 & 1.58 & 1.39 & 10.9 & 33.0 \\
+Neo4j & 0.007 & 0.145 & 5.29 & 2.98 & 24.2 & 92.7 \\
+Virtuoso & 0.067 & 1.21 & OOM & 3.24 & 24.1 & OOM \\
+QLever & 0.010 & 0.805 & 32.2 & 1.42 & 12.7 & 164 \\
+Soufflé & 0.003 & 0.273 & 11.8 & 0.900 & 6.19 & 68.3 \\
 \bottomrule
 \end{tabular}%
 
