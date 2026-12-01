@@ -12,7 +12,7 @@
 		\multirow{2}{*}[-2.2pt]{\begin{tabular}{@{}c@{}}Homog.\\in and out\end{tabular}} &
 		\multirow{2}{*}[-2.2pt]{\begin{tabular}{@{}c@{}}Native\\arrays/paths\end{tabular}} &
 		\multicolumn{3}{c}{"Slowness" (bubbles)} &
-		\multicolumn{3}{c}{"Slowness" (reach.)} &
+		\multicolumn{3}{c}{"Slowness" (reachability)} &
 		\multirow{2}{*}[-2.2pt]{"Scalable"} \\
 	\cmidrule(lr){6-8} \cmidrule(lr){9-11}
 	& & & & &
@@ -21,14 +21,14 @@
 	\midrule
 	\multirow{2}{*}{SQL} &
 		SQLite &
-		\bad{\footnotesize{in theory, but}} &
+		\multirow{2}{*}{\bad{\footnotesize\begin{tabular}{@{}c@{}}in theory, but\\not in practice\end{tabular}}} &
 		\multirow{2}{*}{\yes} &
 		\no &
 		\valcol{1.3} & \valcol{12} & \valcol{25} & \valcol{1.3} & \valcol{16\,000} & \valcol{T} &
 		\yes \\
 	&
 		DuckDB 2.0 &
-		\bad{\footnotesize{not in practice}} &
+		&
 		&
 		\yes &
 		\valcol{1.0} & \valcol{1.2} & \valcol{2.3} & \valcol{1.0} & \valcol{1.3} & \valcol{5.4} &
