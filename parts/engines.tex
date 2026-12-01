@@ -100,7 +100,7 @@ The high expressivity and compositionality makes our queries
 quite easy to implement in Soufflé's Datalog, as is it built by design to succinctly
 express recursion. The main difficulty caused by recursion, namely the fact that there can be infinitely many results, is elegantly handled via the mechanism of "subsumption" \cite{Souffle2026Subsumption}. In short, \AP""subsumption"" generalizes
 the \texttt{USING KEY} mechanism of DuckDB's recursive queries: it expresses a 
-constraint of the form ``is some \caca{IF some je pense} tuple is added to a table, then remove any other 
+constraint of the form ``if some tuple is added to a table, then remove any other 
 tuple of a given shape''. For instance, in a directed graph schema,
 consider a binary intensional predicate \texttt{dist} meant to represent the pairs of nodes reachable from the node of id 0, together with its distnace to it.
 The program\\

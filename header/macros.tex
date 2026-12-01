@@ -143,3 +143,18 @@
 \newrobustcmd\bad[1]{\textcolor{mPink}{#1}}
 \newrobustcmd\yes{\good{yes}}
 \newrobustcmd\no{\bad{no}}
+
+% a slowness value, coloured \good up to 10, \bof up to 100, and \bad above or if not a number (thin spaces \, ignored)
+\ExplSyntaxOn
+\NewDocumentCommand\valcol{m}{
+	\tl_set:Nn \l_tmpa_tl {#1}
+	\tl_remove_all:Nn \l_tmpa_tl {\,}
+	\regex_match:nVTF { \A \d+ (\.\d*)? \Z } \l_tmpa_tl
+		{
+			\fp_compare:nNnTF {\l_tmpa_tl} > {100}
+				{\bad{#1}}
+				{\fp_compare:nNnTF {\l_tmpa_tl} > {10} {\bof{#1}} {\good{#1}}}
+		}
+		{\bad{#1}}
+}
+\ExplSyntaxOff
