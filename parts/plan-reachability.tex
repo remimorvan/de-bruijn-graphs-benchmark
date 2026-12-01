@@ -1,28 +1,7 @@
 \section{Case Study: Evaluation Strategies for Reachability}
 \label{sec:plan-reachability}
 
-In this section, we focus on the "reachability between annotations query",
-and look at \emph{how} the query is implemented by different planners---for
-declarative languages---, and \emph{why} it is implemented this way---for procedural languages. As we will see in the next section, these evaluation strategies largely determine the query times we observe.
-
-Two families of languages are benchmarked: \emph{declarative} ones---the languages describe \emph{what} should be computed---and \emph{procedural} ones---that describe \emph{how} the result should be computed.
-
-\paragraph*{What is Measured}
-For declarative query languages, we looked at 
-the query plans of each engine to see \emph{how} the "reachability between annotations" was computed.
-On the other hand, for procedural ones, we wrote multiple programs, and
-only kept the most efficient one in the benchmark whose results are reported
-in \Cref{sec:results}.
-
-\paragraph*{Recursive SQL is Procedural}
-In principle, query languages are declarative.
-We however observed that the query planners of both SQLite and DuckDB
-could not optimise recursive subqueries, in line with the literature
-\cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}.
-In practice, this means that we observed large differences in performance
-depending on how we wrote the query, "eg" as a one-way search (only from the source node) or as a two-way search (from the source and target, in parallel).
-
-\begin{table*}[htbp]
+\begin{table*}[t]
 	\begin{tabular}{@{}l p{4.6cm} p{5cm} p{2cm}@{}}
 	\toprule
 	Engine & Direction & Algorithm family & Virtual nodes \\
@@ -73,6 +52,27 @@ depending on how we wrote the query, "eg" as a one-way search (only from the sou
 	\caption{How the "reachability between annotations query" is computed by each engine.}
 	\label{table:plan-reachability}
 \end{table*}
+
+In this section, we focus on the "reachability between annotations query",
+and look at \emph{how} the query is implemented by different planners---for
+declarative languages---, and \emph{why} it is implemented this way---for procedural languages. As we will see in the next section, these evaluation strategies largely determine the query times we observe.
+
+Two families of languages are benchmarked: \emph{declarative} ones---the languages describe \emph{what} should be computed---and \emph{procedural} ones---that describe \emph{how} the result should be computed.
+
+\paragraph*{What is Measured}
+For declarative query languages, we looked at 
+the query plans of each engine to see \emph{how} the "reachability between annotations" was computed.
+On the other hand, for procedural ones, we wrote multiple programs, and
+only kept the most efficient one in the benchmark whose results are reported
+in \Cref{sec:results}.
+
+\paragraph*{Recursive SQL is Procedural}
+In principle, query languages are declarative.
+We however observed that the query planners of both SQLite and DuckDB
+could not optimise recursive subqueries, in line with the literature
+\cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}.
+In practice, this means that we observed large differences in performance
+depending on how we wrote the query, "eg" as a one-way search (only from the source node) or as a two-way search (from the source and target, in parallel).
 
 \paragraph*{Evaluation Strategies}
 We present in \Cref{table:plan-reachability} these different evaluation strategies for the "reachability between annotations query". We start by describing a classification of these strategies,

@@ -1,15 +1,14 @@
 \section{Results}
 \label{sec:results}
 
-\mimi{TODO: for each parameters, query and graphs, give the size/number of outputs.}
-
-\chacha{TOdo: Remplacer Soufflé (compilation) par Soufflé (exécution). TODO: Remplacer label ``Soufflé'' par ``Soufflé (compilation + exécution)''.}
+\subsection{Benchmark}
 
 \begin{figure*}[htbp]
 	\centering
 	\includegraphics[width=\linewidth]{figs/results/simple_bubbles.pdf}
 	\includegraphics[width=\linewidth]{figs/results/bicoloured_bubbles.pdf}
-	\caption{}
+	\caption{Query times of the "simple bubble" and "bicoloured bubbles" on six "pangenome graphs".}
+	\label{fig:results-bubbles}
 \end{figure*}
 
 \begin{figure*}[htbp]
@@ -17,40 +16,81 @@
 	\includegraphics[width=\linewidth]{figs/results/reachability_between_annotations.short.pdf}
 	\includegraphics[width=\linewidth]{figs/results/reachability_between_annotations.long.pdf}
 	\includegraphics[width=\linewidth]{figs/results/reachability_between_annotations.no_path.pdf}
-	\caption{}
+	\caption{Query times of the "reachability between annotations" on six "pangenome graphs", split on the category of the parameters.}
+	\label{fig:results-reachability}
 \end{figure*}
 
-% \begin{figure*}[htbp]
-% 	\centering
-% 	\includegraphics[width=\linewidth]{figs/results_newer/simple_bubbles.pdf}
-% 	\includegraphics[width=\linewidth]{figs/results_newer/bicoloured_bubbles.pdf}
-% 	\caption{\color{mPink}TEMPORARY NEWER (24 NOV) PARTIAL RESULTS. What changed since then:
-% 	(1) reachability runs 2 parameters pairs per group (short / long / no\_path) instead of 3 ;
-% 	(2) QLever's reachability view ;
-% 	(3) Colours table for LBug and Neo4j are built using SQLite (instead of DuckDB) because DuckDB export failed on barley.
-% 	Probable changes:
-% 	(a) QLever reachability times ;
-% 	(b) Neo4j and LBug export will no long fail on barley, so we'll have results.}
-% \end{figure*}
+\emph{Setup.} The benchmark was run nodes of granite, a machine accessible on the Nancy site of the Grid 5000 cluster. The machine was capped at 64GB of memory and to 32 CPUs, and the cache was evicted between query runs. The output of the queries was retrieved, sorted and hashed, so that we could check that the results were consistent among engines.
 
-% \begin{figure*}[htbp]
-% 	\centering
-% 	\includegraphics[width=\linewidth]{figs/results_newer/reachability_between_annotations.short.pdf}
-% 	\includegraphics[width=\linewidth]{figs/results_newer/reachability_between_annotations.long.pdf}
-% 	\includegraphics[width=\linewidth]{figs/results_newer/reachability_between_annotations.no_path.pdf}
-% 	\caption{\color{mPink}TEMPORARY NEWER (24 NOV) PARTIAL RESULTS.}
-% \end{figure*}
+\emph{Parameters.}
+The two parametrized queries ("reachability between annotations" and "bicoloured bubbles@@query") are symmetric among their source and target parameters, due to the intrinsic symmetry of "bidirected graphs". Formally,
+\[
+\lBrack \queryRBA \rBrack^{\+G}_{a_{\textsf{src}},a_{\textsf{tgt}},\block}
+= 
+\lBrack \queryRBA \rBrack^{\+G}_{a_{\textsf{tgt}},a_{\textsf{src}},\block}
+\]
+for all "bidirected graphs" $\+G$, "annotations" $a_{\textsf{src}}$ and $a_{\textsf{tgt}}$, and sets of "annotations" $B$, and similarly
+for $\queryBB$.
+\begin{itemize}
+	\item The "simple bubble query" is not parametrized;
+	\item We ran the "bicoloured bubbles" query on three pairs of parameters, as well as their symmetric pairs, yielding six runs for each engine on a given graph;
+	\item For "reachability between annotations", we categorize parameters in three categories: (1) when there exists a short path
+	satisfying the query, (2) when there exists a path satisfying the path, but it is necessarily long, and (3) when no such path exists.
+	For each category, we run two parameter pairs, as well as their symmetric pairs.
+\end{itemize}
 
-% \begin{figure*}[htbp]
-% 	\centering
-% 	\includegraphics[width=.8\linewidth]{figs/results_old/simple_bubbles.pdf}
-% 	\includegraphics[width=.8\linewidth]{figs/results_old/bicoloured_bubbles.pdf}
-% 	\caption{\color{mPink}TEMPORARY OLD RESULTS.}
-% \end{figure*}
+\emph{Plots.} In total, we executed 1114 queries, taking a total of 11.3 node-days. We present the results in two tables: \Cref{fig:results-bubbles,fig:results-reachability}.
+Each run is represented by a single point. Its colour represents the
+engine family---namely SQL engines, relational-graph hybrid, graph engines, procedural graph algorithms over a database-stored graph, and Datalog engines---, and the precise point shape discriminates between the engines. Each pairs of graphs and query gets its own graph, whose
+ordinates represent the query time. The ordinate uses a logarithmic scale, and two vertical lines represent one order of magnitude (a 10x factor).
+For parametrized queries, each of 
+these small plot contains multiple points per engine: one for each
+parameter. When multiple points overlap, a small number is written as an exponent next to the point to indicate how many point overlaps there. To improve readability, vertical bars link different points of a same engine inside a given plot. Failures are represented above all
+query times, starting by timeouts (that depend on the exact query, and ranging from 30min to 2h), followed by out-of-memory errors, failed exports and non-expressibility of the query. The total CSV size of each graph is indicated---already given in \Cref{table:db-sizes}---, as a reminder, next to each graph's name. We will present
+a more succinct yet quantitative summary of these results in \Cref{sec:discussion}.
+The full data is accessible inside \href{https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/results/2026-12-01-final-bench-vldb-submission}{the project's repository (\texttt{results} branch)}, which includes the precise query time, machine configuration, software versions and the exact query that was run.
 
-% \begin{figure*}[htbp]
-% 	\centering
-% 	\includegraphics[width=.8\linewidth]{figs/results_old/reachability_between_annotations.short.pdf}
-% 	\includegraphics[width=.8\linewidth]{figs/results_old/reachability_between_annotations.long.pdf}
-% 	\caption{\color{mPink}TEMPORARY OLD RESULTS.}
-% \end{figure*}
+\subsection{Result Interpretation}
+
+We put here into perspective the results
+we obtained with the analysis we did in \Cref{sec:plan-reachability}
+on evaluation strategies, and known limitations of the query languages and engines.
+
+\paragraph*{CoVID Graphs \emph{v.s.} Chromosomic Graphs.} 
+Recall from \Cref{table:db-sizes} that all SARS-CoV-2 pangenomes we
+consider here (from 128 to 32 768 genomes) have very few nodes
+(up to 70k), edges and annotations. The vast majority of the database
+sizes is taken by the colourings (820M rows for the largest pangenome).
+However, the "reachability between annotations query" does not depend 
+on these colourings. On the other hand, while the human pangenome is 
+smaller (1.4GB "vs" the 12GB for the largest CoVID pangenome),
+it has many more nodes (~4M; this is explained by the fact that we have fewer genomes and hence few colours, but each genome is longer). This explains why, overall reachability queries tend to be faster
+on even the largest CoVID graph than on the smallest chromosomic graph.
+We could expect to see the reverse phenomenon on the "bicoloured 
+bubbles query", namely that the query time largely depends on the total number of colours rather on the whole database size.
+This is however only marginally the case: Soufflé's execution is 1.5 order of magnitude slower for the largest CoVID graph than for the
+smallest chromosomic graph, and similarly for NetworkX/SQLite. On the 
+other hand, SQLite, DuckDB, Neo4j and GDS/Neo4j have similarly order of
+magnitudes between these two graphs. This is probably caused by the 
+fact that the query implementations in these engines start by defining 
+a subgraph, obtained by restricting the graph to the two colours of interest, and so the total number of colourings only have an influence
+on this ``preprocessing'' phase. We believe this highlights a weakness
+inside Soufflé's query planner.
+
+\paragraph*{Time Spread.} 
+Second, we comment the spread of the query times observed for different
+parameters, even when the engine, graph and parameter family are fixed. This is graphically represented in \Cref{fig:results-reachability} by the coloured vertical lines.
+Some engines exhibit a large spread, for instance SQLite is, in the worst case,
+three order of magnitudes slower than in the best case for the 1st 
+human chromosome pangenome for the ``no path'' parameter family.
+On the same data, DuckDB (both 1.5 and 2.0), GDS/Neo4j, NetworkX show virtually no difference between the best and worst case. We believe
+the main explanation is that some parameters have a large set of nodes accessible from the sources without seeing "blocking annotations",
+while they have a small set of nodes co-accessible from the targets.
+Then, one-way strategies---described in \Cref{sec:plan-reachability}---that starts from the sources are inherently inefficient at detecting the absence of paths, because they need
+to explore the whole accessible set. On the other hand, one-way strategies that start from the targets are extremely efficient
+since they only need to explore the small set of co-reachable
+nodes to realize that no path exists. However, the same
+strategy applied to the symmetric pair then yields the exact opposite result, and hence, one-way strategies exhibit a large spread of their
+query times. On the other hand, the two-way strategy implemented in DuckDB and NetworkX/SQLite is both fast and consistent. The only exception to this dichotomy is GDS/Neo4j, which implements a one-way
+strategy but show consistent query times across parameters: it is probably caused by the fact that most of the time spend by GDS consists in building the subgraph on why Dijkstra's algorithm is run,
+rather than actually running it.
