@@ -156,7 +156,7 @@ Furthermore, "bicoloured bubble" must output the path itself, which is also impo
 To the best of our knowledge, Virtuoso and QLever are the sole RDF engines that provide the afore-mentioned features, through extensions, namely, Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
 
 \paragraph*{Query implementation.}
-The conjunctive queries with aggregation "tips" and "simple bubble" are very similar to their SQL versions. \ioio{No more tips?}
+The conjunctive query with aggregation "simple bubble" is very similar to its SQL version.
 Implementing the path queries, however, posed a significant challenge.
 Regarding QLever, our work allowed identifying a bug that we reported to the developers.
 Regarding Virtuoso, we observed that transitive queries behave unexpectedly when their result is joined with other sub-queries, or when combined with filters.
