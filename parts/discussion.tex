@@ -4,6 +4,9 @@
 % \chacha{TODO (version journal ou maintenant): faire des cgroup avec mémoire décroissante. Executer barley sur chaque moteur. Noter à partir de quelle quantité de mémoire le moteur OOM. C'est une mesure quantitative de "scalable".}
 
 \begin{table*}[ht]
+\caption{Overview of the most important criteria for topological queries on "pangenome graphs".
+Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE).}
+\label{table:overview-criteria}
 \begin{tabular}{@{}llcccccccccc@{}}
 	\toprule
 	\multirow{2}{*}[-2.2pt]{Language} &
@@ -101,10 +104,6 @@
 		\no \\
 	\bottomrule
 \end{tabular}
-\vspace{1em}
-\caption{Overview of the most important criteria for topological queries on "pangenome graphs".
-Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE).}
-\label{table:overview-criteria}
 \end{table*}
 
 Our work on running topological queries over "pangenome graphs" thought us that some features of the query languages and the engines can make the task easier and / or feasible. We discuss these here and, with the help of of Table~\Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
@@ -139,7 +138,7 @@ More precisely, a \emph{job} $j$ is defined by a graph, a query, and an instanti
 	
 	Note finally that not expressible (NE) is used either when the query is not expressible in the corresponding language at all, or, as for Virtuoso and QLever, we were not able get a reasonable formulation due to possible bugs.
 	
-	\AP""Scalability"" indicates whether the engine spills on disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices\footnote{See \url{https://github.com/duckdb/duckdb/issues/16229}}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
+	\AP""Scalability"" indicates whether the engine spills on disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices~\cite{DuckDB2025Issue16229}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
 
 
 Our work on this benchmark thought us that none of tested the engines is perfectly fitted for topological queries on pangenome graphs. 

@@ -4,6 +4,8 @@
 \begin{table}[htbp]
   \centering
   \small
+  \caption{Reference genomes and data sources for the four collections.}
+  \label{tab:genome-access}
   \setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\columnwidth}{@{}
     >{\raggedright\arraybackslash}p{.40\columnwidth}
@@ -38,8 +40,6 @@
       \href{https://www.ncbi.nlm.nih.gov/bioproject/PRJEB58554}{\texttt{PRJEB58554}}~\cite{JayakodiLuPidonEtAl2024Barley}. \\
     \hline
   \end{tabularx}
-  \caption{Reference genomes and data sources for the four collections.}
-  \label{tab:genome-access}
 \end{table}
 
 We use four "pangenomes", each with an annotated reference genome for locating genes and additional genomes for studying within-species variation (Table~\ref{tab:genome-access}).
@@ -53,6 +53,8 @@ We use the Vizitig software~\cite{DegardinsPapermanMarchet2026Vizitig} to build 
 \begin{table*}[htbp]
 \centering
 \small
+\caption{Structural parameters of the graphs (above) and some database sizes (below, in GB) of the six graphs of the benchmark.}
+\label{table:db-sizes}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
  & \multicolumn{3}{c}{SARS-CoV-2, number of genomes} & \multicolumn{1}{c}{Human, 3 gnm} & \multicolumn{1}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 76 gnm} \\
@@ -81,7 +83,4 @@ CSV size & 0.003 & 0.275 & 11.8 & 1.37 & 11.6 & 83.7 \\
 % Soufflé & 0.003 & 0.273 & 11.8 & 0.900 & 6.19 & 68.3 \\
 \bottomrule
 \end{tabular}%
-\vspace{1em}
-\caption{Structural parameters of the graphs (above) and some database sizes (below, in GB) of the six graphs of the benchmark.}
-\label{table:db-sizes}
 \end{table*}
