@@ -5,7 +5,7 @@ In this section, we focus on the "reachability between annotations query",
 and look at \emph{how} the query is implemented by different planners---for
 declarative languages---, and \emph{why} it is implemented this way---for procedural languages. As we will see in the next section, these evaluation strategies largely determine the query times we observe.
 
-Two families of languages are benchmarked \emph{declarative} ones---the languages describe \emph{what} should be computed---and \emph{procedural} ones---that describe \emph{how} the result should be computed.
+Two families of languages are benchmarked: \emph{declarative} ones---the languages describe \emph{what} should be computed---and \emph{procedural} ones---that describe \emph{how} the result should be computed.
 
 \paragraph*{What is Measured}
 For declarative query languages, we looked at 
@@ -15,17 +15,17 @@ only kept the most efficient one in the benchmark whose results are reported
 in \Cref{sec:results}.
 
 \paragraph*{Recursive SQL is Procedural}
-All query languages are supposed to be in principle declarative, by nature.
-We however observed that SQL query planners, for both SQLite and DuckDB,
-could not optimize recursive subqueries, confirming the observations made
-in the literature \cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}.
-In practice, this means that we observed large difference in performances
+In principle, query languages are declarative.
+We however observed that the query planners of both SQLite and DuckDB
+could not optimise recursive subqueries, in line with the literature
+\cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}.
+In practice, this means that we observed large differences in performance
 depending on how we wrote the query, "eg" as a one-way search (only from the source node) or as a two-way search (from the source and target, in parallel).
 
 \begin{table*}[htbp]
 	\begin{tabular}{@{}l p{4.6cm} p{5cm} p{2cm}@{}}
 	\toprule
-	Engine & Direction & Algorithm's family & Virtual nodes \\
+	Engine & Direction & Algorithm family & Virtual nodes \\
 	\midrule
 	SQLite
 		& one-way, from the left
@@ -49,15 +49,12 @@ depending on how we wrote the query, "eg" as a one-way search (only from the sou
 		& no \\
 	LadybugDB
 		& one-way, from the left
-		& Bellman--Ford, with no early stops
+		& Bellman--Ford, with no early stop
 		& no \\
 	Neo4j
-		& one-way,
+		& one-way, from the right
 		& Enumerate all and filter
 		& no \\
-		& direction chosen by the planner
-		& 
-		& \\
 	GDS/Neo4j
 		& one-way, from the left
 		& Dijkstra
@@ -67,8 +64,8 @@ depending on how we wrote the query, "eg" as a one-way search (only from the sou
 		& Dijkstra
 		& yes \\
 	Soufflé
-		& one-way
-		& Bellman--Ford, with no early stops
+		& one-way, from the left
+		& Bellman--Ford, with no early stop
 		& no \\
 	\bottomrule
 	\end{tabular}
@@ -79,54 +76,45 @@ depending on how we wrote the query, "eg" as a one-way search (only from the sou
 
 \paragraph*{Evaluation Strategies}
 We present in \Cref{table:plan-reachability} these different evaluation strategies for the "reachability between annotations query". We start by describing a classification of these strategies,
-that explains the main differences between the engines.
+which explains the main differences between the engines.
 
-First, the different strategies differ in the \emph{directions} they consider: some algorithms or plans explore the graph by strating from
+First, the different strategies differ in the \emph{directions} they consider: some algorithms or plans explore the graph by starting from
 the nodes annotated with the source "annotation" $a_{\textsf{src}}$,
-or by the nodes annotated with the target "annotation" $a_{\textsf{tgt}}$,
+or from the nodes annotated with the target "annotation" $a_{\textsf{tgt}}$,
 or from both extremities, in parallel.
-In theory, two-way algorithms are more efficient: on a graph of degree $k$
-and diameter $d$, a one-way breadth-first search (BFS) will explore at most $k^d$ nodes before
-finding a path, while a two-way BFS will explore at most $k^{d/2}$ nodes.
+In the worst case, two-way algorithms explore far fewer nodes: if the endpoints are at distance $d$ in a graph of maximum degree $\Delta$, a one-way breadth-first search (BFS) explores up to about $\Delta^d$ nodes before finding a path, against about $2\Delta^{\lceil d/2 \rceil}$ for a two-way BFS.
 
-Second, the nature of the strategy in the algorithm \emph{family} it considers. The most basic algorithm consists in enumerating all paths (either
-from the source, from the target, or from the source and the target, depending on the direction) via a BFS, and then filters-out the paths that
-do not satisfy the conditions (not to see any "blocking annotations",
-and only keeping the shortest one).
-Less trivial strategies consist in either running Dijkstra or Bellman-Ford
-algorithm by taking into account, on the fly, the annotation constraints.
-For Bellman-Ford, we observe two differences among strategies: whether
-they allow for an \emph{early stop}, that consist in, when a path has already been found,
+Second, strategies differ in the \emph{family} of algorithms they use. The most basic one enumerates all paths (from the source, from the target, or from both, depending on the direction), and then discards those that go through a "blocking annotation", keeping only the shortest of the remaining ones.
+Less trivial strategies consist in either running Dijkstra's or the Bellman--Ford
+algorithm, taking into account, on the fly, the annotation constraints.
+For Bellman--Ford, we observe one difference among strategies: whether
+they allow for an \emph{early stop}, which consists in, when a path has already been found,
 discarding partial paths whose weight cannot be better than this existing path. 
 
-Lastly, our algorithms ask for reachability between families of nodes---namely those annotated with $a_{\textsf{src}}$ or $a_{\textsf{tgt}}$---, and not a single node.
-In some cases, existing algorithms ("eg" Dijkstra in GDS/Neo4j) only accepts one node as the source 
-and one node as the target. To prevent running multiple times this algorithm, we can add a \emph{virtual source}, linked to every source node, and a \emph{virtual sink}, linked to every target node, and
-run the reachability algorithm on this virtual source and target nodes.
-Doing this can improve the performance of the query by one order of magnitude.
-Not that this strategy is never a choice made by the planner, but a choice made 
+Lastly, our queries ask for reachability between families of nodes---namely those annotated with $a_{\textsf{src}}$ or $a_{\textsf{tgt}}$---, and not between single nodes.
+In some cases, existing algorithms ("eg" Dijkstra in GDS/Neo4j) only accept one node as the source
+and one node as the target. To avoid running the algorithm once per pair of endpoints, we can add a \emph{virtual source}, linked to every source node, and a \emph{virtual sink}, linked to every target node, and
+run the reachability algorithm on these virtual source and target nodes.
+In our experiments, doing this improved the performance of the query by more than an order of magnitude on some instances.
+Note that this strategy is never a choice made by the planner, but a choice made 
 by the authors, based on empirical results.
 
-\paragraph*{Recursive SQL} From a recursive perspective, the Bellman-Ford algorithm is perhaps the most natural one as it can be understood in relational terms as making self-joins on the edge tables, which explains why
-we wrote the DuckDB query this way. Using the advances features offered
-by DuckDB's recursion, it actually allows us to implement
-the early stop condition. On the other hand, the semantics of recursive SQLite
+\paragraph*{Recursive SQL} From a relational perspective, the Bellman--Ford algorithm is perhaps the most natural one as it can be understood in relational terms as iterating joins on the edge tables, which explains why
+we wrote the DuckDB query this way. Using the advanced features offered
+by DuckDB's recursion, we can actually implement
+the early stop condition. On the other hand, the semantics of recursion in SQLite
 only allows for an ``enumerate all and filter'' strategy since
 new rows cannot be compared to previously computed results: in particular,
 we cannot know if a newly found path is shorter than all previously found paths.
 
-\paragraph*{Graph Queries} The query plans of graph queries reveal two things. First, the ``enumerate all and filter'' strategy employed by Neo4j and the 
-RDF-family (Virtuoso and QLever) highly the structural limitations of the Cypher 
-and SPARQL languages and their lack of commutativity: for instance, in Neo4j's 
-Cypher, it is always possible to compute all paths and then filter them given a 
+\paragraph*{Graph Queries} The ``enumerate all and filter''
+strategy employed by Neo4j and the 
+RDF engines (Virtuoso and QLever) highlights the structural limitations of the Cypher
+and SPARQL languages and their lack of commutativity/compositionality. For instance, in Neo4j's
+Cypher, while it is always possible to compute all paths and then filter them given a 
 condition, it is not always possible to restrict this computation to only consider
-potentially satisfying paths---the typical example is that ``edge-monotonic paths'' cannot be computed efficiently in Neo4j's Cypher nor
-in the recently standardized graph language GQL \cite[Thm.~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}. On the other hand, it should be
-highlighted that Neo4j adapts the start of its one-way search to the
-situation: depending on the local topology of the graph, the search
-either starts at the source or at the target.
-Without this feature, we would observe large performance differences between
-query executions between the following two cases:
-(a) the set of nodes reachable from the sources without seeing "blocking annotations" is large, and the set of nodes co-reachable from the targets without
-seeing "blocking annotations" is small, and
-(b) the reachable set is small while the co-reachable set is large.
+potentially satisfying paths---the typical example is that ``edge-monotonic paths'' cannot be expressed by path patterns of the recently standardized graph language GQL \cite[Thm.~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}, and the workaround available in Neo4j's Cypher---enumerating all paths, then removing those that are not monotonic---does not scale \cite[\S~7]{GheerbrantLibkinPeterfreundEtAl2025GQL}.
+Note moreover that all graph engine's planner use a one-way search whose starting
+extremity is always the same. We believe this to be caused by a limitation
+of the query planner, and discuss its repercussion on the benchmark results
+in the next section.
