@@ -4,6 +4,9 @@
 % \chacha{TODO (version journal ou maintenant): faire des cgroup avec mémoire décroissante. Executer barley sur chaque moteur. Noter à partir de quelle quantité de mémoire le moteur OOM. C'est une mesure quantitative de "scalable".}
 
 \begin{table*}[ht]
+\caption{Overview of the most important criteria for topological queries on "pangenome graphs".
+Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE).}
+\label{table:overview-criteria}
 \begin{tabular}{@{}llcccccccccc@{}}
 	\toprule
 	\multirow{2}{*}[-2.2pt]{Language} &
@@ -101,10 +104,6 @@
 		\no \\
 	\bottomrule
 \end{tabular}
-\vspace{1em}
-\caption{Overview of the most important criteria for topological queries on "pangenome graphs".
-Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE).}
-\label{table:overview-criteria}
 \end{table*}
 
 Our work on running topological queries over "pangenome graphs" thought us that some features of the query languages and the engines can make the task easier and / or feasible. We discuss these here and, with the help of of Table~\Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
