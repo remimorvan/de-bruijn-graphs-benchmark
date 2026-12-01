@@ -6,7 +6,7 @@ More recently, advances in sequencing technologies have enabled the study of col
 Beyond single computational tasks, pangenomic analyses increasingly require combining several operations, relating genomic regions across individuals, and integrating additional information. 
 
 Graphs have long played a central role in genome analysis~\cite{PevznerTangWaterman2001Eulerian,myers-string-graph-2005}. Compacted de Bruijn graphs~\cite{ChikhiLimassetMedvedev2016Compacting} efficiently represent large DNA sequence collections.
-The coloured de Bruijn graph~\cite{marchet21} variants record which genomes contain each sequence, supporting pangenome analysis.
+Their coloured variants~\cite{marchet21} also record which genomes contain each sequence, supporting pangenome analysis.
 
 Bioinformatics tools typically support a fixed set of operations on these efficient structures. Combining them into more complex analyses often requires custom code or multi-step pipelines~\cite{CraccoTomescu2023GGCAT,AlankoVuohtoniemiMaklinEtAl2023Themisto}.
 This contrasts with the database approach, where declarative query languages provide a common framework for expressing and composing operations independently of their execution strategies.

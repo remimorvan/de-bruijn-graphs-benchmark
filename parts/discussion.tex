@@ -107,31 +107,31 @@ Failures in the slowness columns are timeout (T), out of memory (M), out of memo
 \end{tabular}
 \end{table*}
 
-Our work on running topological queries over "pangenome graphs" taught us that some features of the query languages and the engines can make the task easier and / or feasible. We discuss these here and, with the help of \Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
+Our work on running topological queries over "pangenome graphs" taught us that some features of the query languages and the engines can make the task easier and/or feasible. We discuss these here and, with the help of \Cref{table:overview-criteria}, we give a general assessment of the tested query languages and engines.
 
 Three criteria are related to the syntax and semantics of the query languages.
 
 \emph{Is the language declarative?} Query languages are declarative by 	
 		nature: they describe \emph{what} the result should be, and not \emph{how} it should be computed---which is the role of the query planner. Hence, unsurprisingly, most languages we
 		studied are declarative. 
-		There are three exceptions in Table~\ref{table:overview-criteria}: (1) NetworkX which, as explained earlier, we do not consider to be a suitable query engine and was used only to have a reference point on the query times, (2) GDS/Neo4j, which is Neo4j's procedural library that compensates for the limitations of the Cypher language---we explicitly call Dijkstra and Yen algorithms for our queries---, and (3) SQL engines. One might be surprised that SQL---a well known declarative language---is listed as non declarative. The reason is that recursion is a barrier for query planners and optimisers, and the query formulation defines how the query will be executed, as discussed in \Cref{sec:plan-reachability} (see also "eg" \cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}). 
+		There are three exceptions in Table~\ref{table:overview-criteria}: (1) NetworkX which, as explained earlier, we do not consider to be a suitable query engine and was used only to have a reference point on the query times, (2) GDS/Neo4j, which is Neo4j's procedural library that compensates for the limitations of the Cypher language---we explicitly call Dijkstra and Yen algorithms for our queries---, and (3) SQL engines. One might be surprised that SQL---a well-known declarative language---is listed as non declarative. The reason is that recursion is a barrier for query planners and optimisers, and the query formulation defines how the query will be executed, as discussed in \Cref{sec:plan-reachability} (see also "eg" \cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}). 
 	
 	\emph{Are the input and output formats of queries homogeneous?} For instance, inputs and outputs of SQL queries on relational engines are tables, whereas for graph languages Cypher and SPARQL, the input is a graph while the output is a table. Homogeneous inputs and outputs contribute to the compositionality of the language, that is, make it easier to write complex queries by combining simpler ones. We found this to be an important facilitator for expressing the queries.
 	
-	\emph{Is there a native representation of paths?} This column indicates whether the language proposes an array-like data-structure to be used for representing paths.
+	\emph{Is there a native representation of paths?} This column indicates whether the language proposes an array-like data structure to be used for representing paths.
 	This is in particular useful in the output of the "bicoloured bubble" query.
 	For languages that do not have this feature, we had to encode the resulting paths as strings, which made expressing the query more complicated.
 
 The last two columns of Table~\ref{table:overview-criteria} characterise the engines themselves.
 
-\AP""Slowness"" aims at characterizing how slower an engine is compared to the fastest one, by aggregating all relevant execution times.
+\AP""Slowness"" aims at characterising how much slower an engine is compared to the fastest one, by aggregating all relevant execution times.
 Fix a query type---either ``bubble'' for "simple bubbles@@query" and "bicoloured bubbles@@query", or ``reachability'' for "reachability between annotations". Given a graph and a parameter, we consider for an engine the ratio
 of the query time taken by this engine, divided by the query time
 taken by the fastest engine, called \emph{optimal} (for this parameter).
 A value of $1$ means that the engine is optimal, while a value of $10$ means
 it is 10 times slower. For a given engine, we consider the list of all these ratios, and sort it. Failures are ordered above all query times.
 We then consider the first quartile (Q1), median and third quartile (Q3) of this list. One query type (``bubbles'' or ``reachability'') and one engine
-define such a list. The value of the list hence range over queries in the query type, over graphs, and over parameters. 
+define such a list. The values of the list hence range over queries in the query type, over graphs, and over parameters. 
 
     % Each job belongs to one of the families \emph{bubbles} (including "simple bubble" and all variants of the "bicoloured bubble" query obtained from a graph and a parameters' instantiation), and \emph{reachability} (including all graph and parameters' instantanciation of "reachability between annotations").
     % \ioio{TODO: change the notations below to something more readable.}
@@ -140,20 +140,20 @@ define such a list. The value of the list hence range over queries in the query 
 	% The Slowness columns of Table~\ref{table:overview-criteria} present the Q1, median and Q3 quartile values of $T_{\text{bubble},e}$ and $T_{\text{reachability},e}$ for each engine $e$.
 	% Furthermore, when the failed for some jobs, all failure types are specified. 
 	In \Cref{table:overview-criteria}, we colour values in green for values $v$ with $v \le 10$, orange for values $v$ with $10 < v \le 100$, and red for values $v$ with $100 < v$. 
-	For instance, the purely green line for DuckDB 2.0 indicates that for all jobs, the engine has been at worse 10 times slower than the best engine for that job. 
-	The green Q1 value and very high median and Q3 values for SQLite with reachability indicate that SQLite shows very good performance for some queries, and very bad performance for other.
+	For instance, the purely green line for DuckDB 2.0 indicates that for all jobs, the engine has been at worst 10 times slower than the best engine for that job. 
+	The green Q1 value and very high median and Q3 values for SQLite with reachability indicate that SQLite shows very good performance for some queries, and very bad performance for others.
 	
-	Note finally that not expressible (NE) is used either when the query is not expressible in the corresponding language at all, or, as for Virtuoso and QLever, we were not able get a reasonable formulation due to possible bugs.
+	Note finally that not expressible (NE) is used either when the query is not expressible in the corresponding language at all, or, as for Virtuoso and QLever, we were not able to get a reasonable formulation due to possible bugs.
 	
-	\AP Finally, ""scalability"" indicates whether the engine spills on disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices~\cite{DuckDB2025Issue16229}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
+	\AP Finally, ""scalability"" indicates whether the engine spills to disk if the working table does not fit in memory, for query execution and for importing the data. A scalable engine would never fail due to OOM. DuckDB is \emph{partially} scalable because it spills everything but indices~\cite{DuckDB2025Issue16229}. For this reason we had to remove the indices while importing the very large Barley datasets in DuckDB.
 
 Our work on this benchmark taught us that none of the tested engines is perfectly fitted for topological queries on pangenome graphs. 
 However, DuckDB performs very well even on huge datasets, and seems to be a viable solution. 
-Noteworthy, it is a relational (not a graph-based) engine. 
+Notably, it is a relational (not a graph-based) engine. 
 Consequently, it does not include graph primitives, which required writing standard graph algorithms using (not entirely declarative) recursive SQL queries, which can be an obstacle.
 
 On the other side, with a lot of orange and red cells, sit the graph query languages SPARQL and Cypher with the corresponding engines.
-Standard SPARQL is not capable to express the complex path queries we considered, unless we materialised intermediate results using INSERT statements (which we chose not to do).
+Standard SPARQL is not capable of expressing the complex path queries we considered, unless we materialised intermediate results using INSERT statements (which we chose not to do).
 The Virtuoso and QLever extensions we tested do not seem to be mature enough for our queries of interest. 
 The expressiveness of Cypher is better suited, and writing the queries is simpler due in particular to its declarative nature. 
 Unfortunately, none of the tested engines performs well on all the queries.

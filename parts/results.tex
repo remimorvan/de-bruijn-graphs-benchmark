@@ -66,7 +66,7 @@ inside Soufflé's query planner.
 Second, we comment on the spread of the query times observed for different
 parameters, even when the engine, graph and parameter family are fixed. This is graphically represented in \Cref{fig:results-reachability} by the coloured vertical lines.
 Some engines exhibit a large spread, for instance SQLite is more than two orders of magnitude slower in the worst case than in the best case on the human chromosome~1 pangenome for the ``no path'' parameter family (10.6\,s against a 60\,min timeout).
-On the same data, DuckDB (both 1.5 and 2.0), GDS/Neo4j, NetworkX/SQLite show virtually no difference between the best and worst case. We believe
+On the same data, DuckDB (both 1.5 and 2.0), GDS/Neo4j and NetworkX/SQLite show virtually no difference between the best and worst case. We believe
 the main explanation is that some parameters have a large set of nodes reachable from the sources without seeing "blocking annotations",
 while they have a small set of nodes co-reachable from the targets.
 Then, one-way strategies---described in \Cref{sec:plan-reachability}---that start from the sources are inherently inefficient at detecting the absence of paths, because they need

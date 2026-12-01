@@ -22,7 +22,7 @@ Notably, while we did not add any index in
 in "SQLite" on the nodes table, on ids and the \emph{length} of their sequences, to help with the "reachability between annotations query",
 and (2) an index on edge targets, to help with the two-sided breadth-first search done
 for the "bicoloured bubble query".
-We removed key constraints for DuckDB because it prevents it from spilling, as ``ART indexes must currently be able to fit in memory during index creation.'' \cite{DuckDB2026Indexes}.
+We removed key constraints for DuckDB because they prevent it from spilling, as ``ART indexes must currently be able to fit in memory during index creation.'' \cite{DuckDB2026Indexes}.
 
 \paragraph*{Query implementation.}
 The main subtlety for implementing our queries is to express the notion
@@ -85,7 +85,7 @@ The main difficulty caused by Soufflé's version of Datalog is that it has no na
 and so one can define\\
 \indent
 \texttt{.type numberList = [head: number, tail: numberList]}.\\
-However it cannot define an arbitrary predicate expressing the 
+However, it cannot define an arbitrary predicate expressing the 
 fact that an arbitrary number is part of an arbitrary list
 because of the constraint that variables must be \emph{grounded}.
 It makes this type hardly usable, and so we encode paths inside strings---a trick also used in SQLite---,
@@ -106,7 +106,7 @@ More precisely, the "bidirected edge" $\tup{u,v,s,t}$ is encoded by a successor 
 
 \paragraph*{Engines.}
 We benchmark the SPARQL-based engines \AP""Virtuoso""\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and ""QLever""\footnote{version 0.6.0} \cite{BastBuchhold2017QLever}.
-While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
+While a number of relational engines expose relational data through virtual RDF graphs backed up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 SPARQL property paths cannot test conditions on the intermediate nodes of a path, so neither "reachability between annotations" nor "bicoloured bubble" can be expressed with SELECT queries alone. The former could be obtained by materialising the relevant subgraph with INSERT statements, but not the latter, which outputs the paths themselves.
 To our knowledge, "Virtuoso" and "QLever" are the only RDF engines that provide these features as extensions---transitive queries~\cite{OpenLink2026VirtuosoTransitivity} and path search~\cite{QLever2026PathSearch}, respectively. We benchmark them without INSERT statements.
 
