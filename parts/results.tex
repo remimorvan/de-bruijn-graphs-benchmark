@@ -31,24 +31,10 @@ The two parametrised queries ("reachability between annotations" and "bicoloured
 \]
 for all "bidirected graphs" $\+G$, "annotations" $a_{\textsf{src}}$ and $a_{\textsf{tgt}}$, and sets of "annotations" $\block$, and similarly
 for $\queryBB$.
-\begin{itemize}
-	\item The "simple bubble query" is not parametrised;
-	\item We ran the "bicoloured bubbles" query on three pairs of parameters, as well as their symmetric pairs, yielding six runs for each engine on a given graph;
-	\item For "reachability between annotations", we categorise parameters into three categories: (1) when there exists a short path
-	satisfying the query, (2) when there exists a path satisfying the query, but it is necessarily long, and (3) when no such path exists.
-	For each category, we ran two parameter pairs, as well as their symmetric pairs.
-\end{itemize}
+We ran each parameter pair together with its symmetric pair: three pairs for the "bicoloured bubbles query" and, for "reachability between annotations", two pairs in each of three categories: (1) a short path satisfies the query, (2) a path satisfies it but is necessarily long, and (3) no path satisfies it. The "simple bubble query" has no parameters.
 
-\emph{Plots.} In total, we executed 1114 queries, taking a total of 11.3 node-days. We present the results in two figures: \Cref{fig:results-bubbles,fig:results-reachability}.
-Each run is represented by a single point. Its colour represents the
-engine family---namely SQL engines, relational-graph hybrid, graph engines, procedural graph algorithms over a database-stored graph, and Datalog engines---, and the precise point shape discriminates between the engines. Each pair of graph and query gets its own plot, whose
-ordinates represent the query time. The ordinate uses a logarithmic scale, and two consecutive horizontal lines are one order of magnitude ($10\times$) apart.
-For parametrised queries, each of
-these small plots contains multiple points per engine: one for each
-parameter. When multiple points overlap, a small number is written as an exponent next to the point to indicate how many points overlap. To improve readability, vertical bars link different points of the same engine inside a given plot. Failures are represented above all
-query times, starting with timeouts (which depend on the query and range from 30\,min to 2\,h), followed by out-of-memory errors, failed exports and non-expressibility of the query. The total CSV size of each graph is indicated---already given in \Cref{table:db-sizes}---, as a reminder, next to each graph's name. We will present
-a more succinct yet quantitative summary of these results in \Cref{sec:discussion}.
-The full data is available in \href{https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/results/2026-12-01-final-bench-vldb-submission}{the project's repository (\texttt{results} branch)}, which includes the precise query time, machine configuration, software versions and the exact query that was run.
+\emph{Plots.} In total, we executed 1114 queries, taking 11.3 node-days; \Cref{fig:results-bubbles,fig:results-reachability} show the results. Each graph--query pair has its own plot, in which each run is a point: its colour gives the engine family---SQL engines, relational-graph hybrid, graph engines, procedural graph algorithms over a database-stored graph, and Datalog engines---and its shape the engine. Query times use a logarithmic scale, with consecutive horizontal lines one order of magnitude apart; vertical bars link the points of the same engine, and an exponent gives the number of overlapping points. Failures are shown above all query times: timeouts (from 30\,min to 2\,h, depending on the query), then out-of-memory errors, failed exports and non-expressibility. Each graph's name recalls its total CSV size (see \Cref{table:db-sizes}); \Cref{sec:discussion} summarises these results quantitatively.
+The full data is available in \href{https://github.com/remimorvan/de-bruijn-graphs-benchmark/tree/results/2026-12-01-final-bench-vldb-submission}{the project's repository (\texttt{results} branch)}, including precise query times, machine configuration, software versions and the exact queries run.
 
 \subsection{Result Interpretation}
 
