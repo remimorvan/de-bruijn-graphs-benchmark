@@ -71,28 +71,14 @@ compiled. Only the compiled version is benchmarked here, where queries are compi
 parallelised C++ programs that store working tables in memory. When presenting results, compilation time will be included in the total query execution time.
 
 \paragraph*{Subsumption in Soufflé.}
-The high expressivity and compositionality make our queries
-quite easy to implement in Soufflé's Datalog, as it is built by design to succinctly
-express recursion. The main difficulty caused by recursion, namely the fact that there can be infinitely many results, is elegantly handled via the mechanism of "subsumption" \cite{Souffle2026Subsumption}. In short, \AP""subsumption"" generalises
-the \texttt{USING KEY} mechanism of DuckDB's recursive queries: it expresses a 
-constraint of the form ``if some tuple is added to a table, then remove any other 
-tuple of a given shape''. For instance, in a directed graph schema,
-consider a binary intensional predicate \texttt{dist} meant to represent the pairs of nodes reachable from the node of id 0, together with its distance to it.
-The program\\
-\indent
-\begin{tabular}{l}
-	\texttt{dist(0,0).} \\ 
-	\texttt{dist(v,d+1) :- dist(u,d), edge(u,v).}
-\end{tabular}\\
-has an infinite output unless the graph is acyclic. Soufflé's
-subsumption constraint\\
-\indent
-\texttt{dist(u, d1) <= dist(u, d2) :- d2 < d1.}\\
-expresses that \texttt{dist(u, d1)} carries less information than 
-\texttt{dist(u, d2)} whenever \texttt{d2 < d1} holds.
-This constraint alone suffices to ensure that the output of this three-line
-Datalog program is necessarily finite on every (finite) graph.
-This mechanism is unsurprisingly crucial to the implementation of "reachability between annotations".
+Since Datalog is designed to express recursion, our queries are easy to write in Soufflé. Recursion with a counter can produce infinitely many results; Soufflé handles this with \AP""subsumption""~\cite{Souffle2026Subsumption}, which generalises the \texttt{USING KEY} mechanism of "DuckDB": it states that when some tuple is added to a relation, any tuple of a given shape is removed.
+For instance, given an \texttt{edge} relation, the first two rules below compute all pairs $(v,d)$ such that some walk of length~$d$ leads from node~0 to~$v$. This set is infinite as soon as a cycle is reachable from node~0. The third rule, a subsumption constraint, states that \texttt{dist(u,d1)} is subsumed by \texttt{dist(u,d2)} when \texttt{d2 < d1}, which makes the output finite on every finite graph.
+\begin{quote}\ttfamily
+	dist(0,0).\\
+	dist(v,d+1) :- dist(u,d), edge(u,v).\\
+	dist(u,d1) <= dist(u,d2) :- d2 < d1.
+\end{quote}
+Subsumption is crucial to our implementation of "reachability between annotations".
 
 \paragraph*{Representing Paths.}
 The main difficulty caused by Soufflé's version of Datalog is that it has no native type for paths, or more generally for arrays or lists. It supports recursive data types,
