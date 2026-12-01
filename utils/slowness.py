@@ -1,14 +1,16 @@
 """Prints each engine's slowness in benchmark runs: Q1, median and Q3 of its
-time / the optimal time, over all graphs, queries and parameter instances. The
+time / the optimal time, over all graphs, queries and parameter instances
+(merge), or separately over reachability and over bubbles (split). The
 optimal time of an instance is the least time an engine finished it in, the
 NetworkX engines and a compiled engine's execution time alone left out;
 instances none of the others finished are left out. Failures rank above every
-ratio; a quartile on a failure is all the engine's failure kinds. A compiled
-engine (Soufflé) also gets a row for its execution times alone. An instance in several runs is taken from the last of
-them on the command line. In LaTeX, one line per engine (2 significant digits);
-in CSV, raw ratios and each failure kind's count.
+ratio; a quartile on a failure is all the engine's failure kinds (in its
+group). A compiled engine (Soufflé) also gets a row for its execution times
+alone. An instance in several runs is taken from the last of them on the
+command line. In LaTeX, one line per engine (2 significant digits); in CSV,
+raw ratios and each failure kind's count.
 
-Usage: python utils/slowness.py {csv,latex} RUN_DIR...
+Usage: python utils/slowness.py {csv,latex} {merge,split} RUN_DIR...
 """
 
 import argparse
@@ -35,6 +37,9 @@ EXPORT_FAILURES = {"TIMEOUT": "EXPORT_TIMEOUT", "OOM": "EXPORT_OOM", "MEMLIMIT":
 NOT_RUN = ("NOT_IMPLEMENTED", "NOT_EXPRESSIBLE")
 IGNORED = ("SKIPPED",)
 QUARTILES = (0.25, 0.5, 0.75)
+# split mode: each group of query classes, in column order
+GROUPS = {"reachability": ("reachability_between_annotations",),
+          "bubbles": ("simple_bubbles", "bicoloured_bubbles")}
 # engines whose times are not candidates for the optimal time
 NOT_OPTIMAL = ("nx_sqlite_signed", "nx_sqlite_signed_ram")
 # the row of a compiled engine's execution times alone
@@ -107,8 +112,8 @@ def read_runs(runs: list[Path]) -> dict[str, dict[Instance, Value]]:
             else:
                 no_execution[engine] = no_execution.get(engine, 0) + 1
     for engine, n in no_execution.items():
-        print(f"slowness: {n} instances of {engine} finished with no execution time, left out of its "
-              "execution row", file=sys.stderr)
+        print(f"slowness: {n} instances of {engine} (all query classes) finished with no execution time, left "
+              "out of its execution row", file=sys.stderr)
     return values
 
 
@@ -179,33 +184,58 @@ def two_digits(x: float) -> str:
     return text.replace(",", r"\,")
 
 
-def table(runs: list[Path]) -> list[tuple[str, int, list[Value], dict[str, int]]]:
-    """Each engine's name, number of instances, quartiles, and count of each failure kind."""
+# an engine's number of instances, quartiles and count of each failure kind in a group; None for no instance
+Stats = tuple[int, list[Value], dict[str, int]] | None
+
+
+def stats(rs: list[Value]) -> Stats:
+    if not rs:
+        return None
+    counts: dict[str, int] = {}
+    for v in rs:
+        if isinstance(v, str):
+            counts[v] = counts.get(v, 0) + 1
+    return len(rs), quartiles(rs), dict(sorted(counts.items(), key=lambda kc: failure_rank(kc[0])))
+
+
+def table(runs: list[Path], groups: dict[str, tuple[str, ...]] | None) -> list[tuple[str, list[Stats]]]:
+    """Each engine's name and its stats in each of `groups` (None: one group, all query classes), engines with
+    no instance left out."""
     values = read_runs(runs)
     names = engine_names(set(values))
     best = optimal({key: values[key] for key, _ in names})
     if not best:
         print("slowness: no instance finished by an engine that may be optimal, so the table is empty",
               file=sys.stderr)
+    if groups is not None:
+        grouped = {c for classes in groups.values() for c in classes}
+        outside = sorted({i[1] for key, _ in names for i in values[key]} - grouped)
+        if outside:
+            print(f"slowness: left out, in no group: {', '.join(outside)}", file=sys.stderr)
+        for group, classes in groups.items():
+            if best and not any(i[1] in classes for i in best):
+                print(f"slowness: no {group} instance finished by an engine that may be optimal, so its columns "
+                      "are empty", file=sys.stderr)
     rows = []
     for key, name in names:
-        rs = ratios(values[key], best)
-        if not rs:
-            continue
-        counts: dict[str, int] = {}
-        for v in rs:
-            if isinstance(v, str):
-                counts[v] = counts.get(v, 0) + 1
-        rows.append((name, len(rs), quartiles(rs), dict(sorted(counts.items(), key=lambda kc: failure_rank(kc[0])))))
+        cells = [stats(ratios({i: v for i, v in values[key].items() if classes is None or i[1] in classes}, best))
+                 for classes in (groups.values() if groups is not None else [None])]
+        if any(cells):
+            rows.append((name, cells))
     return rows
 
 
-def csv_table(runs: list[Path]) -> str:
+def csv_table(runs: list[Path], groups: dict[str, tuple[str, ...]] | None) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["engine", "instances", "Q1", "median", "Q3", "failures"])
-    for name, n, qs, counts in table(runs):
-        writer.writerow([name, n, *qs, " ".join(f"{k}:{c}" for k, c in counts.items())])
+    prefixes = [f"{g} " for g in groups] if groups is not None else [""]
+    writer.writerow(["engine", *(f"{p}{c}" for p in prefixes for c in ("instances", "Q1", "median", "Q3", "failures"))])
+    for name, cells in table(runs, groups):
+        row: list[str | int | float] = [name]
+        for cell in cells:
+            row += (["", "", "", "", ""] if cell is None
+                    else [cell[0], *cell[1], " ".join(f"{k}:{n}" for k, n in cell[2].items())])
+        writer.writerow(row)
     return out.getvalue()
 
 
@@ -213,22 +243,28 @@ def latex_escape(text: str) -> str:
     return text.replace("&", r"\&").replace("_", r"\_")
 
 
-def latex_table(runs: list[Path]) -> str:
-    return "".join(
-        " & ".join([latex_escape(name), *(latex_escape(q) if isinstance(q, str) else two_digits(q) for q in qs)])
-        + " \\\\\n"
-        for name, _, qs, _ in table(runs))
+def latex_cells(cell: Stats) -> list[str]:
+    if cell is None:
+        return ["", "", ""]
+    return [latex_escape(v) if isinstance(v, str) else two_digits(v) for v in cell[1]]
+
+
+def latex_table(runs: list[Path], groups: dict[str, tuple[str, ...]] | None) -> str:
+    return "".join(" & ".join([latex_escape(name), *(c for cell in cells for c in latex_cells(cell))]) + " \\\\\n"
+                   for name, cells in table(runs, groups))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("format", choices=["csv", "latex"])
+    parser.add_argument("mode", choices=["merge", "split"])
     parser.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
     args = parser.parse_args()
     missing = [str(r) for r in args.runs if not (r / "time.csv").is_file()]
     if missing:
         sys.exit(f"slowness: no time.csv in: {', '.join(missing)}")
-    print((csv_table if args.format == "csv" else latex_table)(args.runs), end="")
+    groups = GROUPS if args.mode == "split" else None
+    print((csv_table if args.format == "csv" else latex_table)(args.runs, groups), end="")
 
 
 if __name__ == "__main__":
