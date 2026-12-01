@@ -96,8 +96,8 @@ Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
 \subsection{Bidirected Graphs}
 
-\ioio{We saw that paths in directed de Bruijn graph represent genetic (sub-)sequences. 
-There is however a slight complication, because DNA sequences are double-stranded: each nucleotid is chemically bound to its complementary one.
+We saw that paths in directed de Bruijn graphs represent genetic (sub-)sequences. 
+However, DNA sequences are double-stranded: each nucleotid is chemically bound to its complementary one.
 In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of "$\alphabet^{+}$", where $\rc{u}$ is the reverse complement of $u$. 
 More formally, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
 \[
@@ -111,38 +111,37 @@ More formally, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\
 	C \mapsto G.
 \end{cases*}
 \]
+Both strands must be represented in the graph.
+This is one reason why bioinformaticians use "bidirected de Bruijn graphs", an extension of "de Bruijn graphs",to represent both strands in a compact and uniform way.\footnote{There are several reasons for introducing bidirected de Bruijn graphs, related both to efficiency and to the accurate representation of genomes given the characteristics of the currently available sequencing techniques. Explaining these reasons would require bioninformatics technicality which is beyound the scope of this paper and is not needed for understanding the graph database challenges posed by topological queries on pangenomes.}
+In what follows we define general bidirected graphs, which can be easily extended to de Bruijs bidirected graphs.
 
-Using "directed de Bruijn graphs" from Section~\ref{} to represent both strands of a genome is not only inefficient (every $k$-mer is present a second time as its reverse complement), but also yields too many inexistent sequences by over-approximation: when a $k$-mer and its reverse complement are both present on the same strand, the graph would contain paths that correspond to jumping from one strand to the other, which biologically does not make sense.\ioiofn{C'est vrai ça?}
-A workaround is the usage of bidirected de Bruijn graphs, in which a $k$-mer and its reverse complement correspond to a single node, and edges carry information about the direction they use---the $k$-mer itself, or its reverse complement.
-In the sequel we define general bidirected graphs, which can be easily extended to de Bruijs bidirected graphs.}
+%---
 
----
-
-{\color{gray}
-
-RNA is single-stranded and can be represented by the de Bruijn graphs introduced in the previous section. \caca{Même remarque, on peut retirer l'ARN pour alléger -éventuellement ajouter une footnote pour dire qu'on peut étendre à l'ARN mais je ne pense pas que ça soit le fond de l'affaire ici}
-The situation is more complicated for DNA, which is double stranded: a sequence $u = u_1 \cdots u_n \in \alphabet^*$ is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
-\[
-	\begin{cases*}
-		A \mapsto T\\
-		T \mapsto A,
-	\end{cases*}
-	\text{ and }
-	\begin{cases*}
-		G \mapsto C\\
-		C \mapsto G.
-	\end{cases*}
-\]
-In practice, this means that DNA ``sequences'' actually do not consist of words of $\alphabet^+$, but of pairs of the form $\tup{u, \rc{u}}$ with $u \in \alphabet^+$. 
-"Directed de Bruijn graphs" presented in Section~\ref{} have the property that, for any directed path $u_1 \to \hdots \to u_n$, there exists a word $v \in \alphabet^+$ such that $u_i$ is the contiguous subword of $v$ of length $\k$ starting at position $i$.\ioio{Are the starting positions relevant here, or just the presence of the sequence?}
-This essentially ensures that the notions of edges and paths of this graph are biologically relevant for the single-stranded model, but not for the double-stranded one.
-In order to handle the latter, we use "bidirected (compacted) (coloured) de Bruijn graph", formally defined in \mimi{addref}.
-\ioio{Here we only define bidirected graphs, and not their DBG variant, which we believe is sufficient to understand the remaining of the paper.}
-%This definition is however not necessary to understand the rest of the body of the paper: only the notion of "bidirected graph" is needed, not the bidirected variant of "DBGs".
-%Biological intuitions will be provided in \Cref{sec:queries} on the directed model for the sake of simplicity, but queries will be formalised and illustrated on "bidirected graphs" that we define next.\footnote{The models of directed graphs and "bidirected graphs" are actually similar enough for this to make sense. It essentially only changes the notion of paths.}
-}
-
--------
+%{\color{gray}
+%
+%RNA is single-stranded and can be represented by the de Bruijn graphs introduced in the previous section. \caca{Même remarque, on peut retirer l'ARN pour alléger -éventuellement ajouter une footnote pour dire qu'on peut étendre à l'ARN mais je ne pense pas que ça soit le fond de l'affaire ici}
+%The situation is more complicated for DNA, which is double stranded: a sequence $u = u_1 \cdots u_n \in \alphabet^*$ is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
+%\[
+%	\begin{cases*}
+%		A \mapsto T\\
+%		T \mapsto A,
+%	\end{cases*}
+%	\text{ and }
+%	\begin{cases*}
+%		G \mapsto C\\
+%		C \mapsto G.
+%	\end{cases*}
+%\]
+%In practice, this means that DNA ``sequences'' actually do not consist of words of $\alphabet^+$, but of pairs of the form $\tup{u, \rc{u}}$ with $u \in \alphabet^+$. 
+%"Directed de Bruijn graphs" presented in Section~\ref{} have the property that, for any directed path $u_1 \to \hdots \to u_n$, there exists a word $v \in \alphabet^+$ such that $u_i$ is the contiguous subword of $v$ of length $\k$ starting at position $i$.\ioio{Are the starting positions relevant here, or just the presence of the sequence?}
+%This essentially ensures that the notions of edges and paths of this graph are biologically relevant for the single-stranded model, but not for the double-stranded one.
+%In order to handle the latter, we use "bidirected (compacted) (coloured) de Bruijn graph", formally defined in \mimi{addref}.
+%\ioio{Here we only define bidirected graphs, and not their DBG variant, which we believe is sufficient to understand the remaining of the paper.}
+%%This definition is however not necessary to understand the rest of the body of the paper: only the notion of "bidirected graph" is needed, not the bidirected variant of "DBGs".
+%%Biological intuitions will be provided in \Cref{sec:queries} on the directed model for the sake of simplicity, but queries will be formalised and illustrated on "bidirected graphs" that we define next.\footnote{The models of directed graphs and "bidirected graphs" are actually similar enough for this to make sense. It essentially only changes the notion of paths.}
+%}
+%
+%-------
 
 A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of "bidirected edges" \AP$\intro*\edges{\+G}$ of the from $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
 (resp. ""right sign"") of the edge. We denote by \AP $u \intro*\edge{st} v$ such a quadruple.
