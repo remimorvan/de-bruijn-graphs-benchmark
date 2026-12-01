@@ -1,23 +1,24 @@
 \section{Introduction}
 \label{sec:introduction}
 
-Genomic data analysis has a long tradition of highly specialised algorithms, often relying on sophisticated string processing techniques and carefully designed data structures. These algorithms provide efficient solutions to well-defined computational problems, such as sequence alignment, genome assembly, and sequence comparison. 
+Genomic data analysis has long relied on specialised algorithms that use sophisticated string-processing techniques and carefully designed data structures to solve well-defined problems such as sequence alignment efficiently.
 More recently, advances in sequencing technologies have enabled the study of collections of genomes---a genome is the complete collection of DNA sequences in an individual---from individuals of the same species, giving rise to pangenomics~\cite{LiaoAsriEblerEtAl2023HumanPangenome}. 
-Beyond single computational tasks, pangenomic analyses increasingly require combining several operations, relating genomic regions across individuals, and integrating additional biological information. 
+Beyond single computational tasks, pangenomic analyses increasingly require combining several operations, relating genomic regions across individuals, and integrating additional information. 
 
-Graph-based representations have long played a central role in genome analysis~\cite{PevznerTangWaterman2001Eulerian,myers-string-graph-2005}. Among these, de Bruijn graphs, and particularly their compacted variants~\cite{ChikhiLimassetMedvedev2016Compacting}, provide efficient representations of large collections of DNA sequences. Compacted coloured de Bruijn graphs~\cite{marchet21} further associate genomic sequences with their presence across different samples or individuals. By encoding both sequence relationships and their distribution across genomes, these structures offer a natural framework for representing and analysing pangenomic data.
+Graphs have long played a central role in genome analysis~\cite{PevznerTangWaterman2001Eulerian,myers-string-graph-2005}. Compacted de Bruijn graphs~\cite{ChikhiLimassetMedvedev2016Compacting} efficiently represent large DNA sequence collections.
+The coloured de Bruijn graph~\cite{marchet21} variants record which genomes contain each sequence, supporting pangenome analysis.
 
-Unfortunately, the efficiency of specialised data structures does not necessarily translate into flexibility in the analyses they support.
-Bioinformatics tools typically implement specific operations over these structures, while combining them into more elaborate analyses may require dedicated implementations or complex processing pipelines~\cite{CraccoTomescu2023GGCAT,AlankoVuohtoniemiMaklinEtAl2023Themisto}.
+Bioinformatics tools typically support a fixed set of operations on these efficient structures. Combining them into more complex analyses often requires custom code or multi-step pipelines~\cite{CraccoTomescu2023GGCAT,AlankoVuohtoniemiMaklinEtAl2023Themisto}.
 This contrasts with the database approach, where declarative query languages provide a common framework for expressing and composing operations independently of their execution strategies.
 Database management systems are then in charge of constructing optimised evaluation plans for the resulting queries.
 
-Databases have been investigated as support for genomic and sequence data, from declarative queries over ordered data~\cite{SeshadriLivnyRamakrishnan1996SequenceDatabase} and biological sequence operators~\cite{TataPatelFriedmanEtAl2006BiologicalSequences,BriggsLiuNiEtAl2005MSQL}, to relational representations of genomic words~\cite{GreenfieldRohm2013Kmer} and query frameworks for genomic intervals, DNA variants, and annotations ("eg" labelling sequences with the protein they code for)~\cite{KozanitisHeibergVargheseEtAl2014GenomeQueryLanguage,MasseroliPinoliVencoEtAl2015GenoMetric,GudbjartssonEtAl2016GORpipe}. Nevertheless, the evaluation of compositional pangenomic queries over de Bruijn graphs or other graphs has received comparatively little attention.
+Database approaches include declarative queries over ordered data~\cite{SeshadriLivnyRamakrishnan1996SequenceDatabase}, operators for biological sequences~\cite{TataPatelFriedmanEtAl2006BiologicalSequences,BriggsLiuNiEtAl2005MSQL}, relational models for $k$-mers~\cite{GreenfieldRohm2013Kmer}, and queries over genomic intervals, variants, and annotations such as the protein a gene encodes~\cite{KozanitisHeibergVargheseEtAl2014GenomeQueryLanguage,MasseroliPinoliVencoEtAl2015GenoMetric,GudbjartssonEtAl2016GORpipe}. 
+Yet, little attention has been paid to how compositional pangenomic queries are evaluated over de Bruijn graphs or other graph models.
 
-Using de Bruijn graphs makes graph database systems natural candidates for supporting genomic analysis. 
+Paired with de Bruijn graphs, graph database systems are natural candidates for supporting genomic analysis. 
 Graph query languages provide generic mechanisms for expressing structural patterns, traversals, and combinations of graph operations. 
-Yet the ability to express a query does not imply that existing engines can evaluate it efficiently. 
-In particular, de Bruijn graphs built from biological sequences exhibit structural characteristics that differ from those of many graph datasets commonly considered in database research, while pangenomic queries combine graph navigation with constraints on genomic annotations across a collection of genomes. 
+
+Yet even expressible queries can be costly to evaluate. Biological de Bruijn graphs differ in structure from many graphs commonly considered in database research, and pangenomic queries combine graph navigation with constraints on annotations across genomes.
 % Understanding how general-purpose graph database engines handle these workloads therefore raises questions about their evaluation strategies and optimization mechanisms.
 
 In this paper, we investigate de Bruijn graphs built from nucleotide sequences as a workload for database systems (\Cref{sec:model,sec:data}). 
@@ -25,4 +26,4 @@ We focus on representative pangenomic queries (\Cref{sec:queries}), examine thei
 of the strengths and weaknesses of each database technology
 for the task of querying "pangenome graphs" (\Cref{sec:discussion}).
 
-Beyond the benchmark results, our main contribution is to identify pangenomics as a rich yet largely unexplored application of database systems. The size and structure of pangenome graphs call for further optimisation of database engines and query languages to handle this workload.
+Beyond the benchmarks, we identify pangenomics as an underexplored database application whose large, structured graphs motivate further optimisation of query engines and languages.
