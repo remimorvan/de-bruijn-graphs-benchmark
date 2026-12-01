@@ -86,7 +86,7 @@ while they have a small set of nodes co-reachable from the targets.
 Then, one-way strategies---described in \Cref{sec:plan-reachability}---that start from the sources are inherently inefficient at detecting the absence of paths, because they need
 to explore the whole reachable set. On the other hand, one-way strategies that start from the targets are extremely efficient
 since they only need to explore the small set of co-reachable
-nodes to realize that no path exists. However, the same
+nodes to realise that no path exists. However, the same
 strategy applied to the symmetric pair then yields the exact opposite result, and hence, one-way strategies exhibit a large spread of their
 query times. On the other hand, the two-way strategy implemented in DuckDB and NetworkX/SQLite is both fast and consistent. The only exception to this dichotomy is GDS/Neo4j, which implements a one-way
 strategy but shows consistent query times across parameters: it is probably caused by the fact that most of the time spent by GDS consists in building the subgraph on which Dijkstra's algorithm is run,
