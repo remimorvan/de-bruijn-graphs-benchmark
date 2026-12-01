@@ -4,102 +4,104 @@
 \chacha{TODO (version journal ou maintenant): faire des cgroup avec mémoire décroissante. Executer barley sur chaque moteur. Noter à partir de quelle quantité de mémoire le moteur OOM. C'est une mesure quantitative de "scalable".}
 
 \begin{table*}[ht]
-\begin{tabular}{@{}llccccccc@{}}
+\begin{tabular}{@{}llcccccccccc@{}}
 	\toprule
-	\multirow{2}{*}{Language} &
-		\multirow{2}{*}{Engine} &
-		\multirow{2}{*}{Declarative} &
-		Homogeneous &
-		Native arrays &
-		\multicolumn{3}{c}{"Slowness"} &
-		\multirow{2}{*}{"Scalable"} \\
-	\cmidrule(lr){6-8}
-	& & &
-		input and output &
-		or path type &
+	\multirow{2}{*}[-2.2pt]{Language} &
+		\multirow{2}{*}[-2.2pt]{Engine} &
+		\multirow{2}{*}[-2.2pt]{Declarative} &
+		\multirow{2}{*}[-2.2pt]{\begin{tabular}{@{}c@{}}Homog.\\in and out\end{tabular}} &
+		\multirow{2}{*}[-2.2pt]{\begin{tabular}{@{}c@{}}Native\\arrays/paths\end{tabular}} &
+		\multicolumn{3}{c}{"Slowness" (bubbles)} &
+		\multicolumn{3}{c}{"Slowness" (reach.)} &
+		\multirow{2}{*}[-2.2pt]{"Scalable"} \\
+	\cmidrule(lr){6-8} \cmidrule(lr){9-11}
+	& & & & &
+		Q1 & median & Q3 &
 		Q1 & median & Q3 & \\
 	\midrule
 	\multirow{2}{*}{SQL} &
 		SQLite &
-		\bad{in theory, but} &
+		\bad{\footnotesize{in theory, but}} &
 		\multirow{2}{*}{\yes} &
 		\no &
-		1.3 & 25 & T &
-		\\
+		\valcol{1.3} & \valcol{12} & \valcol{25} & \valcol{1.3} & \valcol{16\,000} & \valcol{T} &
+		\yes \\
 	&
 		DuckDB 2.0 &
-		\bad{not in practice} &
+		\bad{\footnotesize{not in practice}} &
 		&
 		\yes &
-		1.0 & 1.2 & 4.1 &
-		\\
+		\valcol{1.0} & \valcol{1.2} & \valcol{2.3} & \valcol{1.0} & \valcol{1.3} & \valcol{5.4} &
+		\bof{partially} \\
 	\multirow{2}{*}{Datalog} &
-		Soufflé &
+		Soufflé \footnotesize{(comp. \& exec.)} &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
-		65 & 120 & 640 &
-		\\
+		\valcol{120} & \valcol{310} & \valcol{1\,200} & \valcol{30} & \valcol{84} & \valcol{220} &
+		\multirow{2}{*}{\no} \\
 	&
-		Soufflé (execution only) &
+		Soufflé \footnotesize{(exec.)} &
 		&
 		&
 		&
-		1.6 & 22 & 120 &
+		\valcol{34} & \valcol{63} & \valcol{760} & \valcol{1.0} & \valcol{2.2} & \valcol{44} &
 		\\
 	\midrule
 	SQL/PGQ &
 		DuckPGQ &
 		\yes &
-		? &
+		\no &
 		\yes &
-		3.2 & 49 & T/NE &
-		\\
+		\multicolumn{3}{c}{\valcol{NE}} & \valcol{1.6} & \valcol{8.8} & \valcol{130} &
+		? \\
 	\midrule
 	\multirow{2}{*}{SPARQL} &
 		Virtuoso &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
 		\multirow{2}{*}{\no} &
-		\multicolumn{3}{c}{M/EM/NE} &
-		\\
+		\multicolumn{3}{c}{\valcol{EM/NE}} & \valcol{26} & \valcol{M/EM} & \valcol{M/EM} &
+		\no \\
 	&
 		QLever &
 		&
 		&
 		&
-		\multicolumn{3}{c}{T/M/NE} &
-		\\
+		\multicolumn{3}{c}{\valcol{M/NE}} & \valcol{75} & \valcol{T/M} & \valcol{T/M} &
+		\no \\
 	\multirow{2}{*}{Cypher} &
 		LadybugDB &
 		\multirow{2}{*}{\yes} &
 		\multirow{2}{*}{\no} &
 		\multirow{2}{*}{\yes} &
-		16 & 2\,500 & T/M &
-		\\
+		\multicolumn{3}{c}{\valcol{T/M}} & \valcol{6.3} & \valcol{48} & \valcol{3\,500} &
+		? \\
 	&
 		Neo4j &
 		&
 		&
 		&
-		8.5 & 350 & T/M &
-		\\
+		\valcol{2.3} & \valcol{12} & \valcol{39} & \valcol{1\,500} & \valcol{T/M} & \valcol{T/M} &
+		? \\
 	\midrule
-	GDS/Cypher &
+	GDS &
 		GDS/Neo4j &
 		\no &
-		\no &
+		-- &
 		\yes &
-		18 & 120 & 290 &
-		\\
-	NetworkX/SQL &
+		\valcol{84} & \valcol{140} & \valcol{270} & \valcol{13} & \valcol{65} & \valcol{500} &
+		? \\
+	NetworkX &
 		Python/SQLite &
 		\no &
-		\no &
+		-- &
 		\yes &
-		0.20 & 1.0 & 5.0 &
-		\\
+		\valcol{0.34} & \valcol{4.3} & \valcol{14} & \valcol{0.16} & \valcol{0.85} & \valcol{1.6} &
+		\no \\
 	\bottomrule
 \end{tabular}
-\caption{foobar. Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE). Failures are ordered above all query times when computing the statistics.}
+\bigskip
+\caption{Overview of the most important criteria for topological queries on "pangenome graphs".
+Failures in the slowness columns are timeout (T), out of memory (M), out of memory during the export (EM) and not expressible (NE). Failures are ordered above all query times when computing the statistics.}
 \end{table*}
