@@ -1,6 +1,6 @@
 # bicoloured_bubbles.duckdb.sql, bicoloured_bubbles.sqlite.sql, bicoloured_bubbles.lbug.cypher, bicoloured_bubbles_all.neo4j.cypher, bicoloured_bubbles_gds.neo4j.cypher, bicoloured_bubbles.py
 # <output>      sourcenode:int  targetnode:int  colorname:str   nodelist:str
-# <not_expressible>  duckpgq
+# <not_expressible>  duckpgq  virtuoso  qlever
 # <dbname>      :COLORTOP       :COLORDOWN    :REGION                     :MAXDEPTH
 # <symmetric>  :COLORTOP  :COLORDOWN
 covid_000128g_k31_f1    'BS007347.1'    'BS010629.1'    'Gene(gene-GU280_gp02)'    6590
