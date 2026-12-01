@@ -1,22 +1,22 @@
 %\section{The Model: Bidirected de Bruijn Graphs}
-\label{sec:model}
 
 %\subsection{Motivation: from Genomes to Directed Graphs}
 
 \section{From Pangenomes to Graphs}
-In this section we define the bioinformatics background required in order to introduce the data-structures we use, and to motivate the queries that we benchmark. 
+\label{sec:model}
+This section introduces the data structure we want to query, namely pangenome graphs. 
 
-\subsection{De Bruijn Graphs}
+\subsection{de Bruijn Graphs}
 
-The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides.
-We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences \caca{TODO: on peut virer RNA non ?}\ioio{Je pense aussi}, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
-The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and / or repeated pieces of it, possibly containing sequencing errors.
+The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides, whose set we denote by $\intro*\alphabet \defeq \{A,T,G,C\}$.
+The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and/or repeated pieces of it, possibly containing sequencing errors.
 Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
 
-Another sensible\ioiofn{Sinsible is not enough; it should also be used by bioinformaticians} way of representing genomic information is "via" the "de Bruijn graph", defined as follows.
+A sensible way of representing genomic information used in bioinformatics is "via" the "de Bruijn graph",
+defined as follows.
 Fix \AP$\intro*\k \in \Npp$, and a set $\contigs \subseteq \alphabet^{\geq \k}$ of "contigs" of length at least $\k$.
-A \AP""$\k$-mer"" from $\contigs$ is a word $w \in \alphabet^{k}$ of length $k$ that appears as a (contiguous) subword of some contig in $\contigs$. 
+A \AP""$\k$-mer"" from $\contigs$ is a word $w \in \alphabet^{\k}$ of length $\k$ that appears as a (contiguous) subword of some contig in $\contigs$. 
 %
 %We associate to each "contig" $u \in \contigs$ a set of \AP""$\k$-mers"", consisting of all contiguous subwords of $u$ of length $\k$.
 % The set of \reintro{$\k$-mers} of a set of "contigs" is then the union of all the "$\k$-mers" of the individual "contigs".
@@ -37,36 +37,31 @@ Given $u \in \alphabet^{\geq \k}$, let \AP$\intro*\first(u)$ (resp. \AP$\intro*\
 The \AP""de Bruijn graph""---or \reintro{DBG} for short---of $\contigs$, of parameter $\k$, is the directed graph whose vertices are all the "$\k$-mers" from $\contigs$, and whose edges are all pairs $\tup{u,v}$ "st" $\last(u) = \first(v)$.
 % Each node of the graph is moreover labelled by its "$\k$-mer". 
 
-\Cref{fig:example-dbg} present an example of a "DBG" over a set of two "contigs"\\
+\Cref{fig:example-dbg} presents an example of a "DBG" over a set of two "contigs"\\
 \indent\hspace{2em}\texttt{ATGGCAATTAAC}, and\\
 \indent\hspace{2em}\hphantom{\texttt{X}}\texttt{TGGCAGTTAACG}.
 
 \begin{figure}
 	\centering
 	\includegraphics{figs/example-dbg}
-	\caption{"de Bruijn graph" of the set of two "contigs"
+	\caption{The "de Bruijn graph" of the set of two "contigs"
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$.}
 	\label{fig:example-dbg}
 \end{figure}
 Note that, by definition, the "de Bruijn graph" of a single "contig" $u$ is a directed path if no $(\k-1)$-mer is repeated inside $u$, and contains cycles otherwise.
 %Branching inside the "DBG" hence corresponds to diverging information\ioiofn{'diverging information' suggests that there is a some 'correct' information and 'diverging' is an error } among the "contigs", or sequence repetitions inside them.
-Branching inside the "DBG" hence occurs when two "contigs" share $(\k-1)$-mers, as in Figure~\ref{fig:example-dbg}, or when a $(\k-1)$-mer is repeated into the same contig.
-Therefore, a "DBG" is a compressed over-approximation a set of contigs: compressed because $\k$-mers are shared between contigs; over-approximation in the sense that different sets of contigs can yield the same DBG.\ioiofn{This needed for the biological explanations later on?}
+Branching inside the "DBG" hence occurs when two "contigs" share $(\k-1)$-mers, as in \Cref{fig:example-dbg}, or when a $(\k-1)$-mer is repeated within the same contig.
+Therefore, a "DBG" is a compressed over-approximation of a set of contigs: compressed because $\k$-mers are shared between contigs; over-approximation in the sense that different sets of contigs can yield the same DBG.
+% \ioiofn{This needed for the biological explanations later on?}
 The DBG can be further compacted by collapsing \AP""maximal non-branching paths"".
-These are paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$
-and "st": for all $1 < i \le n$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$; for all $1 \le i < n$, $u_i$ has no other outgoing edge than $u_{i+1}$; $u_1$ has more than two or zero predecessors; and $u_n$ has more than two or zero successors.
-The \AP""compacted de Bruijn graph"" is the directed graph obtained from the "de Bruijn graph" by replacing each "maximal non-branching path" by a single node, identified\ioiofn{replaced 'labelled' by identified, so that we do not implicitly introduce node-labelled graphs. Also, is coherent with DBG where the nodes are words} by the word
-obtained by \emph{compacting} its "$\k$-mers"\cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called
-%
-%\mimi{
-%We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
-%To condense the information carried by these paths, we define the \AP""compacted de Bruijn graph"" as the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word obtained by \emph{compacting} its "$\k$-mers" \cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called}
+These are paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$,
+"st" for all $1 < i \le n$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$, and for all $1 \le i < n$, $u_i$ has no other outgoing edge than $u_i \to u_{i+1}$, and which are maximal for these properties: they cannot be extended into a longer path with the same properties.
+The \AP""compacted de Bruijn graph"" is the directed graph obtained from the "de Bruijn graph" by replacing each "maximal non-branching path" by a single node, identified by the word
+obtained by \emph{compacting} its "$\k$-mers"~\cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called
 a \AP""unitig"", and has size at least $\k$ \cite{ChikhiLimassetMedvedev2016Compacting}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}. %; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 A "compacted@@DBG" graph still has the property that there is an edge from the $u$-"unitig" to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
-
-
 
 % We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. 
 % Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
@@ -75,7 +70,7 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 % The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg} is depicted in \Cref{fig:example-compacted-coloured-dbg}; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 % These "compacted@@DBG" graphs still have the property that there is an edge from the $u$-"unitig" to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
 
-\ioio{Removed: ``we will explain in a moment what its coloured dots and boxed annotations correspond to.'', regarding fig. 2;  ``We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}.'' }
+% \ioio{Removed: ``we will explain in a moment what its coloured dots and boxed annotations correspond to.'', regarding fig. 2;  ``We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}.'' }
 
 \begin{figure}
 	\centering
@@ -84,39 +79,28 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-A "de Bruijn graph" can be constructed from the set of contigs of a single individual \caca{(in this case, it represents the genome of the individual)}, or from the union of contigs of several individuals \caca{(hence called a pangenome)}\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
-Bioinformaticians want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came from, etc.)
-This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
-Furthermore, unitigs can carry biological information such as the gene \caca{j'ai retiré "exon" qui n'était défini nulle part ici} to which it belongs.
-This is achieved using \AP""annotations"". 
-More formally, we assume a finite set of colours and a finite set of annotations.
-A \AP""compacted coloured de Bruijn graph"" is a DBG in which every "unitig" has an associated \emph{non-empty} set of "colours", and an associated possibly empty set of "annotations".
-Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
-
-\chacha{Not very clear the distinction between origin and annotation from the text. Maybe says that an annotation is a slice of an origin and many origins can share the same kind of annotation?}
+A "de Bruijn graph" can be constructed from the set of contigs of a single individual (in this case, it represents the genome of the individual), or from the union of contigs of several individuals (hence called a \AP""pangenome"") \cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}.
+To keep track of the origin of each unitig,
+we associate with it the list of all genomes in which it
+is present.
+Furthermore, "unitigs" can carry biological information such as the gene to which they belong:
+this is achieved using \AP""annotations"". 
+Formally, we assume a finite set of \AP""colours""---one colour representing one genome---and a finite set of annotations.
+A \AP""compacted coloured de Bruijn graph"" is then a "compacted de Bruijn graph" in which every "unitig" has an associated \emph{non-empty} set of "colours", and a possibly empty set of "annotations".
+Such a graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
+% \chacha{Not very clear the distinction between origin and annotation from the text. Maybe says that an annotation is a slice of an origin and many origins can share the same kind of annotation?}
 
 
 \subsection{Bidirected Graphs}
 
 We saw that paths in directed de Bruijn graphs represent genetic (sub-)sequences. 
-However, DNA sequences are double-stranded: each nucleotid is chemically bound to its complementary one.
-In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of $\alphabet^{+}$, where $\rc{u}$ is the reverse complement of $u$. 
-More formally, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
-\[
-\begin{cases*}
-	A \mapsto T\\
-	T \mapsto A,
-\end{cases*}
-\text{ and }
-\begin{cases*}
-	G \mapsto C\\
-	C \mapsto G.
-\end{cases*}
-\]
+However, DNA sequences are double-stranded: each nucleotide is chemically bound to its complementary one.
+In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of $\alphabet^{+}$, where $\rc{u}$ is the ""reverse complement"" of $u$. 
+More formally, for $u = u_1 \cdots u_n$, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map that switches $A$ with $T$ and $G$ with $C$.
 Both strands must be represented in the graph.
-This is one reason why bioinformaticians use "bidirected de Bruijn graphs", an extension of "de Bruijn graphs",to represent both strands in a compact and uniform way.\footnote{There are several reasons for introducing bidirected de Bruijn graphs, related both to efficiency and to the accurate representation of genomes given the characteristics of the currently available sequencing techniques. Explaining these reasons would require bioninformatics technicality which is beyound the scope of this paper and is not needed for understanding the graph database challenges posed by topological queries on pangenomes.}
-In what follows we define general bidirected graphs, which can be easily extended to de Bruijs bidirected graphs.
-
+Existing sequencing technology makes a sequence of nucleotides virtually indistinguishable from its "reverse complement". This constraint is handled by bioinformaticians by defining bidirected de Bruijn graphs, an extension of "de Bruijn graphs", that represent both strands in a compact and uniform way.
+% \footnote{There are several reasons for introducing bidirected de Bruijn graphs, related both to efficiency and to the accurate representation of genomes given the characteristics of the currently available sequencing techniques. Explaining these reasons would require bioninformatics technicality which is beyound the scope of this paper and is not needed for understanding the graph database challenges posed by topological queries on pangenomes.}
+In what follows, we define general bidirected graphs, which can be easily extended to bidirected de Bruijn graphs.
 %---
 
 %{\color{gray}
@@ -145,43 +129,40 @@ In what follows we define general bidirected graphs, which can be easily extende
 %
 %-------
 
-A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of ""bidirected edges"" \AP$\intro*\edges{\+G}$ of the from $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
+A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of ""bidirected edges"" \AP$\intro*\edges{\+G}$ of the form $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
 (resp. ""right sign"") of the edge. We denote by \AP $u \intro*\edge{st} v$ such a quadruple.
-We moreover require that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ is the non-trivial permutation over $\set{+,-}$. 
-A \AP""bidirected path"" is a sequence
+We moreover require that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ permutes $+$ and $-$.
+A \AP""bidirected path"" is then a sequence
 \[
 	u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n,
 \]
 where for every $i \in \lBrack 1, n-1\rBrack$, $t_i = s_{i+1}$.
-
-
-In bidirected de Bruijn graphs, the signs handle the strand information, and a bidirected path is one that does not jump from one strand to the other: "eg" entering a $k$-mer with a $+$-sign means that the $k$-mer itself is used, not its reverse complement, therefore we must leave it with a $+$-sign as well.
-
 The \reintro{left sign} (resp. \reintro{right sign}) of this path is defined
 as $s_1$ (resp. $t_n$) whenever $n \geq 1$.
 We denote by \AP$u \intro*\bipath{s t} v \in \+G$ the existence in $\+G$ of a non-empty 
 "bidirected path" from $u$ to $v$ with "left sign" $s$ and "right sign" $t$.
-By trivial induction, $u \bipath{s t} v \in \+G$
+By a straightforward induction, $u \bipath{s t} v \in \+G$
 "iff" $v \bipath{\rcs{t} \rcs{s}} u \in \+G$.
+
+In bidirected de Bruijn graphs, the signs handle the strand information, and a "bidirected path" is one that does not jump from one strand to the other: "eg" entering a $\k$-mer with a $+$-sign means that the $\k$-mer itself is used, not its reverse complement, therefore we must leave it with a $+$-sign as well.
 
 \begin{figure}
 	\centering
 	\includegraphics{figs/example-bidirected-graph}
-	\caption{An example of "bidirected graph", together with a "bidirected path" (in blue) and a walk that is not a "bidirected path" (in red).}
+	\caption{An example of a "bidirected graph", together with a "bidirected path" (in blue) and a walk that is not a "bidirected path" (in red).}
 	\label{fig:example-bidirected-graph}
 \end{figure}
 The graphical depiction of "bidirected graphs" is slightly tricky:
-to get an intuitive and biologically-relevant depiction of "bidirected paths", we use a ``complementing'' trick. First, we draw nodes as one-dimensional objects, namely horizontal rectangles (of negligible height).
-We call the left-side of the node its $-$-pole, and its right-side the $+$-pole, and then draw a "bidirected edge" $u \edge{st} v$
+to get an intuitive and biologically relevant depiction of "bidirected paths", we use a ``complementing'' trick. First, we draw nodes as one-dimensional objects, namely horizontal rectangles (of negligible height).
+We call the left side of the node its $-$-pole, and its right side the $+$-pole, and then draw a "bidirected edge" $u \edge{st} v$
 as leaving the $s$-pole of $u$, and entering the $\rcs{t}$-pole of $v$---notice that $t$ was complemented. "Bidirected paths" then 
 correspond to paths that, whenever they enter a node through a pole,
 leave it through the opposite pole.\footnote{To be compared with the condition that $t_i = s_{i+1}$.}
-Notice that the symmetry property that there is a "bidirected edge"
-$u \edge{st} v$ "iff" there is a "bidirected edge" $v \edge{\rcs{t}\rcs{s}} u$ graphically translates into the fact that there is a line from the $s$-pole of $u$ to the $\rcs{t}$-pole of $v$ 
-"iff" there is a line from the $\rcs{t}$-pole of $v$ to the $\smash{\rcs{\,\rcs{s}\,}}$-pole of $u$. Since $\smash{\rcs{\,\rcs{s}\,}} = s$, this implies that edges can be drawn undirected in our representation.%
-\footnote{This depiction actually shows that bidirected graphs could be equally defined as undirected graphs with twice as many vertices (and a different constraint on paths). This is one of the many linearly-equivalent definitions of this concept, see "eg" \cite{SchmidtAlanko2023Eulertigs}. We chose this one
-mostly because the definition of the associated "DBG" is a bit more natural, and is hence used by most "DBG" building tools.}
-An example of "bidirected graph" is depicted in
+The symmetry property on "bidirected edges"
+implies that edges can be drawn undirected in our representation.%
+% \footnote{This depiction actually shows that bidirected graphs could be equally defined as undirected graphs with twice as many vertices (and a different constraint on paths). This is one of the many linearly-equivalent definitions of this concept, see "eg" \cite{SchmidtAlanko2023Eulertigs}. We chose this one
+% mostly because the definition of the associated "DBG" is a bit more natural, and is hence used by most "DBG" building tools.}
+An example of a "bidirected graph" is depicted in
 \Cref{fig:example-bidirected-graph}.
 For instance, the undirected self-loop in the graphical representation of the graph actually corresponds to
 a directed self-loop $\edge{-+}$ in $\edges{\+G}$.
@@ -199,4 +180,4 @@ The \AP""basepair length"" of a "bidirected path"
 \]
 of a "coloured bidirected graph"
 is defined as 
-$|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$. \mimi{TOdo:explain why this makes sense... pff flemme} The substracted term accounts for the $k-1$ letters repeated between the end of a unitig and the start of its successors. \ioio{Ca va comme ça, ou il faut plus?}
+$|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$. The subtracted term accounts for the $\k-1$ letters repeated between the end of a "unitig" and the start of its successor.

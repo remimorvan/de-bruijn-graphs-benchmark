@@ -6,6 +6,7 @@
 
 \knowledge{notion}
  | pangenome
+ | pangenome graphs
 
 % \knowledge{notion}
 %  | reads
@@ -21,6 +22,7 @@
 
 \knowledge{notion}
  | unitig
+ | unitigs
 
 \knowledge{notion}
  | reverse complement
@@ -98,7 +100,6 @@
 
 \knowledge{notion}
  | compacted coloured de Bruijn graph
- | pangenome graphs
 
 \knowledge{notion}
  | bidirected (compacted) (coloured) de Bruijn graph
