@@ -3,57 +3,65 @@
 
 \begin{table*}[htbp]
 
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrr}
 \toprule
- & \multicolumn{5}{c}{SARS-CoV-2, number of genomes} \\
-\cmidrule(lr){2-6}
- & \makebox[6.5em][r]{128} & \makebox[6.5em][r]{512} & \makebox[6.5em][r]{2\,048} & \makebox[6.5em][r]{8\,192} & \makebox[6.5em][r]{32\,768} \\
+ & \multicolumn{3}{c}{SARS-CoV-2, number of genomes} \\
+\cmidrule(lr){2-4}
+ & \makebox[6.5em][r]{128} & \makebox[6.5em][r]{2\,048} & \makebox[6.5em][r]{32\,768} \\
 \midrule
-Counts &  &  &  &  &  \\
-nodes & 3.30\,k & 8.43\,k & 20.2\,k & 40.7\,k & 69.9\,k \\
-edges & ? & ? & ? & ? & ? \\
-colourings & 241\,k & 2.40\,M & 21.5\,M & 152\,M & 819\,M \\
-annotations & 6.35\,k & 16.3\,k & 37.3\,k & 66.0\,k & 89.5\,k \\
-sequences (total bp) & 164\,k & 373\,k & 863\,k & 1.74\,M & 3.04\,M \\
+Counts &  &  &  \\
+nodes & 3.30\,k & 20.2\,k & 69.9\,k \\
+edges & 8.91\,k & 58.6\,k & 251\,k \\
+diameter (lower bound) & 2.44\,k & 3.91\,k & 2.31\,k \\
+colourings & 241\,k & 21.5\,M & 819\,M \\
+annotations & 6.35\,k & 37.3\,k & 89.5\,k \\
+sequences (total bp) & 164\,k & 863\,k & 3.04\,M \\
 \midrule
-Sizes (in GB) &  &  &  &  &  \\
-Vizitig & 0.012 & 0.110 & 1.00 & 7.15 & 39.3 \\
-CSV size & 0.003 & 0.029 & 0.275 & 2.04 & 11.8 \\
-SQLite, bidirected & 0.003 & 0.030 & 0.260 & 1.83 & 9.93 \\
-SQLite, signed & 0.003 & 0.030 & 0.260 & 1.83 & 9.93 \\
-DuckDB & 0.017 & 0.094 & 0.777 & 5.41 & 30.4 \\
-LadybugDB & 0.008 & 0.031 & 0.219 & 1.49 & ERROR \\
-Neo4j & 0.024 & 0.192 & 1.65 & 11.5 & 62.2 \\
-Virtuoso & 0.067 & 0.185 & 1.04 & 6.85 & TIMEOUT \\
+Sizes (in GB) &  &  &  \\
+Vizitig & 0.012 & 1.00 & 39.3 \\
+CSV size & 0.003 & 0.275 & 11.8 \\
+SQLite, bidirected & 0.003 & 0.260 & 9.93 \\
+SQLite, signed & 0.003 & ? & ? \\
+DuckDB & 0.003 & ? & ? \\
+DuckPGQ & 0.003 & ? & ? \\
+LadybugDB & 0.006 & ? & ? \\
+Neo4j & 0.007 & 0.145 & ? \\
+Virtuoso & 0.067 & ? & ? \\
+QLever & 0.010 & ? & 32.2 \\
+Soufflé & 0.003 & ? & ? \\
 \bottomrule
 \end{tabular}%
 
 \bigskip
 
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrr}
 \toprule
- & \multicolumn{2}{c}{Human, 3 gnm} & \multicolumn{2}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 38 gnm} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-6}
- & \makebox[6.5em][r]{chr 21} & \makebox[6.5em][r]{chr 1} & \makebox[6.5em][r]{chr 2D} & \makebox[6.5em][r]{chr 3B} & \makebox[6.5em][r]{chr 1H} \\
+ & \multicolumn{1}{c}{Human, 3 gnm} & \multicolumn{1}{c}{Bread Wheat, 3 gnm} & \multicolumn{1}{c}{Barley, 76 gnm} \\
+\cmidrule(lr){2-2} \cmidrule(lr){3-3} \cmidrule(lr){4-4}
+ & \makebox[6.5em][r]{chr 1} & \makebox[6.5em][r]{chr 3B} & \makebox[6.5em][r]{chr 1H} \\
 \midrule
-Counts &  &  &  &  &  \\
-nodes & 708\,k & 3.78\,M & 20.9\,M & 39.6\,M & 76.6\,M \\
-edges & ? & ? & ? & ? & ? \\
-colourings & 1.68\,M & 9.91\,M & 58.0\,M & 100\,M & 1.52\,G \\
-annotations & 876\,k & 11.2\,M & 328\,k & 500\,k & 773\,k \\
-sequences (total bp) & 60.3\,M & 329\,M & 988\,M & 1.75\,G & 3.13\,G \\
+Counts &  &  &  \\
+nodes & 3.78\,M & 39.6\,M & 106\,M \\
+edges & 12.1\,M & 123\,M & 331\,M \\
+diameter (lower bound) & 711 & 695 & 1.41\,k \\
+colourings & 9.91\,M & 100\,M & 3.75\,G \\
+annotations & 11.2\,M & 500\,k & 961\,k \\
+sequences (total bp) & 329\,M & 1.75\,G & 4.25\,G \\
 \midrule
-Sizes (in GB) &  &  &  &  &  \\
-Vizitig & 0.598 & 3.94 & 15.2 & 28.2 & 119 \\
-CSV size & 0.217 & 1.37 & 6.20 & 11.6 & 42.4 \\
-SQLite, bidirected & 0.167 & 1.02 & 4.15 & 7.70 & 32.0 \\
-SQLite, signed & 0.170 & 1.12 & 4.01 & 7.39 & 31.3 \\
-DuckDB & 0.525 & 3.27 & 12.1 & 21.9 & ERROR \\
-LadybugDB & 0.253 & 1.50 & 6.53 & 12.1 & ERROR \\
-Neo4j & 0.634 & 3.73 & 17.3 & 31.8 & 162 \\
-Virtuoso & 0.887 & 3.26 & 14.2 & 25.0 & DISKFULL \\
+Sizes (in GB) &  &  &  \\
+Vizitig & 3.94 & 28.2 & 255 \\
+CSV size & 1.37 & 11.6 & 83.7 \\
+SQLite, bidirected & 1.02 & 7.70 & 65.6 \\
+SQLite, signed & ? & ? & ? \\
+DuckDB & ? & ? & ? \\
+DuckPGQ & ? & ? & ? \\
+LadybugDB & ? & ? & ? \\
+Neo4j & ? & 24.2 & ? \\
+Virtuoso & ? & ? & ? \\
+QLever & 1.42 & ? & 164 \\
+Soufflé & ? & ? & ? \\
 \bottomrule
 \end{tabular}%
 
-\caption{\color{mPink} INCOMPLETE VALUES \& BARLEY WILL CHANGE}
+\caption{}
 \end{table*}
