@@ -25,19 +25,22 @@
 \newcommand{\queryfigends}[1]{%
   \draw[highlight=#1] (u.west) -- (u.east) (w.west) -- (w.east);
 }
-\newcommand{\queryfigpanel}[2]{%
+\newcommand{\queryfigpanel}[3]{%
   \noindent
-  \begin{minipage}[c]{.34\linewidth}
+  \begin{minipage}[c]{.40\linewidth}
     \resizebox{\linewidth}{!}{%
       \setlength{\fboxsep}{8pt}%
       \setlength{\fboxrule}{0pt}%
       \fbox{#1}%
     }
   \end{minipage}\hfill
-  \begin{minipage}[c]{.62\linewidth}
+  \begin{minipage}[c]{.57\linewidth}
     \raggedright
-    \textbf{Biological example}\par\medskip
-    #2
+    \fontsize{8pt}{9.5pt}\selectfont
+    \textbf{Biological example.}\par
+    #2\par\smallskip
+    \textbf{Biological interest.}
+    #3
   \end{minipage}\par
 }
 
@@ -79,15 +82,14 @@
   \end{bidigraph}
 }{%
   In a gene that encodes a protein, \href{https://www.genome.gov/genetics-glossary/Exon}{exons}
-  are the segments retained in its RNA message, which the cell uses to make the protein.\par\medskip
+  are the segments retained in its RNA message, which the cell uses to make the protein.\par
   Therefore, exons and genes are usual annotations of DNA.
   The lower unitig contains DNA spanning the deletion junction, which joins the regions carrying exons 44 and 46 after exon 45 is lost.
+}{%
+  Exon loss can alter the protein produced by a gene. 
+  Searching for connections that bypass an annotated exon can flag candidate genomic deletions.
+  For instance, deletion of the \emph{DMD} gene exon 45 was a frequently reported deletion in Duchenne myopathy \cite{bladen-treatnmd-2015}.
 }
-\vspace{2mm}
-\noindent\textbf{Biological interest.}
-Exon loss can alter the protein produced by a gene. 
-Searching for connections that bypass an annotated exon can flag candidate genomic deletions.
-For instance, deletion of the \emph{DMD} gene exon 45 was a frequently reported deletion in Duchenne myopathy \cite{bladen-treatnmd-2015}.
 \smallskip
 \noindent{\color{mLightGrey}\rule{\linewidth}{.3pt}}\par\smallskip
 \noindent\textbf{(b) Simple Bubbles}\par\vspace{1.5mm}
@@ -100,7 +102,7 @@ For instance, deletion of the \emph{DMD} gene exon 45 was a frequently reported 
     \node[font=\scriptsize, below=5pt of y] {$v'$};
   }
 }{%
-  The schematic upper and lower routes come from the maternal and paternal chromosome copies of the \emph{same individual}. They differ at one base:\par\medskip
+  The schematic upper and lower routes come from the maternal and paternal chromosome copies of the \emph{same individual}. They differ at one base:\par\smallskip
   \begingroup
   \setlength{\tabcolsep}{1.5pt}
   \renewcommand{\arraystretch}{1.4}
@@ -109,11 +111,10 @@ For instance, deletion of the \emph{DMD} gene exon 45 was a frequently reported 
     Paternal ($v'$) & \texttt{GAA} & \fbox{\texttt{T}} & \texttt{TGA}
   \end{tabular}
   \endgroup
+}{%
+  Finding differences between chromosome copies helps catalogue inherited variation.
+  For instance, differences at a single DNA base are associated with perceiving a soapy taste in coriander \cite{eriksson-coriander-2012}.
 }
-\vspace{2mm}
-\noindent\textbf{Biological interest.}
-Finding differences between chromosome copies helps catalogue inherited variation.
-For instance, differences at a single DNA base are associated with perceiving a soapy taste in coriander \cite{eriksson-coriander-2012}.
 \smallskip
 \noindent{\color{mLightGrey}\rule{\linewidth}{.3pt}}\par\smallskip
 \noindent\textbf{(c) Bicoloured Bubbles}\par\vspace{1.5mm}
@@ -169,25 +170,24 @@ For instance, differences at a single DNA base are associated with perceiving a 
     \node[font=\scriptsize, below=5pt of w] {$v$};
     \node[font=\scriptsize, above=18pt of u] {$\{c,c'\}$};
     \node[font=\scriptsize, above=18pt of w] {$\{c,c'\}$};
-    \node[font=\scriptsize, text=mBlue!70!black, above=24pt of x] {$\{c\}$};
-    \node[font=\scriptsize, text=mOrange!70!black, below=16pt of y] {$\{c'\}$};
+    \node[font=\scriptsize, text=mBlue!70!black] at (2,.4) {$\{c\}$};
+    \node[font=\scriptsize, text=mOrange!70!black] at (2,-.1) {$\{c'\}$};
   \end{bidigraph}
 }{%
   Consider a genomic region in two individuals. Blue
   (\textcolor{mBlue!70!black}{$c$}) denotes individual 1, and orange
   (\textcolor{mOrange!70!black}{$c'$}) denotes individual 2.
   For each individual, the same colour is used for both the paternal and maternal
-  chromosome copies.\par\medskip
+  chromosome copies.\par
   Between the shared endpoints $u$ and $v$, the blue and orange routes illustrate
   differences between individuals (\emph{inter-individual variation}).
   The smaller bubbles within each colour illustrate differences between an
   individual's paternal and maternal chromosome copies (\emph{intra-individual variation}).
+}{%
+  Extracting these patterns from a genomic region helps catalogue variation within and between individuals \cite{LiaoAsriEblerEtAl2023HumanPangenome}.
+  This regional view allows several variable sites to be studied together, including
+  regions where the individuals have different numbers of internal bubbles.
 }
-\vspace{2mm}
-\noindent\textbf{Biological interest.}
-Extracting these patterns from a genomic region helps catalogue variation within and between individuals \cite{LiaoAsriEblerEtAl2023HumanPangenome}.
-This regional view allows several variable sites to be studied together, including
-regions where the individuals have different numbers of internal bubbles.
 \par
 \endgroup
 \caption{Biological motivations and examples for each query.
