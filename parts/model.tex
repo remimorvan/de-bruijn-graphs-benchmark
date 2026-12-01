@@ -90,12 +90,11 @@ Such a graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 \subsection{Bidirected Graphs}
 
 We saw that paths in directed de Bruijn graphs represent genetic (sub-)sequences. 
-However, DNA sequences are double-stranded: each nucleotide is chemically bound to its complementary one.
-In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of $\alphabet^{+}$, where $\rc{u}$ is the ""reverse complement"" of $u$. 
+ DNA, however, has two strands, with each nucleotide paired with its complement on the opposite strand.
+ In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of $\alphabet^{+}$, where $\rc{u}$ is the ""reverse complement"" of $u$. 
 More formally, for $u = u_1 \cdots u_n$, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map that switches $A$ with $T$ and $G$ with $C$.
 Both strands must be represented in the graph.
-Existing sequencing technology makes a sequence of nucleotides virtually indistinguishable from its "reverse complement". This constraint is handled by bioinformaticians by defining bidirected de Bruijn graphs, an extension of "de Bruijn graphs", that represent both strands in a compact and uniform way.
-% \footnote{There are several reasons for introducing bidirected de Bruijn graphs, related both to efficiency and to the accurate representation of genomes given the characteristics of the currently available sequencing techniques. Explaining these reasons would require bioninformatics technicality which is beyound the scope of this paper and is not needed for understanding the graph database challenges posed by topological queries on pangenomes.}
+In practice sequencing reads can come indistiguishably from either strand, and the two possibilities are indistinguishable from the read alone. So a sequence and its "reverse complement" are often treated as equivalent. Bidirected "de Bruijn graphs" capture this equivalence by representing both orientations compactly.% \footnote{There are several reasons for introducing bidirected de Bruijn graphs, related both to efficiency and to the accurate representation of genomes given the characteristics of the currently available sequencing techniques. Explaining these reasons would require bioninformatics technicality which is beyound the scope of this paper and is not needed for understanding the graph database challenges posed by topological queries on pangenomes.}
 In what follows, we define general bidirected graphs, which can be easily extended to bidirected de Bruijn graphs.
 %---
 
