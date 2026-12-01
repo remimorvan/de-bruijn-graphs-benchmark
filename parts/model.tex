@@ -9,7 +9,7 @@ In this section we define the bioinformatics background required in order to int
 \subsection{De Bruijn Graphs}
 
 The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides.
-We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
+We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences \caca{TODO: on peut virer RNA non ?}, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
 The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and / or repeated pieces of it, possibly containing sequencing errors.
 Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
@@ -84,10 +84,10 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-A "de Bruijn graph" can be constructed from set of contigs of a single individual \caca{(in this case, it represents the genome of the individual)}, or from the union of contigs of several individuals \caca{(hence called a pangenome)}\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
-Bioinformaticians might want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came, etc.)
+A "de Bruijn graph" can be constructed from the set of contigs of a single individual \caca{(in this case, it represents the genome of the individual)}, or from the union of contigs of several individuals \caca{(hence called a pangenome)}\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
+Bioinformaticians want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came from, etc.)
 This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
-Furthermore, unitigs can carry biological information such as the gene or exon to which it belongs.
+Furthermore, unitigs can carry biological information such as the gene \caca{j'ai retiré "exon" qui n'était défini nulle part ici} to which it belongs.
 This is achieved using \AP""annotations"". 
 More formally, we assume a finite set of colours and a finite set of annotations.
 A \AP""compacted coloured de Bruijn graph"" is a DBG in which every "unitig" has an associated \emph{non-empty} set of "colours", and an associated possibly empty set of "annotations".
@@ -96,7 +96,7 @@ Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
 \subsection{Bidirected Graphs}
 
-RNA is single-stranded and can be represented by the de Bruijn graphs introduced in the previous section.
+RNA is single-stranded and can be represented by the de Bruijn graphs introduced in the previous section. \caca{Même remarque, on peut retirer l'ARN pour alléger -éventuellement ajouter une footnote pour dire qu'on peut étendre à l'ARN mais je ne pense pas que ça soit le fond de l'affaire ici}
 The situation is more complicated for DNA, which is double stranded: a sequence $u = u_1 \cdots u_n \in \alphabet^*$ is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
 \[
 	\begin{cases*}
