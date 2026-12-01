@@ -6,6 +6,7 @@
 
 \knowledge{notion}
  | pangenome
+ | pangenomes
  | pangenome graphs
 
 % \knowledge{notion}
@@ -100,6 +101,7 @@
 
 \knowledge{notion}
  | compacted coloured de Bruijn graph
+ | compacted coloured de Bruijn graphs
 
 \knowledge{notion}
  | bidirected (compacted) (coloured) de Bruijn graph
