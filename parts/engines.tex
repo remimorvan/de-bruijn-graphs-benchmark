@@ -30,7 +30,7 @@ with the following tables:
 as well as \AP""DuckDB"", which is also embedded but analytical.
 While an obvious choice, \AP""PostgreSQL"" was not included, mostly because (1) it is transactional,
 and so we do not expect it to be as efficient as an analytical engine, and (2) it shares the same issue that "SQLite" has regarding recursion, which we 
-discuss in the next paragraph.
+discuss next.
 Notably, while we did not add any index in
 "DuckDB"---because it would not use them---we added (1) an index
 in "SQLite" on the nodes table, on ids and the \emph{length} of their sequences, to help with the "reachability between annotations query",
@@ -63,14 +63,14 @@ Suppose we want to compute all nodes $v$ reachable from a node $u$,
 together with their minimal distance $d(u,v)$ from $u$.%
 \footnote{Either in a directed or "bidirected graph".}
 Because recursive CTEs in "SQLite" do not have access to the whole table computed so far, the only way to compute this is recursively computing all pairs $(v,d)$ where $v$ is reachable from $u$ by a path of length $d$, add the constraint that $d$ must be smaller than the number of nodes to ensure termination, and then aggregate to only keep the minimal distances. The size of the intermediate table---all pairs $(v,d)$---is hence quadratic, while it could have been linear if we had access to the whole table computed so far.
-\chacha{delete the remainder as it was already stated above} PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation}, which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
-in our benchmark.
+% \chacha{delete the remainder as it was already stated above} PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation}, which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
+% in our benchmark.
 
 \paragraph*{DuckDB's solution.} DuckDB fixes this issue in the SQL
 semantics by adding the \texttt{recurring} prefix for recursive queries \cite{DuckDB2026Recurring}: the table \texttt{recurring.<table>} contains not only the newly added 
 elements, but all elements computed so far.
 This leads to reachability queries that can efficiently be computed in linear time,
-as $f$ can test if a node already occurs in the result before adding a row.
+as the recursive step can test if a node already occurs in the result before adding a row.
 We moreover use another useful DuckDB feature: the \texttt{USING KEY} syntax \cite{DuckDB2026UsingKey}, which allows declaring a key for the recursive table---in our example, the nodes would be used as a key. This proves
 most useful for the "reachability between annotations query".
 Both constructs originate from Hirn and Grust \cite{HirnGrust2023Fixpoints},
@@ -83,8 +83,7 @@ We use the total number of nodes---or rather twice this number since we have "bi
 but this bound actually cannot be improved. For our queries to be correct,
 since we add restrictions on the paths we consider (on annotations, colours, etc.), this bound must be greater than the diameter of \emph{all} subgraphs,
 and not just the diameter of the whole graph.
-Unfortunately, on our datasets, this value\ioio{which value?} \mimi{the bound} turned out to be within a few percent of the
-total number of nodes.
+Unfortunately, on our datasets, this bound turned out to be within a few percent of the total number of nodes.
 
 \subsection{Relational Model: Datalog}
 
@@ -127,7 +126,7 @@ and so one can define\\
 However it cannot define an arbitrary predicate expressing the 
 fact that an arbitrary number is part of an arbitrary list
 because of the constraint that variables must be \emph{grounded}.
-It makes this type hardly usable, and so we use the same trick as in SQLite to represent paths: we encode them inside strings,
+It makes this type hardly usable, and so we encode paths inside strings---a trick also used in SQLite---,
 and use string functions to mimic list concatenation and membership.
 
 \paragraph*{Other Engines?}
@@ -152,19 +151,19 @@ We benchmark the SPARQL-based engines \AP""Virtuoso""\footnote{Version 7.2.17.32
 While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubble", as both queries need to check conditions on the intermediate nodes of a path, which is 
 beyond the expressivity of property paths.
-It would be possible to express reachability between annotations by first materialising the relevant sub-graph with INSERT statements, then querying it with property paths, and finally deleting the materialised triples.
+It would be possible to express reachability between annotations by first materialising the relevant subgraph with INSERT statements, then querying it with property paths, and finally deleting the materialised triples.
 However, "bicoloured bubble" must output the path itself, which is also impossible with standard SPARQL, even if we allowed ourselves INSERT statements.
 
-To the best of our knowledge, Virtuoso and QLever are the sole RDF engines that provide the afore-mentioned features, through extensions, namely, Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
+To the best of our knowledge, Virtuoso and QLever are the sole RDF engines that provide the aforementioned features, through extensions, namely, Virtuoso's transitive queries~\cite{OpenLink2026VirtuosoTransitivity}, and QLever's path search~\cite{QLever2026PathSearch}.
 Therefore we chose to test these two engines only, without INSERT statements.
 
 \paragraph*{Query implementation.}
 The conjunctive query with aggregation "simple bubble" is very similar to its SQL version.
 Implementing the path queries, however, posed a significant challenge.
 Regarding QLever, our work allowed identifying a bug that we reported to the developers.
-Regarding Virtuoso, we observed that transitive queries behave unexpectedly when their result is joined with other sub-queries, or when combined with filters.
+Regarding Virtuoso, we observed that transitive queries behave unexpectedly when their result is joined with other subqueries, or when combined with filters.
 % such as mixing paths, duplicated results, or syntactic errors depending on the options used in the query.
-A recent news  post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
+A recent news post~\cite{OpenLink2026VirtuosoNews} suggests that some observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
 We postpone filing a bug report until we test this hypothesis.
 
 For both tools, we managed to formulate working implementations of "reachability between annotations".
@@ -191,9 +190,7 @@ edge" relation, where the "right sign" of any edge must equal the "left
 sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in either LBug's or Neo4j's version of Cypher, or in the recently standardised GQL \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}.
 Actually, since these edge annotations can only take finitely many values, 
 the "bidirected path" condition could be expressed, both in GQL and in
-Neo4j's Cypher by means of a regular expression.\footnote{For instance, writing $E_{st}$ for a "bidirected edge" with signs $s,t$,
-the bidirected paths read from sign $+$ to $+$ are
-$\bigl( E_{++}^* E_{+-}E_{--}^* E_{-+}\bigr)^*$. \mimi{Vérifier la regexp: c'est vraiment plus de mon âge ces bêtises…}}
+Neo4j's Cypher by means of a regular expression.
 This is however both tedious to write, and not expressible in LBug's Cypher,
 that can only express single edges, or bounded recursion.
 We hence decide to store the "bidirected graph" by its \AP""signed bigraph"":
@@ -204,13 +201,13 @@ from $u$ to $v$ "iff" there exist signs $s, t \in \set{+,-}$
 "st" there is a directed path from $\tup{u,s}$ to $\tup{v,t}$
 in the "signed graph". Paths can hence be expressed as projections
 of a single Kleene star. We mimic this Kleene star in LBug
-using the same trick as for SQLite: we use a graph-depending upper bound to mimic unbounded recursion.
+using the same trick as for SQLite: we use a graph-dependent upper bound to mimic unbounded recursion.
 
 From there, the "reachability between annotations query" becomes expressible
 in "LBug": we consider paths in the "signed graph", filter out on the fly
 the paths that do not respect the constraint, and ask for
 \texttt{WSHORTEST} path satisfying these conditions.%
-\footnote{The semantics of this keyword was actually broken when nested with filters, like we do, and was actually fixed a few weeks before this work was done \mimi{add cite: \url{https://github.com/LadybugDB/ladybug/issues/680}}.}
+\footnote{The semantics of this keyword was actually broken when nested with filters, like we do, and was actually fixed a few weeks before this work was done~\cite{LadybugDB2026Issue680}.}
 Note however that \texttt{WSHORTEST} only supports edge-labels, and so while sequences are an attribute of the "unitig" nodes, we had to duplicate the information by storing the sequence length over the edges.
 
 Still, even with this permissive schema, "Neo4j" cannot handle natively weighted shortest paths.
