@@ -1,17 +1,17 @@
 \section{Engines}
 \label{sec:engines}
 
-\paragraph*{Scope \& Organization.}
+\paragraph*{Scope \& Organisation.}
 We investigate a few families of query languages: relational languages (SQL and Datalog),
 graphs (SPARQL and Cypher) and relational-graph hybrid (SQL/PGQ). To have a reference point for
-query times, we also consider a non-declarative language, namely a Python graph algorithm running
+query times, we also consider a non-declarative language, namely a Python graph algorithm
 that executes simple SQL queries to fetch nodes and edges as needed. As we will see, the library recommended by Neo4j to express some of our queries also falls in the category of imperative programs (graph algorithms) running on top of a database.
 We start by briefly presenting the engines we have benchmarked in each category,
 as well as the high-level decisions we have made for schemas and query 
 implementations. Since no benchmark can cover every engine, we also briefly justify our choice of representative engines and explain why we excluded others.
 
 Since our work is aimed at bioinformatics research, where tools are expected to be freely available and results reproducible, we restrict ourselves to free and open-source engines.
-For all engines and query, multiple engine configurations and query implementation were tried in order to obtain the best possible result; we discuss this in more details in the next section, by taking the example of the "reachability between annotations query".
+For all engines and queries, multiple engine configurations and query implementations were tried in order to obtain the best possible result; we discuss this in more detail in the next section, by taking the example of the "reachability between annotations query".
 
 \subsection{Relational Model: SQL}
 
@@ -62,8 +62,8 @@ step, one row at a time \cite{SQLite2025RecursiveCTEs}.%
 Suppose we want to compute all nodes $v$ reachable from a node $u$,
 together with their minimal distance $d(u,v)$ from $u$.%
 \footnote{Either in a directed or "bidirected graph".}
-Because recursive CTE in "SQLite" do not have access to the whole table computed so far, the only way to compute this is recursively computing all pairs $(v,d)$ where $v$ is reachable from $v$ by a path of length $d$, add the constraint that $d$ must be smaller than the number of nodes to ensure termination, and then aggregate to only keep the minimal distances. The size of the intermediate table---all pairs $(v,d)$---is hence quadratic, while it could have been linear if we had access to the whole table computed so far.
-\chacha{delete the remainder as it was already stated above} PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation},which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL 
+Because recursive CTEs in "SQLite" do not have access to the whole table computed so far, the only way to compute this is recursively computing all pairs $(v,d)$ where $v$ is reachable from $v$ by a path of length $d$, add the constraint that $d$ must be smaller than the number of nodes to ensure termination, and then aggregate to only keep the minimal distances. The size of the intermediate table---all pairs $(v,d)$---is hence quadratic, while it could have been linear if we had access to the whole table computed so far.
+\chacha{delete the remainder as it was already stated above} PostgreSQL implements the SQL:1999 standard \cite{ISO1999SQLFoundation}, which raises the same issue as SQLite's recursion \cite{PostgreSQL2025RecursiveQueries}. We hence decided not to include PostgreSQL
 in our benchmark.
 
 \paragraph*{DuckDB's solution.} DuckDB fixes this issue in the SQL
@@ -92,17 +92,17 @@ total number of nodes.
 We use the same schema for Datalog as we did for SQL engines. We use Soufflé
 \cite{JordanScholzSubotic2016Souffle,ScholzJordanSuboticEtAl2016ProgramAnalysis} as the 
 sole Datalog engine in this benchmark, which exists in two modes: interpreted, or 
-compiled. Only the compiled version is benchmarked here, where query are compiled to
-parallelized C++ programs that store working tables in memory. When presenting results, compilation time will be included in the total query execution time.
+compiled. Only the compiled version is benchmarked here, where queries are compiled to
+parallelised C++ programs that store working tables in memory. When presenting results, compilation time will be included in the total query execution time.
 
 \paragraph*{Subsumption in Soufflé.}
-The high expressivity and compositionality makes our queries
-quite easy to implement in Soufflé's Datalog, as is it built by design to succinctly
-express recursion. The main difficulty caused by recursion, namely the fact that there can be infinitely many results, is elegantly handled via the mechanism of "subsumption" \cite{Souffle2026Subsumption}. In short, \AP""subsumption"" generalizes
+The high expressivity and compositionality make our queries
+quite easy to implement in Soufflé's Datalog, as it is built by design to succinctly
+express recursion. The main difficulty caused by recursion, namely the fact that there can be infinitely many results, is elegantly handled via the mechanism of "subsumption" \cite{Souffle2026Subsumption}. In short, \AP""subsumption"" generalises
 the \texttt{USING KEY} mechanism of DuckDB's recursive queries: it expresses a 
 constraint of the form ``if some tuple is added to a table, then remove any other 
 tuple of a given shape''. For instance, in a directed graph schema,
-consider a binary intensional predicate \texttt{dist} meant to represent the pairs of nodes reachable from the node of id 0, together with its distnace to it.
+consider a binary intensional predicate \texttt{dist} meant to represent the pairs of nodes reachable from the node of id 0, together with its distance to it.
 The program\\
 \indent
 \begin{tabular}{l}
@@ -131,28 +131,28 @@ It makes this type hardly usable, and so we use the same trick as in SQLite to r
 and use string functions to mimic list concatenation and membership.
 
 \paragraph*{Other Engines?}
-As we will see in \Cref{sec:results}, Soufflé Unfortunately does not "scale":
+As we will see in \Cref{sec:results}, Soufflé unfortunately does not "scale":
 its working table must fit in memory. Unfortunately,
 no largely-used Datalog engine can both (1) spill to disk and
-(2) have a subsumption-like mechanism. For instance CozoDB \cite{Hu2023CozoDB} can aggregate along semi-lattices to ensure finiteness, but intermediate results must be held in memory ; Logica \cite{SkvortsovXiaLudascher2024Logica} transpiles Datalog to SQL, and so can spill on disk if the SQL engine can---such as SQLite or PostgreSQL---, but has no clean way of handling infinite results---it forces finiteness by bounding the number of steps allowed in recursion. We hence decided to restrict the benchmark to a single
+(2) have a subsumption-like mechanism. For instance CozoDB \cite{Hu2023CozoDB} can aggregate along semi-lattices to ensure finiteness, but intermediate results must be held in memory; Logica \cite{SkvortsovXiaLudascher2024Logica} transpiles Datalog to SQL, and so can spill on disk if the SQL engine can---such as SQLite or PostgreSQL---, but has no clean way of handling infinite results---it forces finiteness by bounding the number of steps allowed in recursion. We hence decided to restrict the benchmark to a single
 Datalog engine.
 
 \subsection{RDF Triple Store}
 
 \paragraph*{Schema.}
 The RDF graph of a pangenome contains four types of nodes.
-\emph{Colour nodes} and \emph{annotation nodes} represents colours and annotations, respectively.
-\emph{Unitig nodes} have the nucleotide sequence as a property, and may have any number of coulours and annotations.
+\emph{Colour nodes} and \emph{annotation nodes} represent colours and annotations, respectively.
+\emph{Unitig nodes} have the nucleotide sequence as a property, and may have any number of colours and annotations.
 \emph{Unitig port nodes} capture the bi-directional graph structure.
-They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are related to each-other by a successor relation.
+They represent pairs $\tup{u,+}$ or $\tup{u,-}$ for unitig nodes $u$, and are related to each other by a successor relation.
 More precisely, the "bidirected edge" $\tup{u,v,s,t}$ is encoded by a successor edge from $\tup{u,s}$ to $\tup{v,t}$.
 
 \paragraph*{Engines.}
-We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and "QLever"\footnote{version 0.6.0} \cite{BastBuchhold2017QLever} .
+We benchmark the SPARQL-based engines "Virtuoso"\footnote{Version 7.2.17.3243-pthreads as of May 7 2026 (c4fd28e38e), compiled for Linux (x86\_64-generic\_glibc25-linux-gnu)} \cite{ErlingMikhailov2009Virtuoso} and "QLever"\footnote{version 0.6.0} \cite{BastBuchhold2017QLever}.
 While a number of relational engines expose relational data through virtual RDF graphs backed-up by logical views, we chose to consider only native RDF engines.\footnote{Strictly speaking, Virtuoso is backed up by a relational database, but it provides native RDF storage and SPARQL support out of the box.}
 Note that SPARQL using SELECT clauses only cannot express "reachability between annotations" and "bicoloured bubble", as both queries need to check conditions on the intermediate nodes of a path, which is 
 beyond the expressivity of property paths.
-Furthermore, "bicoloured bubble" must output the path itself, which is also impossible with standard SPARQL.\footnote{It would be possible to express reachability between annotations by first materializing the relevant sub-graph with INSERT statements, then query it with property paths. This still wouldn't allow to output the path for bicoloured bubbles.}  
+Furthermore, "bicoloured bubble" must output the path itself, which is also impossible with standard SPARQL.\footnote{It would be possible to express reachability between annotations by first materialising the relevant sub-graph with INSERT statements, then query it with property paths. This still wouldn't allow to output the path for bicoloured bubbles.}
 To the best of our knowledge, Virtuoso and QLever are the sole RDF engines that provide the afore-mentioned features, through extensions, namely, Virtuoso's transitive queries\footnote{\url{https://docs.openlinksw.com/virtuoso/rdfsparqlimplementatiotrans/}}, and QLever's path search\footnote{\url{https://docs.qlever.dev/path-search/}}.
 
 \paragraph*{Query implementation.}
@@ -161,11 +161,11 @@ Implementing the path queries, however, posed a significant challenge.
 Regarding QLever, our work allowed identifying a bug that we reported to the developers.
 Regarding Virtuoso, we observed that transitive queries behave unexpectedly when their result is joined with other sub-queries, or when combined with filters.
 % such as mixing paths, duplicated results, or syntactic errors depending on the options used in the query.
-A recent news  post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
+A recent news post\footnote{\url{https://github.com/openlink/virtuoso-opensource/blob/develop/7/NEWS.md} published on Nov. 16, 2026; consulted on Nov. 27, 2026} suggests that some observed behaviour might correspond to known bugs, possibly fixed in the development branch of the tool.
 We postpone filing a bug report until we test this hypothesis.
 
 For both tools, we managed to formulate working implementations of "reachability between annotations".
-In QLever, we had to use a materialized view, another non-standard SPARQL extension specific to the tool.
+In QLever, we had to use a materialised view, another non-standard SPARQL extension specific to the tool.
 In Virtuoso, we explored different equivalent formulations of the query until we found one giving the expected result.
 
 The takeaway from this experience is that standard SPARQL's expressiveness does not cover our complex path queries, and that available extensions are not mature enough for the kind of queries we considered. 
@@ -184,10 +184,10 @@ Recall that this query asks for the weight of a weighted shortest path in the "b
 given by a function of the sequence length, and that the path holds constraints both at its extremities and on intermediate nodes. 
 
 "Coloured bidirected graphs" are, by definition, property graphs---"ie" 
-node- and edge- annotated directed graphs---, and in this model, the notion 
+node- and edge-annotated directed graphs---, and in this model, the notion
 "bidirected path" corresponds to the transitive closure of the "bidirected 
 edge" relation, where the "right sign" of any edge must equal the "left 
-sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in neither LBug not Neo4j's versions of Cypher, nor in the recently standardized GQL \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}.
+sign" of its successor. This could either be expressed as conditions over the consecutive edge annotations... that is actually not supported in either LBug's or Neo4j's version of Cypher, or in the recently standardised GQL \cite[\S~6.2]{GheerbrantLibkinPeterfreundEtAl2025GQL}.
 Actually, since these edge annotations can only take finitely many values, 
 the "bidirected path" condition could be expressed, both in GQL and in
 Neo4j's Cypher by means of a regular expression.\footnote{For instance, writing $E_{st}$ for a "bidirected edge" with signs $s,t$,
@@ -199,18 +199,18 @@ We hence decide to store the "bidirected graph" by its \AP""signed bigraph"":
 every node $u$ is duplicated into two nodes $\tup{u,+}$ and $\tup{u,-}$,
 and "bidirected edges" $u \edge{st} v$ become directed edges
 $\tup{u, s} \to \tup{t,v}$. This way, there is a "bidirected path"
-from $u$ to $v$ "iff" there exists signs $s, t \in \set{+,-}$
+from $u$ to $v$ "iff" there exist signs $s, t \in \set{+,-}$
 "st" there is a "directed path" from $\tup{u,s}$ to $\tup{v,t}$
 in the "signed graph". Paths can hence be expressed as projections
 of a single Kleene star. We mimic this Kleene star in LBug
 using the same trick as for SQLite: we use a graph-depending upper bound to mimic unbounded recursion.
 
-From there, the "reachability between annotation query" becomes expressible
-in "LBug": we consider paths in the "signed graph", filter-out on the fly
+From there, the "reachability between annotations query" becomes expressible
+in "LBug": we consider paths in the "signed graph", filter out on the fly
 the paths that do not respect the constraint, and ask for
 \texttt{WSHORTEST} path satisfying these conditions.%
 \footnote{The semantics of this keyword was actually broken when nested with filters, like we do, and was actually fixed a few weeks before this work was done \mimi{add cite: \url{https://github.com/LadybugDB/ladybug/issues/680}}.}
-Note however that \texttt{WSHORTEST} only supports edge-labels, and so while sequences are an attribute of the "unitig" nodes, we had to duplicate the informationby storing the sequence length over the edges.
+Note however that \texttt{WSHORTEST} only supports edge-labels, and so while sequences are an attribute of the "unitig" nodes, we had to duplicate the information by storing the sequence length over the edges.
 
 Still, even with this permissive schema, "Neo4j" cannot handle natively weighted shortest paths.
 We hence have to collect all trails, and keep the lightest among them.
@@ -220,30 +220,30 @@ Neo4j's documentation \cite{Neo4j2026ShortestPaths} actually recommends to use, 
 
 \paragraph*{GDS/Neo4j}
 Neo4j's GDS library extends Neo4j with procedural graph algorithms: we hence
-consider it to be a hybrid solution between graph databases and procedural algorithms. For instance, we implement the "reachability between annotations query" by defining, in Cypher, a subgraph (that depends on the "blocked annotations") and a weight function over edges (depending on the sequence length of an incident "unitig"), and then calling Dijkstra's algorithm on this weighted graph. Similarly, the "bicoloured bubbles query" eventually calls Yen's algorithm to obtain all paths of interest.
+consider it to be a hybrid solution between graph databases and procedural algorithms. For instance, we implement the "reachability between annotations query" by defining, in Cypher, a subgraph (that depends on the "blocked annotations") and a weight function over edges (depending on the sequence length of an incident "unitig"), and then calling Dijkstra's algorithm on this weighted graph. Similarly, the "bicoloured bubble query" eventually calls Yen's algorithm to obtain all paths of interest.
 
 \paragraph*{NetworkX/SQLite}
-In light of Neo4j's GDS library, we decided to include a home-made hybrid solution that mixes database technology and graph algorithm, for the sake of comparison. Like GDS/Neo4j, the graph is stored in a database (SQLite in our case), and we run procedural graph algorithm on top of it. In our case, we use
-Python, and its NetworkX's library \cite{HagbergSchultSwart2008NetworkX}. We call this solution
+In light of Neo4j's GDS library, we decided to include a home-made hybrid solution that mixes database technology and graph algorithms, for the sake of comparison. Like GDS/Neo4j, the graph is stored in a database (SQLite in our case), and we run procedural graph algorithms on top of it. In our case, we use
+Python and its NetworkX library \cite{HagbergSchultSwart2008NetworkX}. We call this solution
 \AP""NetworkX/SQLite"": in practice, it consists of a Python class representing
 graphs, that reads from a SQLite database, and implements a few methods
-used by some of NetworkX's algorithms, such as \texttt{degree} or \texttt{successor}. Each of these elementary methods execute a small SQLite query.
+used by some of NetworkX's algorithms, such as \texttt{degree} or \texttt{successor}. Each of these elementary methods executes a small SQLite query.
 While being entirely procedural, and so out of the scope of the paper, we 
 include it in this benchmark to get an order of magnitude on the query time
 we can expect, "ie" to understand, when engines are slow on a particular query
 over some graph, if this slowness is intrinsic to the problem, or if it is 
-caused by a lack of optimization in the query planner.
-The implementation itself (see \href{https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/utils/vzgraph.py}{the source}) consists of a 800-line vibe-coded Python library, with next to no optimization.
+caused by a lack of optimisation in the query planner.
+The implementation itself (see \href{https://github.com/remimorvan/de-bruijn-graphs-benchmark/blob/code/utils/vzgraph.py}{the source}) consists of an 800-line vibe-coded Python library, with next to no optimisation.
 Note for instance that each NetworkX method call to \texttt{successors} runs
 a SQL query, and so traversing the graph requires a lot of small, random reads
-from disk, rather than a few large sequential ones. Moreover, the query runs in Python and in hence interpreted. The query time of "NetworkX/SQLite" should 
+from disk, rather than a few large sequential ones. Moreover, the query runs in Python and is hence interpreted. The query time of "NetworkX/SQLite" should
 hence not be understood as a near-optimal time for procedural code,
 but rather as an upper bound on such code.
 
 \paragraph*{SQL/PGQ}
 Lastly, we consider the SQL/PGQ declarative language \cite{ISO2023SQLPGQ,DeutschFrancisGreenEtAl2022PatternMatching}, a hybrid query language that allows one
 to write Cypher-like graph queries as subqueries inside SQL.
-Given the good performances of DuckDB---see \Cref{sec:results}---, we decided
+Given the good performance of DuckDB---see \Cref{sec:results}---, we decided
 to use DuckDB's extension that implements SQL/PGQ, called DuckPGQ \cite{TenWoldeSzarnyasBoncz2023DuckPGQ,TenWoldeSinghSzarnyasEtAl2023DuckPGQ}.
 However, DuckPGQ cannot output all trails or paths between two nodes: it returns at most one path for each pair of endpoints \cite{DuckPGQ2026Quantifiers}.
 While the SQL/PGQ standard allows it \cite{DeutschFrancisGreenEtAl2022PatternMatching}, to the best of our knowledge no open-source SQL/PGQ engine implements this semantics.

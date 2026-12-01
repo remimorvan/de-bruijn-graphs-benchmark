@@ -114,8 +114,8 @@ First, we consider three criteria on the syntax and semantics of the query langu
 \begin{itemize}
 	\item \emph{Is the language declarative, or procedural?} Query languages are declarative by 	
 		nature: they describe \emph{what} the result should be, and not \emph{how} it should be computed---which is the role of the query planner. Hence, unsurprisingly, most languages we
-		studied are declarative. Three exceptions exist: (1) NetworkX, which was not considered to be a suitable query engine, but only put here to have a reference point on the query times, (2) GDS/Neo4j, which is Neo4j's procedural library that compensates for the limitations of the Cypher language---we explicitly call Dijkstra and Yen algorithms for our queries---, and (3) SQL engines. Interestingly, SQL is a declarative language by design. However, recursion is a barrier for query planners and optimizers, and so queries are executed as written, see "eg" \cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}. We hence consider recursive SQL to be procedural, see \Cref{sec:plan-reachability}, where we discuss this is more details for the "reachability query".
-	\item \emph{Is the language compositional?} By that, we ask if the input and output have homogeneous schemas. The input and outputs of relational engines are both tables, but for graph languages, the input is a graph, while the output is a table.
+		studied are declarative. Three exceptions exist: (1) NetworkX, which was not considered to be a suitable query engine, but only put here to have a reference point on the query times, (2) GDS/Neo4j, which is Neo4j's procedural library that compensates for the limitations of the Cypher language---we explicitly call Dijkstra and Yen algorithms for our queries---, and (3) SQL engines. Interestingly, SQL is a declarative language by design. However, recursion is a barrier for query planners and optimisers, and so queries are executed as written, see "eg" \cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}. We hence consider recursive SQL to be procedural, see \Cref{sec:plan-reachability}, where we discuss this in more detail for the "reachability query".
+	\item \emph{Is the language compositional?} By that, we ask if the input and output have homogeneous schemas. The inputs and outputs of relational engines are both tables, but for graph languages, the input is a graph, while the output is a table.
 	\item \emph{Native types to represent paths.}
 \end{itemize}
 \mimi{Todo: If a language does not have all these features, it makes the queries painful to write.}
@@ -126,7 +126,7 @@ First, we consider three criteria on the syntax and semantics of the query langu
 	(1) take the job results
 	(2) for every engine, compute the list of <query time / optimal query time>, ranging over queries, graph and parameters. If x is an error or timeout, then x/y = x
 	(3) order this list by time, with failures above all
-	(4) return the median value, Q1 and Q3. If one of these values mixes failures, print all failures types.
+	(4) return the median value, Q1 and Q3. If one of these values mixes failures, print all failure types.
 	NetworkX is not considered to be a contender for the optimal query time, neither is the execution-only version of Soufflé (only the compilation + execution).
 	\itemAP ""Scalability"": can the engine spill on disk if the working table does not fit in memory. Same for DB export. For DuckDB: everything can spill but indexes, see \url{https://github.com/duckdb/duckdb/issues/16229}: we had to remove indexes for the export not to OOM on Barley.
 \end{itemize}
