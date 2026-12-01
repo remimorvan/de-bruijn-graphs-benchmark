@@ -100,7 +100,7 @@ The high expressivity and compositionality makes our queries
 quite easy to implement in Soufflé's Datalog, as is it built by design to succinctly
 express recursion. The main difficulty caused by recursion, namely the fact that there can be infinitely many results, is elegantly handled via the mechanism of "subsumption" \cite{Souffle2026Subsumption}. In short, \AP""subsumption"" generalizes
 the \texttt{USING KEY} mechanism of DuckDB's recursive queries: it expresses a 
-constraint of the form ``is some \caca{IF some je pense} tuple is added to a table, then remove any other 
+constraint of the form ``if some tuple is added to a table, then remove any other 
 tuple of a given shape''. For instance, in a directed graph schema,
 consider a binary intensional predicate \texttt{dist} meant to represent the pairs of nodes reachable from the node of id 0, together with its distnace to it.
 The program\\
@@ -218,11 +218,11 @@ Neo4j's documentation \cite{Neo4j2026ShortestPaths} actually recommends to use, 
 
 \subsection{Hybrid Models}
 
-\paragraph*{GDS/Neo4j.}
+\paragraph*{GDS/Neo4j}
 Neo4j's GDS library extends Neo4j with procedural graph algorithms: we hence
 consider it to be a hybrid solution between graph databases and procedural algorithms. For instance, we implement the "reachability between annotations query" by defining, in Cypher, a subgraph (that depends on the "blocked annotations") and a weight function over edges (depending on the sequence length of an incident "unitig"), and then calling Dijkstra's algorithm on this weighted graph. Similarly, the "bicoloured bubbles query" eventually calls Yen's algorithm to obtain all paths of interest.
 
-\paragraph*{NetworkX/SQLite.}
+\paragraph*{NetworkX/SQLite}
 In light of Neo4j's GDS library, we decided to include a home-made hybrid solution that mixes database technology and graph algorithm, for the sake of comparison. Like GDS/Neo4j, the graph is stored in a database (SQLite in out case), and we run procedural graph algorithm on top of it. In our case, we use
 Python, and its NetworkX's library \cite{HagbergSchultSwart2008NetworkX}. We call this solution
 \AP""NetworkX/SQLite"": in practice, it consists of a Python class representing
@@ -240,7 +240,7 @@ from disk, rather than a few large sequential ones. Moreover, the query runs in 
 hence not be understood as a near-optimal time for procedural code,
 but rather as an upper bound on such code.
 
-\paragraph*{SQL/PGQ.}
+\paragraph*{SQL/PGQ}
 Lastly, we consider the SQL/PGQ declarative language \cite{ISO2023SQLPGQ,DeutschFrancisGreenEtAl2022PatternMatching}, a hybrid query language that allows one
 to write Cypher-like graph queries as subqueries inside SQL.
 Given the good performances of DuckDB---see \Cref{sec:results}---, we decided

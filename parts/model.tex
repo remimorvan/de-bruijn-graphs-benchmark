@@ -9,7 +9,7 @@ In this section we define the bioinformatics background required in order to int
 \subsection{De Bruijn Graphs}
 
 The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides.
-We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences \caca{TODO: on peut virer RNA non ?}, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
+We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences \caca{TODO: on peut virer RNA non ?}\ioio{Je pense aussi}, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
 The currently available genomic sequencing techniques do not output the sequence as a whole, but rather as a set of overlapping and / or repeated pieces of it, possibly containing sequencing errors.
 Dedicated (non-trivial) algorithms assemble the pieces into a set $\intro*\contigs$ of ""contigs""---variable-length non-empty words $u \in \alphabet^+$ over the alphabet, which might not span the whole genome.\footnote{For instance, the first chromosome of the human reference genome GRCh38 \cite{SchneiderGravesLindsayHoweEtAl2017GRCh38} has 76 "contigs", which span about 93\% of the chromosome. One reason we are not able to obtain a single contig corresponding to the original sequence is that DNA is inherently repetitive, and reads obtained from sequencing only span a small part of the sequence. These repetitions imply that, when reconstructing the genome, we are sometimes faced with multiple continuations, and have no choice but to stop extending the contig there.}
 This is however the best representation we have of genomes.
@@ -96,6 +96,30 @@ Such graph is depicted in \Cref{fig:example-compacted-coloured-dbg}.
 
 \subsection{Bidirected Graphs}
 
+\ioio{We saw that paths in directed de Bruijn graph represent genetic (sub-)sequences. 
+There is however a slight complication, because DNA sequences are double-stranded: each nucleotid is chemically bound to its complementary one.
+In practice, a DNA ``sequence'' is a \emph{pair} $\tup{u, \rc{u}}$ of words of "$\alphabet^{+}$", where $\rc{u}$ is the reverse complement of $u$. 
+More formally, \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
+\[
+\begin{cases*}
+	A \mapsto T\\
+	T \mapsto A,
+\end{cases*}
+\text{ and }
+\begin{cases*}
+	G \mapsto C\\
+	C \mapsto G.
+\end{cases*}
+\]
+
+Using "directed de Bruijn graphs" from Section~\ref{} to represent both strands of a genome is not only inefficient (every $k$-mer is present a second time as its reverse complement), but also yields too many inexistent sequences by over-approximation: when a $k$-mer and its reverse complement are both present on the same strand, the graph would contain paths that correspond to jumping from one strand to the other, which biologically does not make sense.\ioiofn{C'est vrai ça?}
+A workaround is the usage of bidirected de Bruijn graphs, in which a $k$-mer and its reverse complement correspond to a single node, and edges carry information about the direction they use---the $k$-mer itself, or its reverse complement.
+In the sequel we define general bidirected graphs, which can be easily extended to de Bruijs bidirected graphs.}
+
+---
+
+{\color{gray}
+
 RNA is single-stranded and can be represented by the de Bruijn graphs introduced in the previous section. \caca{Même remarque, on peut retirer l'ARN pour alléger -éventuellement ajouter une footnote pour dire qu'on peut étendre à l'ARN mais je ne pense pas que ça soit le fond de l'affaire ici}
 The situation is more complicated for DNA, which is double stranded: a sequence $u = u_1 \cdots u_n \in \alphabet^*$ is chemically bound to its "reverse complement" \AP$\intro*\rc{u} \defeq \rc{u_n} \cdots \rc{u_1}$ where $\rc{\,\cdot\,}$ is defined on letters to be the map%
 \[
@@ -116,18 +140,22 @@ In order to handle the latter, we use "bidirected (compacted) (coloured) de Brui
 \ioio{Here we only define bidirected graphs, and not their DBG variant, which we believe is sufficient to understand the remaining of the paper.}
 %This definition is however not necessary to understand the rest of the body of the paper: only the notion of "bidirected graph" is needed, not the bidirected variant of "DBGs".
 %Biological intuitions will be provided in \Cref{sec:queries} on the directed model for the sake of simplicity, but queries will be formalised and illustrated on "bidirected graphs" that we define next.\footnote{The models of directed graphs and "bidirected graphs" are actually similar enough for this to make sense. It essentially only changes the notion of paths.}
+}
 
-A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of "bidirected edges" \AP$\intro*\edges{\+G}$, where a ""bidirected edge"" consists of a quadruple $\tup{u, v, s, t}$ where $u$ and $v$ are nodes and $s$ and $t$ 
-are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
+-------
+
+A ""bidirected graph"" $\+G$ consists of a set of nodes \AP$\intro*\nodes{\+G}$, together with a set of "bidirected edges" \AP$\intro*\edges{\+G}$ of the from $\tup{u, v, s, t}$, where $u$ and $v$ are nodes, and $s$ and $t$ are elements of $\set{+, -}$, called \AP""signs"". We call $s$ (resp. $t$) the ""left sign""
 (resp. ""right sign"") of the edge. We denote by \AP $u \intro*\edge{st} v$ such a quadruple.
-These signs are actually used to handle the strand information.
-We moreover ask that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ is the non-trivial permutation over $\set{+,-}$.
-
-A \AP""bidirected path"" then corresponds to a sequence
+We moreover require that a quadruple $u \edge{st} v$ is a "bidirected edge" of the graph if, and only if, $v \edge{\rcs{t} \rcs{s}} u$ is a "bidirected edge" of the graph, where $\intro*\rcs{\,\cdot\,}$ is the non-trivial permutation over $\set{+,-}$. 
+A \AP""bidirected path"" is a sequence
 \[
 	u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n,
 \]
 where for every $i \in \lBrack 1, n-1\rBrack$, $t_i = s_{i+1}$.
+
+
+In bidirected de Bruijn graphs, the signs handle the strand information, and a bidirected path is one that does not jump from one strand to the other: "eg" entering a $k$-mer with a $+$-sign means that the $k$-mer itself is used, not its reverse complement, therefore we must leave it with a $+$-sign as well.
+
 The \reintro{left sign} (resp. \reintro{right sign}) of this path is defined
 as $s_1$ (resp. $t_n$) whenever $n \geq 1$.
 We denote by \AP$u \intro*\bipath{s t} v \in \+G$ the existence in $\+G$ of a non-empty 
@@ -169,4 +197,5 @@ The \AP""basepair length"" of a "bidirected path"
 	u_0 \edge{s_1t_1} u_1 \edge{s_2t_2} \cdots \edge{s_nt_n} u_n
 \]
 of a "coloured bidirected graph"
-is defined as $|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$.\mimi{TOdo:explain why this makes sense... pff flemme}
+is defined as 
+$|u_0| + \sum_{i=1}^n (|u_i| - (\k-1)) = (\sum_{i=0}^n |u_i|) - n (\k-1)$. \mimi{TOdo:explain why this makes sense... pff flemme} The substracted term accounts for the $k-1$ letters repeated between the end of a unitig and the start of its neighbours. \ioio{Ca va comme ça, ou il faut plus?}
