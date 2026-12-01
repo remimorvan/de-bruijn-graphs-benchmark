@@ -54,6 +54,8 @@ Inside `code/`:
   (NetworkDisk, disabled); `compact.py`, SQLite compaction;
   `database_sizes.py`, tables of the graphs' sizes in runs (CSV or LaTeX;
   also written by `plot_results/plot_times.py`);
+  `slowness.py`, each engine's Q1, median and Q3 of time / optimal time in
+  runs (CSV or LaTeX);
   `diameter.py`, the estimated diameter of a graph's signed graph, for
   `databases.csv` (run with `tools/scipy-venv`'s Python).
 - `docs/`: documentation for humans. `.agents/`: documentation for agents.

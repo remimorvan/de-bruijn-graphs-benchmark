@@ -103,12 +103,12 @@ HALO = [patheffects.withStroke(linewidth=1.8, foreground="white")]
 @dataclass(frozen=True)
 class Timing:
     """The median time of a query's repetitions, and its quartiles from QUARTILES_FROM of them, in seconds;
-    for a compiled engine, also the median of the compile times its time includes."""
+    for a compiled engine, also the median of the execution times its time includes (its compile time excluded)."""
 
     median: float
     q1: float | None = None
     q3: float | None = None
-    compile: float | None = None
+    execution: float | None = None
 
 
 Result = Timing | str
@@ -573,7 +573,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 )
             sizes[name], size_runs[name] = size, run
         repetitions: dict[Key, list[str]] = {}
-        compiles: dict[Key, list[str]] = {}
+        executions: dict[Key, list[str]] = {}
         settings: dict[Key, tuple[str, float]] = {}
         run_export_timeout = read_export_timeout_s(run)
         with (run / "time.csv").open(newline="") as f:
@@ -605,7 +605,7 @@ def load(runs: list[Path], engines: Engines) -> Data:
                 elif value == MEMLIMIT:
                     value = "OOM"
                 repetitions.setdefault((db, engine, cls, query), []).append(value)
-                compiles.setdefault((db, engine, cls, query), []).append(row.get("compile time (in ms)") or "")
+                executions.setdefault((db, engine, cls, query), []).append(row.get("execution time (in ms)") or "")
                 settings[(db, engine, cls, query)] = (
                     row.get("group") or "",
                     run_timeout
@@ -639,13 +639,13 @@ def load(runs: list[Path], engines: Engines) -> Data:
                     if len(seconds) >= QUARTILES_FROM
                     else None
                 )
-                compile_ms = compiles[key]
+                execution_ms = executions[key]
                 results[key] = Timing(
                     statistics.median(seconds),
                     quartiles[0] if quartiles else None,
                     quartiles[2] if quartiles else None,
-                    statistics.median(max(int(t), 1) / 1000 for t in compile_ms)
-                    if all(compile_ms) else None,
+                    statistics.median(max(int(t), 1) / 1000 for t in execution_ms)
+                    if all(execution_ms) else None,
                 )
         run_disputes = disputes(run, engines)
         found += run_disputes
@@ -875,7 +875,7 @@ def time_scale(
         v.median if v.q1 is None or not quartiles else v.q1
         for v in values
         if isinstance(v, Timing)
-    ] + [v.compile for v in values if isinstance(v, Timing) and v.compile is not None]
+    ] + [v.execution for v in values if isinstance(v, Timing) and v.execution is not None]
     hi = timeout_s
     lo = 10 ** math.floor(math.log10(min(measured) / 1.5)) if measured else hi / 1000
     decades_per_inch = math.log10(hi / lo) / (
@@ -1042,17 +1042,19 @@ def right_legend(
     return width, start, y - LEGEND_CATEGORY_GAP
 
 
-def compile_style(style: Style) -> Style:
-    """How the compile times of a compiled engine are drawn: its marker, hollow."""
-    return replace(style, name=f"{style.name} (compilation)", fill="none")
+def execution_style(style: Style) -> Style:
+    """How the execution times of a compiled engine are drawn: its marker, hollow."""
+    return replace(style, name=f"{style.name} (execution)", fill="none")
 
 
 def engine_handles(styles: dict[str, Style], engines: list[str], compiled: set[str]) -> list[Line2D]:
-    """The legend entries of `engines`, each followed by its compile times' if it is in `compiled`."""
+    """The legend entries of `engines`; one in `compiled` is labelled as its total, followed by its execution
+    times'."""
     return [
         engine_handle(s)
         for e in engines
-        for s in ([styles[e], compile_style(styles[e])] if e in compiled else [styles[e]])
+        for s in ([replace(styles[e], name=f"{styles[e].name} (compilation & execution)"), execution_style(styles[e])]
+                  if e in compiled else [styles[e]])
     ]
 
 
@@ -1325,7 +1327,7 @@ def figure(
     scale = time_scale(list(times.values()), timeout_s, all_columns, failures)
     styles = engines.styles
     present = [e for e in styles if e in {k[2] for k in times}]
-    compiled = {k[2] for k, r in times.items() if isinstance(r, Timing) and r.compile is not None}
+    compiled = {k[2] for k, r in times.items() if isinstance(r, Timing) and r.execution is not None}
     offset = {
         e: (i - (len(present) - 1) / 2) * engines.offset_step
         for i, e in enumerate(present)
@@ -1460,12 +1462,12 @@ def figure(
                         for r in res_list:
                             if isinstance(r, Timing):
                                 quartile_bar(ax, style, ex, r)
-                    # first, so that a total close to its compile time is drawn over it
-                    compile_times = [
-                        r.compile for r in res_list if isinstance(r, Timing) and r.compile is not None
+                    # first, so that a total close to its execution time is drawn over it
+                    execution_times = [
+                        r.execution for r in res_list if isinstance(r, Timing) and r.execution is not None
                     ]
-                    if compile_times:
-                        markers(ax, compile_style(style), ex, compile_times, scale)
+                    if execution_times:
+                        markers(ax, execution_style(style), ex, execution_times, scale)
                     markers(ax, style, ex, [scale.position(r) for r in res_list], scale)
             ax.set_xticks([])
             ax.set_xlim(-0.5, spans[cluster] - 0.5)

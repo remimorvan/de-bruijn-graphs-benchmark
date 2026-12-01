@@ -52,16 +52,18 @@ merging fewer instances than its graph has (an `ERROR`, a `SKIPPED`, or a
 missing row) is listed in one "Partial columns" warning for all figures, before plotting; engines with no
 result on the graph are not.
 
-An engine whose `time.csv` rows have a `compile time (in ms)` (Soufflé) also
+An engine whose `time.csv` rows have an `execution time (in ms)` (Soufflé) also
 gets, for each experiment plotted as a time, a hollow marker at the median of
-its compile times (`Timing.compile`, `compile_style()`), in the same column
+its execution times, compile time excluded (`Timing.execution`, `execution_style()`;
+user decision 2026-12-01, replacing compile times), in the same column
 as its filled marker (its total), merged by the same rule, drawn before it
-so that a total close to its compile time covers it; the legend gets
-"<engine> (compilation)" after the engine. No compile marker for a failure.
-The time axis starts low enough for the compile markers too.
+so that a total close to its execution time covers it; in the legend, the
+engine is "<engine> (compilation & execution)", followed by "<engine> (execution)".
+No execution marker for a failure. The time axis starts low enough for the
+execution markers too.
 
 `--all` gives each parameter instance its own column, with its Q1–Q3 bar
-(none for the compile markers).
+(none for the execution markers).
 Both modes write to the same output directory.
 
 ## Engines
@@ -134,8 +136,9 @@ graph, every timeout doubled, `TIMEOUT_FACTOR`) the timeout error with
 experiment (quartile bars under `--all`, with a wide spread,
 `REPETITION_SPREAD`, so the bars show), `run-chromosomes` 3 (medians only), with each failure after two
 successful repetitions (but a `LOST_EXPORTS` query: one row, blank `repetition`); `run-overlap` has no `repetition`, `group` or
-`timeout (in ms)` column. `souffle` has compile times (`COMPILE_MS`, about 4 s)
-in every run but `run-overlap`. Adding `run-overlap` to those two shows disputes overridden by a later run.
+`timeout (in ms)` column. `souffle` has compile and execution times (`COMPILE_MS`,
+about 4 s, the execution time being the rest of its total, the hollow markers) in every run but
+`run-overlap`. Adding `run-overlap` to those two shows disputes overridden by a later run.
 Group `near` also holds a swapped instance (`SWAPS`, `swap of` set), on which
 lbug gives 2 rows on chr 21 (`ROW_COUNTS`), against 1 on its original: the
 orientation warning. duckdb20's bicoloured bubbles on chr 08 are `MEMLIMIT`
@@ -281,7 +284,7 @@ text is not selectable.
   a filled one, DuckPGQ a circle with its left half filled, Virtuoso a
   hollow square, QLever a filled one, Soufflé a filled plus (user decision),
   Soufflé interpreted a filled x, `X` (user decision: the hollow plus is
-  Soufflé's compile markers, and a half-filled plus read as a filled one);
+  Soufflé's execution markers, and a half-filled plus read as a filled one);
   the other engines' styles are in `engines.toml`.
 - Libertine is loaded from TeX Live's `LinLibertine_*.otf` (found with
   `kpsewhich`) and embedded directly (`pdf.fonttype` 42, never Type 3).
