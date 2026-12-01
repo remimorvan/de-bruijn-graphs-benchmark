@@ -1,6 +1,8 @@
 \section{Discussion}
 \label{sec:discussion}
 
+\chacha{TODO (version journal ou maintenant): faire des cgroup avec mémoire décroissante. Executer barley sur chaque moteur. Noter à partir de quelle quantité de mémoire le moteur OOM. C'est une mesure quantitative de "scalable".}
+
 \begin{table*}[ht]
 \begin{tabular}{@{}llccccc@{}}
 	\toprule
@@ -29,11 +31,18 @@
 		\yes &
 		&
 		\\
-	Datalog &
+	\multirow{2}{*}{Datalog} &
 		Soufflé &
-		\yes &
-		\yes &
-		\no &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\yes} &
+		\multirow{2}{*}{\no} &
+		&
+		\\
+	&
+		Soufflé (execution only) &
+		&
+		&
+		&
 		&
 		\\
 	\midrule
