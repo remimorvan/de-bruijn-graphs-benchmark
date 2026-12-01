@@ -52,30 +52,13 @@
 	\end{tabular}
 \end{table*}
 
-In this section, we focus on the "reachability between annotations query",
-and look at \emph{how} the query is implemented by different planners---for
-declarative languages---, and \emph{why} it is implemented this way---for procedural languages. As we will see in the next section, these evaluation strategies largely determine the query times we observe.
-
-Two families of languages are benchmarked: \emph{declarative} ones---the languages describe \emph{what} should be computed---and \emph{procedural} ones---that describe \emph{how} the result should be computed.
-
-\paragraph*{What is Measured}
-For declarative query languages, we looked at 
-the query plans of each engine to see \emph{how} the "reachability between annotations" was computed.
-On the other hand, for procedural ones, we wrote multiple programs, and
-only kept the most efficient one in the benchmark whose results are reported
-in \Cref{sec:results}.
+In this section, we look at \emph{how} the "reachability between annotations query" is evaluated by each engine: through its query plan for declarative languages, and through the program we wrote---the most efficient of those we tried---for procedural ones. As we will see in \Cref{sec:results}, these evaluation strategies largely determine the query times we observe.
 
 \paragraph*{Recursive SQL is Procedural}
-In principle, query languages are declarative.
-We however observed that the query planners of both SQLite and DuckDB
-could not optimise recursive subqueries, in line with the literature
-\cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}.
-In practice, this means that we observed large differences in performance
-depending on how we wrote the query, "eg" as a one-way search (only from the source node) or as a two-way search (from the source and target, in parallel).
+The planners of SQLite and DuckDB do not optimise recursive subqueries, in line with the literature~\cite[\S~5.3]{FejzaGenevesLayaida2024RecursivePlans}\cite{RiveraCorreaRiedewald2026PathQueries}: performance depends heavily on how the query is written, "eg" as a one-way search (from the source only) or as a two-way search (from the source and target, in parallel).
 
 \paragraph*{Evaluation Strategies}
-We present in \Cref{table:plan-reachability} these different evaluation strategies for the "reachability between annotations query". We start by describing a classification of these strategies,
-which explains the main differences between the engines.
+\Cref{table:plan-reachability} classifies the evaluation strategies of the "reachability between annotations query" along three axes, which explain the main differences between engines.
 
 First, the different strategies differ in the \emph{directions} they consider: some algorithms or plans explore the graph by starting from
 the nodes annotated with the source "annotation" $a_{\textsf{src}}$,
@@ -94,9 +77,7 @@ Lastly, our queries ask for reachability between families of nodes---namely thos
 In some cases, existing algorithms ("eg" Dijkstra in GDS/Neo4j) only accept one node as the source
 and one node as the target. To avoid running the algorithm once per pair of endpoints, we can add a \emph{virtual source}, linked to every source node, and a \emph{virtual sink}, linked to every target node, and
 run the reachability algorithm on these virtual source and target nodes.
-In our experiments, doing this improved the performance of the query by more than an order of magnitude on some instances.
-Note that this strategy is never a choice made by the planner, but a choice made 
-by the authors, based on empirical results.
+In our experiments, this choice---always ours, never the planner's---improved query times by more than an order of magnitude on some instances.
 
 \paragraph*{Recursive SQL} From a relational perspective, the Bellman--Ford algorithm is perhaps the most natural one as it can be understood in relational terms as iterating joins on the edge tables, which explains why
 we wrote the DuckDB query this way. Using the advanced features offered
