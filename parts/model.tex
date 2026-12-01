@@ -6,7 +6,7 @@
 \section{From Pangenomes to Graphs}
 In this section we define the bioinformatics background required in order to introduce the data-structures we use, and to motivate the queries that we benchmark. 
 
-\subsection{De Brijn Graphs}
+\subsection{De Bruijn Graphs}
 
 The \AP""genome"" of an individual consists of a sequence---or multiple sequences (chromosomes)---of nucleotides.
 We represent the set of nucleotides as the alphabet $\intro*\alphabet$, with "eg" $\alphabet\defeq \{A,U,G,C\}$ for RNA sequences, and $\alphabet \defeq \{A,T,G,C\}$ for DNA sequences.
@@ -61,7 +61,7 @@ obtained by \emph{compacting} its "$\k$-mers"\cite{KhanDhulipalaPandeyEtAl2025Cu
 %\mimi{
 %We will explain later how biological variations translate into the topology of the graph in \Cref{sec:queries}. Observe for now that the first step of the construction of the graph, namely decomposing each "contig" into a set of "$\k$-mers", produces long \AP""non-branching paths"", that is paths $u_1 \to u_2 \to \hdots \to u_n$ in the graph, with $n\in \Np$ and "st" for all $i$, $u_i$ has no other incoming edge than $u_{i-1} \to u_i$ ($i \in \lBrack 2,n \rBrack$) and no other outgoing edge than $u_i \to u_{i+1}$ ($i \in \lBrack 1,n-1 \rBrack$).
 %To condense the information carried by these paths, we define the \AP""compacted de Bruijn graph"" as the directed graph obtained from the "de Bruijn graph" by replacing each maximal "non-branching path" by a single node, labelled by the word obtained by \emph{compacting} its "$\k$-mers" \cite{KhanDhulipalaPandeyEtAl2025Cuttlefish,CraccoTomescu2023GGCAT,ChikhiLimassetMedvedev2016Compacting}. This word is called}
-a \AP""unitig"", and has size at least $\k$. \mimi{Add external ref to unitig construction}.
+a \AP""unitig"", and has size at least $\k$ \cite{ChikhiLimassetMedvedev2016Compacting}.
 The "compacted@@DBG" version of the DBG of \Cref{fig:example-dbg}
 is depicted in \Cref{fig:example-compacted-coloured-dbg}. %; we will explain in a moment what its coloured dots and boxed annotations correspond to.
 A "compacted@@DBG" graph still has the property that there is an edge from the $u$-"unitig" to the $v$-"unitig" if and only if $\last(u) = \first(v)$.
@@ -84,7 +84,7 @@ A "compacted@@DBG" graph still has the property that there is an edge from the $
 	\texttt{ATGGCAATTAAC} and \texttt{TGGCAGTTAACG} for $\k=5$, with "colours" materialised by coloured circles, and "annotations" given by boxed text next to the nodes.}
 	\label{fig:example-compacted-coloured-dbg}
 \end{figure}
-A "de Bruijn graph" can be constructed from set of contigs of a single individual, or from the union of contigs of several individuals \cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
+A "de Bruijn graph" can be constructed from set of contigs of a single individual \caca{(in this case, it represents the genome of the individual)}, or from the union of contigs of several individuals \caca{(hence called a pangenome)}\cite{AndreaceLechatDufresneEtAl2023PangenomeGraphs,KarasikovMustafaDanciuEtAl2025PetabaseSearch,ChikhiDufresneMedvedev2024PopulationPangenome,DegardinsPapermanMarchet2026Vizitig}
 Bioinformaticians might want to keep track of the origin of each unitig in a pangenome (in which individual's sequence the unitig is present, from which dataset it came, etc.)
 This is achieved by associating \AP""colours"" to unitigs, one per origin information we want to track. 
 Furthermore, unitigs can carry biological information such as the gene or exon to which it belongs.
