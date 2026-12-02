@@ -22,6 +22,13 @@ Results can be plotted with the command
 
 Each job folder contains an `environment.log` and `pip.log` files that precisely describes the configuration of the machine, and software versions, on the machine that ran the benchmark. The command used to run it
 is available in the third line (labelled "command") of `environment.log`.
+Launching the benchmark requires having the following data.
+
+## Data
+
+The graphs (built using Vizitig from raw assembly genomes) can be obtained in two ways:
+- either by using the `code/build_graphs` utils, see `code/README.md`, or
+- by downloading the (compressed) graphs on Zenodo: [SARS-CoV-2](https://zenodo.org/records/23661784), [Human](https://zenodo.org/records/23662337), [Wheat](https://zenodo.org/records/23662824), [Barley](https://zenodo.org/records/24753097).
 
 ## Jobs detail
 
